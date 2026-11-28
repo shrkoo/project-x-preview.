@@ -89,10 +89,14 @@ test("two independent browser contexts see the same account transactions from th
   await first.getByRole("button", { name: /^هزینه$/ }).click();
   sheet = first.locator(".nv-tx-sheet");
   await sheet.locator(".nv-tx-seg").nth(2).click();
-  await sheet.locator("#nv-tx-amount").fill("250000");
-  const openAccountModal = async () => { const emptyCta=sheet.locator(".nv-tx-no-transfer-accounts button"); if(await emptyCta.count()) await emptyCta.click(); else await sheet.locator(".nv-tx-section-title button").filter({hasText:"افزودن حساب"}).click(); };
+  await expect(sheet.locator(".nv-tx-no-transfer-accounts")).toBeVisible();
+  await expect(sheet.locator("#nv-tx-amount")).toBeHidden();
+  const openAccountModal = async () => { const emptyCta=sheet.locator(".nv-tx-no-transfer-accounts button"); if(await emptyCta.isVisible()) await emptyCta.click(); else await sheet.locator(".nv-tx-account-section .nv-tx-section-title button").filter({hasText:"افزودن حساب"}).click(); };
   const addAccount = async (name:string,kind:string,balance:string) => { await openAccountModal(); const modal=first.locator(".nv-tx-account-modal"); await expect(modal).toBeVisible(); await modal.locator("label").nth(0).locator("input").fill(name); await modal.locator("label").nth(1).locator("select").selectOption(kind); await modal.locator("label").nth(2).locator("input").fill(balance); await modal.getByRole("button",{name:"ذخیره حساب"}).click(); await expect(modal).toHaveCount(0); };
   await addAccount("Cash","cash","1000000");
+  await expect(sheet.locator(".nv-tx-no-transfer-accounts")).toHaveCount(0);
+  await expect(sheet.locator("#nv-tx-amount")).toBeVisible();
+  await sheet.locator("#nv-tx-amount").fill("250000");
   await openAccountModal(); const duplicateModal=first.locator(".nv-tx-account-modal"); await duplicateModal.locator("label").nth(0).locator("input").fill("Cash"); await duplicateModal.getByRole("button",{name:"ذخیره حساب"}).click(); await expect(duplicateModal.locator(".nv-tx-account-error")).toContainText("قبلاً ثبت شده"); await duplicateModal.locator("header button").click();
   await addAccount("Bank","bank","500000");
   await expect(sheet.locator(".nv-tx-transfer select")).toHaveCount(2);
@@ -136,6 +140,7 @@ test("two independent browser contexts see the same account transactions from th
   await expect(accountSheet.locator(".nv-tx-transfer select").nth(0)).toHaveValue("Cash");
   await expect(accountSheet.locator(".nv-tx-transfer select").nth(1)).toHaveValue("Bank");
   await accountSheet.locator(".nv-tx-seg").nth(0).click();
+  await accountSheet.locator(".nv-tx-account-toggle").click();
   second.on("dialog", dialog => dialog.accept());
   await accountSheet.getByRole("button", { name: "حذف حساب Bank" }).click();
   await expect.poll(() => server.collections.accounts.find(item => item.name === "Bank")?.deletedAt).toBeTruthy();
