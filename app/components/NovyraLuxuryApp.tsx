@@ -158,12 +158,13 @@ function FinancialCalendar({items,currency,digits,calendar,firstDay,monthlyBudge
  const monthDates=useMemo(()=>{const out:Date[]=[];for(const d=new Date(monthStart);d<=monthEnd;d.setDate(d.getDate()+1))out.push(new Date(d));return out},[monthStart,monthEnd]);
  const firstIndex=firstDay==="sunday"?0:firstDay==="monday"?1:6;
  const visibleDates=useMemo(()=>{if(mode==="day")return [new Date(selectedDate)];if(mode==="week"){const d=new Date(selectedDate);d.setHours(12,0,0,0);d.setDate(d.getDate()-((d.getDay()-firstIndex+7)%7));return Array.from({length:7},(_,i)=>{const x=new Date(d);x.setDate(d.getDate()+i);return x})}return monthDates},[mode,selectedDate,monthDates,firstIndex]);
- const gridOffset=mode==="month"?(monthStart.getDay()-firstIndex+7)%7:0;
+ const gridOffset=mode==="month"?(monthStart.getDay()-firstIndex+7)%7:mode==="day"?(selectedDate.getDay()-firstIndex+7)%7:0;
  const keyOf=(date:Date)=>calendarDayKey(date),txKey=(x:Tx)=>String(x.date||"").slice(0,10);
  const filteredItems=items.filter(x=>filter==="all"||(filter==="expense"&&x.kind==="expense")||(filter==="income"&&x.kind==="income"));
  const visibleTotals=(date:Date)=>{const rows=filteredItems.filter(x=>txKey(x)===keyOf(date));return {expense:rows.filter(x=>x.kind==="expense").reduce((n,x)=>n+x.amount,0),income:rows.filter(x=>x.kind==="income").reduce((n,x)=>n+x.amount,0)}};
  const monthRows=filteredItems.filter(x=>txKey(x)>=keyOf(monthStart)&&txKey(x)<=keyOf(monthEnd));
- const maxExpense=Math.max(0,...monthRows.filter(x=>x.kind==="expense").map(x=>x.amount)),todayKey=tehranDateKey(),selectedKey=keyOf(selectedDate);
+ const dailyExpenseTotals=monthRows.filter(x=>x.kind==="expense").reduce<Record<string,number>>((out,x)=>{out[txKey(x)]=(out[txKey(x)]||0)+x.amount;return out},{});
+ const maxExpense=Math.max(0,...Object.values(dailyExpenseTotals)),todayKey=tehranDateKey(),selectedKey=keyOf(selectedDate);
  const selectedRows=items.filter(x=>txKey(x)===selectedKey&&(filter==="all"||(filter==="expense"&&x.kind==="expense")||(filter==="income"&&x.kind==="income")));
  const income=selectedRows.filter(x=>x.kind==="income").reduce((n,x)=>n+x.amount,0),expense=selectedRows.filter(x=>x.kind==="expense").reduce((n,x)=>n+x.amount,0),net=income-expense;
  const monthIncome=monthRows.filter(x=>x.kind==="income").reduce((n,x)=>n+x.amount,0),monthExpense=monthRows.filter(x=>x.kind==="expense").reduce((n,x)=>n+x.amount,0);
@@ -193,7 +194,7 @@ function FinancialCalendar({items,currency,digits,calendar,firstDay,monthlyBudge
  <div className="cal-summary"><div><small>جمع درآمد</small><b>{money(monthIncome)}</b></div><div><small>جمع هزینه</small><b>{money(monthExpense)}</b></div><div><small>خالص ماه</small><b>{monthIncome-monthExpense<0?"−":""}{money(monthIncome-monthExpense)}</b></div></div>
  <style jsx global>{`
  .cal-screen{width:100%;max-width:560px;margin:0 auto;padding:8px 16px calc(140px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;color:#0F172A;font-family:Vazirmatn,Arial,sans-serif;min-width:0}
- .cal-screen *{box-sizing:border-box}
+ .cal-screen *{box-sizing:border-box}.cal-screen button{font-family:inherit;-webkit-tap-highlight-color:transparent}.cal-screen button:focus-visible{outline:2px solid #3B82F6;outline-offset:2px}
  .cal-header{display:flex;align-items:center;justify-content:space-between;gap:12px}.cal-header h2{margin:0;font-size:22px;font-weight:800;line-height:1.4}.cal-header p{margin:2px 0 0;color:#64748B;font-size:12px}
  .cal-back{width:40px;height:40px;min-width:40px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(255,255,255,.75);background:rgba(255,255,255,.62);backdrop-filter:blur(14px);color:#3B82F6;box-shadow:0 8px 24px rgba(59,130,246,.08)}
  .cal-segment{height:44px;display:grid;grid-template-columns:repeat(3,1fr);padding:4px;border-radius:16px;background:rgba(255,255,255,.62);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.75);box-shadow:0 8px 24px rgba(59,130,246,.08)}.cal-segment button{border:0;border-radius:12px;background:transparent;color:#64748B;font-size:13px;font-weight:600}.cal-segment button.active{background:linear-gradient(110deg,#3B82F6,#22D3EE);color:white}
