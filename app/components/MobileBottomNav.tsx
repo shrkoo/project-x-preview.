@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { House, SquarePlay, Send, Search } from "lucide-react";
 import AppIcon from "./AppIcon";
+import {detectCountry,profilePreferences} from "../lib/regional-preferences";
 
 export type NavKey = "home" | "search" | "create" | "reels" | "profile" | "friends" | "inbox";
 
@@ -16,6 +17,8 @@ type Props = {
   onNavigate: (key: NavKey) => void;
   onOpenAI: () => void;
   onOpenGame?: () => void;
+  direction?: "rtl"|"ltr";
+  locale?: string;
 };
 
 export default function MobileBottomNav({
@@ -25,10 +28,15 @@ export default function MobileBottomNav({
   displayName = "Profile",
   avatarUrl,
   hasUnreadMessages = false,
+  direction,
+  locale,
 }: Props) {
+  const region=profilePreferences(detectCountry());
+  const navDirection=direction||region.direction;
+  const navLocale=locale||region.locale;
   const [avatarFailed, setAvatarFailed] = useState(false);
   useEffect(() => setAvatarFailed(false), [avatarUrl]);
-  const initial = displayName.trim().charAt(0).toLocaleUpperCase() || "N";
+  const initial = displayName.trim().charAt(0).toLocaleUpperCase(navLocale) || "N";
   const showAvatar = Boolean(avatarUrl) && !avatarFailed;
   const tabs = [
     { key: "profile" as const, label: labels.profile, icon: null },
@@ -38,7 +46,7 @@ export default function MobileBottomNav({
     { key: "home" as const, label: labels.home, icon: House },
   ];
   return (
-    <nav className="novyra-bottom-nav" aria-label="Main navigation" dir="rtl">
+    <nav className="novyra-bottom-nav" aria-label="Main navigation" dir={navDirection} lang={navLocale}>
       <div className="novyra-bottom-items">
         {tabs.map(({ key, label, icon }) => (
           <button key={key} type="button"
