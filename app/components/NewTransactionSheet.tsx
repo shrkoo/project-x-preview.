@@ -77,4 +77,3 @@ export default function NewTransactionSheet(p:Props){
  {deleteOpen&&<div className="nv-tx-sub-backdrop"><section className="nv-tx-confirm"><h3>{p.language==="en"?"Delete this transaction?":"این تراکنش حذف شود؟"}</h3><button type="button" onClick={()=>setDeleteOpen(false)}>{l.cancel}</button><button type="button" onClick={()=>{setDeleteOpen(false);p.onDelete?.()}} style={{color:"#d94b5c"}}>{l.delete}</button></section></div>}
  </section></div>;
 }
-\n
