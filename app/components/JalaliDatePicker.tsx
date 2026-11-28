@@ -14,7 +14,7 @@ export default function JalaliDatePicker({value,onChange,label,language,locale,c
  const numberingSystem=digits||fallback.numberSystem;
  const activeLocale=locale||fallback.locale||"en-US";
  const dir=direction||fallback.direction;
- const startDay=firstDay==="saturday"?6:firstDay==="monday"?1:0;
+ const startDay=({sunday:0,monday:1,tuesday:2,wednesday:3,thursday:4,friday:5,saturday:6} as Record<string,number>)[firstDay||"sunday"]??1;
  const intlLocale=useMemo(()=>{try{return new Intl.Locale(activeLocale,{calendar:activeCalendar==="islamic"?"islamic-umalqura":activeCalendar,numberingSystem}).toString()}catch{return activeLocale}},[activeLocale,activeCalendar,numberingSystem]);
  const parserLocale=useMemo(()=>{try{return new Intl.Locale(activeLocale,{calendar:activeCalendar==="islamic"?"islamic-umalqura":activeCalendar,numberingSystem:"latn"}).toString()}catch{return activeLocale}},[activeLocale,activeCalendar]);
  const parser=useMemo(()=>new Intl.DateTimeFormat(parserLocale,{calendar:activeCalendar==="islamic"?"islamic-umalqura":activeCalendar,numberingSystem:"latn",year:"numeric",month:"numeric",day:"numeric"}),[parserLocale,activeCalendar]);
