@@ -50,7 +50,6 @@ function smoothWavePath(values:number[]){if(!values.length)return "";const sourc
 const categoryDisplayLabel=(c:string,en:boolean)=>en?({"عمومی":"General","خوراک":"Food","حمل‌ونقل":"Transport","خانه":"Housing","سلامت":"Health","آموزش":"Education","حقوق":"Salary","سرمایه‌گذاری":"Investments","پس‌انداز":"Savings","فروش":"Sales","قبض":"Bills","سایر":"Other"} as Record<string,string>)[c]||c:c;
 
 
-type ChxPoint={x:number;y:number};
 const chxX=(index:number)=>8+(index/29)*288;
 const chxY=(value:number,niceMax:number)=>Math.max(16,Math.min(168,168-(value/niceMax)*152));
 const chxNiceMax=(maxValue:number)=>{
@@ -62,7 +61,8 @@ const chxTickLabel=(value:number,digits:NumberSystemCode)=>{
  if(value<1_000_000)return fmt(value/1_000,digits)+" هزار";
  const scaled=value/1_000_000,whole=Math.floor(scaled),fraction=Math.round((scaled-whole)*1000);
  if(!fraction)return fmt(whole,digits)+"م";
- const fractionText=fmt(fraction,digits).padStart(3,"۰").replace(/۰+$/,"");
+ const fractionDigits=String(fraction).padStart(3,"0").replace(/0+$/,"");
+ const fractionText=fractionDigits.split("").map(digit=>fmt(Number(digit),digits)).join("");
  return fmt(whole,digits)+"٫"+fractionText+"م";
 };
 const chxMonotonePath=(values:number[],niceMax:number)=>{
@@ -285,8 +285,8 @@ const selectedIndex=selectedDay===null?defaultSelectedIndex:Math.max(0,Math.min(
 const selectedValue=chartValues[selectedIndex]??0;
 const selectedX=chxX(selectedIndex),selectedY=chxY(selectedValue,niceMax);
 const selectedXPct=((selectedX-8)/288)*100,selectedYPct=(selectedY/200)*100;
-const handleChartPointer=(clientX:number)=>{
- const plot=document.querySelector<HTMLElement>(".chx-data-area");
+const handleChartPointer=(clientX:number,container:HTMLElement)=>{
+ const plot=container.querySelector<HTMLElement>(".chx-data-area");
  if(!plot)return;
  const bounds=plot.getBoundingClientRect();
  const ratio=Math.max(0,Math.min(1,(clientX-bounds.left)/Math.max(bounds.width,1)));
@@ -304,7 +304,7 @@ return <div className="nv-ref-spending-page an-screen">
 {categoryFilter&&<div className="nv-spend-filter"><span>{en?"Category: ":"دسته: "}{categoryFilter}</span><button onClick={clearCategory}>{en?"Clear filter":"حذف فیلتر"}</button></div>}
 <section className="nf-panel nv-spend-total chx-card">
 <div className="nv-spend-total-head an-spend-total-head"><div><small>مجموع هزینه ماهانه</small><h2 className="an-spend-total-amount"><bdi dir="ltr">{spendFmt(displayTotal)}</bdi></h2></div><button className="an-spend-arrow" onClick={()=>setTab("reports")} aria-label="گزارش کامل"><ArrowLeft size={16}/></button></div>
-<div className="chx-wrap" onPointerDown={event=>handleChartPointer(event.clientX)} onPointerMove={event=>{if(event.pointerType==="mouse"||event.buttons>0)handleChartPointer(event.clientX)}} role="group" aria-label="نمودار هزینه‌های روزانه ماه">
+<div className="chx-wrap" onPointerDown={event=>handleChartPointer(event.clientX,event.currentTarget)} onPointerMove={event=>{if(event.pointerType==="mouse"||event.buttons>0)handleChartPointer(event.clientX,event.currentTarget)}} role="group" aria-label="نمودار هزینه‌های روزانه ماه">
  <div className="chx-plot-column">
   <svg viewBox="0 0 340 200" width="100%" preserveAspectRatio="none" style={{display:"block",height:"200px"}} role="img" aria-label="نمودار هزینه‌های روزانه ماه">
    <defs><linearGradient id="chx-area-fill" x1="0" y1="16" x2="0" y2="168" gradientUnits="userSpaceOnUse"><stop offset="0%" stopColor="rgba(34,197,94,.28)"/><stop offset="100%" stopColor="rgba(34,197,94,0)"/></linearGradient></defs>
