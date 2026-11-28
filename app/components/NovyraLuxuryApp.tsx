@@ -286,9 +286,9 @@ return <div className="nv-ref-spending-page an-screen">
 </div>}
 {!chartReady&&<div className="an-spend-empty">هنوز داده کافی نیست</div>}
 </div>
+<div className="nv-spend-axis an-x-axis">{[1,5,10,15,20,25,30].map(day=><span key={day} className={chartReady&&selected.day===day?"is-selected":""}>{fmt(day,digits)}</span>)}</div>
 </div>
 {monthlyBudget&&<div className="nv-spend-budget">بودجه ماهانه: <bdi dir="ltr">{spendFmt(Number(monthlyBudget)||0)}</bdi> · {Number(monthlyBudget)>0?Math.round(currentTotal/Number(monthlyBudget)*100)+"% used":"—"}</div>}
-<div className="nv-spend-axis an-x-axis">{[1,5,10,15,20,25,30].map(day=><span key={day} className={chartReady&&selected.day===day?"is-selected":""}>{fmt(day,digits)}</span>)}</div>
 </section>
 <h2 className="nv-spend-heading">برجسته‌های این هفته</h2>
 <div className="nv-spend-highlights an-highlights">
