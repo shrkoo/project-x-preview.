@@ -2204,8 +2204,8 @@
   min-width:0!important;display:flex!important;flex-direction:column!important;
   gap:4px!important;padding:0 12px!important;border:0!important;background:transparent!important;
 }
-.nv-finance[lang="en"] .nv-income-en .nv-income-sources section:first-child{border-inset-inline-start:2px solid #78aeca!important}
-.nv-finance[lang="en"] .nv-income-en .nv-income-sources section:last-child{border-inset-inline-start:2px solid #78bd8d!important}
+.nv-finance[lang="en"] .nv-income-en .nv-income-sources section:first-child{border-inline-start:2px solid #78aeca!important}
+.nv-finance[lang="en"] .nv-income-en .nv-income-sources section:last-child{border-inline-start:2px solid #78bd8d!important}
 .nv-finance[lang="en"] .nv-income-en .nv-income-sources b{
   color:#18232d!important;font-size:17px!important;font-weight:750!important;white-space:nowrap!important;
 }
@@ -2349,7 +2349,7 @@
 .nv-finance[lang="en"] .nv-income-en .nv-income-sources section{
   flex-direction:column!important;align-items:flex-start!important;
   justify-content:flex-start!important;gap:3px!important;padding:0 10px!important;
-  border:0!important;border-inset-inline-start:2px solid #78aeca!important;
+  border:0!important;border-inline-start:2px solid #78aeca!important;
 }
 .nv-finance[lang="en"] .nv-income-en .nv-income-sources section:last-child{
   border-left-color:#78bd8d!important;
@@ -4768,7 +4768,7 @@ main#analytics-screen.nv-finance.an-screen-active .nv-spend-tooltip>i{
   width:9px!important;
   height:9px!important;
   background:#fff!important;
-  border-inset-inline-end:1px solid #22A06B!important;
+  border-inline-end:1px solid #22A06B!important;
   border-bottom:1px solid #22A06B!important;
   transform:translateX(-50%) rotate(45deg)!important;
 }
@@ -4776,7 +4776,7 @@ main#analytics-screen.nv-finance.an-screen-active .nv-spend-tooltip.is-below>i{
   top:-5px!important;
   bottom:auto!important;
   border:0!important;
-  border-inset-inline-start:1px solid #22A06B!important;
+  border-inline-start:1px solid #22A06B!important;
   border-top:1px solid #22A06B!important;
 }
 main#analytics-screen.nv-finance.an-screen-active .an-spend-line{
