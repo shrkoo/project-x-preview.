@@ -52,6 +52,7 @@ for(const scenario of cases){
   await expect(sheet).toBeVisible();
   await expect(page.locator("nav.nv-ref-dock")).toBeHidden();
   await expect(sheet.locator(".nv-tx-save")).toBeVisible();
+  await expect(sheet.locator(".nv-tx-date-chips button").nth(0)).toHaveClass(/selected/);
   await sheet.locator(".nv-tx-date-chips button").nth(0).click();
   await expect(sheet.locator(".nv-tx-date-chips button").nth(0)).toHaveClass(/selected/);
   await sheet.locator(".nv-tx-date-chips button").nth(1).click();
@@ -90,6 +91,8 @@ for(const scenario of cases){
   await page.getByRole("button",{name:scenario.language==="en"?/^Income$/:/^درآمد$/}).click();
   const incomeSheet=page.getByRole("dialog",{name:/New income|درآمد جدید/});
   await expect(incomeSheet).toBeVisible();
+  await expect(incomeSheet.locator(".nv-tx-field")).toContainText(scenario.language==="fa"?"عنوان / منبع درآمد":"Title / income source");
+  await expect(incomeSheet.locator(".nv-tx-field input").first()).toHaveValue("");
   await incomeSheet.locator("#nv-tx-amount").fill("5000000");
   await incomeSheet.locator(".nv-tx-field input").first().fill("E2E income");
   await incomeSheet.locator(".nv-tx-save").click();
@@ -108,10 +111,18 @@ for(const scenario of cases){
   await transferSheet.getByRole("button",{name:scenario.language==="en"?/Transfer/:/انتقال وجه/}).click();
   await expect(transferSheet.locator(".nv-tx-no-transfer-accounts")).toHaveCount(0);
   await expect(transferSheet.locator(".nv-tx-transfer select")).toHaveCount(2);
+  await expect(transferSheet.locator(".nv-tx-save")).toBeDisabled();
+  await expect(transferSheet.locator(".nv-tx-save-another")).toBeDisabled();
+  await expect(transferSheet.locator(".nv-tx-disabled-reason")).toContainText("مبلغ را وارد کنید");
   await transferSheet.locator("#nv-tx-amount").fill("250000");
+  await expect(transferSheet.locator(".nv-tx-disabled-reason")).toContainText("حساب مبدأ و مقصد را انتخاب کنید");
+  await expect(transferSheet.locator(".nv-tx-transfer")).toHaveCSS("margin-top","12px");
   await transferSheet.locator('input[placeholder="توضیح (اختیاری)"]').fill("انتقال پس‌انداز");
   await transferSheet.locator(".nv-tx-transfer select").nth(0).selectOption("Checking");
   await transferSheet.locator(".nv-tx-transfer select").nth(1).selectOption("Savings");
+  await transferSheet.locator(".nv-tx-field input").first().fill("انتقال پس‌انداز");
+  await expect(transferSheet.locator(".nv-tx-suggestion")).toHaveCount(0);
+  await expect(transferSheet.locator(".nv-tx-save")).toBeEnabled();
   await transferSheet.locator(".nv-tx-save").click();
   await expect(page.locator(".nf-toast")).toBeVisible();
   const transferRow=page.locator(".nf-transaction").filter({hasText:"انتقال از Checking به Savings"});
@@ -124,6 +135,8 @@ for(const scenario of cases){
   await page.locator("nav.nv-ref-dock button").nth(2).click();
   await page.getByRole("button",{name:scenario.language==="en"?/Expense/:/هزینه/}).click();
   const smsSheet=page.getByRole("dialog");
+  await expect(smsSheet.locator("#nv-tx-amount")).toHaveValue("");
+  await expect(smsSheet.locator(".nv-tx-field input").first()).toHaveValue("");
   await smsSheet.getByRole("button",{name:/تکمیل از پیامک بانکی|Fill from bank SMS/}).click();
   await expect(page.locator(".nv-tx-sub-sheet")).toBeVisible();
   await page.locator(".nv-tx-sub-sheet textarea").fill("پیام نامعتبر");
