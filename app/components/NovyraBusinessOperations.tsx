@@ -4,7 +4,7 @@ import {apiRequest} from "../lib/api";
 import {formatMoney,parseMoney,normalizeLocalizedDigits} from "../lib/money";
 import {formatDate,formatNumber,localeForPreferences,type RegionalPreferences} from "../lib/regional-preferences";
 import {localDateKey} from "../lib/personal-finance";
-import {Activity,ArrowLeft,ArrowRight,AudioLines,Banknote,Barcode, Bell,Building2,CalendarClock,Check,ChevronRight,ClipboardList,Cloud,Download,FileText,History,Lock,Package,Plus,Receipt,Search,Settings,ShieldCheck,Trash2,Users,Wallet,X} from "lucide-react";
+import {Activity,ArrowLeft,ArrowRight,AudioLines,Banknote,Barcode, Bell,Building2,CalendarClock,Check,ChevronLeft,ChevronRight,ClipboardList,Cloud,Download,FileText,History,Lock,Package,Plus,Receipt,Search,Settings,ShieldCheck,Trash2,Users,Wallet,X} from "lucide-react";
 
 type Row={id:string;[key:string]:any};
 declare global { interface Window { NovyraAndroid?: { isSmsPermissionGranted:()=>boolean; requestSmsPermission:()=>void; readBankSms:()=>string } } }
