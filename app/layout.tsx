@@ -8,4 +8,4 @@ import "./novyra-reference-final.css";
 import "./transaction-sheet.css";
 export const metadata: Metadata = { title: "Homa AI — هوش مالی و حسابداری", description: "هوشمندی در هر تصمیم مالی.", applicationName: "Homa AI" };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#f7f6f1" };
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) { return <html lang="fa"><body>{children}</body></html>; }
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) { return <html lang="en" dir="ltr"><body>{children}</body></html>; }
