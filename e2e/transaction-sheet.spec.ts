@@ -86,6 +86,10 @@ for(const scenario of cases){
   const expenseHomeRow=page.locator(".nv-p-tx").filter({hasText:"E2E expense"});
   await expect(expenseHomeRow).toContainText(scenario.language==="fa"?"۱٬۲۵۰٬۰۰۰":"1,250,000");
   await expect.poll(()=>remoteItems.some(item=>item.title==="E2E expense"&&item.note.includes("saved note")&&item.note.includes("test-tag")&&item.note.includes("receipt.png"))).toBe(true);
+  const addAmountCase=async(title:string,entry:"typed"|"paste"|"chip")=>{await page.locator(".nv-p-quick button").first().click();const amountSheet=page.locator(".nv-tx-sheet");const amountInput=amountSheet.locator("#nv-tx-amount");if(entry==="typed")await amountInput.pressSequentially("500000");else if(entry==="paste")await amountInput.fill("۵۰۰٬۰۰۰");else await amountSheet.locator(".nv-tx-quick button").nth(3).click();await amountSheet.locator(".nv-tx-field input").first().fill(title);await amountSheet.locator(".nv-tx-save").click();await expect.poll(()=>remoteItems.find(item=>item.title===title)?.amount).toBe(500000);};
+  await addAmountCase("Digit-by-digit 500000","typed");
+  await addAmountCase("Pasted Persian 500000","paste");
+  await addAmountCase("Preset 500000","chip");
   await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem("novyra-recurring:tx-e2e-user")||"[]").length)).toBe(1);
   await expect(page.locator("nav.nv-ref-dock")).toBeVisible();
 
