@@ -1,84 +1,147 @@
 import { formatMoney as formatMoneyValue } from "./money.ts";
+
+export type CalendarKind = "jalali" | "gregorian" | "hijri";
+export type DigitKind = "fa" | "ar" | "en";
 export type RegionalPreferences = {
-  country: string;
-  language: string;
-  direction: "rtl" | "ltr";
-  currency: string;
-  calendar: string;
-  dateFormat: string;
-  numberSystem: string;
-  firstDay: "saturday" | "sunday" | "monday";
+  country: string; language: string; direction: "rtl" | "ltr"; currency: string;
+  calendar: string; dateFormat: string; numberSystem: string; firstDay: "saturday" | "sunday" | "monday";
+  weekend?: number[]; locale?: string; digits?: DigitKind; overrides?: Partial<Record<"language"|"currency"|"calendar"|"digits"|"firstDay",boolean>>;
   tomanDisplay?: boolean;
 };
-
-const STORAGE_KEY = "novyra-preferences-v1";
-const LOCALE_FALLBACK: Record<string,string> = { fa:"fa-IR", ar:"ar-SA", ckb:"ckb-IQ", en:"en-US", de:"de-DE", ja:"ja-JP", hi:"hi-IN" };
-
-export function localeForPreferences(prefs: Pick<RegionalPreferences,"language"|"calendar"|"numberSystem">): string {
-  const base = LOCALE_FALLBACK[prefs.language] || prefs.language || "en-US";
-  const locale = base.includes("-") ? base : base;
-  const calendar = prefs.calendar || "gregory";
-  const numberingSystem = prefs.numberSystem || "latn";
-  try { return new Intl.Locale(locale, { calendar, numberingSystem }).toString(); }
-  catch { return locale; }
+export type RegionProfile = { code:string; nameFa:string; nameEn:string; nameNative:string; language:string; currency:string; calendar:CalendarKind; digits:DigitKind; firstDay:number; weekend:number[]; dir:"rtl"|"ltr"; locale:string };
+const profile=(code:string,nameFa:string,nameEn:string,nameNative:string,language:string,currency:string,calendar:CalendarKind,digits:DigitKind,firstDay:number,weekend:number[],dir:"rtl"|"ltr",locale:string):RegionProfile=>({code,nameFa,nameEn,nameNative,language,currency,calendar,digits,firstDay,weekend,dir,locale});
+export const REGION_PROFILES:Record<string,RegionProfile>={
+ IR:profile("IR","ایران","Iran","ایران","fa","IRT","jalali","fa",6,[5],"rtl","fa-IR"),
+ AF:profile("AF","افغانستان","Afghanistan","افغانستان","fa","AFN","jalali","fa",6,[5],"rtl","fa-AF"),
+ US:profile("US","ایالات متحده","United States","United States","en","USD","gregorian","en",0,[0,6],"ltr","en-US"),
+ GB:profile("GB","بریتانیا","United Kingdom","United Kingdom","en","GBP","gregorian","en",1,[0,6],"ltr","en-GB"),
+ DE:profile("DE","آلمان","Germany","Deutschland","de","EUR","gregorian","en",1,[0,6],"ltr","de-DE"),
+ TR:profile("TR","ترکیه","Türkiye","Türkiye","tr","TRY","gregorian","en",1,[0,6],"ltr","tr-TR"),
+ AE:profile("AE","امارات متحده عربی","United Arab Emirates","الإمارات العربية المتحدة","ar","AED","gregorian","ar",1,[0,6],"rtl","ar-AE"),
+ SA:profile("SA","عربستان سعودی","Saudi Arabia","المملكة العربية السعودية","ar","SAR","hijri","ar",0,[5,6],"rtl","ar-SA"),
+ IQ:profile("IQ","عراق","Iraq","العراق","ar","IQD","gregorian","ar",6,[5,6],"rtl","ar-IQ"),
+ TJ:profile("TJ","تاجیکستان","Tajikistan","Тоҷикистон","tg","TJS","gregorian","en",1,[0,6],"ltr","tg-TJ"),
+ CA:profile("CA","کانادا","Canada","Canada","en","CAD","gregorian","en",0,[0,6],"ltr","en-CA"),
+ AU:profile("AU","استرالیا","Australia","Australia","en","AUD","gregorian","en",1,[0,6],"ltr","en-AU"),
+ FR:profile("FR","فرانسه","France","France","fr","EUR","gregorian","en",1,[0,6],"ltr","fr-FR"),
+ IN:profile("IN","هند","India","भारत","hi","INR","gregorian","en",1,[0,6],"ltr","hi-IN")
+};
+const STORAGE_KEY="novyra-preferences-v1";
+const calendarIntl=(calendar:string)=>calendar==="jalali"?"persian":calendar==="hijri"?"islamic-umalqura":calendar==="gregorian"?"gregory":calendar;
+const digitIntl=(digits:string)=>digits==="fa"?"arabext":digits==="ar"?"arab":digits==="en"?"latn":digits;
+const firstDayCode=(day:number):RegionalPreferences["firstDay"]=>day===0?"sunday":day===1?"monday":"saturday";
+const dateFormatFor=(locale:string)=>{try{const parts=new Intl.DateTimeFormat(locale,{year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date(Date.UTC(2025,10,24)));const order=parts.filter(p=>["year","month","day"].includes(p.type)).map(p=>p.type==="year"?"YYYY":p.type==="month"?"MM":"DD");const sep=locale.startsWith("de")||locale.startsWith("fr")?".":"/";return order.join(sep)}catch{return "YYYY-MM-DD"}};
+export function detectCountry():string {
+  if(typeof Intl==="undefined")return "US";
+  let locale="";try{locale=Intl.DateTimeFormat().resolvedOptions().locale||""}catch{}
+  let region="";try{region=new Intl.Locale(locale).region||""}catch{}
+  if(region&&REGION_PROFILES[region])return region;
+  let zone="";try{zone=Intl.DateTimeFormat().resolvedOptions().timeZone||""}catch{}
+  const zones:Record<string,string>={"Asia/Tehran":"IR","Asia/Kabul":"AF","Asia/Dubai":"AE","Asia/Riyadh":"SA","Asia/Baghdad":"IQ","Asia/Dushanbe":"TJ","Europe/London":"GB","Europe/Berlin":"DE","Europe/Istanbul":"TR","Europe/Paris":"FR","America/New_York":"US","America/Los_Angeles":"US","America/Toronto":"CA","Australia/Sydney":"AU","Asia/Kolkata":"IN"};
+  return zones[zone]||"";
 }
-
-export function readRegionalPreferences(fallback: RegionalPreferences): RegionalPreferences {
-  if (typeof window === "undefined") return fallback;
-  try {
-    const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || "{}");
-    return { ...fallback, ...saved, numberSystem: saved.numberSystem || saved.digits || fallback.numberSystem };
-  } catch { return fallback; }
+export function profilePreferences(country:string):RegionalPreferences {
+  const p=REGION_PROFILES[country]||null;
+  if(p)return {country:p.code,language:p.language,direction:p.dir,currency:p.currency,calendar:calendarIntl(p.calendar),dateFormat:dateFormatFor(p.locale),numberSystem:digitIntl(p.digits),digits:p.digits,firstDay:firstDayCode(p.firstDay),weekend:[...p.weekend],locale:p.locale};
+  let locale="en-US";try{locale=Intl.DateTimeFormat().resolvedOptions().locale||locale}catch{}
+  let language="en";try{language=new Intl.Locale(locale).language||"en"}catch{}
+  let direction: "rtl"|"ltr"=["ar","fa","he","ur","ps","ckb"].includes(language)?"rtl":"ltr";
+  let currency="USD";try{const region=new Intl.Locale(locale).region;if(region){const map:Record<string,string>={GB:"GBP",DE:"EUR",FR:"EUR",CA:"CAD",AU:"AUD",IN:"INR",TR:"TRY",AE:"AED",SA:"SAR",IQ:"IQD",TJ:"TJS"};currency=map[region]||currency}}catch{}
+  return {country:"US",language,direction,currency,calendar:"gregory",dateFormat:dateFormatFor(locale),numberSystem:"latn",digits:"en",firstDay:"monday",weekend:[0,6],locale};
 }
-
-export function saveRegionalPreferences(preferences: RegionalPreferences): RegionalPreferences {
-  if (typeof window === "undefined") return preferences;
-  const normalized = { ...preferences, numberSystem: preferences.numberSystem || "latn", digits: preferences.numberSystem || "latn", firstDay: preferences.firstDay };
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
-  window.localStorage.setItem("projectx-country", normalized.country);
-  window.localStorage.setItem("projectx-language", normalized.language);
-  window.localStorage.setItem("novyra-finance-currency", normalized.currency);
-  window.localStorage.setItem("novyra-date-format", normalized.dateFormat);
-  window.document.documentElement.lang = normalized.language;
-  window.document.documentElement.dir = normalized.direction;
-  window.dispatchEvent(new CustomEvent("novyra:preferences-change", { detail: normalized }));
+export function applyRegionOverrides(profilePrefs:RegionalPreferences,saved:Partial<RegionalPreferences>):RegionalPreferences {
+  const has=(key:keyof RegionalPreferences)=>Object.prototype.hasOwnProperty.call(saved,key)&&saved[key]!==undefined&&saved[key]!==null&&saved[key]!=="";
+  const legacyNumber=(saved as any).digits==="fa"?"arabext":(saved as any).digits==="ar"?"arab":(saved as any).digits==="en"?"latn":saved.numberSystem;
+  const legacyCalendar=saved.calendar==="jalali"?"persian":saved.calendar==="gregorian"?"gregory":saved.calendar;
+  return {...profilePrefs,...saved,
+    language:has("language")?String(saved.language):profilePrefs.language,
+    currency:has("currency")?String(saved.currency):profilePrefs.currency,
+    calendar:has("calendar")?String(legacyCalendar):profilePrefs.calendar,
+    numberSystem:has("numberSystem")?String(legacyNumber):profilePrefs.numberSystem,
+    firstDay:has("firstDay")?saved.firstDay!:profilePrefs.firstDay,
+    direction:has("direction")?saved.direction!:profilePrefs.direction,
+    dateFormat:has("dateFormat")?String(saved.dateFormat):profilePrefs.dateFormat,
+    weekend:profilePrefs.weekend,
+    overrides:{language:has("language"),currency:has("currency"),calendar:has("calendar"),digits:has("numberSystem")||has("digits"),firstDay:has("firstDay")}
+  };
+}
+export function localeForPreferences(prefs:Pick<RegionalPreferences,"language"|"calendar"|"numberSystem"> & Partial<RegionalPreferences>):string {
+  const base=prefs.locale||({fa:"fa-IR",ar:"ar-SA",ckb:"ckb-IQ",en:"en-US",de:"de-DE",ja:"ja-JP",hi:"hi-IN",tr:"tr-TR",ps:"ps-AF",tg:"tg-TJ",fr:"fr-FR"} as Record<string,string>)[prefs.language]||prefs.language||"en-US";
+  try{return new Intl.Locale(base,{calendar:calendarIntl(prefs.calendar||"gregory"),numberingSystem:digitIntl(prefs.numberSystem||"latn")}).toString()}catch{return base}
+}
+export function readRegionalPreferences(fallback:RegionalPreferences):RegionalPreferences {
+  if(typeof window==="undefined")return fallback;
+  try{const saved=JSON.parse(window.localStorage.getItem(STORAGE_KEY)||"{}");const country=saved.country||detectCountry()||fallback.country||"US";const base=profilePreferences(country);return applyRegionOverrides(base,{...saved,numberSystem:saved.numberSystem||saved.digits})}catch{return fallback}
+}
+export function saveRegionalPreferences(preferences:RegionalPreferences):RegionalPreferences {
+  if(typeof window==="undefined")return preferences;
+  const normalized={...preferences,numberSystem:preferences.numberSystem||"latn",digits:preferences.digits||({arabext:"fa",arab:"ar",latn:"en"} as Record<string,DigitKind>)[preferences.numberSystem]||"en"};
+  window.localStorage.setItem(STORAGE_KEY,JSON.stringify(normalized));
+  window.localStorage.setItem("projectx-country",normalized.country);
+  window.localStorage.setItem("projectx-language",normalized.language);
+  window.localStorage.setItem("novyra-finance-currency",normalized.currency);
+  window.localStorage.setItem("novyra-date-format",normalized.dateFormat);
+  window.document.documentElement.lang=normalized.locale||localeForPreferences(normalized);
+  window.document.documentElement.dir=normalized.direction;
+  window.dispatchEvent(new CustomEvent("novyra:preferences-change",{detail:normalized}));
   return normalized;
 }
-
-export function formatNumber(value: number, prefs: RegionalPreferences, options: Intl.NumberFormatOptions = {}): string {
-  return new Intl.NumberFormat(localeForPreferences(prefs), options).format(value);
+export function formatNumber(value:number,prefs:RegionalPreferences,options:Intl.NumberFormatOptions={}):string {
+  const locale=localeForPreferences(prefs);return new Intl.NumberFormat(locale,{useGrouping:true,...options}).format(value);
 }
-
-export function formatMoney(value: number, prefs: RegionalPreferences, options: Intl.NumberFormatOptions & { hidden?: boolean } = {}): string {
-  return formatMoneyValue(value, prefs.currency, localeForPreferences(prefs), { hidden: options.hidden });
+export function fmt(value:number,prefs:RegionalPreferences,options:Intl.NumberFormatOptions={}):string {
+  return formatNumber(value,prefs,options);
 }
-
-export function formatDate(value: Date | string | number, prefs: RegionalPreferences, options: Intl.DateTimeFormatOptions = {}): string {
-  const date = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(date.getTime())) throw new RangeError("Invalid date");
-  const formatter = new Intl.DateTimeFormat(localeForPreferences(prefs), { year: "numeric", month: "2-digit", day: "2-digit", ...options });
-  if (options.day === undefined && Object.keys(options).length > 0) return formatter.format(date);
-  const parts = Object.fromEntries(formatter.formatToParts(date).map(part => [part.type, part.value]));
-  const pattern = prefs.dateFormat || "YYYY-MM-DD";
-  return pattern.replace(/YYYY|MM|DD/g, token => token === "YYYY" ? (parts.year || "") : token === "MM" ? (parts.month || "") : (parts.day || ""));
+export function money(value:number,prefs:RegionalPreferences,options:{hidden?:boolean}={}):string {
+  return formatMoneyValue(value,prefs.currency,localeForPreferences(prefs),{hidden:options.hidden});
 }
-
-export function weekStart(value: Date | string | number, firstDay: RegionalPreferences["firstDay"]): Date {
-  const date = value instanceof Date ? new Date(value) : new Date(value);
-  if (Number.isNaN(date.getTime())) throw new RangeError("Invalid date");
-  const day = date.getDay();
-  const target = firstDay === "sunday" ? 0 : firstDay === "monday" ? 1 : 6;
-  date.setHours(0, 0, 0, 0);
-  date.setDate(date.getDate() - ((day - target + 7) % 7));
-  return date;
+export function formatMoney(value:number,prefs:RegionalPreferences,options:Intl.NumberFormatOptions & {hidden?:boolean}={}):string {
+  return money(value,prefs,{hidden:options.hidden});
 }
-
-export function defaultDateFormat(language: string, country: string): string {
-  if (country === "IR") return "YYYY/MM/DD";
-  const order = new Intl.DateTimeFormat(language || "en", { year: "numeric", month: "2-digit", day: "2-digit" })
-    .formatToParts(new Date(2025, 10, 24))
-    .filter(part => part.type === "year" || part.type === "month" || part.type === "day")
-    .map(part => part.type === "year" ? "YYYY" : part.type === "month" ? "MM" : "DD");
-  const dotCountries = new Set(["DE","AT","CH","DK","FI","NO","SE","IT","ES","FR","NL","BE","PL","CZ","SK","HU","RO","BG","HR","SI","EE","LV","LT"]);
-  return order.join(dotCountries.has(country) ? "." : "/");
+export function pct(value:number,prefs:RegionalPreferences):string {
+  const locale=localeForPreferences(prefs),negative=value<0,absolute=Math.abs(value);
+  const number=new Intl.NumberFormat(locale,{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:false}).format(absolute);
+  const sign=negative?"−":value>0?"+":"";
+  const symbol=new Intl.NumberFormat(locale,{style:"percent",maximumFractionDigits:0}).formatToParts(0).find(p=>p.type==="percentSign")?.value||"%";
+  return prefs.direction==="rtl"?sign+number+symbol:sign+number+symbol;
+}
+export function formatDate(value:Date|string|number,prefs:RegionalPreferences,options:Intl.DateTimeFormatOptions={}):string {
+  const date=value instanceof Date?value:new Date(value);if(Number.isNaN(date.getTime()))throw new RangeError("Invalid date");
+  const locale=localeForPreferences(prefs),formatter=new Intl.DateTimeFormat(locale,{year:"numeric",month:"2-digit",day:"2-digit",...options});
+  if(options.day===undefined&&Object.keys(options).length>0)return formatter.format(date);
+  const parts=Object.fromEntries(formatter.formatToParts(date).map(p=>[p.type,p.value]));
+  const pattern=prefs.dateFormat||"YYYY-MM-DD";
+  return pattern.replace(/YYYY|MM|DD/g,t=>t==="YYYY"?(parts.year||""):t==="MM"?(parts.month||""):(parts.day||""));
+}
+export function monthName(value:Date|string|number,prefs:RegionalPreferences,style:"long"|"short"="long"):string {
+  return new Intl.DateTimeFormat(localeForPreferences(prefs),{month:style,timeZone:"UTC"}).format(value instanceof Date?value:new Date(value));
+}
+export function weekdayName(value:Date|string|number,prefs:RegionalPreferences,style:"long"|"short"="short"):string {
+  return new Intl.DateTimeFormat(localeForPreferences(prefs),{weekday:style,timeZone:"UTC"}).format(value instanceof Date?value:new Date(value));
+}
+export function weekRange(value:Date|string|number,prefs:RegionalPreferences):{start:Date;end:Date} {
+  const start=weekStart(value,prefs.firstDay);const end=new Date(start);end.setDate(end.getDate()+6);return {start,end};
+}
+export function weekStart(value:Date|string|number,firstDay:RegionalPreferences["firstDay"]):Date {
+  const date=value instanceof Date?new Date(value):new Date(value);if(Number.isNaN(date.getTime()))throw new RangeError("Invalid date");
+  const day=date.getDay(),target=firstDay==="sunday"?0:firstDay==="monday"?1:6;date.setHours(0,0,0,0);date.setDate(date.getDate()-((day-target+7)%7));return date;
+}
+export function monthLength(value:Date|string|number,prefs:RegionalPreferences):number {
+  const date=value instanceof Date?value:new Date(value);if(Number.isNaN(date.getTime()))throw new RangeError("Invalid date");
+  const parts=new Intl.DateTimeFormat(localeForPreferences(prefs),{year:"numeric",month:"numeric",day:"numeric",timeZone:"UTC"}).formatToParts(date);
+  const year=Number(parts.find(p=>p.type==="year")?.value),month=Number(parts.find(p=>p.type==="month")?.value);
+  let count=0;for(let i=0;i<32;i++){const candidate=new Date(Date.UTC(2026,0,1+i,12));void candidate;}
+  const first=new Date(date.getTime());first.setUTCDate(1);
+  for(let i=0;i<32;i++){const d=new Date(first.getTime());d.setUTCDate(i+1);const p=new Intl.DateTimeFormat(localeForPreferences(prefs),{year:"numeric",month:"numeric",day:"numeric",timeZone:"UTC"}).formatToParts(d);if(Number(p.find(x=>x.type==="year")?.value)!==year||Number(p.find(x=>x.type==="month")?.value)!==month)return i;}
+  return 30;
+}
+export function compact(value:number,prefs:RegionalPreferences):string {
+  const abs=Math.abs(value),fa=prefs.language==="fa"||prefs.language==="ps",ar=prefs.language==="ar";
+  if(abs<1000)return formatNumber(value,prefs,{maximumFractionDigits:0});
+  if(abs<1_000_000){const n=value/1000;return fa?formatNumber(n,prefs,{maximumFractionDigits:1})+" هزار":ar?formatNumber(n,prefs,{maximumFractionDigits:1})+" ألف":formatNumber(n,prefs,{maximumFractionDigits:1})+"K";}
+  const n=value/1_000_000;return fa?formatNumber(n,prefs,{maximumFractionDigits:1})+"م":ar?formatNumber(n,prefs,{maximumFractionDigits:1})+" مليون":formatNumber(n,prefs,{maximumFractionDigits:1})+"M";
+}
+export function defaultDateFormat(language:string,country:string):string {
+  if(REGION_PROFILES[country])return dateFormatFor(REGION_PROFILES[country].locale);
+  const locale=language||"en-US";return dateFormatFor(locale);
 }
