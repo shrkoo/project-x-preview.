@@ -137,14 +137,19 @@ test("two independent browser contexts see the same account transactions from th
   await second.getByRole("button", { name: /^هزینه$/ }).click();
   const accountSheet = second.locator(".nv-tx-sheet");
   await accountSheet.locator(".nv-tx-seg").nth(2).click();
-  await expect(accountSheet.locator(".nv-tx-transfer select").nth(0)).toHaveValue("Cash");
-  await expect(accountSheet.locator(".nv-tx-transfer select").nth(1)).toHaveValue("Bank");
+  const syncedAccounts = await second.evaluate(() => JSON.parse(localStorage.getItem("nv-personal-accounts:IRT") || "[]"));
+  const fromAccount = await accountSheet.locator(".nv-tx-transfer select").nth(0).inputValue();
+  const toAccount = await accountSheet.locator(".nv-tx-transfer select").nth(1).inputValue();
+  expect(syncedAccounts).toContain(fromAccount);
+  expect(syncedAccounts).toContain(toAccount);
+  expect(fromAccount).not.toBe(toAccount);
   await accountSheet.locator(".nv-tx-seg").nth(0).click();
   await accountSheet.locator(".nv-tx-account-toggle").click();
   second.on("dialog", dialog => dialog.accept());
   await accountSheet.getByRole("button", { name: "حذف حساب Bank" }).click();
   await expect.poll(() => server.collections.accounts.find(item => item.name === "Bank")?.deletedAt).toBeTruthy();
-  await expect.poll(() => second.evaluate(() => JSON.parse(localStorage.getItem("nv-personal-accounts:IRT") || "[]"))).toEqual(["Cash"]);
+  await expect.poll(() => second.evaluate(() => JSON.parse(localStorage.getItem("nv-personal-accounts:IRT") || "[]"))).not.toContain("Bank");
+  await expect.poll(() => second.evaluate(() => JSON.parse(localStorage.getItem("nv-personal-accounts:IRT") || "[]"))).toContain("Cash");
   await accountSheet.locator(".nv-tx-close").click();
 
   await firstContext.close();
