@@ -150,7 +150,10 @@ test("pre-sync migration, cross-context tombstones and 60-second no-resurrection
   // The home dashboard renders compact .nv-p-tx cards; open the full transaction list before using the edit control.
   await first.getByRole("button", { name: /مشاهده همه/ }).click();
   const txRow = first.locator(".nf-transaction").filter({ hasText: "Old local transaction" });
+  await expect(txRow.getByRole("button", { name: "ویرایش تراکنش" })).toHaveCSS("width", "40px");
+  await expect(txRow.getByRole("button", { name: "حذف" })).toHaveCSS("border-radius", "50%");
   await txRow.getByRole("button", { name: "ویرایش تراکنش" }).click();
+  await expect(first.locator(".nv-tx-sheet .nv-tx-field input").first()).toHaveValue("Old local transaction");
   await first.locator(".nv-tx-delete").click();
   await first.locator(".nv-tx-confirm").getByRole("button", { name: "حذف" }).click();
 
