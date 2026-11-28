@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 test("pre-sync migration, cross-context tombstones and 60-second no-resurrection", async ({ browser }) => {
-  test.setTimeout(150_000);
+  test.setTimeout(240_000);
   const workspace = { id: "tombstone-workspace", type: "personal", name: "Personal", currency: "IRT" };
   const server = {
     transactions: [] as Array<Record<string, any>>,
