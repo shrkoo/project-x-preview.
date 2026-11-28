@@ -128,7 +128,9 @@ for(const scenario of cases){
   await expect(transferSheet.locator(".nv-tx-save-another")).toBeDisabled();
   await expect(transferSheet.locator(".nv-tx-disabled-reason")).toContainText("مبلغ را وارد کنید");
   await transferSheet.locator("#nv-tx-amount").fill("250000");
-  await expect(transferSheet.locator(".nv-tx-disabled-reason")).toContainText("حساب مبدأ و مقصد را انتخاب کنید");
+  await expect(transferSheet.locator(".nv-tx-transfer select").nth(0)).toHaveValue("Checking");
+  await expect(transferSheet.locator(".nv-tx-transfer select").nth(1)).toHaveValue("Savings");
+  await expect(transferSheet.locator(".nv-tx-disabled-reason")).toHaveCount(0);
   await expect(transferSheet.locator(".nv-tx-transfer")).toHaveCSS("margin-top","12px");
   await transferSheet.locator('input[placeholder="توضیح (اختیاری)"]').fill("انتقال پس‌انداز");
   await transferSheet.locator(".nv-tx-transfer select").nth(0).selectOption("Checking");
