@@ -9,7 +9,12 @@ test("Tehran date crosses midnight at Tehran midnight, not UTC midnight", () => 
   assert.equal(dateOffsetInTehran(-1, new Date("2026-11-27T20:30:00.000Z")), "2026-11-27");
 });
 
-test("opening balances are included before income, expense and transfers", () => {\n  const events = [{ id: "expense", kind: "expense", amount: 250, account: "Cash" }, { id: "transfer", kind: "transfer", amount: 100, fromAccount: "Cash", toAccount: "Bank" }];\n  assert.deepEqual(calculateAccountBalances(events, { Cash: 1000, Bank: 50 }), { Cash: 650, Bank: 150 });\n});\n\ntest("transfer changes account balances but not income or expense totals", () => {
+test("opening balances are included before income, expense and transfers", () => {
+  const events = [{ id: "expense", kind: "expense", amount: 250, account: "Cash" }, { id: "transfer", kind: "transfer", amount: 100, fromAccount: "Cash", toAccount: "Bank" }];
+  assert.deepEqual(calculateAccountBalances(events, { Cash: 1000, Bank: 50 }), { Cash: 650, Bank: 150 });
+});
+
+test("transfer changes account balances but not income or expense totals", () => {
   const events = [
     { id: "i", kind: "income", amount: 1000, account: "Cash" },
     { id: "e", kind: "expense", amount: 200, account: "Cash" },
