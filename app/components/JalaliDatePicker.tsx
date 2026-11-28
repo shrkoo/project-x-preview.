@@ -63,7 +63,7 @@ function formatJalaliDate(value: string, language: string): string {
   if (!value) return "";
   const parts = jalaliParts(fromGregorianISO(value));
   const locale = language === "en" ? "en-US" : "fa-IR-u-nu-arabext";
-  const format = (number: number) => new Intl.NumberFormat(locale, { useGrouping: false }).format(number).padStart(2, "0");
+  const format = (number: number) => new Intl.NumberFormat(locale, { useGrouping: false }).format(number).padStart(2, language === "en" ? "0" : "۰");
   return `${format(parts.year)}/${format(parts.month)}/${format(parts.day)}`;
 }
 
