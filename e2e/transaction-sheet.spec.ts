@@ -119,6 +119,7 @@ for(const scenario of cases){
   await transferSheet.getByRole("button",{name:scenario.language==="en"?/Transfer/:/انتقال وجه/}).click();
   await expect(transferSheet.locator(".nv-tx-no-transfer-accounts")).toHaveCount(0);
   await expect(transferSheet.locator(".nv-tx-transfer select")).toHaveCount(2);
+  await page.screenshot({path:testInfo.outputPath(`finance-transfer-${scenario.width}.png`)});
   await transferSheet.locator(".nv-tx-section-title button").filter({hasText:/افزودن حساب|Add account/}).click();
   await expect(page.locator(".nv-tx-account-modal")).toBeVisible();
   await page.screenshot({path:testInfo.outputPath(`finance-add-account-${scenario.width}.png`)});
