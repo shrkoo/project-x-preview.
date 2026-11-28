@@ -49,6 +49,46 @@ const cash=(n:number,c:string,l:string,digits:NumberSystemCode="latn")=><bdi dir
 function smoothWavePath(values:number[]){if(!values.length)return "";const source=values.map(v=>Math.max(0,v));const smoothed=source.map((_,i)=>{const at=(j:number)=>source[Math.max(0,Math.min(source.length-1,j))];return (at(i-2)+2*at(i-1)+3*at(i)+2*at(i+1)+at(i+2))/9});const count=Math.min(10,smoothed.length);const sampled=Array.from({length:count},(_,i)=>{const pos=i*(smoothed.length-1)/Math.max(1,count-1),lo=Math.floor(pos),hi=Math.ceil(pos),mix=pos-lo;return smoothed[lo]*(1-mix)+smoothed[hi]*mix});const max=Math.max(...sampled,1);const pts=sampled.map((v,i)=>({x:2+i*96/Math.max(1,sampled.length-1),y:27-Math.sqrt(v/max)*21}));if(pts.length===1)return `M ${pts[0].x} ${pts[0].y}`;let d=`M ${pts[0].x} ${pts[0].y}`;for(let i=0;i<pts.length-1;i++){const p0=pts[Math.max(0,i-1)],p1=pts[i],p2=pts[i+1],p3=pts[Math.min(pts.length-1,i+2)],dx=p2.x-p1.x;const tension=.72,c1x=p1.x+dx*tension/3,c1y=p1.y+(p2.y-p0.y)*tension/6,c2x=p2.x-dx*tension/3,c2y=p2.y-(p3.y-p1.y)*tension/6;d+=` C ${c1x} ${c1y}, ${c2x} ${c2y}, ${p2.x} ${p2.y}`}return d}
 const categoryDisplayLabel=(c:string,en:boolean)=>en?({"عمومی":"General","خوراک":"Food","حمل‌ونقل":"Transport","خانه":"Housing","سلامت":"Health","آموزش":"Education","حقوق":"Salary","سرمایه‌گذاری":"Investments","پس‌انداز":"Savings","فروش":"Sales","قبض":"Bills","سایر":"Other"} as Record<string,string>)[c]||c:c;
 
+
+type ChxPoint={x:number;y:number};
+const chxX=(index:number)=>8+(index/29)*288;
+const chxY=(value:number,niceMax:number)=>Math.max(16,Math.min(168,168-(value/niceMax)*152));
+const chxNiceMax=(maxValue:number)=>{
+ const choices=[100_000,200_000,250_000,500_000,1_000_000,1_500_000,2_000_000,2_500_000,5_000_000,10_000_000];
+ return choices.find(value=>value>=maxValue*1.1)??Math.ceil((maxValue*1.1)/1_000_000)*1_000_000;
+};
+const chxTickLabel=(value:number,digits:NumberSystemCode)=>{
+ if(value===0)return "۰";
+ if(value<1_000_000)return fmt(value/1_000,digits)+" هزار";
+ const scaled=value/1_000_000,whole=Math.floor(scaled),fraction=Math.round((scaled-whole)*1000);
+ if(!fraction)return fmt(whole,digits)+"م";
+ const fractionText=fmt(fraction,digits).padStart(3,"۰").replace(/۰+$/,"");
+ return fmt(whole,digits)+"٫"+fractionText+"م";
+};
+const chxMonotonePath=(values:number[],niceMax:number)=>{
+ const ys=values.map(value=>chxY(value,niceMax)),xs=values.map((_,index)=>chxX(index));
+ if(values.length<2)return "M 8 168 L 296 168";
+ const dx=xs[1]-xs[0],slopes=ys.slice(0,-1).map((value,index)=>(ys[index+1]-value)/dx);
+ const tangents=ys.map((_,index)=>{
+  if(index===0)return slopes[0];
+  if(index===ys.length-1)return slopes[slopes.length-1];
+  const before=slopes[index-1],after=slopes[index];
+  return before*after<=0?0:2/(1/before+1/after);
+ });
+ let path="M "+xs[0]+" "+ys[0];
+ for(let index=0;index<ys.length-1;index++){
+  const slope=slopes[index];let m0=tangents[index],m1=tangents[index+1];
+  if(slope===0){m0=0;m1=0;}else{
+   const alpha=m0/slope,beta=m1/slope,sum=alpha*alpha+beta*beta;
+   if(sum>9){const scale=3/Math.sqrt(sum);m0=scale*alpha*slope;m1=scale*beta*slope;}
+  }
+  const x0=xs[index],x1=xs[index+1],y0=ys[index],y1=ys[index+1];
+  const c1y=Math.max(16,Math.min(168,y0+m0*dx/3)),c2y=Math.max(16,Math.min(168,y1-m1*dx/3));
+  path+=" C "+(x0+dx/3)+" "+c1y+", "+(x1-dx/3)+" "+c2y+", "+x1+" "+y1;
+ }
+ return path;
+};
+
 export default function NovyraLuxuryApp({account,language,notice,onClearNotice,onLanguageChange,directionOverride,accountType="personal",onAccountTypeChange,onLogout}:Props){
 const hasTranslation=true;const t=words[language]||words.en!;const homeT=words.fa!;const dir=directionOverride||(languageByCode.get(language)?.rtl?"rtl":"ltr");const initialRegional=readRegionalPreferences({...regionalFallback,country:language==="en"?"US":"IR",language,direction:dir,currency:language==="en"?"USD":"IRR",calendar:language==="en"?"gregory":"persian",numberSystem:language==="en"?"latn":"arabext",firstDay:language==="en"?"sunday":"saturday"});const loc=localeForPreferences(initialRegional);
 const [appLockType,setAppLockType]=useState<"none"|"pin"|"pattern">(account.profile?.appLockType || (typeof window!=="undefined" ? localStorage.getItem("projectx-app-lock-type") as "none"|"pin"|"pattern"|null : null) || "none");const [tab,setTab]=useState<Tab>("overview"),[items,setItems]=useState<Tx[]>([]),[workspaceId,setWorkspaceId]=useState(""),[ready,setReady]=useState(false),[show,setShow]=useState(false),[editingId,setEditingId]=useState<string|null>(null),[quickAddOpen,setQuickAddOpen]=useState(false),[notificationsOpen,setNotificationsOpen]=useState(false),[quickBusinessKind,setQuickBusinessKind]=useState<"income"|"expense">("expense"),[quickBusinessRequest,setQuickBusinessRequest]=useState(0),[invoiceRequest,setInvoiceRequest]=useState(0),[msg,setMsg]=useState(notice||""),[query,setQuery]=useState(""),[kindFilter,setKindFilter]=useState("all"),[currency,setCurrency]=useState(initialRegional.currency),[saving,setSaving]=useState("500000"),[months,setMonths]=useState("12"),[theme,setTheme]=useState<"light"|"dark"|"auto">("light"),[showBalance,setShowBalance]=useState(()=>{if(typeof window==="undefined")return true;const saved=window.localStorage.getItem("novyra-show-balance");return saved===null?true:saved==="true"}),[spendCategory,setSpendCategory]=useState(""),[transactionCategory,setTransactionCategory]=useState("all"),[groupByCategory,setGroupByCategory]=useState(false),[dateFrom,setDateFrom]=useState(""),[dateTo,setDateTo]=useState(""),[savingGoalTarget,setSavingGoalTarget]=useState(0),[prefs,setPrefs]=useState<Preferences>(()=>({...defaultPreferences,country:initialRegional.country,calendar:initialRegional.calendar as CalendarCode,digits:initialRegional.numberSystem as NumberSystemCode,firstDay:initialRegional.firstDay,dateFormat:initialRegional.dateFormat})); const homeDemoMode=false; const viewItems=items; const viewCurrency=currency;
@@ -216,7 +256,7 @@ function FinancialCalendar({items,currency,digits,calendar,firstDay,monthlyBudge
 }
 
 function SpendingPage({items,currency,loc,t,language,digits,setTab,categoryFilter,clearCategory,monthlyBudget}:{items:Tx[];currency:string;loc:string;t:Record<string,string>;language:Language;digits:NumberSystemCode;setTab:(v:Tab)=>void;categoryFilter:string;clearCategory:()=>void;monthlyBudget:string}){
-const en=language==="en"||!words[language];const [activeDay,setActiveDay]=useState<number|null>(null);
+const en=language==="en"||!words[language];const [selectedDay,setSelectedDay]=useState<number|null>(null);
 const aliases:Record<string,string[]>={"خوراک":["خوراک","Food","غذا"],"رفت‌وآمد":["رفت‌وآمد","حمل‌ونقل","Travel"],"خرید":["خرید","Shopping"],"سایر":["سایر","Other"]};
 const accepted=categoryFilter?aliases[categoryFilter]||[categoryFilter]:[];
 const expenses=items.filter(x=>x.kind==="expense"&&(!categoryFilter||accepted.includes(x.category)));
@@ -235,26 +275,23 @@ const highTrend=isDemo?4.65:high?categoryWeekChange(high.category):0;
 const lowTrend=isDemo?-2.43:low?categoryWeekChange(low.category):0;
 const demo=[3_200_000,3_650_000,4_100_000,4_800_000,5_200_000,5_900_000,6_400_000,7_100_000,7_650_000,7_900_000,7_400_000,6_850_000,6_300_000,5_900_000,5_500_000,5_100_000,4_700_000,4_300_000,3_900_000,3_500_000,3_100_000,2_800_000,2_500_000,2_250_000,2_100_000,2_350_000,2_600_000,2_450_000,2_300_000,2_200_000];
 const chartValues=days;
-const dataIndices=chartValues.map((v,i)=>v>0?i:-1).filter(i=>i>=0);
-const hasData=dataIndices.length>0;
-const chartReady=dataIndices.length>=2;
-const points=chartValues.map((v,i)=>({x:i*600/(chartValues.length-1),y:184-(Math.min(v,max)/max)*136,v,day:i+1}));
-const monotonePath=(values:{x:number;y:number}[])=>{
- if(values.length<2)return "M 0 184 L 600 184";
- const slopes=values.slice(0,-1).map((p,i)=>(values[i+1].y-p.y)/(values[i+1].x-p.x));
- const tangents=values.map((p,i)=>i===0?slopes[0]:i===values.length-1?slopes[slopes.length-1]:(slopes[i-1]*slopes[i]<=0?0:2/(1/slopes[i-1]+1/slopes[i])));
- return values.map((p,i)=>{if(i===0)return `M ${p.x} ${p.y}`;const prev=values[i-1],dx=p.x-prev.x;return ` C ${prev.x+dx/3} ${prev.y+tangents[i-1]*dx/3}, ${p.x-dx/3} ${p.y-tangents[i]*dx/3}, ${p.x} ${p.y}`}).join("");
+const chartMaxValue=Math.max(...chartValues,0);
+const niceMax=chxNiceMax(chartMaxValue);
+const chartTicks=[0,niceMax/4,niceMax/2,niceMax*3/4,niceMax];
+const chartPath=chartMaxValue>0?chxMonotonePath(chartValues,niceMax):"M 8 168 L 296 168";
+const chartArea=chartPath+" L 296 168 L 8 168 Z";
+const defaultSelectedIndex=chartValues.reduce((best,value,index)=>value>=chartValues[best]?index:best,0);
+const selectedIndex=selectedDay===null?defaultSelectedIndex:Math.max(0,Math.min(29,selectedDay-1));
+const selectedValue=chartValues[selectedIndex]??0;
+const selectedX=chxX(selectedIndex),selectedY=chxY(selectedValue,niceMax);
+const selectedXPct=((selectedX-8)/288)*100,selectedYPct=(selectedY/200)*100;
+const handleChartPointer=(clientX:number)=>{
+ const plot=document.querySelector<HTMLElement>(".chx-data-area");
+ if(!plot)return;
+ const bounds=plot.getBoundingClientRect();
+ const ratio=Math.max(0,Math.min(1,(clientX-bounds.left)/Math.max(bounds.width,1)));
+ setSelectedDay(Math.round(ratio*29)+1);
 };
-const line=chartReady?monotonePath(points):"M 0 184 L 600 184";
-const area=chartReady?line+" L 600 184 L 0 184 Z":"";
-const peakIndex=points.reduce((best,p,i)=>p.v>points[best].v?i:best,0);
-const defaultIndex=hasData?peakIndex:points.length-1;
-const selectedIndex=activeDay===null?defaultIndex:Math.min(points.length-1,Math.max(0,activeDay-1));
-const selected=points[selectedIndex];
-const yLabels=Array.from({length:5},(_,i)=>max*(1-i/4));
-const yLabelText=(v:number)=>v===0?"۰":v>=1_000_000?`${fmt(v/1_000_000,digits)}م`:`${fmt(v/1_000,digits)}ه`;
-const chartDateLine=new Intl.DateTimeFormat("fa-IR-u-ca-persian",{day:"numeric",month:"long"}).format(new Date(now.getFullYear(),now.getMonth(),selected.day));
-const selectNearestDataDay=(clientX:number,left:number,width:number)=>{const target=Math.max(0,Math.min(29,Math.round(((clientX-left)/Math.max(width,1))*29)));const nearest=dataIndices.reduce((best,index)=>Math.abs(index-target)<Math.abs(best-target)?index:best,dataIndices[0]??29);setActiveDay(nearest+1)};
 
 const demoTotal=6_650_000,demoPrevious=6_354_860;
 const displayTotal=isDemo?demoTotal:currentTotal;
@@ -265,28 +302,25 @@ const pct=(n:number)=>`${n>0?"+":n<0?"−":""}${fmt(Math.abs(n),digits)}٪`;
 const currencyUnit=currency==="IRT"||currency==="TOMAN"?"تومان":currency==="IRR"?"ریال":(currencies.find(x=>x.code===currency)?.symbol||currency);
 return <div className="nv-ref-spending-page an-screen">
 {categoryFilter&&<div className="nv-spend-filter"><span>{en?"Category: ":"دسته: "}{categoryFilter}</span><button onClick={clearCategory}>{en?"Clear filter":"حذف فیلتر"}</button></div>}
-<section className="nf-panel nv-spend-total">
+<section className="nf-panel nv-spend-total chx-card">
 <div className="nv-spend-total-head an-spend-total-head"><div><small>مجموع هزینه ماهانه</small><h2 className="an-spend-total-amount"><bdi dir="ltr">{spendFmt(displayTotal)}</bdi></h2></div><button className="an-spend-arrow" onClick={()=>setTab("reports")} aria-label="گزارش کامل"><ArrowLeft size={16}/></button></div>
-<div className="nv-spend-chart an-chart">
-<div className="nv-spend-y an-y-labels">{yLabels.map(v=><span key={v}><bdi dir="rtl">{yLabelText(v)}</bdi></span>)}</div>
-<div className="nv-spend-plot an-chart-plot">
-<svg viewBox="0 0 600 200" preserveAspectRatio="none" role="img" aria-label="نمودار هزینه‌های روزانه ماه" onPointerDown={e=>{const r=e.currentTarget.getBoundingClientRect();selectNearestDataDay(e.clientX,r.left,r.width)}} onPointerMove={e=>{if(e.pointerType==="mouse"||e.buttons>0){const r=e.currentTarget.getBoundingClientRect();selectNearestDataDay(e.clientX,r.left,r.width)}}}>
-<defs>
- <linearGradient id="spendFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#22C55E" stopOpacity=".30"/><stop offset="100%" stopColor="#22D3EE" stopOpacity="0"/></linearGradient>
- <linearGradient id="spendLine" x1="0" x2="1" y1="0" y2="0"><stop offset="0%" stopColor="#22D3EE"/><stop offset="100%" stopColor="#16A34A"/></linearGradient>
-</defs>
-{[0,1,2,3].map(i=><line key={"grid"+i} x1="0" x2="600" y1={32+i*38} y2={32+i*38} stroke="#64748B" strokeOpacity=".10" strokeWidth="1" strokeDasharray="4 5"/>)}
-{chartReady&&<path d={area} className="an-spend-area" fill="url(#spendFill)"/>}
-<path d={line} className={chartReady?"an-spend-line":"an-spend-empty-line"} fill="none" stroke={chartReady?"url(#spendLine)":"#CBD5E1"} strokeWidth={chartReady?2.5:1.5} strokeLinecap="round" strokeLinejoin="round"/>
-{chartReady&&<line x1={selected.x} x2={selected.x} y1={selected.y} y2="184" stroke="#16A34A" strokeOpacity=".4" strokeWidth="1"/>}
-{chartReady&&<circle className="an-spend-selected-point" cx={selected.x} cy={selected.y} r="6" fill="#FFFFFF" stroke="#16A34A" strokeWidth="3"/>}
-</svg>
-{chartReady&&<div className={`nv-spend-tooltip an-chart-tooltip${selected.y<40?" is-below":""}`} style={{left:`clamp(78px, ${selected.x/600*100}%, calc(100% - 78px))`,top:`${selected.y<40?48+selected.y+12:48+selected.y-12}px`}} aria-live="polite">
- <b>{fmt(selected.v,digits)} تومان</b><small>{chartDateLine}</small><i aria-hidden="true"/>
-</div>}
-{!chartReady&&<div className="an-spend-empty">هنوز داده کافی نیست</div>}
-</div>
-<div className="nv-spend-axis an-x-axis">{[1,5,10,15,20,25,30].map(day=><span key={day} className={chartReady&&selected.day===day?"is-selected":""}>{fmt(day,digits)}</span>)}</div>
+<div className="chx-wrap" onPointerDown={event=>handleChartPointer(event.clientX)} onPointerMove={event=>{if(event.pointerType==="mouse"||event.buttons>0)handleChartPointer(event.clientX)}} role="group" aria-label="نمودار هزینه‌های روزانه ماه">
+ <div className="chx-plot-column">
+  <svg viewBox="0 0 340 200" width="100%" preserveAspectRatio="none" style={{display:"block",height:"200px"}} role="img" aria-label="نمودار هزینه‌های روزانه ماه">
+   <defs><linearGradient id="chx-area-fill" x1="0" y1="16" x2="0" y2="168" gradientUnits="userSpaceOnUse"><stop offset="0%" stopColor="rgba(34,197,94,.28)"/><stop offset="100%" stopColor="rgba(34,197,94,0)"/></linearGradient></defs>
+   {chartTicks.map((tick,index)=><line key={"chx-grid-"+index} x1="8" x2="296" y1={chxY(tick,niceMax)} y2={chxY(tick,niceMax)} stroke={index===0?"rgba(100,116,139,.25)":"rgba(100,116,139,.15)"} strokeWidth="1" strokeDasharray={index===0?"none":"4 4"}/>)}
+   {chartMaxValue>0&&<path d={chartArea} fill="url(#chx-area-fill)"/>}
+   <path d={chartPath} stroke="#16A34A" strokeWidth="2.5" fill="none" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke"/>
+  </svg>
+  <div className="chx-data-area">
+   {chartMaxValue>0&&<div className="chx-guide" style={{left:`${selectedXPct}%`,top:`${selectedYPct}%`,height:`${((168-selectedY)/200)*100}%`}}/>}
+   {chartMaxValue>0&&<div className="chx-point" style={{left:`${selectedXPct}%`,top:`${selectedYPct}%`}}/>}
+   {chartMaxValue>0&&<div className={`chx-tooltip${selectedYPct<22?" chx-tooltip-below":""}`} style={{left:`clamp(56px, ${selectedXPct}%, calc(100% - 56px))`,...(selectedYPct<22?{top:`calc(${selectedYPct}% + 14px)`}:{bottom:`calc(100% - ${selectedYPct}% + 14px)`})}}>{fmt(selectedValue,digits)} تومان</div>}
+  </div>
+  <div className="chx-x-axis">{[1,5,10,15,20,25,30].map(day=><span key={day} style={{left:`${chxX(day-1)/340*100}%`}}>{fmt(day,digits)}</span>)}</div>
+ </div>
+ <div className="chx-y-labels">{chartTicks.map((tick,index)=><span key={"chx-y-"+index} style={{top:`${(chxY(tick,niceMax)/200)*100}%`}}>{chxTickLabel(tick,digits)}</span>)}</div>
+ {chartMaxValue===0&&<div className="chx-empty">هنوز داده کافی نیست</div>}
 </div>
 {monthlyBudget&&<div className="nv-spend-budget">بودجه ماهانه: <bdi dir="ltr">{spendFmt(Number(monthlyBudget)||0)}</bdi> · {Number(monthlyBudget)>0?Math.round(currentTotal/Number(monthlyBudget)*100)+"% used":"—"}</div>}
 </section>
