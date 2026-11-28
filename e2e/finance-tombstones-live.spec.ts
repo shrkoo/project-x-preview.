@@ -114,6 +114,7 @@ test("LIVE Preview Worker/D1 tombstones survive cross-device sync for 61 seconds
   // Delete the migrated account through the real transaction sheet.
   await first.locator("nav.nv-ref-dock button[aria-label='خانه']").click();
   await first.locator(".nv-p-quick button").first().click();
+  await first.locator(".nv-tx-account-toggle").click();
   await first.getByRole("button", { name: "حذف حساب " + ids.account }).click();
   await first.locator(".nv-tx-close").click();
   const discardDialog = first.locator(".nv-tx-confirm");
