@@ -91,7 +91,7 @@ for(const scenario of cases){
   await page.getByRole("button",{name:scenario.language==="en"?/^Income$/:/^درآمد$/}).click();
   const incomeSheet=page.getByRole("dialog",{name:/New income|درآمد جدید/});
   await expect(incomeSheet).toBeVisible();
-  await expect(incomeSheet.locator(".nv-tx-field")).toContainText(scenario.language==="fa"?"عنوان / منبع درآمد":"Title / income source");
+  await expect(incomeSheet.locator(".nv-tx-field").first()).toContainText(scenario.language==="fa"?"عنوان / منبع درآمد":"Title / income source");
   await expect(incomeSheet.locator(".nv-tx-field input").first()).toHaveValue("");
   await incomeSheet.locator("#nv-tx-amount").fill("5000000");
   await incomeSheet.locator(".nv-tx-field input").first().fill("E2E income");
