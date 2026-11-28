@@ -26,7 +26,7 @@ export function summarizeTransactions(events: FinanceEvent[]) {
   }, { income: 0, expense: 0 });
 }
 
-export function calculateAccountBalances(events: FinanceEvent[]) {
+export function calculateAccountBalances(events: FinanceEvent[], openingBalances: Record<string, number> = {}) {
   return events.reduce<Record<string, number>>((balances, event) => {
     if (event.kind === "transfer") {
       if (event.fromAccount) balances[event.fromAccount] = (balances[event.fromAccount] || 0) - event.amount;
@@ -35,7 +35,7 @@ export function calculateAccountBalances(events: FinanceEvent[]) {
       balances[event.account] = (balances[event.account] || 0) + (event.kind === "income" ? event.amount : -event.amount);
     }
     return balances;
-  }, {});
+  }, Object.fromEntries(Object.entries(openingBalances).map(([name, amount]) => [name, Number.isFinite(amount) ? amount : 0])));
 }
 
 export function isValidTransfer(amount: number, from: string, to: string): boolean {
