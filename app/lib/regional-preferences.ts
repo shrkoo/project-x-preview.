@@ -69,7 +69,7 @@ export function applyRegionOverrides(profilePrefs:RegionalPreferences,saved:Part
 }
 export function localeForPreferences(prefs:Pick<RegionalPreferences,"language"|"calendar"|"numberSystem"> & Partial<RegionalPreferences>):string {
   const base=prefs.locale||({fa:"fa-IR",ar:"ar-SA",ckb:"ckb-IQ",en:"en-US",de:"de-DE",ja:"ja-JP",hi:"hi-IN",tr:"tr-TR",ps:"ps-AF",tg:"tg-TJ",fr:"fr-FR"} as Record<string,string>)[prefs.language]||prefs.language||"en-US";
-  try{return new Intl.Locale(base,{calendar:calendarIntl(prefs.calendar||"gregory"),numberingSystem:digitIntl(prefs.numberSystem||"latn")}).toString()}catch{return base}
+  try{const parsed=new Intl.Locale(base);const parts=[prefs.language||parsed.language,parsed.script,prefs.country||parsed.region].filter(Boolean);return new Intl.Locale(parts.join("-")||"en-US",{calendar:calendarIntl(prefs.calendar||"gregory"),numberingSystem:digitIntl(prefs.numberSystem||"latn")}).toString()}catch{return base}
 }
 export function readRegionalPreferences(fallback:RegionalPreferences):RegionalPreferences {
   if(typeof window==="undefined")return fallback;
