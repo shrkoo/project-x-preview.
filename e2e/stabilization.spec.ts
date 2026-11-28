@@ -212,6 +212,38 @@ for (const language of ["fa", "en"] as const) {
 }
 
 
+for (const viewport of [{ width: 360, height: 640 }, { width: 390, height: 844 }, { width: 420, height: 844 }]) {
+  test(`negative balance label never overlaps amount at ${viewport.width}px`, async ({ page }, testInfo) => {
+    await page.setViewportSize(viewport);
+    await prepare(page, "fa", "personal");
+    await page.addInitScript(() => {
+      localStorage.setItem("novyra-finance-currency", "IRT");
+      localStorage.setItem("novyra-preferences-v1", JSON.stringify({
+        country: "IR", language: "fa", direction: "rtl", currency: "IRT", calendar: "persian",
+        dateFormat: "YYYY/MM/DD", numberSystem: "arabext", digits: "arabext", firstDay: "saturday"
+      }));
+      localStorage.setItem("novyra-finance-transactions-v1:pw-user:personal", JSON.stringify([
+        { id: "negative-layout-proof", title: "Negative balance proof", amount: 100000, kind: "expense", category: "عمومی", date: "2026-11-28", updatedAt: "2026-11-28T10:00:00.000Z" }
+      ]));
+    });
+    await page.goto("/");
+    const link = page.locator(".nv-p-account-link");
+    await expect(link).toBeVisible({ timeout: 30_000 });
+    const text = (await link.locator("strong").innerText()).replace(/[\u2066-\u2069]/g, "");
+    expect(text).toContain("−۱۰۰٬۰۰۰ تومان");
+    const geometry = await link.evaluate(element => {
+      const label = element.querySelector("span")!.getBoundingClientRect();
+      const amount = element.querySelector("strong")!.getBoundingClientRect();
+      const icon = element.querySelector("svg")!.getBoundingClientRect();
+      return { labelBottom: label.bottom, amountTop: amount.top, amountBottom: amount.bottom, iconTop: icon.top, iconBottom: icon.bottom, width: element.getBoundingClientRect().width, scrollWidth: element.scrollWidth, clientWidth: element.clientWidth };
+    });
+    expect(geometry.amountTop).toBeGreaterThanOrEqual(geometry.labelBottom);
+    expect(geometry.amountBottom).toBeLessThanOrEqual(geometry.iconBottom + 2);
+    expect(geometry.scrollWidth).toBeLessThanOrEqual(geometry.clientWidth + 1);
+    await page.screenshot({ path: testInfo.outputPath(`negative-balance-${viewport.width}.png`), fullPage: false });
+  });
+}
+
 for (const viewport of [{ width: 1280, height: 800 }, { width: 1440, height: 900 }]) {
   test(`personal desktop home is centered and captured at ${viewport.width}x${viewport.height}`, async ({ page }, testInfo) => {
     await page.setViewportSize(viewport);
