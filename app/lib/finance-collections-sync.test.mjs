@@ -79,7 +79,7 @@ test("pre-sync backup captures transactions, accounts, categories, recurring, bu
 
 test("one-time migration preserves IDs, is idempotent, and marks complete only after confirmation", async () => {
   const store = storage({
-    "nv-personal-accounts:IRT": JSON.stringify(["Cash", { id: "account-fixed", name: "Savings" }]),
+    "nv-personal-accounts:IRT": JSON.stringify(["Cash", { id: "account-fixed", name: "Savings", type: "bank", initialBalance: 250 }]),
     "nv-personal-accounts:USD": JSON.stringify(["Travel"]),
     "novyra-preferences-v1": JSON.stringify({ categories: ["عمومی", "Freelance"] }),
     "novyra-recurring:user:personal": JSON.stringify([{ id: "repeat-fixed", title: "Rent", frequency: "monthly" }]),
@@ -90,6 +90,8 @@ test("one-time migration preserves IDs, is idempotent, and marks complete only a
   assert.equal(store.getItem(financeCollectionMigrationKey("user", "workspace")), "1");
   assert.equal(db.accounts.length, 3);
   assert.equal(db.accounts.find(item => item.id === "account-fixed").name, "Savings");
+  assert.equal(db.accounts.find(item => item.id === "account-fixed").type, "bank");
+  assert.equal(db.accounts.find(item => item.id === "account-fixed").initialBalance, 250);
   assert.equal(db.accounts.find(item => item.name === "Travel").currency, "USD");
   assert.equal(db.categories.some(item => item.id === financeCollectionStableId("categories", "Freelance")), true);
   assert.equal(db.recurring.some(item => item.id === "repeat-fixed"), true);
