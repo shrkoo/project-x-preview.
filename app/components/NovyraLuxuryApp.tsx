@@ -375,7 +375,7 @@ function SpendingPage({items,currency,loc,language,digits,setTab,categoryFilter,
  <section className="nf-panel nv-spend-total chx-card">
   <div className="nv-spend-total-head an-spend-total-head"><div><small>{text("monthlyTotal")}</small><h2 className="an-spend-total-amount"><bdi dir="ltr">{spendFmt(currentTotal)}</bdi></h2></div><button className="an-spend-arrow" onClick={()=>setTab("reports")} aria-label="گزارش کامل"><ArrowLeft size={16}/></button></div>
   <SpendingDailyChart dailyValues={dailyValues} cumulativeValues={cumulativeValues} monthDays={monthDays} todayDay={todayDay} digits={digits} region={region} language={language}/>
-  {monthlyBudget&&<div className="nv-spend-budget">{text("budget")}: <bdi dir="ltr">{spendFmt(Number(monthlyBudget)||0)}</bdi> · {Number(monthlyBudget)>0?Math.round(currentTotal/Number(monthlyBudget)*100)+new Intl.NumberFormat(loc,{style:"percent",maximumFractionDigits:0}).format(0.01):"—"}</div>}
+  {monthlyBudget&&<div className="nv-spend-budget">{text("budget")}: <bdi dir="ltr">{spendFmt(Number(monthlyBudget)||0)}</bdi> · {Number(monthlyBudget)>0?new Intl.NumberFormat(loc,{style:"percent",maximumFractionDigits:0}).format(currentTotal/Number(monthlyBudget))+" "+text("consumed"):"—"}</div>}
  </section>
  <h2 className="nv-spend-heading">{text("weeklyHighlights")}</h2>
  <div className="nv-spend-highlights an-highlights">
