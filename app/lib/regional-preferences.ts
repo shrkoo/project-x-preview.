@@ -73,7 +73,7 @@ export function localeForPreferences(prefs:Pick<RegionalPreferences,"language"|"
 }
 export function readRegionalPreferences(fallback:RegionalPreferences):RegionalPreferences {
   if(typeof window==="undefined")return fallback;
-  try{const saved=JSON.parse(window.localStorage.getItem(STORAGE_KEY)||"{}");const country=saved.country||detectCountry()||fallback.country||"US";const base=profilePreferences(country);return applyRegionOverrides(base,{...saved,numberSystem:saved.numberSystem||saved.digits})}catch{return fallback}
+  try{const saved=JSON.parse(window.localStorage.getItem(STORAGE_KEY)||"{}");const merged={...saved};if(!merged.country)merged.country=window.localStorage.getItem("projectx-country")||detectCountry()||fallback.country||"US";if(!merged.language)merged.language=window.localStorage.getItem("projectx-language")||undefined;if(!merged.currency)merged.currency=window.localStorage.getItem("novyra-finance-currency")||undefined;if(!merged.dateFormat)merged.dateFormat=window.localStorage.getItem("novyra-date-format")||undefined;const base=profilePreferences(merged.country);return applyRegionOverrides(base,{...merged,numberSystem:merged.numberSystem||merged.digits})}catch{return fallback}
 }
 export function saveRegionalPreferences(preferences:RegionalPreferences):RegionalPreferences {
   if(typeof window==="undefined")return preferences;
