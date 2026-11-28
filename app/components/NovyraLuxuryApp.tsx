@@ -305,23 +305,23 @@ return <div className="nv-ref-spending-page an-screen">
 <section className="nf-panel nv-spend-total chx-card">
 <div className="nv-spend-total-head an-spend-total-head"><div><small>مجموع هزینه ماهانه</small><h2 className="an-spend-total-amount"><bdi dir="ltr">{spendFmt(displayTotal)}</bdi></h2></div><button className="an-spend-arrow" onClick={()=>setTab("reports")} aria-label="گزارش کامل"><ArrowLeft size={16}/></button></div>
 <div className="chx-wrap" onPointerDown={event=>handleChartPointer(event.clientX,event.currentTarget)} onPointerMove={event=>{if(event.pointerType==="mouse"||event.buttons>0)handleChartPointer(event.clientX,event.currentTarget)}} role="group" aria-label="نمودار هزینه‌های روزانه ماه">
- <div className="chx-plot-column">
-  <svg viewBox="0 0 340 200" width="100%" preserveAspectRatio="none" style={{display:"block",height:"200px"}} role="img" aria-label="نمودار هزینه‌های روزانه ماه">
-   <defs><linearGradient id="chx-area-fill" x1="0" y1="16" x2="0" y2="168" gradientUnits="userSpaceOnUse"><stop offset="0%" stopColor="rgba(34,197,94,.28)"/><stop offset="100%" stopColor="rgba(34,197,94,0)"/></linearGradient></defs>
-   {chartTicks.map((tick,index)=><line key={"chx-grid-"+index} x1="8" x2="296" y1={chxY(tick,niceMax)} y2={chxY(tick,niceMax)} stroke={index===0?"rgba(100,116,139,.25)":"rgba(100,116,139,.15)"} strokeWidth="1" strokeDasharray={index===0?"none":"4 4"}/>)}
-   {chartMaxValue>0&&<path d={chartArea} fill="url(#chx-area-fill)"/>}
-   <path d={chartPath} stroke="#16A34A" strokeWidth="2.5" fill="none" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke"/>
-  </svg>
-  <div className="chx-data-area">
-   {chartMaxValue>0&&<div className="chx-guide" style={{left:`${selectedXPct}%`,top:`${selectedYPct}%`,height:`${((168-selectedY)/200)*100}%`}}/>}
-   {chartMaxValue>0&&<div className="chx-point" style={{left:`${selectedXPct}%`,top:`${selectedYPct}%`}}/>}
-   {chartMaxValue>0&&<div className={`chx-tooltip${selectedYPct<22?" chx-tooltip-below":""}`} style={{left:`clamp(56px, ${selectedXPct}%, calc(100% - 56px))`,...(selectedYPct<22?{top:`calc(${selectedYPct}% + 14px)`}:{bottom:`calc(100% - ${selectedYPct}% + 14px)`})}}>{fmt(selectedValue,digits)} تومان</div>}
+  <div className="chx-plot-column">
+   <svg viewBox="0 0 340 200" width="100%" preserveAspectRatio="none" style={{display:"block",height:"200px"}} role="img" aria-label="نمودار هزینه‌های روزانه ماه">
+    <defs><linearGradient id="chx-area-fill" x1="0" y1="16" x2="0" y2="168" gradientUnits="userSpaceOnUse"><stop offset="0%" stopColor="rgba(34,197,94,.28)"/><stop offset="100%" stopColor="rgba(34,197,94,0)"/></linearGradient></defs>
+    {chartTicks.map((tick,index)=><line key={"chx-grid-"+index} x1="8" x2="296" y1={chxY(tick,niceMax)} y2={chxY(tick,niceMax)} stroke={index===0?"rgba(100,116,139,.25)":"rgba(100,116,139,.15)"} strokeWidth="1" strokeDasharray={index===0?"none":"4 4"}/>)}
+    {chartMaxValue>0&&<path d={chartArea} fill="url(#chx-area-fill)"/>}
+    <path d={chartPath} stroke="#16A34A" strokeWidth="2.5" fill="none" strokeLinecap="round" vectorEffect="non-scaling-stroke"/>
+   </svg>
+   <div className="chx-data-area">
+    {chartMaxValue>0&&<div className="chx-guide" style={{left:`${selectedXPct}%`,top:`${selectedYPct}%`,height:`${((168-selectedY)/200)*100}%`}}/>}
+    {chartMaxValue>0&&<div className="chx-point" style={{left:`${selectedXPct}%`,top:`${selectedYPct}%`}}/>}
+    {chartMaxValue>0&&<div className={`chx-tooltip${selectedYPct<22?" chx-tooltip-below":""}`} style={{left:`clamp(56px, ${selectedXPct}%, calc(100% - 56px))`,...(selectedYPct<22?{top:`calc(${selectedYPct}% + 14px)`}:{bottom:`calc(100% - ${selectedYPct}% + 14px)`})}}>{fmt(selectedValue,digits)} تومان</div>}
+   </div>
+   <div className="chx-x-axis">{[1,5,10,15,20,25,30].map(day=><span key={day} style={{left:`${chxX(day-1)/340*100}%`}}>{fmt(day,digits)}</span>)}</div>
   </div>
-  <div className="chx-x-axis">{[1,5,10,15,20,25,30].map(day=><span key={day} style={{left:`${chxX(day-1)/340*100}%`}}>{fmt(day,digits)}</span>)}</div>
+  <div className="chx-y-labels">{chartTicks.map((tick,index)=><span key={"chx-y-"+index} style={{top:`${(chxY(tick,niceMax)/200)*100}%`}}>{chxTickLabel(tick,digits)}</span>)}</div>
+  {chartMaxValue===0&&<div className="chx-empty">هنوز داده کافی نیست</div>}
  </div>
- <div className="chx-y-labels">{chartTicks.map((tick,index)=><span key={"chx-y-"+index} style={{top:`${(chxY(tick,niceMax)/200)*100}%`}}>{chxTickLabel(tick,digits)}</span>)}</div>
- {chartMaxValue===0&&<div className="chx-empty">هنوز داده کافی نیست</div>}
-</div>
 {monthlyBudget&&<div className="nv-spend-budget">بودجه ماهانه: <bdi dir="ltr">{spendFmt(Number(monthlyBudget)||0)}</bdi> · {Number(monthlyBudget)>0?Math.round(currentTotal/Number(monthlyBudget)*100)+"% used":"—"}</div>}
 </section>
 <h2 className="nv-spend-heading">برجسته‌های این هفته</h2>
