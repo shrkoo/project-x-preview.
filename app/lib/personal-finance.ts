@@ -1,21 +1,18 @@
 export type FinanceEvent = { id: string; kind: "income" | "expense" | "transfer"; amount: number; category?: string; account?: string; fromAccount?: string; toAccount?: string };
 
-const dateParts = (date: Date) => {
-  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(date);
-  const get = (type: string) => parts.find(part => part.type === type)?.value || "";
-  return { year: Number(get("year")), month: Number(get("month")), day: Number(get("day")) };
-};
+const dateParts = (date: Date) => ({year:date.getFullYear(),month:date.getMonth()+1,day:date.getDate()});
 
-export function tehranDateKey(date: Date = new Date()): string {
-  const { year, month, day } = dateParts(date);
-  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+export function localDateKey(date: Date = new Date()): string {
+  const {year,month,day}=dateParts(date);
+  return `${year}-${String(month).padStart(2,"0")}-${String(day).padStart(2,"0")}`;
 }
-
-export function dateOffsetInTehran(offset: number, now: Date = new Date()): string {
-  const { year, month, day } = dateParts(now);
-  const shifted = new Date(Date.UTC(year, month - 1, day + offset));
-  return `${shifted.getUTCFullYear()}-${String(shifted.getUTCMonth() + 1).padStart(2, "0")}-${String(shifted.getUTCDate()).padStart(2, "0")}`;
+export function localDateOffset(offset:number,now:Date=new Date()):string {
+  const shifted=new Date(now.getFullYear(),now.getMonth(),now.getDate()+offset,12);
+  return localDateKey(shifted);
 }
+/** Backwards-compatible aliases; these now use the device's local calendar day. */
+export const tehranDateKey=localDateKey;
+export const dateOffsetInTehran=localDateOffset;
 
 export function summarizeTransactions(events: FinanceEvent[]) {
   return events.reduce((totals, event) => {
@@ -68,16 +65,11 @@ export function resolvePersonalTransactionTitle(title: string, category: string,
   return title.trim() || category.trim() || (kind === "income" ? "درآمد" : "هزینه");
 }
 
-/** Format an ISO transaction date as a Jalali date in Tehran's time zone. */
+/** Backwards-compatible device-locale date formatter. UI screens should use regional-preferences.formatDate. */
 export function formatTehranPersianDate(value: Date | string | number): string {
-  const date = value instanceof Date ? value : new Date(typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value + "T12:00:00+03:30" : value);
-  if (Number.isNaN(date.getTime())) throw new RangeError("Invalid date");
-  const parts = new Intl.DateTimeFormat("fa-IR-u-ca-persian-nu-arabext", {
-    timeZone: "Asia/Tehran", calendar: "persian", numberingSystem: "arabext",
-    year: "numeric", month: "2-digit", day: "2-digit"
-  }).formatToParts(date);
-  const get = (type: string) => parts.find(part => part.type === type)?.value || "";
-  return get("year") + "/" + get("month").padStart(2, "۰") + "/" + get("day").padStart(2, "۰");
+  const date=value instanceof Date?value:new Date(typeof value==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(value)?value+"T12:00:00":value);
+  if(Number.isNaN(date.getTime()))throw new RangeError("Invalid date");
+  return new Intl.DateTimeFormat(Intl.DateTimeFormat().resolvedOptions().locale,{year:"numeric",month:"2-digit",day:"2-digit"}).format(date);
 }
 
 /** Returns the first actionable reason a transfer cannot be saved. */
