@@ -30,7 +30,7 @@ export default function NovyraPersonalHome(p:Props){
 .nv-finance.nv-personal-v1 .nv-p-home{gap:16px!important}
 .nv-finance.nv-personal-v1 .nv-p-section{gap:0!important}
 .nv-finance.nv-personal-v1 .nv-p-hero{padding:14px 16px 12px!important;border-radius:22px!important}
-.nv-finance.nv-personal-v1 .nv-p-account-link{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;grid-template-rows:auto auto!important;align-items:center!important;gap:3px 8px!important;width:100%!important;max-width:100%!important;white-space:normal!important;padding-block:5px!important}
+.nv-finance.nv-personal-v1 .nv-p-account-link{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;grid-template-rows:auto auto!important;align-items:center!important;gap:3px 8px!important;width:100%!important;max-width:100%!important;min-height:58px!important;box-sizing:border-box!important;white-space:normal!important;padding-block:7px!important}
 .nv-finance.nv-personal-v1 .nv-p-account-link>span{grid-column:1!important;grid-row:1!important;min-width:0!important;white-space:normal!important;line-height:1.45!important;overflow-wrap:anywhere!important}
 .nv-finance.nv-personal-v1 .nv-p-account-link>strong{grid-column:1!important;grid-row:2!important;min-width:0!important;max-width:100%!important;white-space:nowrap!important;direction:ltr!important;unicode-bidi:isolate!important;font-variant-numeric:tabular-nums!important}
 .nv-finance.nv-personal-v1 .nv-p-account-link>svg{grid-column:2!important;grid-row:1/3!important;justify-self:end!important}
