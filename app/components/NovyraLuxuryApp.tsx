@@ -137,7 +137,7 @@ function SpendingDailyChart({dailyValues,cumulativeValues,monthDays,todayDay,dig
  const area=path+" L "+chxX(todayDay,monthDays)+" 168 L 8 168 Z";
  const day=selectedDay===null?todayDay:Math.max(1,Math.min(todayDay,selectedDay));
  const daily=dailyValues[day-1]??0,cumulative=cumulativeValues[day-1]??0;
- const pointX=chxX(day,monthDays),pointY=chxY(cumulative,niceMax);
+ const pointY=chxY(cumulative,niceMax);
  const xPct=monthDays<=1?0:((day-1)/(monthDays-1))*100;
  const yPct=(pointY/200)*100;
  const tooltipBelow=pointY<62;
@@ -375,7 +375,7 @@ function SpendingPage({items,currency,loc,language,digits,setTab,categoryFilter,
  <div className="nv-spend-highlights an-highlights">
   <article className="high an-highlight-card">
    <small><TrendingUp size={14} aria-hidden="true"/> بیشترین هزینه</small>
-   {high?<><div className="nv-spend-highlight-value an-highlight-value"><b><bdi dir="ltr">{spendFmt(high.amount)}</bdi></b>{weeklyChange!==null&&<i className="up">({pct(weeklyChange)})</i>}</div><p className="nv-spend-month-note an-highlight-subtitle">{high.category} · {spendDate(high.date)}</p>{previousWeekExpenses.length>0&&<p className="nv-spend-week-note">هفته قبل: <bdi dir="ltr">{spendFmt(previousWeekTotal)}</bdi></p>}</>:<p className="nv-spend-empty-note">این هفته هزینه‌ای ثبت نشده است.</p>}
+   {high?<><div className="nv-spend-highlight-value an-highlight-value"><b><bdi dir="ltr">{spendFmt(high.amount)}</bdi></b>{weeklyChange!==null&&<i className={weeklyChange>=0?"up":"down"}>({pct(weeklyChange)})</i>}</div><p className="nv-spend-month-note an-highlight-subtitle">{high.category} · {spendDate(high.date)}</p>{previousWeekExpenses.length>0&&<p className="nv-spend-week-note">هفته قبل: <bdi dir="ltr">{spendFmt(previousWeekTotal)}</bdi></p>}</>:<p className="nv-spend-empty-note">این هفته هزینه‌ای ثبت نشده است.</p>}
   </article>
   <article className="low an-highlight-card">
    <small><TrendingDown size={14} aria-hidden="true"/> کمترین هزینه</small>
