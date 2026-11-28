@@ -4903,3 +4903,23 @@ main#analytics-screen.nv-finance.an-screen-active .nv-spend-y>span:nth-child(2){
 main#analytics-screen.nv-finance.an-screen-active .nv-spend-y>span:nth-child(3){top:150px!important}
 main#analytics-screen.nv-finance.an-screen-active .nv-spend-y>span:nth-child(4){top:188px!important}
 main#analytics-screen.nv-finance.an-screen-active .nv-spend-y>span:nth-child(5){top:226px!important}
+
+
+/* CHX spending chart: isolated, static SVG plot and HTML labels/selection. */
+main#analytics-screen.nv-finance.an-screen-active .chx-card{overflow:visible!important;padding:18px!important}
+main#analytics-screen.nv-finance.an-screen-active .chx-wrap{position:relative!important;display:flex!important;flex-direction:row!important;align-items:flex-start!important;width:100%!important;height:228px!important;margin-top:40px!important;padding:0 0 28px!important;box-sizing:border-box!important;direction:ltr!important;overflow:visible!important;touch-action:pan-y!important}
+main#analytics-screen.nv-finance.an-screen-active .chx-plot-column{position:relative!important;flex:1 1 auto!important;min-width:0!important;height:228px!important}
+main#analytics-screen.nv-finance.an-screen-active .chx-plot-column>svg{display:block!important;width:100%!important;height:200px!important;overflow:visible!important}
+main#analytics-screen.nv-finance.an-screen-active .chx-data-area{position:absolute!important;left:2.3529411765%!important;top:0!important;width:84.7058823529%!important;height:200px!important}
+main#analytics-screen.nv-finance.an-screen-active .chx-guide{position:absolute!important;width:1px!important;margin:0!important;background:rgba(22,163,74,.4)!important;transform:translateX(-50%)!important;pointer-events:none!important}
+main#analytics-screen.nv-finance.an-screen-active .chx-point{position:absolute!important;width:12px!important;height:12px!important;box-sizing:border-box!important;flex:none!important;border:3px solid #16A34A!important;border-radius:50%!important;background:#fff!important;transform:translate(-50%,-50%)!important;pointer-events:none!important}
+main#analytics-screen.nv-finance.an-screen-active .chx-tooltip{position:absolute!important;z-index:5!important;width:max-content!important;max-width:calc(100% - 12px)!important;padding:4px 10px!important;border:1px solid #22A06B!important;border-radius:999px!important;background:#fff!important;color:#16A34A!important;font-size:12px!important;font-weight:700!important;line-height:1.4!important;white-space:nowrap!important;text-align:center!important;box-sizing:border-box!important;transform:translateX(-50%)!important;pointer-events:none!important}
+main#analytics-screen.nv-finance.an-screen-active .chx-tooltip-below{transform:translateX(-50%)!important}
+main#analytics-screen.nv-finance.an-screen-active .chx-x-axis{position:absolute!important;left:0!important;top:206px!important;width:100%!important;height:22px!important;margin:0!important;padding:0!important}
+main#analytics-screen.nv-finance.an-screen-active .chx-x-axis>span{position:absolute!important;top:0!important;transform:translateX(-50%)!important;color:#94A3B8!important;font-size:11px!important;line-height:16px!important;white-space:nowrap!important}
+main#analytics-screen.nv-finance.an-screen-active .chx-y-labels{position:relative!important;flex:0 0 44px!important;width:44px!important;height:200px!important;direction:rtl!important}
+main#analytics-screen.nv-finance.an-screen-active .chx-y-labels>span{position:absolute!important;right:0!important;transform:translateY(-50%)!important;color:#94A3B8!important;font-size:11px!important;line-height:14px!important;white-space:nowrap!important;text-align:right!important}
+main#analytics-screen.nv-finance.an-screen-active .chx-empty{position:absolute!important;left:calc((100% - 44px) / 2)!important;top:84px!important;transform:translateX(-50%)!important;color:#94A3B8!important;font-size:11px!important;white-space:nowrap!important;pointer-events:none!important}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-highlights>.an-highlight-card{min-height:auto!important;height:auto!important;padding:16px!important;background:rgba(255,255,255,.62)!important;backdrop-filter:blur(14px)!important;-webkit-backdrop-filter:blur(14px)!important;border:1px solid rgba(255,255,255,.75)!important}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-quick>.an-quick-card{flex-basis:72%!important;width:72%!important}
+main#analytics-screen.nv-finance.an-screen-active .an-quick-card b{display:-webkit-box!important;-webkit-box-orient:vertical!important;-webkit-line-clamp:2!important;max-width:100%!important;white-space:normal!important;overflow:hidden!important;text-overflow:clip!important;line-height:1.45!important}
