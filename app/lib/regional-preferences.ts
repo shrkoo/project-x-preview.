@@ -33,12 +33,12 @@ const firstDayCode=(day:number):RegionalPreferences["firstDay"]=>day===0?"sunday
 const dateFormatFor=(locale:string)=>{try{const parts=new Intl.DateTimeFormat(locale,{year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date(Date.UTC(2025,10,24)));const order=parts.filter(p=>["year","month","day"].includes(p.type)).map(p=>p.type==="year"?"YYYY":p.type==="month"?"MM":"DD");const sep=locale.startsWith("de")||locale.startsWith("fr")?".":"/";return order.join(sep)}catch{return "YYYY-MM-DD"}};
 export function detectCountry():string {
   if(typeof Intl==="undefined")return "US";
-  let locale="";try{locale=Intl.DateTimeFormat().resolvedOptions().locale||""}catch{}
-  let region="";try{region=new Intl.Locale(locale).region||""}catch{}
-  if(region&&REGION_PROFILES[region])return region;
   let zone="";try{zone=Intl.DateTimeFormat().resolvedOptions().timeZone||""}catch{}
   const zones:Record<string,string>={"Asia/Tehran":"IR","Asia/Kabul":"AF","Asia/Dubai":"AE","Asia/Riyadh":"SA","Asia/Baghdad":"IQ","Asia/Dushanbe":"TJ","Europe/London":"GB","Europe/Berlin":"DE","Europe/Istanbul":"TR","Europe/Paris":"FR","America/New_York":"US","America/Los_Angeles":"US","America/Toronto":"CA","Australia/Sydney":"AU","Asia/Kolkata":"IN"};
-  return zones[zone]||"";
+  if(zones[zone])return zones[zone];
+  let locale="";try{locale=Intl.DateTimeFormat().resolvedOptions().locale||""}catch{}
+  let region="";try{region=new Intl.Locale(locale).region||""}catch{}
+  return region&&REGION_PROFILES[region]?region:"";
 }
 export function profilePreferences(country:string):RegionalPreferences {
   const p=REGION_PROFILES[country]||null;
@@ -128,11 +128,11 @@ export function weekStart(value:Date|string|number,firstDay:RegionalPreferences[
 }
 export function monthLength(value:Date|string|number,prefs:RegionalPreferences):number {
   const date=value instanceof Date?value:new Date(value);if(Number.isNaN(date.getTime()))throw new RangeError("Invalid date");
-  const parts=new Intl.DateTimeFormat(localeForPreferences(prefs),{year:"numeric",month:"numeric",day:"numeric",timeZone:"UTC"}).formatToParts(date);
+  const locale=localeForPreferences(prefs)+"-u-nu-latn";
+  const parts=new Intl.DateTimeFormat(locale,{year:"numeric",month:"numeric",day:"numeric",timeZone:"UTC"}).formatToParts(date);
   const year=Number(parts.find(p=>p.type==="year")?.value),month=Number(parts.find(p=>p.type==="month")?.value);
-  let count=0;for(let i=0;i<32;i++){const candidate=new Date(Date.UTC(2026,0,1+i,12));void candidate;}
-  const first=new Date(date.getTime());first.setUTCDate(1);
-  for(let i=0;i<32;i++){const d=new Date(first.getTime());d.setUTCDate(i+1);const p=new Intl.DateTimeFormat(localeForPreferences(prefs),{year:"numeric",month:"numeric",day:"numeric",timeZone:"UTC"}).formatToParts(d);if(Number(p.find(x=>x.type==="year")?.value)!==year||Number(p.find(x=>x.type==="month")?.value)!==month)return i;}
+  const first=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),1,12));
+  for(let i=0;i<32;i++){const d=new Date(first.getTime());d.setUTCDate(i+1);const p=new Intl.DateTimeFormat(locale,{year:"numeric",month:"numeric",day:"numeric",timeZone:"UTC"}).formatToParts(d);if(Number(p.find(x=>x.type==="year")?.value)!==year||Number(p.find(x=>x.type==="month")?.value)!==month)return i;}
   return 30;
 }
 export function compact(value:number,prefs:RegionalPreferences):string {
