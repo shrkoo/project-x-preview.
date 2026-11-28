@@ -127,6 +127,20 @@ test("two independent browser contexts see the same account transactions from th
   await first.locator(".nv-p-section-head button").first().click();
   await expect(first.locator(".nf-transaction").filter({ hasText: "Sync expense" })).toContainText("۱٬۴۰۰٬۰۰۰");
 
+  // Saved accounts on a second device must preselect distinct transfer endpoints.
+  await second.locator("nav.nv-ref-dock button").nth(2).click();
+  await second.getByRole("button", { name: /^هزینه$/ }).click();
+  const accountSheet = second.locator(".nv-tx-sheet");
+  await accountSheet.locator(".nv-tx-seg").nth(2).click();
+  await expect(accountSheet.locator(".nv-tx-transfer select").nth(0)).toHaveValue("Cash");
+  await expect(accountSheet.locator(".nv-tx-transfer select").nth(1)).toHaveValue("Bank");
+  await accountSheet.locator(".nv-tx-seg").nth(0).click();
+  second.on("dialog", dialog => dialog.accept());
+  await accountSheet.getByRole("button", { name: "حذف حساب Bank" }).click();
+  await expect.poll(() => server.collections.accounts.find(item => item.name === "Bank")?.deletedAt).toBeTruthy();
+  await expect.poll(() => second.evaluate(() => JSON.parse(localStorage.getItem("nv-personal-accounts:IRT") || "[]"))).toEqual(["Cash"]);
+  await accountSheet.locator(".nv-tx-close").click();
+
   await firstContext.close();
   await secondContext.close();
 });
