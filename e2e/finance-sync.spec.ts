@@ -14,7 +14,7 @@ test("two independent browser contexts see the same account transactions from th
       localStorage.setItem("projectx-language", "fa");
       localStorage.setItem("novyra-text-direction", "rtl");
       localStorage.setItem("novyra-finance-currency", "IRT");
-      for (const currency of ["IRR", "IRT", "USD"]) localStorage.setItem("nv-personal-accounts:" + currency, JSON.stringify(["Checking", "Savings"]));
+      for (const currency of ["IRR", "IRT", "USD"]) localStorage.setItem("nv-personal-accounts:" + currency, JSON.stringify([]));
       localStorage.setItem("novyra-preferences-v1", JSON.stringify({ country: "IR", language: "fa", direction: "rtl", currency: "IRT", calendar: "persian", dateFormat: "YYYY/MM/DD", numberSystem: "arabext", digits: "arabext", firstDay: "saturday" }));
     });
     await context.route("**/*", async route => {
@@ -90,12 +90,14 @@ test("two independent browser contexts see the same account transactions from th
   sheet = first.locator(".nv-tx-sheet");
   await sheet.locator(".nv-tx-seg").nth(2).click();
   await sheet.locator("#nv-tx-amount").fill("250000");
-  await expect(sheet.locator(".nv-tx-no-transfer-accounts")).toHaveCount(0);
+  const addAccount = async (name:string,kind:string,balance:string) => { await sheet.locator(".nv-tx-no-transfer-accounts button").click(); const modal=first.locator(".nv-tx-account-modal"); await expect(modal).toBeVisible(); await modal.locator("label").nth(0).locator("input").fill(name); await modal.locator("label").nth(1).locator("select").selectOption(kind); await modal.locator("label").nth(2).locator("input").fill(balance); await modal.getByRole("button",{name:"ذخیره حساب"}).click(); await expect(modal).toHaveCount(0); };
+  await addAccount("Cash","cash","1000000");
+  await addAccount("Bank","bank","500000");
   await expect(sheet.locator(".nv-tx-transfer select")).toHaveCount(2);
-  await sheet.locator(".nv-tx-transfer select").nth(0).selectOption("Checking");
-  await sheet.locator(".nv-tx-transfer select").nth(1).selectOption("Savings");
+  await sheet.locator(".nv-tx-transfer select").nth(0).selectOption("Cash");
+  await sheet.locator(".nv-tx-transfer select").nth(1).selectOption("Bank");
   await sheet.locator(".nv-tx-save").click();
-  await expect.poll(() => server.items.some(item => item.kind === "transfer" && item.fromAccount === "Checking" && item.toAccount === "Savings")).toBe(true);
+  await expect.poll(() => server.items.some(item => item.kind === "transfer" && item.fromAccount === "Cash" && item.toAccount === "Bank")).toBe(true);
 
   const secondContext = await makeContext();
   const second = await secondContext.newPage();
@@ -103,11 +105,13 @@ test("two independent browser contexts see the same account transactions from th
   await expect(second.locator(".nv-p-home")).toBeVisible({ timeout: 30_000 });
   await expect(second.getByText("Sync expense")).toBeVisible();
   await expect(second.getByText("Sync income")).toBeVisible();
-  await expect(second.getByText(/انتقال از Checking به Savings/)).toBeVisible();
+  await expect(second.getByText(/انتقال از Cash به Bank/)).toBeVisible();
   await second.locator(".nv-p-section-head button").first().click();
   await expect(second.locator(".nf-transaction").filter({ hasText: "Sync expense" })).toContainText("۱٬۲۵۰٬۰۰۰");
   await expect(second.locator(".nf-transaction").filter({ hasText: "Sync income" })).toContainText("۵٬۰۰۰٬۰۰۰");
-  expect(server.items.some(item => item.kind === "transfer" && item.fromAccount === "Checking" && item.toAccount === "Savings")).toBe(true);
+  expect(server.items.some(item => item.kind === "transfer" && item.fromAccount === "Cash" && item.toAccount === "Bank")).toBe(true);
+  expect(server.collections.accounts.find(item=>item.name==="Cash")?.initialBalance).toBe(1000000);
+  expect(server.collections.accounts.find(item=>item.name==="Bank")?.initialBalance).toBe(500000);
 
   const expenseRow = second.locator(".nf-transaction").filter({ hasText: "Sync expense" });
   await expenseRow.getByRole("button", { name: "ویرایش تراکنش" }).click();
