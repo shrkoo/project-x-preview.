@@ -22,7 +22,7 @@ import {languages,languageByCode} from "../data/languages";
 import {calendars,type CalendarCode} from "../data/calendars";
 import {numberSystems,type NumberSystemCode} from "../data/number-systems";
 import {weekdays,type WeekStartCode} from "../data/weekdays";
-import {defaultDateFormat,formatDate,formatMoney,formatNumber,localeForPreferences,readRegionalPreferences,saveRegionalPreferences,weekStart as getWeekStart,detectCountry,profilePreferences,compact as regionCompact,pct as regionPct,type RegionalPreferences} from "../lib/regional-preferences";
+import {defaultDateFormat,formatDate,formatMoney,formatNumber,localeForPreferences,readRegionalPreferences,saveRegionalPreferences,weekStart as getWeekStart,detectCountry,profilePreferences,compact as regionCompact,pct as regionPct,weekRange,type RegionalPreferences} from "../lib/regional-preferences";
 import {spendingText} from "../lib/i18n-strings";
 const regionalFallback:RegionalPreferences=profilePreferences("US");
 const fmt=(n:number,digits:NumberSystemCode="latn")=>{const p=readRegionalPreferences(regionalFallback);return formatNumber(Math.round(n),{...p,numberSystem:digits},{maximumFractionDigits:0})};
@@ -359,9 +359,7 @@ function SpendingPage({items,currency,loc,language,digits,setTab,categoryFilter,
  const monthSeries=chxBuildExpenseSeries(month.dates,todayDay,monthExpenses);
  const currentTotal=monthSeries.total;
  const {dailyValues,cumulativeValues}=monthSeries;
- const weekday=new Date(todayKey+"T12:00:00Z").getUTCDay();
- const weekTarget=firstDay==="sunday"?0:firstDay==="monday"?1:6;
- const weekStartKey=chxDateKeyShift(todayKey,-((weekday-weekTarget+7)%7));
+ const weekStartKey=weekRange(new Date(todayKey+"T12:00:00Z"),{...region,firstDay}).start.toISOString().slice(0,10);
  const previousWeekStartKey=chxDateKeyShift(weekStartKey,-7);
  const weekExpenses=expenses.filter(item=>item.date>=weekStartKey&&item.date<=todayKey);
  const previousWeekExpenses=expenses.filter(item=>item.date>=previousWeekStartKey&&item.date<weekStartKey);
@@ -373,11 +371,11 @@ function SpendingPage({items,currency,loc,language,digits,setTab,categoryFilter,
  const spendDate=(value:string)=>formatDate(value+"T12:00:00",{...readRegionalPreferences(regionalFallback),language:loc,calendar,numberSystem:digits});
  const pct=(value:number)=>regionPct(value,region);
  return <div className="nv-ref-spending-page an-screen">
- {categoryFilter&&<div className="nv-spend-filter"><span>{en?"Category: ":"دسته: "}{categoryFilter}</span><button onClick={clearCategory}>{en?"Clear filter":"حذف فیلتر"}</button></div>}
+ {categoryFilter&&<div className="nv-spend-filter"><span>{text("categoryFilter")}: {categoryFilter}</span><button onClick={clearCategory}>{text("clearFilter")}</button></div>}
  <section className="nf-panel nv-spend-total chx-card">
   <div className="nv-spend-total-head an-spend-total-head"><div><small>{text("monthlyTotal")}</small><h2 className="an-spend-total-amount"><bdi dir="ltr">{spendFmt(currentTotal)}</bdi></h2></div><button className="an-spend-arrow" onClick={()=>setTab("reports")} aria-label="گزارش کامل"><ArrowLeft size={16}/></button></div>
   <SpendingDailyChart dailyValues={dailyValues} cumulativeValues={cumulativeValues} monthDays={monthDays} todayDay={todayDay} digits={digits} region={region} language={language}/>
-  {monthlyBudget&&<div className="nv-spend-budget">بودجه ماهانه: <bdi dir="ltr">{spendFmt(Number(monthlyBudget)||0)}</bdi> · {Number(monthlyBudget)>0?Math.round(currentTotal/Number(monthlyBudget)*100)+"٪ مصرف‌شده":"—"}</div>}
+  {monthlyBudget&&<div className="nv-spend-budget">{text("budget")}: <bdi dir="ltr">{spendFmt(Number(monthlyBudget)||0)}</bdi> · {Number(monthlyBudget)>0?Math.round(currentTotal/Number(monthlyBudget)*100)+new Intl.NumberFormat(loc,{style:"percent",maximumFractionDigits:0}).format(0.01):"—"}</div>}
  </section>
  <h2 className="nv-spend-heading">{text("weeklyHighlights")}</h2>
  <div className="nv-spend-highlights an-highlights">
