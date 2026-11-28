@@ -117,6 +117,7 @@ test("pre-sync migration, cross-context tombstones and 60-second no-resurrection
 
   // Add a new account and custom category after the one-time migration.
   await first.locator(".nv-p-quick button").first().click();
+  await first.locator(".nv-tx-account-toggle").click();
   await first.getByRole("button", { name: /افزودن حساب/ }).click();
   const travelAccountModal = first.locator(".nv-tx-account-modal");
   await expect(travelAccountModal).toBeVisible();
@@ -156,6 +157,7 @@ test("pre-sync migration, cross-context tombstones and 60-second no-resurrection
   // Closing the transaction editor returns to the full list; navigate back to Home before using dashboard quick actions.
   await first.locator("nav.nv-ref-dock button[aria-label='خانه']").click();
   await first.locator(".nv-p-quick button").first().click();
+  await first.locator(".nv-tx-account-toggle").click();
   await first.getByRole("button", { name: "حذف حساب Cash" }).click();
   await first.locator(".nv-tx-close").click();
   // Closing a dirty quick-add sheet opens an in-sheet discard confirmation. Scope the action
