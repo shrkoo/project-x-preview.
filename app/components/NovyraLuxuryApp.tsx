@@ -289,7 +289,7 @@ function FinancialCalendar({items,currency,digits,calendar,firstDay,region,langu
  const monthStart=useMemo(()=>{const d=new Date(selectedDate);d.setHours(12,0,0,0);for(let i=0;i<35;i++){const p=new Date(d);p.setDate(p.getDate()-1);if(!sameMonth(p,d))break;d.setTime(p.getTime())}return d},[selectedDate,activeCalendar]);
  const monthEnd=useMemo(()=>{const d=new Date(monthStart);for(let i=0;i<35;i++){const n=new Date(d);n.setDate(n.getDate()+1);if(!sameMonth(n,monthStart))break;d.setTime(n.getTime())}return d},[monthStart,activeCalendar]);
  const monthDates=useMemo(()=>{const out:Date[]=[];for(const d=new Date(monthStart);d<=monthEnd;d.setDate(d.getDate()+1))out.push(new Date(d));return out},[monthStart,monthEnd]);
- const firstIndex=firstDay==="sunday"?0:firstDay==="monday"?1:6;
+ const firstIndex=({sunday:0,monday:1,tuesday:2,wednesday:3,thursday:4,friday:5,saturday:6} as const)[firstDay]??1;
  const visibleDates=useMemo(()=>{if(mode==="day")return [new Date(selectedDate)];if(mode==="week"){const d=new Date(selectedDate);d.setHours(12,0,0,0);d.setDate(d.getDate()-((d.getDay()-firstIndex+7)%7));return Array.from({length:7},(_,i)=>{const x=new Date(d);x.setDate(d.getDate()+i);return x})}return monthDates},[mode,selectedDate,monthDates,firstIndex]);
  const gridOffset=mode==="month"?(monthStart.getDay()-firstIndex+7)%7:mode==="day"?(selectedDate.getDay()-firstIndex+7)%7:0;
  const keyOf=(date:Date)=>calendarDayKey(date),txKey=(x:Tx)=>String(x.date||"").slice(0,10);
