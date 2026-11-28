@@ -189,7 +189,7 @@ return <div className="nv-ref-spending-page an-screen">
 <div className="nv-spend-plot an-chart-plot">
 <svg viewBox="0 0 600 190" preserveAspectRatio="none" role="img" aria-label="نمودار ناحیه‌ای هزینه‌های روزانه ماه" onPointerDown={e=>{const r=e.currentTarget.getBoundingClientRect();setActiveDay(Math.max(1,Math.min(30,Math.round((1-(e.clientX-r.left)/r.width)*29)+1)) )}} onPointerMove={e=>{if(e.pointerType==="mouse"||e.buttons>0){const r=e.currentTarget.getBoundingClientRect();setActiveDay(Math.max(1,Math.min(30,Math.round((1-(e.clientX-r.left)/r.width)*29)+1)) )}}} onPointerLeave={e=>{if(e.pointerType==="mouse")setActiveDay(null)}} onClick={e=>{const r=e.currentTarget.getBoundingClientRect();setActiveDay(Math.max(1,Math.min(30,Math.round((1-(e.clientX-r.left)/r.width)*29)+1)) )}}>
 <defs><linearGradient id="spendFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#22A06B" stopOpacity=".30"/><stop offset="100%" stopColor="#22A06B" stopOpacity="0"/></linearGradient><linearGradient id="spendEdgeFade" x1="0" x2="1" y1="0" y2="0"><stop offset="0%" stopColor="white" stopOpacity="0"/><stop offset="8%" stopColor="white" stopOpacity="1"/><stop offset="92%" stopColor="white" stopOpacity="1"/><stop offset="100%" stopColor="white" stopOpacity="0"/></linearGradient><mask id="spendAreaMask"><rect x="0" y="0" width="600" height="190" fill="url(#spendEdgeFade)"/></mask></defs>
-{yLabels.map((v,i)=><line key={"h"+v} x1="0" x2="600" y1={26+i*30} y2={26+i*30} stroke="#64748B" strokeOpacity=".12" strokeWidth="1" strokeDasharray="3 5"/>)}
+{yLabels.map((v,i)=><line key={"h"+v} x1="0" x2="600" y1={40+i*27} y2={40+i*27} stroke="#64748B" strokeOpacity=".12" strokeWidth="1" strokeDasharray="3 5"/>)}
 
 <path d={area} fill="url(#spendFill)" mask="url(#spendAreaMask)" opacity={isDemo ? 0.72 : 1}/>
 <path d={line} fill="none" stroke="#22A06B" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round"/>
@@ -198,7 +198,7 @@ return <div className="nv-ref-spending-page an-screen">
 {hasData&&selected&&<>
 <i className="nv-spend-dot an-chart-point" style={{left:`${(selected.x/600)*100}%`,top:`${selected.y/190*100}%`}}/>
 </>}
-{hasData&&selected&&<div className="nv-spend-tooltip an-chart-tooltip" style={{left:`clamp(72px, ${(selected.x/600)*100}%, calc(100% - 72px))`,top:`${Math.max(38,selected.y)/190*100}%`}} aria-live="polite"><bdi dir="ltr">{spendFmt(selected.v)}</bdi>{" "}{currency}</div>}
+{hasData&&selected&&<div className={`nv-spend-tooltip an-chart-tooltip${selected.y<72?" is-below":""}`} style={{left:`clamp(24%, ${(selected.x/600)*100}%, 76%)`,top:`${selected.y<72?selected.y+12:selected.y-8}px`}} aria-live="polite">{fmt(selected.v,digits)} {currencyUnit}</div>}
 </div>
 </div>
 {monthlyBudget&&<div className="nv-spend-budget">بودجه ماهانه: <bdi dir="ltr">{spendFmt(Number(monthlyBudget)||0)}</bdi> · {Number(monthlyBudget)>0?Math.round(currentTotal/Number(monthlyBudget)*100)+"% used":"—"}</div>}
@@ -229,7 +229,7 @@ main#analytics-screen.nv-finance.an-screen-active .nv-spend-total-head h2 small{
 main#analytics-screen.nv-finance.an-screen-active .nv-spend-total-head>.an-spend-arrow{display:grid!important;place-items:center!important;flex:0 0 34px!important;width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;padding:0!important;border-radius:50%!important;background:#F4F9FF!important;border:1px solid #E8F0F8!important;color:#7CA8D4!important}
 main#analytics-screen.nv-finance.an-screen-active .nv-spend-total-head>.an-spend-arrow svg{width:14px!important;height:14px!important}
 main#analytics-screen.nv-finance.an-screen-active .nv-spend-chart{display:grid!important;grid-template-columns:48px minmax(0,1fr)!important;grid-template-rows:190px auto!important;direction:rtl!important;gap:0 8px!important;width:100%!important;margin:8px 0 0!important;position:relative!important}
-main#analytics-screen.nv-finance.an-screen-active .nv-spend-y{grid-column:1!important;grid-row:1!important;display:grid!important;grid-template-rows:repeat(6,30px)!important;padding:40px 0 0!important;margin:0!important;box-sizing:border-box!important;color:#94A3B8!important;font-size:11px!important;font-weight:400!important}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-y{grid-column:1!important;grid-row:1!important;display:grid!important;grid-template-rows:repeat(6,25px)!important;padding:40px 0 0!important;margin:0!important;box-sizing:border-box!important;color:#94A3B8!important;font-size:11px!important;font-weight:400!important}
 main#analytics-screen.nv-finance.an-screen-active .nv-spend-y span{display:flex!important;align-items:center!important;height:25px!important;line-height:25px!important;white-space:nowrap!important}
 main#analytics-screen.nv-finance.an-screen-active .nv-spend-y bdi{direction:rtl!important;unicode-bidi:isolate!important}
 main#analytics-screen.nv-finance.an-screen-active .nv-spend-plot{grid-column:2!important;grid-row:1!important;position:relative!important;min-width:0!important;width:100%!important;height:190px!important;overflow:visible!important}
@@ -255,7 +255,7 @@ main#analytics-screen.nv-finance.an-screen-active .an-highlight-value>i{flex:0 0
 main#analytics-screen.nv-finance.an-screen-active .an-highlight-value>i.up{color:#E35D5B!important}
 main#analytics-screen.nv-finance.an-screen-active .an-highlight-value>i.down{color:#22A06B!important}
 main#analytics-screen.nv-finance.an-screen-active .an-highlight-subtitle{display:block!important;margin:6px 0 0!important;overflow:hidden!important;white-space:nowrap!important;font-size:9px!important;line-height:1.35!important;color:#8793A2!important}
-main#analytics-screen.nv-finance.an-screen-active .an-highlight-subtitle>span{display:inline!important;white-space:nowrap!important}
+main#analytics-screen.nv-finance.an-screen-active .an-highlight-subtitle>span{display:inline!important;white-space:pre!important}
 main#analytics-screen.nv-finance.an-screen-active .an-highlight-subtitle>bdi{display:inline-block!important;white-space:nowrap!important;unicode-bidi:isolate!important}
 main#analytics-screen.nv-finance.an-screen-active .nv-spend-quick{display:flex!important;flex-direction:row!important;direction:rtl!important;gap:10px!important;margin:0!important;padding:0 0 calc(140px + env(safe-area-inset-bottom))!important;overflow-x:auto!important;scroll-snap-type:x mandatory!important}
 main#analytics-screen.nv-finance.an-screen-active .nv-spend-quick>.an-quick-card{display:flex!important;align-items:center!important;justify-content:space-between!important;flex:0 0 64%!important;width:64%!important;min-height:76px!important;height:76px!important;padding:12px!important;border-radius:18px!important;background:rgba(255,255,255,.82)!important;border:1px solid rgba(255,255,255,.92)!important;box-shadow:0 5px 18px rgba(44,76,110,.05)!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important;scroll-snap-align:start!important}
