@@ -118,8 +118,13 @@ test("pre-sync migration, cross-context tombstones and 60-second no-resurrection
   // Add a new account and custom category after the one-time migration.
   await first.locator(".nv-p-quick button").first().click();
   await first.getByRole("button", { name: /افزودن حساب/ }).click();
-  await first.locator(".nv-tx-add-account input").fill("Travel");
-  await first.locator(".nv-tx-add-account button").click();
+  const travelAccountModal = first.locator(".nv-tx-account-modal");
+  await expect(travelAccountModal).toBeVisible();
+  await travelAccountModal.locator("label").nth(0).locator("input").fill("Travel");
+  await travelAccountModal.locator("label").nth(1).locator("select").selectOption("wallet");
+  await travelAccountModal.locator("label").nth(2).locator("input").fill("0");
+  await travelAccountModal.getByRole("button", { name: "ذخیره حساب" }).click();
+  await expect(travelAccountModal).toHaveCount(0);
   await first.locator(".nv-tx-close").click();
   await first.getByRole("button", { name: "خروج" }).click();
   await first.locator("nav.nv-ref-dock button[aria-label='تنظیمات']").click();
