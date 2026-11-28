@@ -91,7 +91,7 @@ export function legacyFinanceCollections(storage: StorageLike, currency: string,
     accountIdsByCurrency.set(accountCurrency, idMap);
     const id = typeof value?.id === "string" && value.id ? value.id : idMap[name] || stableId("legacy-account", accountCurrency + ":" + name);
     idMap[name] = id;
-    return { id, name, currency: accountCurrency };
+    return { id, name, currency: accountCurrency, type: ["cash","bank","card","wallet"].includes(String(value?.type)) ? String(value.type) : "cash", initialBalance: Number.isFinite(Number(value?.initialBalance)) && Number(value?.initialBalance)>=0 ? Number(value.initialBalance) : 0 };
   }).filter(Boolean) as FinanceCollectionItem[];
   for (const [accountCurrency, idMap] of accountIdsByCurrency) {
     storage.setItem("nv-personal-account-ids:" + accountCurrency, JSON.stringify(idMap));
