@@ -29,7 +29,7 @@ export const REGION_PROFILES:Record<string,RegionProfile>={
 const STORAGE_KEY="novyra-preferences-v1";
 const calendarIntl=(calendar:string)=>calendar==="jalali"?"persian":calendar==="hijri"?"islamic-umalqura":calendar==="gregorian"?"gregory":calendar;
 const digitIntl=(digits:string)=>digits==="fa"?"arabext":digits==="ar"?"arab":digits==="en"?"latn":digits;
-const firstDayCode=(day:number):RegionalPreferences["firstDay"]=>({0:"sunday",1:"monday",2:"tuesday",3:"wednesday",4:"thursday",5:"friday",6:"saturday"} as const)[day]||"monday";
+const firstDayCode=(day:number):RegionalPreferences["firstDay"]=>{const days:Record<number,RegionalPreferences["firstDay"]>={0:"sunday",1:"monday",2:"tuesday",3:"wednesday",4:"thursday",5:"friday",6:"saturday"};return days[day]||"monday"};
 const dateFormatFor=(locale:string)=>{try{const parts=new Intl.DateTimeFormat(locale,{year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date(Date.UTC(2025,10,24)));const order=parts.filter(p=>["year","month","day"].includes(p.type)).map(p=>p.type==="year"?"YYYY":p.type==="month"?"MM":"DD");const sep=locale.startsWith("de")||locale.startsWith("fr")?".":"/";return order.join(sep)}catch{return "YYYY-MM-DD"}};
 export function detectCountry():string {
   if(typeof Intl==="undefined")return "";
@@ -131,7 +131,7 @@ export function weekStart(value:Date|string|number,firstDay:RegionalPreferences[
 }
 export function monthLength(value:Date|string|number,prefs:RegionalPreferences):number {
   const date=value instanceof Date?value:new Date(value);if(Number.isNaN(date.getTime()))throw new RangeError("Invalid date");
-  const locale=localeForPreferences(prefs)+"-u-nu-latn";
+  const locale=new Intl.Locale(localeForPreferences(prefs),{numberingSystem:"latn"}).toString();
   const parts=new Intl.DateTimeFormat(locale,{year:"numeric",month:"numeric",day:"numeric",timeZone:"UTC"}).formatToParts(date);
   const year=Number(parts.find(p=>p.type==="year")?.value),month=Number(parts.find(p=>p.type==="month")?.value);
   const first=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),1,12));
