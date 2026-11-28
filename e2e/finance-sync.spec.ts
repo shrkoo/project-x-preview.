@@ -114,6 +114,16 @@ test("two independent browser contexts see the same account transactions from th
   await expect(second.getByText("Sync expense")).toBeVisible();
   await expect(second.getByText("Sync income")).toBeVisible();
   await expect(second.getByText(/انتقال از Cash به Bank/)).toBeVisible();
+  const cashCard = second.locator(".nv-p-account-card").filter({hasText:"Cash"});
+  const bankCard = second.locator(".nv-p-account-card").filter({hasText:"Bank"});
+  await expect(cashCard).toContainText("۷۵۰٬۰۰۰ تومان");
+  await expect(bankCard).toContainText("۷۵۰٬۰۰۰ تومان");
+  await cashCard.click();
+  await expect(second.locator(".nv-p-transactions")).toBeVisible();
+  await expect(second.locator(".nv-p-account-filter-chip")).toContainText("Cash");
+  await expect(second.locator(".nf-transaction").filter({hasText:"انتقال از Cash به Bank"})).toBeVisible();
+  await second.locator(".nv-p-account-filter-chip").click();
+  await second.locator("nav.nv-ref-dock button").nth(0).click();
   const transferHomeRow = second.locator(".nv-p-tx").filter({hasText:"Cash"});
   await expect(transferHomeRow.locator("small")).toContainText("از Cash به Bank");
   const transferIconStyle = await transferHomeRow.locator(".nv-p-tx-icon.transfer").evaluate(el => ({color:getComputedStyle(el).color,background:getComputedStyle(el).backgroundColor}));
@@ -155,6 +165,13 @@ test("two independent browser contexts see the same account transactions from th
   await expect.poll(() => second.evaluate(() => JSON.parse(localStorage.getItem("nv-personal-accounts:IRT") || "[]"))).not.toContain("Bank");
   await expect.poll(() => second.evaluate(() => JSON.parse(localStorage.getItem("nv-personal-accounts:IRT") || "[]"))).toContain("Cash");
   await accountSheet.locator(".nv-tx-close").click();
+  await second.locator("nav.nv-ref-dock button").nth(0).click();
+  await expect(second.locator(".nv-p-account-card").filter({hasText:"Bank"})).toHaveCount(0);
+  await expect(second.locator(".nv-p-account-card").filter({hasText:"Cash"})).toContainText("۷۵۰٬۰۰۰ تومان");
+  await first.reload();
+  await expect(first.locator(".nv-p-home")).toBeVisible({timeout:30_000});
+  await expect(first.locator(".nv-p-account-card").filter({hasText:"Bank"})).toHaveCount(0);
+  await expect(first.locator(".nv-p-account-card").filter({hasText:"Cash"})).toContainText("۷۵۰٬۰۰۰ تومان");
 
   await firstContext.close();
   await secondContext.close();
