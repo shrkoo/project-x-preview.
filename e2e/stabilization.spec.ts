@@ -244,33 +244,64 @@ for (const viewport of [{ width: 360, height: 640 }, { width: 390, height: 844 }
   });
 }
 
-test("transaction date range uses a real Jalali calendar and clears both dates", async ({ page }, testInfo) => {
+test("transaction date range uses a real Jalali calendar and combines filters", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await prepare(page, "fa", "personal");
+  const todayParts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+  const todayISO = `${todayParts.find(part => part.type === "year")!.value}-${todayParts.find(part => part.type === "month")!.value}-${todayParts.find(part => part.type === "day")!.value}`;
+  const yesterdayDate = new Date(`${todayISO}T12:00:00+03:30`);
+  yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+  const yesterdayParts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(yesterdayDate);
+  const yesterdayISO = `${yesterdayParts.find(part => part.type === "year")!.value}-${yesterdayParts.find(part => part.type === "month")!.value}-${yesterdayParts.find(part => part.type === "day")!.value}`;
+  await page.addInitScript(({ todayISO, yesterdayISO }) => {
+    localStorage.setItem("novyra-finance-transactions-v1:pw-user:personal", JSON.stringify([
+      { id: "filter-general-today", title: "General expense today", amount: 100000, kind: "expense", category: "عمومی", date: todayISO, updatedAt: todayISO + "T10:00:00.000Z" },
+      { id: "filter-general-yesterday", title: "General expense yesterday", amount: 150000, kind: "expense", category: "عمومی", date: yesterdayISO, updatedAt: yesterdayISO + "T10:00:00.000Z" },
+      { id: "filter-salary-today", title: "Salary today", amount: 500000, kind: "income", category: "حقوق", date: todayISO, updatedAt: todayISO + "T10:00:00.000Z" }
+    ]));
+  }, { todayISO, yesterdayISO });
   await page.goto("/");
   await page.getByRole("button", { name: /مشاهده همه/ }).click();
   await expect(page.locator(".nv-p-transactions")).toBeVisible();
+  const search = page.locator(".nv-p-filter-search input");
+  const filters = page.locator(".nv-p-filter-row select");
+  await filters.nth(0).selectOption("expense");
+  await filters.nth(1).selectOption({ label: "عمومی" });
+  await expect(search).toHaveValue("");
+  await expect(page.locator(".nv-p-category-filter-chip")).toContainText("دسته: عمومی");
+  await expect(page.locator(".nf-transaction")).toHaveCount(2);
+
   const fromPicker = page.locator(".nv-p-jalali-trigger").nth(0);
   const toPicker = page.locator(".nv-p-jalali-trigger").nth(1);
   await fromPicker.click();
   const calendar = page.locator(".nv-p-jalali-calendar");
   await expect(calendar).toBeVisible();
-  await expect(calendar.locator(".nv-p-jalali-month")).toContainText("۱۴۰۵");
-  const selectedDay = calendar.locator(".nv-p-jalali-day.current").first();
-  const selectedISO = await selectedDay.getAttribute("data-iso");
-  expect(selectedISO).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-  await selectedDay.click();
-  await expect(fromPicker).toContainText("/");
+  await expect(calendar.locator(".nv-p-jalali-month")).toContainText("۱۴۰");
+  await calendar.locator(`.nv-p-jalali-day[data-iso="${todayISO}"]`).click();
   await toPicker.click();
   await expect(calendar).toBeVisible();
-  await calendar.locator(`.nv-p-jalali-day[data-iso="${selectedISO}"]`).click();
+  await calendar.locator(`.nv-p-jalali-day[data-iso="${todayISO}"]`).click();
+  await expect(fromPicker).toContainText("/");
   await expect(toPicker).toContainText("/");
   await expect(page.locator('input[type="date"]')).toHaveCount(0);
+  await expect(page.locator(".nf-transaction")).toHaveCount(1);
   await page.screenshot({ path: testInfo.outputPath("jalali-date-filters-390.png"), fullPage: false });
+
   await page.locator(".nv-p-clear-date").click();
   await expect(fromPicker).toContainText("انتخاب تاریخ");
   await expect(toPicker).toContainText("انتخاب تاریخ");
+  await expect(page.locator(".nf-transaction")).toHaveCount(2);
+  await filters.nth(1).selectOption({ label: "خوراک" });
+  await expect(search).toHaveValue("");
+  await expect(page.locator(".nv-p-empty")).toBeVisible();
+  await page.locator(".nv-p-empty button").click();
+  await expect(filters.nth(0)).toHaveValue("all");
+  await expect(filters.nth(1)).toHaveValue("all");
+  await expect(search).toHaveValue("");
+  await expect(page.locator(".nf-transaction")).toHaveCount(3);
+  await expect(page.getByRole("navigation", { name: "ناوبری اصلی" }).getByRole("button", { name: "خانه" })).toHaveClass(/active/);
 });
+
 
 for (const viewport of [{ width: 1280, height: 800 }, { width: 1440, height: 900 }]) {
   test(`personal desktop home is centered and captured at ${viewport.width}x${viewport.height}`, async ({ page }, testInfo) => {
