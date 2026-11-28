@@ -1,5 +1,5 @@
 "use client";
-import {formatMoney,parseMoney,currencyDisplayLabel} from "../lib/money";
+import {formatMoney,parseMoney,currencyDisplayLabel,normalizeLocalizedDigits} from "../lib/money";
 import {formatDate,formatNumber,localeForPreferences,monthName,type RegionalPreferences} from "../lib/regional-preferences";
 import {localDateKey} from "../lib/personal-finance";
 import {useEffect,useMemo,useState} from "react";
@@ -34,7 +34,7 @@ export default function NovyraBusinessDashboard({accountId,workspaceId,language,
  useEffect(()=>{localStorage.setItem("novyra-business-sms-pending:"+accountId,JSON.stringify(smsPending))},[accountId,smsPending]);
  const hiddenAmounts=!amountsVisible;
  const parsePastedSms=()=>{
-  const digits=(smsText||"").replace(/[۰-۹٠-٩]/g,(c)=>String("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩".indexOf(c)%10));
+  const digits=normalizeLocalizedDigits(smsText||"");
   const candidates=digits.match(/\d[\d,،٬.]{3,}/g)||[];
   const amountToken=candidates.find(v=>v.replace(/\D/g,"").length>=4);
   const numeric=amountToken?Number(amountToken.replace(/\D/g,"")):NaN;
