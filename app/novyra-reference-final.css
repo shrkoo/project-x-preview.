@@ -4926,9 +4926,8 @@ main#analytics-screen.nv-finance.an-screen-active .an-quick-card b{display:-webk
 
 /* Spending tab: isolated CHX chart, true weekly cards, and unobstructed page scroll. */
 main#analytics-screen.nv-finance.an-screen-active .nf-main{
-  padding-bottom:calc(160px + env(safe-area-inset-bottom))!important;
-  overflow-y:auto!important;
-  overscroll-behavior-y:contain!important;
+  padding-bottom:0!important;
+  overflow:visible!important;
 }
 main#analytics-screen.nv-finance.an-screen-active .nv-ref-spending-page{
   padding-bottom:calc(160px + env(safe-area-inset-bottom))!important;
