@@ -72,14 +72,6 @@ const chxNiceMax=(maxValue:number)=>{
  }
  return Math.ceil(target/1e15)*1e15;
 };
-const chxTickLabel=(value:number,digits:NumberSystemCode)=>{
- if(value===0)return fmt(0,digits);
- if(value<1_000_000)return fmt(value/1_000,digits)+" هزار";
- const scaled=value/1_000_000,whole=Math.floor(scaled),fraction=Math.round((scaled-whole)*100);
- if(!fraction)return fmt(whole,digits)+"م";
- const fractionText=fraction===50?fmt(5,digits):fraction===25?fmt(25,digits):fraction===75?fmt(75,digits):fmt(fraction,digits);
- return fmt(whole,digits)+"٫"+fractionText+"م";
-};
 const chxMonotonePath=(cumulative:number[],niceMax:number,monthDays:number)=>{
  if(!cumulative.length)return "M 8 168 L 296 168";
  const points=cumulative.map((value,index)=>({x:chxX(index+1,monthDays),y:chxY(value,niceMax)}));
