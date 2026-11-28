@@ -4360,6 +4360,9 @@ main.nv-finance button.nf-brand{width:48px!important;min-width:48px!important;mi
 .nv-personal-v1 .nv-p-dots button.active:before{width:20px;background:#fff}
 .nv-personal-v1 .nv-p-filter-search button{width:48px;min-width:48px;height:48px;min-height:48px}
 .nv-personal-v1 .nf-transaction>button{width:48px;min-width:48px;height:48px;min-height:48px}
+.nv-personal-v1 .nf-transaction>button{box-sizing:border-box!important;width:40px!important;min-width:40px!important;height:40px!important;min-height:40px!important;max-width:40px!important;padding:0!important;border:1px solid #d8e7f0!important;border-radius:50%!important;background:#fff!important;color:#6486a0!important;display:grid!important;place-items:center!important;flex:0 0 40px!important}.nv-personal-v1 .nf-transaction>button svg{width:16px!important;height:16px!important;display:block!important}
+.nf-tx-icon.transfer{background:#eaf2f8!important;color:#5d83a2!important}
+.nv-personal-v1 .nv-p-account-filter-chip{display:inline-flex!important;align-items:center!important;gap:5px!important;margin:4px 0 8px!important;padding:7px 11px!important;border:1px solid #d5e7f4!important;border-radius:999px!important;background:#f1f8fd!important;color:#456f8d!important;font-size:11px!important;font-weight:700!important;max-width:100%!important;overflow-wrap:anywhere!important}
 .nv-personal-v1 .nf-toast{z-index:1200}
 .nv-personal-v1 .nf-main{padding-bottom:calc(100px + env(safe-area-inset-bottom))!important}
 
