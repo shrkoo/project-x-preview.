@@ -72,6 +72,7 @@ test("LIVE Preview Worker/D1 tombstones survive cross-device sync for 61 seconds
     throw error;
   }
   await expect.poll(async () => (await api("/finance/accounts?workspaceId=" + encodeURIComponent(workspaceId) + "&includeDeleted=1")).items.some(x => x.name === ids.account), { timeout: 45_000 }).toBe(true);
+  await expect.poll(async () => (await api("/finance/accounts?workspaceId=" + encodeURIComponent(workspaceId) + "&includeDeleted=1")).items.find(x => x.name === ids.account), { timeout: 45_000 }).toMatchObject({ type: "cash", initialBalance: 0 });
   await expect.poll(async () => (await api("/finance/categories?workspaceId=" + encodeURIComponent(workspaceId) + "&includeDeleted=1")).items.some(x => x.name === ids.category), { timeout: 45_000 }).toBe(true);
 
   const secondContext = await contextFor(false);
