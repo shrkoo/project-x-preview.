@@ -9,7 +9,7 @@ export function currencyDigits(currency:string):number {
   if(ZERO_DECIMAL.has(code))return 0;
   try{return new Intl.NumberFormat("en",{style:"currency",currency:code}).resolvedOptions().maximumFractionDigits ?? 2;}catch{return 2;}
 }
-const DISPLAY_LABELS:Record<string,Record<string,string>>={
+export const CURRENCY_DISPLAY_LABELS:Record<string,Record<string,string>>={
  IRT:{fa:"تومان",en:"Toman",ar:"تومان",tr:"Toman"},TOMAN:{fa:"تومان",en:"Toman",ar:"تومان",tr:"Toman"},
  IRR:{fa:"ریال",en:"IRR",ar:"ريال",tr:"IRR"},USD:{fa:"دلار",en:"$",ar:"دولار",tr:"$"},
  AED:{fa:"درهم",en:"AED",ar:"درهم",tr:"AED"},AFN:{fa:"افغانی",en:"AFN",ar:"أفغاني",tr:"AFN"},
@@ -23,7 +23,7 @@ export function formatMoney(amount:number,currency:string,locale:string,options:
  const value=Number(amount);if(!Number.isFinite(value))return "—";
  const code=codeOf(currency),language=String(locale||"en").split("-")[0].toLowerCase();
  const digits=currencyDigits(code);
- const labels=DISPLAY_LABELS[code];
+ const labels=CURRENCY_DISPLAY_LABELS[code];
  if(labels){
   const label=labels[language]||labels.en||code;
   const number=new Intl.NumberFormat(locale,{minimumFractionDigits:digits,maximumFractionDigits:digits,useGrouping:true}).format(Math.abs(value));
@@ -34,6 +34,7 @@ export function formatMoney(amount:number,currency:string,locale:string,options:
  }
  return new Intl.NumberFormat(locale,{style:"currency",currency:code,minimumFractionDigits:digits,maximumFractionDigits:digits}).format(value);
 }
+export function currencyDisplayLabel(currency:string,language:string):string {const labels=CURRENCY_DISPLAY_LABELS[codeOf(currency)];return labels?.[language]||labels?.en||codeOf(currency)}
 /** Parse user-entered major units; no currency conversion or scaling is performed. */
 export function parseMoney(input:string,currency:string):number {
   const digits=currencyDigits(currency);
@@ -71,9 +72,9 @@ export function parseMoney(input:string,currency:string):number {
 }
 /** Backwards-compatible name; values are major units, not minor units. */
 export const formatLegacyMoney = formatMoney;
-export function formatMoneyInput(amount:number,locale:string):string {
+export function formatMoneyInput(amount:number,locale:string,maximumFractionDigits=2):string {
   if(!Number.isFinite(amount))return "";
-  return new Intl.NumberFormat(locale,{maximumFractionDigits:currencyDigits("USD"),useGrouping:true}).format(amount);
+  return new Intl.NumberFormat(locale,{maximumFractionDigits,useGrouping:true}).format(amount);
 }
 
 /** Persian-digit amount input with the Persian thousands separator. */
