@@ -4,7 +4,7 @@ export type CalendarKind = "jalali" | "gregorian" | "hijri";
 export type DigitKind = "fa" | "ar" | "en";
 export type RegionalPreferences = {
   country: string; language: string; direction: "rtl" | "ltr"; currency: string;
-  calendar: string; dateFormat: string; numberSystem: string; firstDay: "saturday" | "sunday" | "monday";
+  calendar: string; dateFormat: string; numberSystem: string; firstDay: "sunday"|"monday"|"tuesday"|"wednesday"|"thursday"|"friday"|"saturday";
   weekend?: number[]; locale?: string; digits?: DigitKind; overrides?: Partial<Record<"language"|"currency"|"calendar"|"digits"|"firstDay",boolean>>;
   tomanDisplay?: boolean;
 };
@@ -29,7 +29,7 @@ export const REGION_PROFILES:Record<string,RegionProfile>={
 const STORAGE_KEY="novyra-preferences-v1";
 const calendarIntl=(calendar:string)=>calendar==="jalali"?"persian":calendar==="hijri"?"islamic-umalqura":calendar==="gregorian"?"gregory":calendar;
 const digitIntl=(digits:string)=>digits==="fa"?"arabext":digits==="ar"?"arab":digits==="en"?"latn":digits;
-const firstDayCode=(day:number):RegionalPreferences["firstDay"]=>day===0?"sunday":day===1?"monday":"saturday";
+const firstDayCode=(day:number):RegionalPreferences["firstDay"]=>({0:"sunday",1:"monday",2:"tuesday",3:"wednesday",4:"thursday",5:"friday",6:"saturday"} as const)[day]||"monday";
 const dateFormatFor=(locale:string)=>{try{const parts=new Intl.DateTimeFormat(locale,{year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date(Date.UTC(2025,10,24)));const order=parts.filter(p=>["year","month","day"].includes(p.type)).map(p=>p.type==="year"?"YYYY":p.type==="month"?"MM":"DD");const sep=locale.startsWith("de")||locale.startsWith("fr")?".":"/";return order.join(sep)}catch{return "YYYY-MM-DD"}};
 export function detectCountry():string {
   if(typeof Intl==="undefined")return "";
@@ -127,7 +127,7 @@ export function weekRange(value:Date|string|number,prefs:RegionalPreferences):{s
 export function weekStart(value:Date|string|number,firstDay:RegionalPreferences["firstDay"]):Date {
   const date=value instanceof Date?value:new Date(value);if(Number.isNaN(date.getTime()))throw new RangeError("Invalid date");
   const start=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),date.getUTCDate(),0));
-  const day=start.getUTCDay(),target=firstDay==="sunday"?0:firstDay==="monday"?1:6;start.setUTCDate(start.getUTCDate()-((day-target+7)%7));return start;
+  const day=start.getUTCDay(),target=({sunday:0,monday:1,tuesday:2,wednesday:3,thursday:4,friday:5,saturday:6} as const)[firstDay];start.setUTCDate(start.getUTCDate()-((day-target+7)%7));return start;
 }
 export function monthLength(value:Date|string|number,prefs:RegionalPreferences):number {
   const date=value instanceof Date?value:new Date(value);if(Number.isNaN(date.getTime()))throw new RangeError("Invalid date");
