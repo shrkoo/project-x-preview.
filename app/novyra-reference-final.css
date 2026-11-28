@@ -5149,3 +5149,61 @@ main#analytics-screen.nv-finance.an-screen-active .nf-main::-webkit-scrollbar,
 main#analytics-screen.nv-finance.an-screen-active .nv-spend-quick::-webkit-scrollbar{
   display:none!important;
 }
+
+
+/* Regional-direction overrides for the spending layout and chart. */
+.nv-finance[dir] .nf-main{
+  padding-block-end:calc(180px + env(safe-area-inset-bottom))!important;
+}
+.nv-finance[dir] .nv-ref-spending-page{
+  direction:inherit!important;
+  text-align:start!important;
+  padding-block-end:calc(180px + env(safe-area-inset-bottom))!important;
+}
+.nv-finance[dir] .nv-spend-quick{
+  display:flex!important;
+  flex-direction:row!important;
+  direction:inherit!important;
+  gap:12px!important;
+  overflow-x:auto!important;
+  overflow-y:visible!important;
+  scroll-snap-type:x mandatory!important;
+  scrollbar-width:none!important;
+  margin-inline:0!important;
+  padding-inline-start:0!important;
+  padding-inline-end:0!important;
+  padding-block:0 12px!important;
+}
+.nv-finance[dir] .nv-spend-quick>.an-quick-card{
+  flex:0 0 72%!important;
+  width:72%!important;
+  min-width:0!important;
+  scroll-snap-align:start!important;
+}
+.nv-finance[dir] .nv-spend-quick .an-quick-card b{
+  display:-webkit-box!important;
+  -webkit-box-orient:vertical!important;
+  -webkit-line-clamp:2!important;
+  max-width:100%!important;
+  max-height:2.9em!important;
+  white-space:normal!important;
+  overflow:visible!important;
+  text-overflow:clip!important;
+  overflow-wrap:anywhere!important;
+  line-height:1.45!important;
+}
+.nv-finance[dir] .nv-spend-quick .an-quick-card small{
+  max-width:100%!important;
+  white-space:normal!important;
+  overflow:visible!important;
+  text-overflow:clip!important;
+}
+.nv-finance[dir] .chx-wrap{margin-block-start:24px!important;margin-block-end:0!important}
+.nv-finance[dir] .chx-data{inset-inline-start:2.3529411765%!important;inset-inline-end:auto!important;left:auto!important}
+.nv-finance[dir] .chx-x-axis{inset-inline-start:2.3529411765%!important;inset-inline-end:auto!important;left:auto!important}
+.nv-finance[dir] .chx-y-labels{direction:var(--chx-label-direction,ltr)!important}
+.nv-finance[dir] .chx-y-labels>span{inset-inline-end:0!important;right:auto!important;left:auto!important;text-align:end!important}
+.nv-finance[dir] .chx-empty{inset-inline-start:calc((100% - 44px) / 2)!important;left:auto!important}
+.nv-finance[dir] .nv-spend-budget{margin-block-start:16px!important}
+.nv-finance[dir] .nv-spend-total-head{margin-block-end:0!important}
+.nv-finance[dir] .nv-ref-dock{inset-inline:16px!important;left:auto!important;right:auto!important}
