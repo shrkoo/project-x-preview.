@@ -225,7 +225,7 @@ const currentTotal=expenses.filter(x=>new Date(x.date)>=monthStart).reduce((n,x)
 const prevTotal=expenses.filter(x=>new Date(x.date)>=prevStart&&new Date(x.date)<monthStart).reduce((n,x)=>n+x.amount,0);
 const change=prevTotal?Math.round((currentTotal-prevTotal)/prevTotal*100):0;
 const days=Array.from({length:30},(_,i)=>{const d=new Date(now.getFullYear(),now.getMonth(),i+1);return expenses.filter(x=>{const z=new Date(x.date);return z.getFullYear()===d.getFullYear()&&z.getMonth()===d.getMonth()&&z.getDate()===d.getDate()}).reduce((n,x)=>n+x.amount,0)});
-const rawStep=Math.max(...days,0)/4,scaleMagnitude=Math.pow(10,Math.floor(Math.log10(Math.max(rawStep,1)))),scaleRatio=rawStep/scaleMagnitude,niceFactor=scaleRatio<=1?1:scaleRatio<=2?2:scaleRatio<=2.5?2.5:scaleRatio<=5?5:10, max=Math.max(1,niceFactor*scaleMagnitude*4),weekStart=new Date(now);weekStart.setDate(now.getDate()-6);
+const dataMax=Math.max(...days,0),scaleMagnitude=Math.pow(10,Math.floor(Math.log10(Math.max(dataMax,1)))),scaleRatio=dataMax/scaleMagnitude,niceFactor=scaleRatio<=1?1:scaleRatio<=1.25?1.25:scaleRatio<=1.5?1.5:scaleRatio<=2?2:scaleRatio<=2.5?2.5:scaleRatio<=5?5:10, max=Math.max(1,niceFactor*scaleMagnitude),weekStart=new Date(now);weekStart.setDate(now.getDate()-6);
 const recentExpenses=expenses.filter(x=>new Date(x.date+"T12:00:00")>=weekStart);
 const high=recentExpenses.reduce<Tx|null>((a,x)=>!a||x.amount>a.amount?x:a,null),low=recentExpenses.reduce<Tx|null>((a,x)=>!a||x.amount<a.amount?x:a,null);
 const isDemo=false;
@@ -242,7 +242,7 @@ const area=line+" L 600 176 L 0 176 Z";
 const lastDataIndex=points.reduce((last,p,i)=>p.v>0?i:last,-1);
 const selected=activeDay===null?(lastDataIndex>=0?points[lastDataIndex]:null):points[Math.min(points.length-1,Math.max(0,activeDay-1))];
 const yLabels=Array.from({length:5},(_,i)=>max*(1-i/4));
-const yLabelText=(v:number)=>max>=1_000_000?(()=>{const quarter=Math.round(v/250_000),whole=Math.floor(quarter/4),remainder=quarter%4;return remainder?`${fmt(whole,digits)}${digits==="latn"?".":"٫"}${fmt(remainder===1?25:remainder===2?5:75,digits)}م`:`${fmt(whole,digits)}م`})():`${fmt(v/1_000,digits)}هزار`;
+const yLabelText=(v:number)=>max>=1_000_000?`${formatNumber(v/1_000_000,{...readRegionalPreferences(regionalFallback),numberSystem:digits},{maximumFractionDigits:3})}م`:`${fmt(v/1_000,digits)}هزار`;
 
 const demoTotal=6_650_000,demoPrevious=6_354_860;
 const displayTotal=isDemo?demoTotal:currentTotal;
