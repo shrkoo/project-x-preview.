@@ -169,7 +169,7 @@ function SpendingDailyChart({dailyValues,cumulativeValues,monthDays,todayDay,dig
    <div className="chx-data">
     {maxValue>0&&<div className="chx-guide" style={{left:`${xPct}%`,top:`${yPct}%`,height:`${((168-pointY)/200)*100}%`}}/>}
     {maxValue>0&&<div className="chx-point" style={{left:`${xPct}%`,top:`${yPct}%`}}/>}
-    {maxValue>0&&<div className={`chx-tooltip${tooltipBelow?" chx-tooltip-below":""}`} style={{left:`clamp(56px, ${xPct}%, calc(100% - 56px))`,top:`${tooltipTop}px`}}><b>{fmt(daily,digits)} تومان</b><small>تا امروز: {fmt(cumulative,digits)}</small></div>}
+    {maxValue>0&&<div className={`chx-tooltip${tooltipBelow?" chx-tooltip-below":""}`} style={{left:`clamp(64px, ${xPct}%, calc(100% - 64px))`,top:`${tooltipTop}px`}}><b>{fmt(daily,digits)} تومان</b><small>تا امروز: {fmt(cumulative,digits)}</small></div>}
    </div>
    <div className="chx-x-axis">{axisDays.map(dayNumber=><span key={dayNumber} style={{left:`${monthDays<=1?0:((dayNumber-1)/(monthDays-1))*100}%`}}>{fmt(dayNumber,digits)}</span>)}</div>
   </div>
