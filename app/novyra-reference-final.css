@@ -4594,3 +4594,19 @@ main.nv-business-overview .nf-topbar .profile-btn span{display:none!important}
     padding: 0 !important;
   }
 }
+
+/* Spending chart: keep the plot and horizontal scale left-to-right while the Y labels stay on the right. */
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-chart{
+  direction:ltr!important;
+  grid-template-columns:minmax(0,1fr) 48px!important;
+}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-y{grid-column:2!important;text-align:right!important}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-plot{grid-column:1!important;direction:ltr!important}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-plot>svg{direction:ltr!important;transform:none!important}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-axis{grid-column:1!important;direction:ltr!important}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-axis span:first-child{text-align:left!important}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-axis span:last-child{text-align:right!important}
+main#analytics-screen.nv-finance.an-screen-active .an-quick-card>span:first-child{
+  display:flex!important;flex-direction:column!important;align-items:flex-start!important;
+  justify-content:center!important;gap:3px!important;min-width:0!important;
+}
