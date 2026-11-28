@@ -123,8 +123,9 @@ export function weekRange(value:Date|string|number,prefs:RegionalPreferences):{s
   const start=weekStart(value,prefs.firstDay);const end=new Date(start);end.setDate(end.getDate()+6);return {start,end};
 }
 export function weekStart(value:Date|string|number,firstDay:RegionalPreferences["firstDay"]):Date {
-  const date=value instanceof Date?new Date(value):new Date(value);if(Number.isNaN(date.getTime()))throw new RangeError("Invalid date");
-  const day=date.getDay(),target=firstDay==="sunday"?0:firstDay==="monday"?1:6;date.setHours(0,0,0,0);date.setDate(date.getDate()-((day-target+7)%7));return date;
+  const date=value instanceof Date?value:new Date(value);if(Number.isNaN(date.getTime()))throw new RangeError("Invalid date");
+  const start=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),date.getUTCDate(),0));
+  const day=start.getUTCDay(),target=firstDay==="sunday"?0:firstDay==="monday"?1:6;start.setUTCDate(start.getUTCDate()-((day-target+7)%7));return start;
 }
 export function monthLength(value:Date|string|number,prefs:RegionalPreferences):number {
   const date=value instanceof Date?value:new Date(value);if(Number.isNaN(date.getTime()))throw new RangeError("Invalid date");
