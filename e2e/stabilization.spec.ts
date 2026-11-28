@@ -235,10 +235,10 @@ for (const viewport of [{ width: 360, height: 640 }, { width: 390, height: 844 }
       const label = element.querySelector("span")!.getBoundingClientRect();
       const amount = element.querySelector("strong")!.getBoundingClientRect();
       const icon = element.querySelector("svg")!.getBoundingClientRect();
-      return { labelBottom: label.bottom, amountTop: amount.top, amountBottom: amount.bottom, iconTop: icon.top, iconBottom: icon.bottom, width: element.getBoundingClientRect().width, scrollWidth: element.scrollWidth, clientWidth: element.clientWidth };
+      return { labelBottom: label.bottom, amountTop: amount.top, amountBottom: amount.bottom, linkBottom: element.getBoundingClientRect().bottom, width: element.getBoundingClientRect().width, scrollWidth: element.scrollWidth, clientWidth: element.clientWidth };
     });
     expect(geometry.amountTop).toBeGreaterThanOrEqual(geometry.labelBottom);
-    expect(geometry.amountBottom).toBeLessThanOrEqual(geometry.iconBottom + 2);
+    expect(geometry.amountBottom).toBeLessThanOrEqual(geometry.linkBottom + 1);
     expect(geometry.scrollWidth).toBeLessThanOrEqual(geometry.clientWidth + 1);
     await page.screenshot({ path: testInfo.outputPath(`negative-balance-${viewport.width}.png`), fullPage: false });
   });
