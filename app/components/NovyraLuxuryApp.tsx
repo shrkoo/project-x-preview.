@@ -242,7 +242,7 @@ const area=line+" L 600 176 L 0 176 Z";
 const lastDataIndex=points.reduce((last,p,i)=>p.v>0?i:last,-1);
 const selected=activeDay===null?(lastDataIndex>=0?points[lastDataIndex]:null):points[Math.min(points.length-1,Math.max(0,activeDay-1))];
 const yLabels=Array.from({length:5},(_,i)=>max*(1-i/4));
-const yLabelText=(v:number)=>{const quarter=Math.round(v/250_000),whole=Math.floor(quarter/4),remainder=quarter%4;return remainder?`${fmt(whole,digits)}${digits==="latn"?".":"٫"}${fmt(remainder===1?25:remainder===2?5:75,digits)}م`:`${fmt(whole,digits)}م`};
+const yLabelText=(v:number)=>max>=1_000_000?(()=>{const quarter=Math.round(v/250_000),whole=Math.floor(quarter/4),remainder=quarter%4;return remainder?`${fmt(whole,digits)}${digits==="latn"?".":"٫"}${fmt(remainder===1?25:remainder===2?5:75,digits)}م`:`${fmt(whole,digits)}م`})():`${fmt(v/1_000,digits)}هزار`;
 
 const demoTotal=6_650_000,demoPrevious=6_354_860;
 const displayTotal=isDemo?demoTotal:currentTotal;
