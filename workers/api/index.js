@@ -397,7 +397,7 @@ export default {
       signup_verification_codes: ["id","user_id","code_hash","expires_at","attempts","sent_at","used_at"],
       finance_transfers: ["id","workspace_id","owner_id","from_account","to_account","amount","transaction_date","note","updated_at","deleted_at"],
       finance_transactions: ["id","workspace_id","owner_id","title","category","amount","kind","transaction_date","note","account","updated_at","deleted_at"],
-      accounts: ["id","workspace_id","owner_id","name","currency","updated_at","deleted_at"],
+      accounts: ["id","workspace_id","owner_id","name","currency","type","initial_balance","updated_at","deleted_at"],
       custom_categories: ["id","workspace_id","owner_id","name","kind","updated_at","deleted_at"],
       recurring: ["id","workspace_id","owner_id","data_json","updated_at","deleted_at"]
     };
@@ -1092,7 +1092,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
       const includeDeleted=url.searchParams.get("includeDeleted")==="1";
       const where="workspace_id=? AND owner_id=?"+(includeDeleted?"":" AND deleted_at IS NULL");
       let rows;
-      if(resource==="accounts") rows=await db.prepare("SELECT id,name,currency,updated_at AS updatedAt,deleted_at AS deletedAt FROM accounts WHERE "+where+" ORDER BY updated_at DESC").bind(workspaceId,access.ownerId).all();
+      if(resource==="accounts") rows=await db.prepare("SELECT id,name,currency,type,initial_balance AS initialBalance,updated_at AS updatedAt,deleted_at AS deletedAt FROM accounts WHERE "+where+" ORDER BY updated_at DESC").bind(workspaceId,access.ownerId).all();
       else if(resource==="categories") rows=await db.prepare("SELECT id,name,kind,updated_at AS updatedAt,deleted_at AS deletedAt FROM custom_categories WHERE "+where+" ORDER BY updated_at DESC").bind(workspaceId,access.ownerId).all();
       else rows=await db.prepare("SELECT id,data_json AS dataJson,updated_at AS updatedAt,deleted_at AS deletedAt FROM recurring WHERE "+where+" ORDER BY updated_at DESC").bind(workspaceId,access.ownerId).all();
       const items=(rows.results||[]).map(row=>{
@@ -1112,9 +1112,9 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
        const id=String(item?.id||"").trim().slice(0,80);
        if(!id) return fail("شناسه رکورد معتبر نیست.");
        if(resource==="accounts") {
-        const name=String(item?.name||"").trim().slice(0,100),currency=String(item?.currency||access.currency||"USD").toUpperCase();
-        if(!name||!currencyCodes.has(currency)) return fail("نام حساب یا واحد پول معتبر نیست.");
-        statements.push(db.prepare("INSERT INTO accounts (id,workspace_id,owner_id,name,currency) VALUES (?,?,?,?,?) ON CONFLICT(workspace_id,id) DO UPDATE SET name=excluded.name,currency=excluded.currency,updated_at=CURRENT_TIMESTAMP WHERE accounts.owner_id=excluded.owner_id AND accounts.deleted_at IS NULL").bind(id,workspaceId,access.ownerId,name,currency));
+        const name=String(item?.name||"").trim().slice(0,100),currency=String(item?.currency||access.currency||"USD").toUpperCase(),type=String(item?.type||"cash"),initialBalance=Number(item?.initialBalance??0);
+        if(!name||!currencyCodes.has(currency)||!["cash","bank","card","wallet"].includes(type)||!Number.isFinite(initialBalance)||initialBalance<0||initialBalance>1e12) return fail("نام، نوع یا موجودی اولیه حساب معتبر نیست.");
+        statements.push(db.prepare("INSERT INTO accounts (id,workspace_id,owner_id,name,currency,type,initial_balance) VALUES (?,?,?,?,?,?,?) ON CONFLICT(workspace_id,id) DO UPDATE SET name=excluded.name,currency=excluded.currency,type=excluded.type,initial_balance=excluded.initial_balance,updated_at=CURRENT_TIMESTAMP WHERE accounts.owner_id=excluded.owner_id AND accounts.deleted_at IS NULL").bind(id,workspaceId,access.ownerId,name,currency,type,initialBalance));
        } else if(resource==="categories") {
         const name=String(item?.name||"").trim().slice(0,100),kind=String(item?.kind||"both");
         if(!name||!["income","expense","both"].includes(kind)) return fail("دسته‌بندی معتبر نیست.");
