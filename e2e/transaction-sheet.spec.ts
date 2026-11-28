@@ -62,6 +62,7 @@ for(const scenario of cases){
   if(scenario.language==="fa"){await sheet.getByRole("button",{name:/انتخاب تاریخ/}).click();await expect(sheet.locator(".nv-tx-calendar")).toBeVisible();await sheet.locator(".nv-tx-calendar-grid:not(.nv-tx-weekdays) button:not(.outside):not(:disabled)").first().click();await expect(sheet.locator(".nv-tx-date-label")).toContainText(/۱۴۰[۰-۹]\/[۰-۹]{2}\/[۰-۹]{2}/);}
   const amount=sheet.locator("#nv-tx-amount");
   await amount.fill("1250000");
+  if(scenario.language==="fa") await expect(sheet.locator(".nv-tx-amount-words")).toHaveText("یک میلیون و دویست و پنجاه هزار تومان");
   if(scenario.language==="fa")await expect(amount).toHaveValue(/۱/);
   await sheet.locator(".nv-tx-field input").first().fill("E2E expense");
   await sheet.locator(".nv-tx-more-details summary").click();
