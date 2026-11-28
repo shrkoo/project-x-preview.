@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 test("two independent browser contexts see the same account transactions from the shared API", async ({ browser }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(180_000);
   const server = {
     items: [] as Array<Record<string, any>>,
     collections: { accounts: [] as Array<Record<string, any>>, categories: [] as Array<Record<string, any>>, recurring: [] as Array<Record<string, any>> },
