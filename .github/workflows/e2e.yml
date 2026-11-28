@@ -43,6 +43,8 @@ jobs:
         run: npm run test:auth-client
       - name: Run money unit tests
         run: npm run test:money
+      - name: Run Persian amount words unit tests
+        run: npm run test:amount-words
       - name: Run money formatting guard
         run: npm run test:money-usage
       - name: Run responsive Playwright tests

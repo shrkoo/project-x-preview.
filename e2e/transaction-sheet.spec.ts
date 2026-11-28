@@ -63,6 +63,9 @@ for(const scenario of cases){
   const amount=sheet.locator("#nv-tx-amount");
   await amount.fill("1250000");
   if(scenario.language==="fa") await expect(sheet.locator(".nv-tx-amount-words")).toHaveText("یک میلیون و دویست و پنجاه هزار تومان");
+  await expect(sheet.locator(".nv-tx-account-toggle")).toContainText("بدون حساب");
+  await sheet.locator(".nv-tx-account-toggle").click();
+  await expect(sheet.locator(".nv-tx-account-chips")).toBeVisible();
   if(scenario.language==="fa")await expect(amount).toHaveValue(/۱/);
   await sheet.locator(".nv-tx-field input").first().fill("E2E expense");
   await sheet.locator(".nv-tx-more-details summary").click();
