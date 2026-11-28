@@ -9,7 +9,7 @@ const cases=[
 ] as const;
 
 for(const scenario of cases){
- test(`personal transaction sheet ${scenario.width}x${scenario.height} ${scenario.language}`,async({page})=>{
+ test(`personal transaction sheet ${scenario.width}x${scenario.height} ${scenario.language}`,async({page},testInfo)=>{
   test.setTimeout(60_000);
   await page.setViewportSize({width:scenario.width,height:scenario.height});
   await page.addInitScript(({language,direction})=>{
@@ -46,10 +46,12 @@ for(const scenario of cases){
   });
   await page.goto("/");
   await expect(page.locator(".nv-p-home")).toBeVisible({timeout:20000});
+  await page.screenshot({path:testInfo.outputPath(`finance-home-${scenario.width}.png`)});
   const expense=page.getByRole("button",{name:scenario.language==="en"?/Add expense/:/ثبت هزینه/});
   await expense.click();
   const sheet=page.getByRole("dialog",{name:/New expense|هزینه جدید/});
   await expect(sheet).toBeVisible();
+  await page.screenshot({path:testInfo.outputPath(`finance-expense-${scenario.width}.png`)});
   await expect(page.locator("nav.nv-ref-dock")).toBeHidden();
   await expect(sheet.locator(".nv-tx-save")).toBeVisible();
   await expect(sheet.locator(".nv-tx-date-chips button").nth(0)).toHaveClass(/selected/);
@@ -91,6 +93,7 @@ for(const scenario of cases){
   await page.getByRole("button",{name:scenario.language==="en"?/^Income$/:/^درآمد$/}).click();
   const incomeSheet=page.getByRole("dialog",{name:/New income|درآمد جدید/});
   await expect(incomeSheet).toBeVisible();
+  await page.screenshot({path:testInfo.outputPath(`finance-income-${scenario.width}.png`)});
   await expect(incomeSheet.locator(".nv-tx-field").first()).toContainText(scenario.language==="fa"?"عنوان / منبع درآمد":"Title / income source");
   await expect(incomeSheet.locator(".nv-tx-field input").first()).toHaveValue("");
   await incomeSheet.locator("#nv-tx-amount").fill("5000000");
@@ -104,6 +107,7 @@ for(const scenario of cases){
   await expect(page.getByText("E2E income")).toBeVisible();
   await expect(page.locator(".nf-transaction").filter({hasText:"E2E expense"})).toContainText(scenario.language==="fa"?"۱٬۲۵۰٬۰۰۰":"1,250,000");
   await expect(page.locator(".nf-transaction").filter({hasText:"E2E income"})).toContainText(scenario.language==="fa"?"۵٬۰۰۰٬۰۰۰":"5,000,000");
+  await page.screenshot({path:testInfo.outputPath(`finance-all-transactions-${scenario.width}.png`)});
   await page.locator("nav.nv-ref-dock button").nth(2).click();
   await page.getByRole("button",{name:scenario.language==="en"?/^Expense$/:/^هزینه$/}).click();
   const transferSheet=page.getByRole("dialog");
@@ -111,6 +115,10 @@ for(const scenario of cases){
   await transferSheet.getByRole("button",{name:scenario.language==="en"?/Transfer/:/انتقال وجه/}).click();
   await expect(transferSheet.locator(".nv-tx-no-transfer-accounts")).toHaveCount(0);
   await expect(transferSheet.locator(".nv-tx-transfer select")).toHaveCount(2);
+  await transferSheet.locator(".nv-tx-section-title button").filter({hasText:/افزودن حساب|Add account/}).click();
+  await expect(page.locator(".nv-tx-account-modal")).toBeVisible();
+  await page.screenshot({path:testInfo.outputPath(`finance-add-account-${scenario.width}.png`)});
+  await page.locator(".nv-tx-account-modal header button").click();
   await expect(transferSheet.locator(".nv-tx-save")).toBeDisabled();
   await expect(transferSheet.locator(".nv-tx-save-another")).toBeDisabled();
   await expect(transferSheet.locator(".nv-tx-disabled-reason")).toContainText("مبلغ را وارد کنید");
