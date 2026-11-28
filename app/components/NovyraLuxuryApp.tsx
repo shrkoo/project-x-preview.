@@ -50,63 +50,109 @@ function smoothWavePath(values:number[]){if(!values.length)return "";const sourc
 const categoryDisplayLabel=(c:string,en:boolean)=>en?({"عمومی":"General","خوراک":"Food","حمل‌ونقل":"Transport","خانه":"Housing","سلامت":"Health","آموزش":"Education","حقوق":"Salary","سرمایه‌گذاری":"Investments","پس‌انداز":"Savings","فروش":"Sales","قبض":"Bills","سایر":"Other"} as Record<string,string>)[c]||c:c;
 
 
-const chxX=(index:number)=>8+(index/29)*288;
+const chxX=(day:number,monthDays:number)=>monthDays<=1?8:8+((day-1)/(monthDays-1))*288;
 const chxY=(value:number,niceMax:number)=>Math.max(16,Math.min(168,168-(value/niceMax)*152));
 const chxNiceMax=(maxValue:number)=>{
- const choices=[100_000,200_000,250_000,500_000,1_000_000,1_500_000,2_000_000,2_500_000,5_000_000,10_000_000];
+ const choices=[100_000,200_000,250_000,500_000,1_000_000,1_500_000,2_000_000,2_500_000,5_000_000,10_000_000,20_000_000,50_000_000];
  const target=maxValue*1.1;
- return choices.find(value=>value>=target)??Math.ceil(target/10_000_000)*10_000_000;
+ const isRoundQuarter=(value:number)=>{
+  const quarter=value/4;
+  const power=Math.pow(10,Math.floor(Math.log10(quarter)));
+  const normalized=quarter/power;
+  return [1,2,2.5,5].some(candidate=>Math.abs(normalized-candidate)<1e-8);
+ };
+ const selected=choices.find(value=>value>=target&&isRoundQuarter(value));
+ if(selected)return selected;
+ for(let power=1_000;power<=1e15;power*=10){
+  for(const factor of [4,8,10,20]){
+   const candidate=factor*power;
+   if(candidate>=target)return candidate;
+  }
+ }
+ return Math.ceil(target/1e15)*1e15;
 };
 const chxTickLabel=(value:number,digits:NumberSystemCode)=>{
  if(value===0)return fmt(0,digits);
- if(value<1_000_000)return fmt(Math.round(value/1_000),digits)+" هزار";
- const milli=Math.round(value/1_000_000*1_000),whole=Math.floor(milli/1_000),fraction=milli%1_000;
+ if(value<1_000_000)return fmt(value/1_000,digits)+" هزار";
+ const scaled=value/1_000_000,whole=Math.floor(scaled),fraction=Math.round((scaled-whole)*100);
  if(!fraction)return fmt(whole,digits)+"م";
- const zero=fmt(0,digits);
- const fractionText=fmt(fraction,digits).padStart(3,zero).replace(new RegExp(zero+"+$"),"");
+ const fractionText=fraction===50?"۵":fraction===25?"۲۵":fraction===75?"۷۵":fmt(fraction,digits);
  return fmt(whole,digits)+"٫"+fractionText+"م";
 };
-const chxMonotonePath=(values:number[],niceMax:number)=>{
- const xs=values.map((_,index)=>chxX(index)),ys=values.map(value=>chxY(value,niceMax));
- if(values.length<2)return "M 8 168 L 296 168";
- const dx=xs[1]-xs[0],slopes=ys.slice(0,-1).map((value,index)=>(ys[index+1]-value)/dx);
- const tangents=ys.map((_,index)=>{
+const chxMonotonePath=(cumulative:number[],niceMax:number,monthDays:number)=>{
+ if(!cumulative.length)return "M 8 168 L 296 168";
+ const points=cumulative.map((value,index)=>({x:chxX(index+1,monthDays),y:chxY(value,niceMax)}));
+ let path="M 8 168 L "+points[0].x+" "+points[0].y;
+ if(points.length===1)return path;
+ const dx=points[1].x-points[0].x;
+ const slopes=points.slice(0,-1).map((point,index)=>(points[index+1].y-point.y)/dx);
+ const tangents=points.map((_,index)=>{
   if(index===0)return slopes[0];
-  if(index===ys.length-1)return slopes[slopes.length-1];
+  if(index===points.length-1)return slopes[slopes.length-1];
   const before=slopes[index-1],after=slopes[index];
   return before*after<=0?0:(2*before*after)/(before+after);
  });
- let path="M "+xs[0]+" "+ys[0];
- for(let index=0;index<ys.length-1;index++){
+ for(let index=0;index<points.length-1;index++){
   const slope=slopes[index];let m0=tangents[index],m1=tangents[index+1];
   if(slope===0){m0=0;m1=0;}
   else{const alpha=m0/slope,beta=m1/slope,sum=alpha*alpha+beta*beta;if(sum>9){const scale=3/Math.sqrt(sum);m0=scale*alpha*slope;m1=scale*beta*slope;}}
-  const x0=xs[index],x1=xs[index+1],y0=ys[index],y1=ys[index+1];
-  const c1y=Math.max(16,Math.min(168,y0+m0*dx/3)),c2y=Math.max(16,Math.min(168,y1-m1*dx/3));
-  path+=" C "+(x0+dx/3)+" "+c1y+", "+(x1-dx/3)+" "+c2y+", "+x1+" "+y1;
+  const p0=points[index],p1=points[index+1];
+  const c1y=Math.max(16,Math.min(168,p0.y+m0*dx/3)),c2y=Math.max(16,Math.min(168,p1.y-m1*dx/3));
+  path+=" C "+(p0.x+dx/3)+" "+c1y+", "+(p1.x-dx/3)+" "+c2y+", "+p1.x+" "+p1.y;
  }
  return path;
 };
+const chxDateKeyShift=(dateKey:string,offset:number)=>{
+ const [year,month,day]=dateKey.split("-").map(Number);
+ const shifted=new Date(Date.UTC(year,month-1,day+offset,12));
+ return shifted.getUTCFullYear()+"-"+String(shifted.getUTCMonth()+1).padStart(2,"0")+"-"+String(shifted.getUTCDate()).padStart(2,"0");
+};
+const chxCalendarParts=(dateKey:string,calendar:CalendarCode)=>{
+ const [year,month,day]=dateKey.split("-").map(Number);
+ const date=new Date(Date.UTC(year,month-1,day,12));
+ const parts=new Intl.DateTimeFormat("en-US-u-ca-"+calendar,{timeZone:"UTC",year:"numeric",month:"numeric",day:"numeric"}).formatToParts(date);
+ const part=(type:string)=>Number(parts.find(item=>item.type===type)?.value||0);
+ return {year:part("year"),month:part("month"),day:part("day")};
+};
+const chxMonthDates=(todayKey:string,calendar:CalendarCode)=>{
+ const todayParts=chxCalendarParts(todayKey,calendar);
+ let start=todayKey,guard=0;
+ while(chxCalendarParts(start,calendar).day>1&&guard++<32)start=chxDateKeyShift(start,-1);
+ const dates:string[]=[];let cursor=start;
+ for(let index=0;index<32;index++){
+  const parts=chxCalendarParts(cursor,calendar);
+  if(parts.year!==todayParts.year||parts.month!==todayParts.month)break;
+  dates.push(cursor);cursor=chxDateKeyShift(cursor,1);
+ }
+ const todayIndex=dates.indexOf(todayKey);
+ return {dates:dates.length?dates:[todayKey],todayDay:Math.max(1,todayIndex+1)};
+};
+const chxExpenseTotal=(transactions:Tx[])=>transactions.reduce((total,item)=>total+item.amount,0);
 
-function SpendingDailyChart({values,digits}:{values:number[];digits:NumberSystemCode}){
+function SpendingDailyChart({dailyValues,cumulativeValues,monthDays,todayDay,digits}:{dailyValues:number[];cumulativeValues:number[];monthDays:number;todayDay:number;digits:NumberSystemCode}){
  const [selectedDay,setSelectedDay]=useState<number|null>(null);
- const maxValue=Math.max(...values,0),niceMax=chxNiceMax(maxValue);
+ const maxValue=Math.max(...cumulativeValues,0),niceMax=chxNiceMax(maxValue);
  const ticks=[0,niceMax/4,niceMax/2,niceMax*3/4,niceMax];
- const path=maxValue>0?chxMonotonePath(values,niceMax):"M 8 168 L 296 168";
- const area=path+" L 296 168 L 8 168 Z";
- const defaultDay=values.reduce((best,value,index)=>value>=values[best]?index:best,0)+1;
- const day=selectedDay===null?defaultDay:Math.max(1,Math.min(30,selectedDay));
- const value=values[day-1]??0,pointX=chxX(day-1),pointY=chxY(value,niceMax);
- const xPct=((pointX-8)/288)*100,yPct=(pointY/200)*100;
+ const path=maxValue>0?chxMonotonePath(cumulativeValues,niceMax,monthDays):"M 8 168 L 296 168";
+ const area=path+" L "+chxX(todayDay,monthDays)+" 168 L 8 168 Z";
+ const day=selectedDay===null?todayDay:Math.max(1,Math.min(todayDay,selectedDay));
+ const daily=dailyValues[day-1]??0,cumulative=cumulativeValues[day-1]??0;
+ const pointX=chxX(day,monthDays),pointY=chxY(cumulative,niceMax);
+ const xPct=monthDays<=1?0:((day-1)/(monthDays-1))*100;
+ const yPct=(pointY/200)*100;
+ const tooltipBelow=pointY<62;
+ const tooltipTop=tooltipBelow?pointY+14:pointY-14;
+ const axisDays=[1,5,10,15,20,25,monthDays].filter((value,index,array)=>value<=monthDays&&array.indexOf(value)===index);
  const selectNearestDay=(clientX:number,container:HTMLDivElement)=>{
   const plot=container.querySelector<HTMLElement>(".chx-data");
   if(!plot)return;
-  const bounds=plot.getBoundingClientRect(),ratio=Math.max(0,Math.min(1,(clientX-bounds.left)/Math.max(bounds.width,1)));
-  setSelectedDay(Math.round(ratio*29)+1);
+  const bounds=plot.getBoundingClientRect();
+  const ratio=Math.max(0,Math.min(1,(clientX-bounds.left)/Math.max(bounds.width,1)));
+  setSelectedDay(Math.min(todayDay,Math.max(1,Math.round(ratio*(monthDays-1))+1)));
  };
- return <div className="chx-wrap" onPointerDown={event=>selectNearestDay(event.clientX,event.currentTarget)} onPointerMove={event=>{if(event.pointerType==="mouse"||event.buttons>0)selectNearestDay(event.clientX,event.currentTarget)}} role="group" aria-label="نمودار هزینه‌های روزانه ماه">
+ return <div className="chx-wrap" onPointerDown={event=>selectNearestDay(event.clientX,event.currentTarget)} onPointerMove={event=>{if(event.pointerType==="mouse"||event.buttons>0)selectNearestDay(event.clientX,event.currentTarget)}} role="group" aria-label="نمودار تجمعی هزینه‌های ماه">
   <div className="chx-plot">
-   <svg className="chx-svg" viewBox="0 0 340 200" width="100%" preserveAspectRatio="none" style={{display:"block",height:"200px"}} role="img" aria-label="نمودار هزینه‌های روزانه ماه">
+   <svg className="chx-svg" viewBox="0 0 340 200" width="100%" preserveAspectRatio="none" style={{display:"block",height:"200px"}} role="img" aria-label="روند تجمعی هزینه‌های ماه">
     <defs><linearGradient id="chx-area-fill" x1="0" y1="16" x2="0" y2="168" gradientUnits="userSpaceOnUse"><stop offset="0%" stopColor="rgba(34,197,94,.28)"/><stop offset="100%" stopColor="rgba(34,197,94,0)"/></linearGradient></defs>
     {ticks.map((tick,index)=><line key={"chx-grid-"+index} x1="8" x2="296" y1={chxY(tick,niceMax)} y2={chxY(tick,niceMax)} stroke={index===0?"rgba(100,116,139,.25)":"rgba(100,116,139,.15)"} strokeWidth="1" strokeDasharray={index===0?"none":"4 4"}/>)}
     {maxValue>0&&<path d={area} fill="url(#chx-area-fill)"/>}
@@ -115,9 +161,9 @@ function SpendingDailyChart({values,digits}:{values:number[];digits:NumberSystem
    <div className="chx-data">
     {maxValue>0&&<div className="chx-guide" style={{left:`${xPct}%`,top:`${yPct}%`,height:`${((168-pointY)/200)*100}%`}}/>}
     {maxValue>0&&<div className="chx-point" style={{left:`${xPct}%`,top:`${yPct}%`}}/>}
-    {maxValue>0&&<div className={`chx-tooltip${yPct<22?" chx-tooltip-below":""}`} style={{left:`clamp(56px, ${xPct}%, calc(100% - 56px))`,...(yPct<22?{top:`calc(${yPct}% + 14px)`}:{bottom:`calc(100% - ${yPct}% + 14px)`})}}>{fmt(value,digits)} تومان</div>}
+    {maxValue>0&&<div className={`chx-tooltip${tooltipBelow?" chx-tooltip-below":""}`} style={{left:`clamp(56px, ${xPct}%, calc(100% - 56px))`,top:`${tooltipTop}px`}}><b>{fmt(daily,digits)} تومان</b><small>تا امروز: {fmt(cumulative,digits)}</small></div>}
    </div>
-   <div className="chx-x-axis">{[1,5,10,15,20,25,30].map(dayNumber=><span key={dayNumber} style={{left:`${chxX(dayNumber-1)/340*100}%`}}>{fmt(dayNumber,digits)}</span>)}</div>
+   <div className="chx-x-axis">{axisDays.map(dayNumber=><span key={dayNumber} style={{left:`${monthDays<=1?0:((dayNumber-1)/(monthDays-1))*100}%`}}>{fmt(dayNumber,digits)}</span>)}</div>
   </div>
   <div className="chx-y-labels">{ticks.map((tick,index)=><span key={"chx-y-"+index} style={{top:`${(chxY(tick,niceMax)/200)*100}%`}}>{chxTickLabel(tick,digits)}</span>)}</div>
   {maxValue===0&&<div className="chx-empty">هنوز داده کافی نیست</div>}
@@ -170,7 +216,7 @@ return <main id={tab==="spending"?"analytics-screen":undefined} className={"nv-f
 <div className="nf-shell"><aside className="nf-sidebar"><div className="nf-side-label">{tab==="overview"?"فضای کاری":"WORKSPACE"}</div><div className="nf-workspace"><span className="nf-workspace-mark">H</span><span><b>{tab==="overview"?homeT.personal:t.personal}</b><small>{tab==="overview"?homeT.space:t.space}</small></span></div><nav>{nav.map(([key,Icon,label])=><button key={key} className={tab===key?"active":""} onClick={()=>setTab(key)}><Icon size={17}/>{label}</button>)}</nav><div className="nf-side-bottom"><ShieldCheck size={16}/>{tab==="overview"?homeT.privacy:t.privacy}<button onClick={logout} title={tab==="overview"?homeT.logout:t.logout}><LogOut size={16}/></button></div></aside>
 <section className="nf-main"><div className={"nf-page-top "+(tab==="overview"?"nv-ref-home-hide":"nv-ref-subpage-head")}><div><div className="nf-eyebrow">{language==="en"?"HOMA AI | FINANCIAL WELLNESS":"هما AI | مدیریت مالی"}</div><h1>{tab==="overview"?t.hello+(language==="en"?", ":"، ")+(prefs.profileName||account.displayName):tab==="transactions"?t.transactions:tab==="timeline"?(language==="en"?"Financial goals":"اهداف مالی"):nav.find(x=>x[0]===tab)?.[2]||t.settings}</h1><p>{tab==="overview"?t.sub:tab==="timeline"?t.timeSub:""}</p>{tab==="transactions"&&<button type="button" className="nv-p-transactions-bell" aria-label={language==="en"?"Notifications":"اعلان‌ها"} onClick={()=>setNotificationsOpen(true)}><Bell size={19}/></button>}</div>{tab==="reports"&&<div className="nf-page-actions"><button className="nf-quiet" onClick={exportCsv}><Download size={15}/>{t.export}</button><button className="nf-primary" onClick={()=>setShow(true)}><Plus size={16}/>{t.add}</button></div>}</div>
 {accountType==="business"&&(tab==="overview"||tab==="transactions"||tab==="more")&&<NovyraBusinessDashboard accountId={account.id} workspaceId={workspaceId} language={language} currency={viewCurrency} items={viewItems.filter(x=>x.kind!=="transfer") as unknown as Array<{id:string;title:string;category:string;amount:number;kind:"income"|"expense";date:string;note?:string;account?:string}>} view={tab==="transactions"?"invoices":tab==="more"?"more":"overview"} hideAmounts={!showBalance} onAddExpense={()=>{setQuickBusinessKind("expense");setQuickBusinessRequest(v=>v+1);setTab("more")}} onAddCustomer={()=>setTab("more")} onAddProduct={()=>setTab("more")} onSwitchPersonal={()=>onAccountTypeChange?.("personal")} onLogout={logout} quickAddRequest={quickBusinessRequest} quickAddKind={quickBusinessKind} invoiceRequest={invoiceRequest} onNavigate={target=>setTab(target)}/>}
-{accountType!=="business"&&tab==="overview"&&<NovyraPersonalHome language={language} items={viewItems} accounts={homeAccounts} onAccountTransactions={name=>{setAccountFilter(name);setQuery("");setKindFilter("all");setTransactionCategory("all");setGroupByCategory(false);setDateFrom("");setDateTo("");setTab("transactions")}} income={mi} expense={me} previousExpense={prevMonthExpense} topCategory={monthCategoryTotals[0]?.[0]||""} topCategoryShare={me?Math.round((monthCategoryTotals[0]?.[1]||0)/me*100):0} balance={balance} budget={Number(prefs.monthlyBudget)||0} savingsTarget={savingGoalTarget} savedForGoal={viewItems.filter(x=>x.kind==="income"&&["پس‌انداز","Savings"].includes(x.category)).reduce((n,x)=>n+x.amount,0)} hidden={!showBalance} amount={n=>cash(n,viewCurrency,loc,prefs.digits)} dateLabel={d=>formatDate(d+"T12:00:00",{...readRegionalPreferences(regionalFallback),language:loc,numberSystem:digits})} onToggleHidden={()=>setShowBalance(v=>{const next=!v;window.localStorage.setItem("novyra-show-balance",String(next));return next})} onAdd={kind=>{setForm(v=>({...v,kind}));setShow(true)}} onTransactions={(q,cat)=>{setAccountFilter("");setQuery(q||"");if(cat==="__group_by_category__"){setGroupByCategory(true);setTransactionCategory("all")}else{setGroupByCategory(false);setTransactionCategory(cat?personalCategoryKey(cat):"all")}setTab("transactions")}} onReports={()=>setTab("reports")} onAccounts={()=>setTab("manage")}/>}{accountType!=="business"&&tab==="spending"&&<SpendingPage items={viewItems} currency={viewCurrency} loc={loc} t={t} language={language} digits={prefs.digits} setTab={setTab} categoryFilter={spendCategory} clearCategory={()=>setSpendCategory("")} monthlyBudget={prefs.monthlyBudget}/> }
+{accountType!=="business"&&tab==="overview"&&<NovyraPersonalHome language={language} items={viewItems} accounts={homeAccounts} onAccountTransactions={name=>{setAccountFilter(name);setQuery("");setKindFilter("all");setTransactionCategory("all");setGroupByCategory(false);setDateFrom("");setDateTo("");setTab("transactions")}} income={mi} expense={me} previousExpense={prevMonthExpense} topCategory={monthCategoryTotals[0]?.[0]||""} topCategoryShare={me?Math.round((monthCategoryTotals[0]?.[1]||0)/me*100):0} balance={balance} budget={Number(prefs.monthlyBudget)||0} savingsTarget={savingGoalTarget} savedForGoal={viewItems.filter(x=>x.kind==="income"&&["پس‌انداز","Savings"].includes(x.category)).reduce((n,x)=>n+x.amount,0)} hidden={!showBalance} amount={n=>cash(n,viewCurrency,loc,prefs.digits)} dateLabel={d=>formatDate(d+"T12:00:00",{...readRegionalPreferences(regionalFallback),language:loc,numberSystem:digits})} onToggleHidden={()=>setShowBalance(v=>{const next=!v;window.localStorage.setItem("novyra-show-balance",String(next));return next})} onAdd={kind=>{setForm(v=>({...v,kind}));setShow(true)}} onTransactions={(q,cat)=>{setAccountFilter("");setQuery(q||"");if(cat==="__group_by_category__"){setGroupByCategory(true);setTransactionCategory("all")}else{setGroupByCategory(false);setTransactionCategory(cat?personalCategoryKey(cat):"all")}setTab("transactions")}} onReports={()=>setTab("reports")} onAccounts={()=>setTab("manage")}/>}{accountType!=="business"&&tab==="spending"&&<SpendingPage items={viewItems} currency={viewCurrency} loc={loc} t={t} language={language} digits={prefs.digits} setTab={setTab} categoryFilter={spendCategory} clearCategory={()=>setSpendCategory("")} monthlyBudget={prefs.monthlyBudget} calendar={prefs.calendar} firstDay={prefs.firstDay}/> }
 {accountType!=="business"&&tab==="income"&&<IncomeGoals mi={mi} items={viewItems} currency={viewCurrency} loc={loc} t={t} language={language} digits={prefs.digits} setTab={setTab} plan={plan} onUpgrade={()=>openPaywall()}/>}<style jsx global>{`
 /* Goals-only presentation layer; shared screens/components remain unchanged */
 main.nv-goals-screen{background:linear-gradient(180deg,#b9e0f7 0%,#dcefff 55%,#f6faff 100%)!important}
@@ -290,66 +336,72 @@ function FinancialCalendar({items,currency,digits,calendar,firstDay,monthlyBudge
  </section>
 }
 
-function SpendingPage({items,currency,loc,t,language,digits,setTab,categoryFilter,clearCategory,monthlyBudget}:{items:Tx[];currency:string;loc:string;t:Record<string,string>;language:Language;digits:NumberSystemCode;setTab:(v:Tab)=>void;categoryFilter:string;clearCategory:()=>void;monthlyBudget:string}){
-const en=language==="en"||!words[language];
-const aliases:Record<string,string[]>={"خوراک":["خوراک","Food","غذا"],"رفت‌وآمد":["رفت‌وآمد","حمل‌ونقل","Travel"],"خرید":["خرید","Shopping"],"سایر":["سایر","Other"]};
-const accepted=categoryFilter?aliases[categoryFilter]||[categoryFilter]:[];
-const expenses=items.filter(x=>x.kind==="expense"&&(!categoryFilter||accepted.includes(x.category)));
-const now=new Date(),monthStart=new Date(now.getFullYear(),now.getMonth(),1),prevStart=new Date(now.getFullYear(),now.getMonth()-1,1);
-const currentTotal=expenses.filter(x=>new Date(x.date)>=monthStart).reduce((n,x)=>n+x.amount,0);
-const prevTotal=expenses.filter(x=>new Date(x.date)>=prevStart&&new Date(x.date)<monthStart).reduce((n,x)=>n+x.amount,0);
-const change=prevTotal?Math.round((currentTotal-prevTotal)/prevTotal*100):0;
-const days=Array.from({length:30},(_,i)=>{const d=new Date(now.getFullYear(),now.getMonth(),i+1);return expenses.filter(x=>{const z=new Date(x.date);return z.getFullYear()===d.getFullYear()&&z.getMonth()===d.getMonth()&&z.getDate()===d.getDate()}).reduce((n,x)=>n+x.amount,0)});
-const weekStart=new Date(now);weekStart.setDate(now.getDate()-6);
-const recentExpenses=expenses.filter(x=>new Date(x.date+"T12:00:00")>=weekStart);
-const high=recentExpenses.reduce<Tx|null>((a,x)=>!a||x.amount>a.amount?x:a,null),low=recentExpenses.reduce<Tx|null>((a,x)=>!a||x.amount<a.amount?x:a,null);
-const isDemo=false;
-const previousWeekStart=new Date(weekStart);previousWeekStart.setDate(weekStart.getDate()-7);
-const categoryWeekChange=(category:string)=>{const current=expenses.filter(x=>x.category===category&&new Date(x.date+"T12:00:00")>=weekStart).reduce((n,x)=>n+x.amount,0);const previous=expenses.filter(x=>x.category===category&&new Date(x.date+"T12:00:00")>=previousWeekStart&&new Date(x.date+"T12:00:00")<weekStart).reduce((n,x)=>n+x.amount,0);return previous>0?(current-previous)/previous*100:0};
-const highTrend=isDemo?4.65:high?categoryWeekChange(high.category):0;
-const lowTrend=isDemo?-2.43:low?categoryWeekChange(low.category):0;
-const demo=[3_200_000,3_650_000,4_100_000,4_800_000,5_200_000,5_900_000,6_400_000,7_100_000,7_650_000,7_900_000,7_400_000,6_850_000,6_300_000,5_900_000,5_500_000,5_100_000,4_700_000,4_300_000,3_900_000,3_500_000,3_100_000,2_800_000,2_500_000,2_250_000,2_100_000,2_350_000,2_600_000,2_450_000,2_300_000,2_200_000];
-const demoTotal=6_650_000,demoPrevious=6_354_860;
-const displayTotal=isDemo?demoTotal:currentTotal;
-const displayPrevious=isDemo?demoPrevious:prevTotal;
-const trend=displayPrevious?((displayTotal-displayPrevious)/displayPrevious*100):0;
-const spendFmt=(n:number)=>formatMoney(Math.round(n),{...readRegionalPreferences(regionalFallback),language:loc,currency,numberSystem:digits});
-const pct=(n:number)=>`${n>0?"+":n<0?"−":""}${fmt(Math.abs(n),digits)}٪`;
-const currencyUnit=currency==="IRT"||currency==="TOMAN"?"تومان":currency==="IRR"?"ریال":(currencies.find(x=>x.code===currency)?.symbol||currency);
-return <div className="nv-ref-spending-page an-screen">
-{categoryFilter&&<div className="nv-spend-filter"><span>{en?"Category: ":"دسته: "}{categoryFilter}</span><button onClick={clearCategory}>{en?"Clear filter":"حذف فیلتر"}</button></div>}
-<section className="nf-panel nv-spend-total chx-card">
-<div className="nv-spend-total-head an-spend-total-head"><div><small>مجموع هزینه ماهانه</small><h2 className="an-spend-total-amount"><bdi dir="ltr">{spendFmt(displayTotal)}</bdi></h2></div><button className="an-spend-arrow" onClick={()=>setTab("reports")} aria-label="گزارش کامل"><ArrowLeft size={16}/></button></div>
-<SpendingDailyChart values={days} digits={digits}/>
-{monthlyBudget&&<div className="nv-spend-budget">بودجه ماهانه: <bdi dir="ltr">{spendFmt(Number(monthlyBudget)||0)}</bdi> · {Number(monthlyBudget)>0?Math.round(currentTotal/Number(monthlyBudget)*100)+"% used":"—"}</div>}
-</section>
-<h2 className="nv-spend-heading">برجسته‌های این هفته</h2>
-<div className="nv-spend-highlights an-highlights">
-<article className="high an-highlight-card"><small><TrendingUp size={14} aria-hidden="true"/> بیشترین هزینه</small><div className="nv-spend-highlight-value an-highlight-value"><b><bdi dir="ltr">{spendFmt(isDemo?1850000:high?high.amount:0)}</bdi></b>{displayPrevious>0&&<i className="up">({pct(highTrend)})</i>}</div><p className="nv-spend-month-note an-highlight-subtitle"><span>ماه گذشته هزینه‌ات </span><bdi dir="ltr" style={{whiteSpace:"nowrap"}}>{spendFmt(isDemo?6354860:prevTotal)}</bdi>{" "}<span>بود</span></p></article>
-<article className="low an-highlight-card"><small><TrendingDown size={14} aria-hidden="true"/> کمترین هزینه</small><div className="nv-spend-highlight-value an-highlight-value"><b><bdi dir="ltr">{spendFmt(isDemo?125000:low?low.amount:0)}</bdi></b>{displayPrevious>0&&<i className="down">({pct(lowTrend)})</i>}</div><p className="nv-spend-month-note an-highlight-subtitle an-highlight-subtitle-ellipsis"><span>ماه گذشته هزینه‌ات </span><bdi dir="ltr" style={{whiteSpace:"nowrap"}}>{spendFmt(isDemo?6354860:prevTotal)}</bdi>{" "}{currencyUnit}{" "}<span>بود</span></p></article>
-</div>
-<h2 className="nv-spend-heading">اقدام‌های سریع</h2>
-<div className="nv-spend-quick an-quick-cards"><button className="an-quick-card" onClick={()=>setTab("reports")}><span><b>بررسی بودجه ماهانه</b><small>میزان مصرف و سقف هزینه</small></span><span className="nv-quick-chevron"><ArrowLeft size={16}/></span></button><button className="an-quick-card" onClick={()=>setTab("transactions")}><span><b>به‌روزرسانی دسته‌ها</b><small>مرتب‌سازی و بازبینی هزینه‌ها</small></span><span className="nv-quick-chevron"><ArrowLeft size={16}/></span></button><button className="an-quick-card" onClick={()=>setTab("calendar")}><span><b>تقویم مالی</b><small>روزهای پرخرج و اقساط</small></span><span className="nv-quick-chevron"><ArrowLeft size={16}/></span></button></div>
- <style jsx global>{`/* Analytics-only screen-local override */
+function SpendingPage({items,currency,loc,t,language,digits,setTab,categoryFilter,clearCategory,monthlyBudget,calendar,firstDay}:{items:Tx[];currency:string;loc:string;t:Record<string,string>;language:Language;digits:NumberSystemCode;setTab:(v:Tab)=>void;categoryFilter:string;clearCategory:()=>void;monthlyBudget:string;calendar:CalendarCode;firstDay:WeekStartCode}){
+ const en=language==="en"||!words[language];
+ const aliases:Record<string,string[]>={"خوراک":["خوراک","Food","غذا"],"رفت‌وآمد":["رفت‌وآمد","حمل‌ونقل","Travel"],"خرید":["خرید","Shopping"],"سایر":["سایر","Other"]};
+ const accepted=categoryFilter?aliases[categoryFilter]||[categoryFilter]:[];
+ const expenses=items.filter(item=>item.kind==="expense"&&item.amount>0&&(!categoryFilter||accepted.includes(item.category)));
+ const now=new Date(),todayKey=tehranDateKey(now);
+ const month=chxMonthDates(todayKey,calendar),monthDays=month.dates.length,todayDay=month.todayDay;
+ const monthStartKey=month.dates[0];
+ const monthExpenses=expenses.filter(item=>item.date>=monthStartKey&&item.date<=todayKey);
+ const currentTotal=chxExpenseTotal(monthExpenses);
+ const dailyMap=new Map<string,number>();
+ for(const item of monthExpenses)dailyMap.set(item.date,(dailyMap.get(item.date)||0)+item.amount);
+ const dailyValues=month.dates.slice(0,todayDay).map(date=>dailyMap.get(date)||0);
+ let runningTotal=0;
+ const cumulativeValues=dailyValues.map(value=>(runningTotal+=value));
+ const weekday=new Date(todayKey+"T12:00:00Z").getUTCDay();
+ const weekTarget=firstDay==="sunday"?0:firstDay==="monday"?1:6;
+ const weekStartKey=chxDateKeyShift(todayKey,-((weekday-weekTarget+7)%7));
+ const previousWeekStartKey=chxDateKeyShift(weekStartKey,-7);
+ const weekExpenses=expenses.filter(item=>item.date>=weekStartKey&&item.date<=todayKey);
+ const previousWeekExpenses=expenses.filter(item=>item.date>=previousWeekStartKey&&item.date<weekStartKey);
+ const weekTotal=chxExpenseTotal(weekExpenses),previousWeekTotal=chxExpenseTotal(previousWeekExpenses);
+ const high=weekExpenses.reduce<Tx|null>((best,item)=>!best||item.amount>best.amount?item:best,null);
+ const low=weekExpenses.reduce<Tx|null>((best,item)=>item.amount>0&&(!best||item.amount<best.amount)?item:best,null);
+ const weeklyChange=previousWeekExpenses.length>0&&previousWeekTotal>0?((weekTotal-previousWeekTotal)/previousWeekTotal)*100:null;
+ const spendFmt=(value:number)=>formatMoney(Math.round(value),{...readRegionalPreferences(regionalFallback),language:loc,currency,numberSystem:digits});
+ const pct=(value:number)=>`${value>0?"+":value<0?"−":""}${fmt(Math.abs(value),digits)}٪`;
+ return <div className="nv-ref-spending-page an-screen">
+ {categoryFilter&&<div className="nv-spend-filter"><span>{en?"Category: ":"دسته: "}{categoryFilter}</span><button onClick={clearCategory}>{en?"Clear filter":"حذف فیلتر"}</button></div>}
+ <section className="nf-panel nv-spend-total chx-card">
+  <div className="nv-spend-total-head an-spend-total-head"><div><small>مجموع هزینه ماهانه</small><h2 className="an-spend-total-amount"><bdi dir="ltr">{spendFmt(currentTotal)}</bdi></h2></div><button className="an-spend-arrow" onClick={()=>setTab("reports")} aria-label="گزارش کامل"><ArrowLeft size={16}/></button></div>
+  <SpendingDailyChart dailyValues={dailyValues} cumulativeValues={cumulativeValues} monthDays={monthDays} todayDay={todayDay} digits={digits}/>
+  {monthlyBudget&&<div className="nv-spend-budget">بودجه ماهانه: <bdi dir="ltr">{spendFmt(Number(monthlyBudget)||0)}</bdi> · {Number(monthlyBudget)>0?Math.round(currentTotal/Number(monthlyBudget)*100)+"% used":"—"}</div>}
+ </section>
+ <h2 className="nv-spend-heading">برجسته‌های این هفته</h2>
+ <div className="nv-spend-highlights an-highlights">
+  <article className="high an-highlight-card">
+   <small><TrendingUp size={14} aria-hidden="true"/> بیشترین هزینه</small>
+   {high?<><div className="nv-spend-highlight-value an-highlight-value"><b><bdi dir="ltr">{spendFmt(high.amount)}</bdi></b>{weeklyChange!==null&&<i className="up">({pct(weeklyChange)})</i>}</div><p className="nv-spend-month-note an-highlight-subtitle">{high.category} · {formatTehranPersianDate(high.date)}</p>{previousWeekExpenses.length>0&&<p className="nv-spend-week-note">هفته قبل: <bdi dir="ltr">{spendFmt(previousWeekTotal)}</bdi></p>}</>:<p className="nv-spend-empty-note">این هفته هزینه‌ای ثبت نشده است.</p>}
+  </article>
+  <article className="low an-highlight-card">
+   <small><TrendingDown size={14} aria-hidden="true"/> کمترین هزینه</small>
+   {weekExpenses.length===0?<p className="nv-spend-empty-note">این هفته هزینه‌ای ثبت نشده است.</p>:weekExpenses.length===1?<p className="nv-spend-empty-note">فقط یک هزینه ثبت شده است.</p>:low?<><div className="nv-spend-highlight-value an-highlight-value"><b><bdi dir="ltr">{spendFmt(low.amount)}</bdi></b></div><p className="nv-spend-month-note an-highlight-subtitle">{low.category} · {formatTehranPersianDate(low.date)}</p></>:<p className="nv-spend-empty-note">این هفته هزینه‌ای ثبت نشده است.</p>}
+  </article>
+ </div>
+ <h2 className="nv-spend-heading">اقدام‌های سریع</h2>
+ <div className="nv-spend-quick an-quick-cards"><button className="an-quick-card" onClick={()=>setTab("reports")}><span><b>بررسی بودجه ماهانه</b><small>میزان مصرف و سقف هزینه</small></span><span className="nv-quick-chevron"><ArrowLeft size={16}/></span></button><button className="an-quick-card" onClick={()=>setTab("transactions")}><span><b>به‌روزرسانی دسته‌ها</b><small>مرتب‌سازی و بازبینی هزینه‌ها</small></span><span className="nv-quick-chevron"><ArrowLeft size={16}/></span></button><button className="an-quick-card" onClick={()=>setTab("calendar")}><span><b>تقویم مالی</b><small>روزهای پرخرج و اقساط</small></span><span className="nv-quick-chevron"><ArrowLeft size={16}/></span></button></div>
+ <style jsx global>{`/* Spending page: cumulative totals and weekly expense highlights. */
 main#analytics-screen.nv-finance.an-screen-active{background:linear-gradient(180deg,#DCEEFF 0%,#F1F7FD 48%,#FCFDFE 100%)!important}
 main#analytics-screen.nv-finance.an-screen-active .nf-shell,main#analytics-screen.nv-finance.an-screen-active .nf-main,main#analytics-screen.nv-finance.an-screen-active .nf-topbar,main#analytics-screen.nv-finance.an-screen-active .nv-ref-spending-page{background:transparent!important}
 main#analytics-screen.nv-finance.an-screen-active .nf-topbar{min-height:64px!important;padding:calc(env(safe-area-inset-top) + 12px) 16px 8px!important;border:0!important;box-shadow:none!important}
 main#analytics-screen.nv-finance.an-screen-active .nv-ref-bell{width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;border-radius:50%!important;background:rgba(255,255,255,.7)!important;border:1px solid rgba(255,255,255,.85)!important;color:#64748B!important}
 main#analytics-screen.nv-finance.an-screen-active #profileBtn.an-profile-pill{display:inline-flex!important;align-items:center!important;gap:7px!important;width:auto!important;height:42px!important;min-height:42px!important;padding:0 13px!important;border-radius:999px!important;background:rgba(255,255,255,.72)!important;border:1px solid rgba(255,255,255,.86)!important;color:#334155!important}
-main#analytics-screen.nv-finance.an-screen-active #profileBtn.an-profile-pill span{font-size:13px!important;font-weight:500!important}
-main#analytics-screen.nv-finance.an-screen-active .nv-ref-spending-page{max-width:430px!important;margin:0 auto!important;padding:0 16px calc(140px + env(safe-area-inset-bottom))!important}
-main#analytics-screen.nv-finance.an-screen-active .nv-spend-total{margin:0!important;padding:14px!important;border-radius:18px!important;background:rgba(255,255,255,.82)!important;border:1px solid rgba(255,255,255,.92)!important;box-shadow:0 5px 18px rgba(44,76,110,.055)!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important}
+main#analytics-screen.nv-finance.an-screen-active #profileBtn.an-profile-pill span{font-size:13px!important;font-weight:500!important;color:#0F172A!important}
+main#analytics-screen.nv-finance.an-screen-active .nf-main{max-width:430px!important;margin:0 auto!important;padding:0 0 calc(160px + env(safe-area-inset-bottom))!important;overflow-y:auto!important;overscroll-behavior-y:contain!important}
+main#analytics-screen.nv-finance.an-screen-active .nv-ref-spending-page{max-width:430px!important;margin:0 auto!important;padding:0 16px calc(160px + env(safe-area-inset-bottom))!important;box-sizing:border-box!important}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-total{overflow:visible!important;margin:0!important;padding:18px!important;border-radius:18px!important;background:rgba(255,255,255,.82)!important;border:1px solid rgba(255,255,255,.92)!important;box-shadow:0 5px 18px rgba(44,76,110,.055)!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important}
 main#analytics-screen.nv-finance.an-screen-active .nv-spend-total-head{display:flex!important;align-items:flex-start!important;justify-content:space-between!important;gap:10px!important;margin:0!important;padding:0!important}
 main#analytics-screen.nv-finance.an-screen-active .nv-spend-total-head>div{min-width:0!important}
 main#analytics-screen.nv-finance.an-screen-active .nv-spend-total-head>div>small{display:block!important;font-size:11px!important;font-weight:400!important;color:#8793A2!important}
 main#analytics-screen.nv-finance.an-screen-active .nv-spend-total-head h2{display:flex!important;align-items:baseline!important;gap:5px!important;margin:3px 0 0!important;color:#263746!important;font-size:23px!important;font-weight:600!important;line-height:1.25!important}
 main#analytics-screen.nv-finance.an-screen-active .nv-spend-total-head h2 bdi{font-size:23px!important;font-weight:600!important}
-main#analytics-screen.nv-finance.an-screen-active .nv-spend-total-head h2 small{font-size:11px!important;font-weight:400!important;color:#8793A2!important}
 main#analytics-screen.nv-finance.an-screen-active .nv-spend-total-head>.an-spend-arrow{display:grid!important;place-items:center!important;flex:0 0 34px!important;width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;padding:0!important;border-radius:50%!important;background:#F4F9FF!important;border:1px solid #E8F0F8!important;color:#7CA8D4!important}
-main#analytics-screen.nv-finance.an-screen-active .nv-spend-total-head>.an-spend-arrow svg{width:14px!important;height:14px!important}
 main#analytics-screen.nv-finance.an-screen-active .nv-spend-heading{margin:16px 0 8px!important;color:#4B5968!important;font-size:14px!important;font-weight:600!important}
-main#analytics-screen.nv-finance.an-screen-active .nv-spend-highlights{display:flex!important;flex-flow:row nowrap!important;direction:rtl!important;gap:10px!important;margin:0!important;padding:1px 0 7px!important;overflow-x:auto!important;scroll-snap-type:x mandatory!important;scrollbar-width:none!important}
-main#analytics-screen.nv-finance.an-screen-active .nv-spend-highlights>.an-highlight-card{flex:0 0 64%!important;min-width:0!important;min-height:auto!important;padding:16px!important;border-radius:24px!important;background:rgba(255,255,255,.62)!important;border:1px solid rgba(255,255,255,.75)!important;box-shadow:0 8px 24px rgba(59,130,246,.08)!important;backdrop-filter:blur(14px)!important;-webkit-backdrop-filter:blur(14px)!important;scroll-snap-align:start!important}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-highlights{display:flex!important;flex-flow:row nowrap!important;direction:rtl!important;gap:10px!important;margin:0!important;padding:1px 0 7px!important;overflow-x:auto!important;scroll-snap-type:x mandatory!important}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-highlights>.an-highlight-card{flex:0 0 64%!important;min-width:0!important;min-height:auto!important;height:auto!important;padding:16px!important;border-radius:24px!important;background:rgba(255,255,255,.62)!important;border:1px solid rgba(255,255,255,.75)!important;box-shadow:0 8px 24px rgba(59,130,246,.08)!important;backdrop-filter:blur(14px)!important;-webkit-backdrop-filter:blur(14px)!important;scroll-snap-align:start!important}
 main#analytics-screen.nv-finance.an-screen-active .an-highlight-card>small{display:flex!important;align-items:center!important;gap:5px!important;font-size:10px!important;font-weight:500!important}
 main#analytics-screen.nv-finance.an-screen-active .an-highlight-card.high>small,main#analytics-screen.nv-finance.an-screen-active .an-highlight-card.high>small svg{color:#E35D5B!important}
 main#analytics-screen.nv-finance.an-screen-active .an-highlight-card.low>small,main#analytics-screen.nv-finance.an-screen-active .an-highlight-card.low>small svg{color:#22A06B!important}
@@ -357,32 +409,26 @@ main#analytics-screen.nv-finance.an-screen-active .an-highlight-card>small svg{w
 main#analytics-screen.nv-finance.an-screen-active .an-highlight-value{display:flex!important;align-items:baseline!important;flex-flow:row nowrap!important;gap:5px!important;margin:5px 0 0!important;white-space:nowrap!important}
 main#analytics-screen.nv-finance.an-screen-active .an-highlight-value>b{display:inline-flex!important;align-items:baseline!important;flex:0 1 auto!important;gap:4px!important;margin:0!important;color:#263746!important;font-size:19px!important;font-weight:600!important;line-height:1.2!important;white-space:nowrap!important}
 main#analytics-screen.nv-finance.an-screen-active .an-highlight-value>b bdi{font-size:19px!important;font-weight:600!important}
-main#analytics-screen.nv-finance.an-screen-active .an-highlight-value>b small{font-size:10px!important;font-weight:400!important;color:#8793A2!important}
 main#analytics-screen.nv-finance.an-screen-active .an-highlight-value>i{flex:0 0 auto!important;margin:0!important;font-size:10px!important;font-weight:500!important;font-style:normal!important;white-space:nowrap!important}
 main#analytics-screen.nv-finance.an-screen-active .an-highlight-value>i.up{color:#E35D5B!important}
-main#analytics-screen.nv-finance.an-screen-active .an-highlight-value>i.down{color:#22A06B!important}
-main#analytics-screen.nv-finance.an-screen-active .an-highlight-subtitle{display:block!important;max-width:100%!important;margin:6px 0 0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;font-size:9px!important;line-height:1.35!important;color:#8793A2!important}
-main#analytics-screen.nv-finance.an-screen-active .an-highlight-subtitle>span{display:inline!important;white-space:pre!important}
-main#analytics-screen.nv-finance.an-screen-active .an-highlight-subtitle>bdi{display:inline-block!important;white-space:nowrap!important;unicode-bidi:isolate!important}
-main#analytics-screen.nv-finance.an-screen-active .nv-spend-quick{display:flex!important;flex-direction:row!important;direction:rtl!important;gap:10px!important;margin:0!important;padding:0 0 8px!important;overflow-x:auto!important;scroll-snap-type:x mandatory!important}
-main#analytics-screen.nv-finance.an-screen-active .nv-spend-quick>.an-quick-card{display:flex!important;align-items:center!important;justify-content:space-between!important;flex:0 0 68%!important;width:68%!important;min-height:88px!important;height:auto!important;padding:12px!important;border-radius:18px!important;background:rgba(255,255,255,.82)!important;border:1px solid rgba(255,255,255,.92)!important;box-shadow:0 5px 18px rgba(44,76,110,.05)!important;backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important;scroll-snap-align:start!important}
-main#analytics-screen.nv-finance.an-screen-active .an-quick-card>span:first-child{display:flex!important;flex:1 1 auto!important;min-width:0!important}
-main#analytics-screen.nv-finance.an-screen-active .an-quick-card b{display:-webkit-box!important;max-width:100%!important;font-size:13px!important;font-weight:600!important;line-height:1.4!important;white-space:normal!important;overflow:hidden!important;-webkit-line-clamp:2!important;-webkit-box-orient:vertical!important;overflow-wrap:normal!important;word-break:normal!important}
-main#analytics-screen.nv-finance.an-screen-active .an-quick-card small{display:block!important;max-width:100%!important;margin-top:3px!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;font-size:10px!important;line-height:1.35!important;color:#8793A2!important}
-main#analytics-screen.nv-finance.an-screen-active .an-quick-card small{display:block!important;max-width:100%!important;margin-top:3px!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;font-size:10px!important;line-height:1.35!important;color:#8793A2!important}
+main#analytics-screen.nv-finance.an-screen-active .an-highlight-subtitle{display:block!important;max-width:100%!important;margin:6px 0 0!important;overflow:visible!important;text-overflow:clip!important;white-space:normal!important;font-size:10px!important;line-height:1.5!important;color:#8793A2!important}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-week-note{margin:5px 0 0!important;color:#8793A2!important;font-size:10px!important;line-height:1.4!important;white-space:nowrap!important}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-empty-note{margin:8px 0 0!important;color:#8793A2!important;font-size:11px!important;line-height:1.5!important;white-space:normal!important}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-quick{display:flex!important;flex-direction:row!important;direction:rtl!important;gap:10px!important;margin:0!important;padding:0 0 8px!important;overflow-x:auto!important;overflow-y:hidden!important;scroll-snap-type:x mandatory!important;-webkit-overflow-scrolling:touch!important}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-quick>.an-quick-card{display:flex!important;align-items:center!important;justify-content:space-between!important;flex:0 0 72%!important;width:72%!important;min-height:88px!important;height:auto!important;padding:12px!important;border-radius:18px!important;background:rgba(255,255,255,.82)!important;border:1px solid rgba(255,255,255,.92)!important;box-shadow:0 5px 18px rgba(44,76,110,.05)!important;scroll-snap-align:start!important}
+main#analytics-screen.nv-finance.an-screen-active .an-quick-card>span:first-child{display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:3px!important;min-width:0!important;flex:1 1 auto!important}
+main#analytics-screen.nv-finance.an-screen-active .an-quick-card b{display:block!important;max-width:100%!important;max-height:2.9em!important;white-space:normal!important;overflow:hidden!important;text-overflow:clip!important;line-height:1.45!important;overflow-wrap:normal!important;word-break:normal!important}
+main#analytics-screen.nv-finance.an-screen-active .an-quick-card small{display:block!important;max-width:100%!important;margin-top:3px!important;overflow:hidden!important;text-overflow:clip!important;white-space:nowrap!important;font-size:10px!important;line-height:1.35!important;color:#8793A2!important}
 main#analytics-screen.nv-finance.an-screen-active .an-quick-card .nv-quick-chevron{display:flex!important;align-items:center!important;justify-content:center!important;flex:0 0 20px!important;width:20px!important;height:20px!important;margin-inline-start:8px!important;color:#8AB5E0!important}
-main#analytics-screen.nv-finance.an-screen-active .an-quick-card .nv-quick-chevron svg{width:13px!important;height:13px!important;stroke-width:1.6!important}
 main#analytics-screen.nv-finance.an-screen-active .nf-mobile-dock.nv-ref-dock{position:fixed!important;z-index:800!important;left:16px!important;right:16px!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;height:64px!important;min-height:64px!important;margin:0!important;padding:4px 9px!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;align-items:center!important;gap:0!important;border:1px solid rgba(255,255,255,.86)!important;border-radius:22px!important;background:rgba(255,255,255,.76)!important;box-shadow:0 7px 22px rgba(50,82,112,.10)!important;backdrop-filter:blur(16px)!important;-webkit-backdrop-filter:blur(16px)!important;transform:none!important}
 main#analytics-screen.nv-finance.an-screen-active .nf-mobile-dock.nv-ref-dock>button{position:relative!important;display:flex!important;align-items:center!important;justify-content:center!important;grid-column:auto!important;flex:none!important;width:100%!important;height:52px!important;min-height:52px!important;margin:0!important;padding:0!important;border:0!important;border-radius:16px!important;background:transparent!important;color:#A6B7C8!important;box-shadow:none!important}
 main#analytics-screen.nv-finance.an-screen-active .nf-mobile-dock.nv-ref-dock>button.active{color:#347FE0!important}
 main#analytics-screen.nv-finance.an-screen-active .nf-mobile-dock.nv-ref-dock>button svg{width:22px!important;height:22px!important;stroke-width:1.45!important}
-main#analytics-screen.nv-finance.an-screen-active .nf-mobile-dock.nv-ref-dock>button.nv-ref-dock-center{position:relative!important;left:auto!important;right:auto!important;top:auto!important;grid-column:3!important;justify-self:center!important;align-self:center!important;width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important;margin:0!important;padding:0!important;transform:none!important;border-radius:50%!important;background:conic-gradient(from 200deg,#FB923C,#EF4444,#3B82F6,#4ADE80,#FB923C)!important;color:#fff!important;box-shadow:0 4px 12px rgba(59,130,246,.16)!important}
-main#analytics-screen.nv-finance.an-screen-active .nf-mobile-dock.nv-ref-dock>button.nv-ref-dock-center .nf-dock-icon{display:flex!important;align-items:center!important;justify-content:center!important;width:48px!important;height:48px!important;margin:0!important;border:0!important;border-radius:50%!important;background:transparent!important;color:#fff!important;box-shadow:none!important}
-main#analytics-screen.nv-finance.an-screen-active .nf-mobile-dock.nv-ref-dock>button.nv-ref-dock-center svg{width:22px!important;height:22px!important;stroke:#fff!important;color:#fff!important;stroke-width:1.8!important}
-main#analytics-screen.nv-finance.an-screen-active .nf-main{padding-bottom:calc(86px + env(safe-area-inset-bottom))!important}
-@media(max-width:380px){main#analytics-screen.nv-finance.an-screen-active .an-highlight-value>b,main#analytics-screen.nv-finance.an-screen-active .an-highlight-value>b bdi{font-size:17px!important}}`}</style>
- </div>}
-
+main#analytics-screen.nv-finance.an-screen-active .nf-mobile-dock.nv-ref-dock>button.nv-ref-dock-center{position:relative!important;left:auto!important;right:auto!important;top:auto!important;grid-column:3!important;justify-self:center!important;align-self:center!important;width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important;margin:0!important;padding:0!important;transform:none!important;border-radius:50%!important;background:conic-gradient(from 200deg,#FB923C,#EF4444,#3B82F6,#4ADE80,#FB9236)!important;color:#fff!important;box-shadow:0 4px 12px rgba(59,130,246,.16)!important}
+main#analytics-screen.nv-finance.an-screen-active .nf-main::-webkit-scrollbar,main#analytics-screen.nv-finance.an-screen-active .nv-spend-quick::-webkit-scrollbar{display:none!important}
+`}</style>
+ </div>
+}
 function IncomeGoals({mi,items,currency,loc,t,language,digits,setTab,plan,onUpgrade}:{mi:number;items:Tx[];currency:string;loc:string;t:Record<string,string>;language:Language;digits:NumberSystemCode;setTab:(v:Tab)=>void;plan:"free"|"pro";onUpgrade:()=>void}){const now=new Date();const [goalForm,setGoalForm]=useState(false);const [goalName,setGoalName]=useState("");const [goalTarget,setGoalTarget]=useState("1500000");const [savingTarget,setSavingTarget]=useState(1500000);const [travelTarget,setTravelTarget]=useState(700);const [editingGoalId,setEditingGoalId]=useState("");const [customGoals,setCustomGoals]=useState<{id:string;name:string;target:number}[]>([]);useEffect(()=>{setSavingTarget(Number(localStorage.getItem("novyra-saving-target"))||1500000);const storedTravelTarget=Number(localStorage.getItem("novyra-travel-target"));const safeTravelTarget=storedTravelTarget&&storedTravelTarget!==1500000?storedTravelTarget:700;setTravelTarget(safeTravelTarget);if(safeTravelTarget!==storedTravelTarget)localStorage.setItem("novyra-travel-target",String(safeTravelTarget));try{const raw=localStorage.getItem("novyra-custom-goals");if(raw){const parsed=JSON.parse(raw);if(Array.isArray(parsed))setCustomGoals(parsed)}}catch{}},[]);const savedAmount=items.filter(x=>x.kind==="income"&&["پس‌انداز","Savings"].includes(x.category)).reduce((n,x)=>n+x.amount,0);const pct=Math.min(100,Math.max(0,savedAmount/savingTarget*100));const travelSaved=items.filter(x=>x.kind==="income"&&["پس‌انداز","سرمایه‌گذاری","Travel fund"].includes(x.category)).reduce((n,x)=>n+x.amount,0);const travelPct=Math.min(100,Math.max(0,travelSaved/travelTarget*100));if(language==="en"){const goalCash=(n:number,_currency?:string,_loc?:string,_digits?:NumberSystemCode)=>cash(n,currency,loc,digits);const salary=items.filter(x=>x.kind==="income"&&x.category==="Salary").reduce((n,x)=>n+x.amount,0),investments=items.filter(x=>x.kind==="income"&&x.category==="Investments").reduce((n,x)=>n+x.amount,0);const remaining=Math.max(0,savingTarget-savedAmount),travelRemaining=Math.max(0,travelTarget-travelSaved);return <div className="nv-income-page nv-income-en"><section className="nf-panel nv-income-card"><small>My Income · {formatDate(now,{...readRegionalPreferences(regionalFallback),language:loc,numberSystem:digits},{month:"short",year:"numeric"})}</small><div className="nv-income-amount"><h2>{goalCash(mi,currency,loc,digits)}</h2><button className="nv-income-arrow" onClick={()=>setTab("transactions")} aria-label="View income transactions"><ChevronRight size={17}/></button></div><div className="nv-income-sources"><section><b>{goalCash(salary,currency,loc,digits)}</b><span>Salary</span></section><section><b>{goalCash(investments,currency,loc,digits)}</b><span>Investments</span></section></div></section><div className="nv-goals-head"><h2>Your Goals</h2><button onClick={()=>{setEditingGoalId("");setGoalName("");setGoalTarget("1500000");setGoalForm(v=>!v)}}>Add Goal <b>＋</b></button></div>{goalForm&&<form className="nf-panel nv-goal-create" onSubmit={e=>{e.preventDefault();if(goalName.trim()&&Number(goalTarget)>0){if(plan==="free"&&editingGoalId===""){onUpgrade();return}if(editingGoalId==="saving"){setSavingTarget(Number(goalTarget));localStorage.setItem("novyra-saving-target",goalTarget)}else if(editingGoalId==="travel"){setTravelTarget(Number(goalTarget));localStorage.setItem("novyra-travel-target",goalTarget)}else if(editingGoalId){const next=customGoals.map(g=>g.id===editingGoalId?{...g,name:goalName.trim(),target:Number(goalTarget)}:g);setCustomGoals(next);localStorage.setItem("novyra-custom-goals",JSON.stringify(next))}else{const next=[...customGoals,{id:crypto.randomUUID(),name:goalName.trim(),target:Number(goalTarget)}];setCustomGoals(next);localStorage.setItem("novyra-custom-goals",JSON.stringify(next))}setEditingGoalId("");setGoalName("");setGoalTarget("1500000");setGoalForm(false)}}}><label>Goal name<input required value={goalName} onChange={e=>setGoalName(e.target.value)} placeholder="e.g. New Laptop"/></label><label>Target amount<input required type="number" min="1" value={goalTarget} onChange={e=>setGoalTarget(e.target.value)}/></label><button type="submit">Save Goal</button></form>}<section className="nf-panel nv-goal-card nv-goal-laptop"><div className="nv-goal-topline"><div><b>{goalCash(savedAmount,currency,loc,digits)} to {goalCash(savingTarget,currency,loc,digits)}</b><span>New Laptop</span></div><div className="nv-goal-actions"><span className="nv-goal-remaining">{goalCash(remaining,currency,loc,digits)} to go</span><button className="nv-goal-arrow" onClick={()=>{setEditingGoalId("saving");setGoalName("New Laptop");setGoalTarget(String(savingTarget));setGoalForm(true)}} aria-label="Edit laptop goal"><ArrowRight size={17}/></button></div></div><div className="nv-goal-progress"><div className="nv-goal-track"><i style={{width:pct+"%"}}/></div><span className="nv-goal-percent-badge" style={{left:`clamp(0px, ${pct}%, calc(100% - 40px))`,right:"auto",transform:"none",["--goal-progress" as any]:pct+"%"}}>{formatNumber(pct,{...readRegionalPreferences(regionalFallback),language:loc,numberSystem:digits},{minimumFractionDigits:1,maximumFractionDigits:1})}%</span></div><div className="nv-goal-meta"><span>{formatDate(new Date("2025-01-01T12:00:00"),{...readRegionalPreferences(regionalFallback),language:loc,numberSystem:digits})}</span><span>{formatDate(new Date("2025-03-31T12:00:00"),{...readRegionalPreferences(regionalFallback),language:loc,numberSystem:digits})}</span></div><div className="nv-goal-monthly"><span>Monthly Contribution</span><b>{goalCash(250,currency,loc,digits)}</b></div></section><section className="nf-panel nv-goal-card nv-goal-travel"><div className="nv-goal-topline"><div><b>{goalCash(travelSaved,currency,loc,digits)} to {goalCash(travelTarget,currency,loc,digits)}</b><span>Vacation Fund</span></div><div className="nv-goal-actions"><span className="nv-goal-remaining">{goalCash(travelRemaining,currency,loc,digits)} to go</span><button className="nv-goal-arrow" onClick={()=>{setEditingGoalId("travel");setGoalName("Vacation Fund");setGoalTarget(String(travelTarget));setGoalForm(true)}} aria-label="Edit vacation goal"><ArrowRight size={17}/></button></div></div><div className="nv-goal-progress"><div className="nv-goal-track yellow"><i style={{width:travelPct+"%"}}/></div><span className="nv-goal-percent-badge yellow" style={{left:`clamp(0px, ${travelPct}%, calc(100% - 40px))`,right:"auto",transform:"none",["--goal-progress" as any]:travelPct+"%"}}>{formatNumber(travelPct,{...readRegionalPreferences(regionalFallback),language:loc,numberSystem:digits},{minimumFractionDigits:1,maximumFractionDigits:1})}%</span></div><div className="nv-goal-meta"><span>{formatDate(new Date("2025-01-01T12:00:00"),{...readRegionalPreferences(regionalFallback),language:loc,numberSystem:digits})}</span><span>{formatDate(new Date("2025-08-20T12:00:00"),{...readRegionalPreferences(regionalFallback),language:loc,numberSystem:digits})}</span></div><div className="nv-goal-monthly"><span>Monthly Contribution</span><b>{goalCash(75,currency,loc,digits)}</b></div></section>{customGoals.map(g=><section key={g.id} className="nf-panel nv-goal-card"><div className="nv-goal-topline"><div><b>{goalCash(0,currency,loc,digits)} to {goalCash(g.target,currency,loc,digits)}</b><span>{g.name}</span></div><div className="nv-goal-actions"><span className="nv-goal-remaining">{goalCash(g.target,currency,loc,digits)} to go</span><button className="nv-goal-arrow" onClick={()=>{setEditingGoalId(g.id);setGoalName(g.name);setGoalTarget(String(g.target));setGoalForm(true)}} aria-label="Edit goal"><ArrowRight size={17}/></button></div></div><div className="nv-goal-progress"><div className="nv-goal-track"><i style={{width:"0%"}}/></div><span className="nv-goal-percent-badge" style={{left:"0px",right:"auto",transform:"none",["--goal-progress" as any]:"0%"}}>0%</span></div><div className="nv-goal-meta"><span>Start date</span><span>Target date</span></div><div className="nv-goal-monthly"><span>Monthly Contribution</span><b>{goalCash(0,currency,loc,digits)}</b></div></section>)}</div>} return <div className="nv-income-page"><section className="nf-panel nv-income-card"><small>درآمد من · {formatDate(now,{...readRegionalPreferences(regionalFallback),language:loc,numberSystem:digits},{month:"long",year:"numeric"})}</small><div className="nv-income-amount"><h2>{cash(mi,currency,loc,digits)}</h2><button className="nv-income-arrow" onClick={()=>setTab("transactions")} aria-label="مشاهده تراکنش‌های درآمد"><ChevronRight size={17}/></button></div><div className="nv-income-sources"><section><span>حقوق</span><b>{cash(items.filter(x=>x.kind==="income"&&["حقوق","Salary"].includes(x.category)).reduce((n,x)=>n+x.amount,0),currency,loc)}</b></section><section><span>سرمایه‌گذاری</span><b>{cash(items.filter(x=>x.kind==="income"&&["سرمایه‌گذاری","Investments"].includes(x.category)).reduce((n,x)=>n+x.amount,0),currency,loc)}</b></section></div></section><div className="nv-goals-head"><h2>اهداف مالی من</h2><button onClick={()=>{setEditingGoalId("");setGoalName("");setGoalTarget("1500000");setGoalForm(v=>!v)}}>+ افزودن هدف</button></div>{goalForm&&<form className="nf-panel nv-goal-create" onSubmit={e=>{e.preventDefault();if(goalName.trim()&&Number(goalTarget)>0){if(plan==="free"&&editingGoalId===""){onUpgrade();return}if(editingGoalId==="saving"){setSavingTarget(Number(goalTarget));localStorage.setItem("novyra-saving-target",goalTarget)}else if(editingGoalId==="travel"){setTravelTarget(Number(goalTarget));localStorage.setItem("novyra-travel-target",goalTarget)}else if(editingGoalId){const next=customGoals.map(g=>g.id===editingGoalId?{...g,name:goalName.trim(),target:Number(goalTarget)}:g);setCustomGoals(next);localStorage.setItem("novyra-custom-goals",JSON.stringify(next))}else{const next=[...customGoals,{id:crypto.randomUUID(),name:goalName.trim(),target:Number(goalTarget)}];setCustomGoals(next);localStorage.setItem("novyra-custom-goals",JSON.stringify(next))}setEditingGoalId("");setGoalName("");setGoalTarget("1500000");setGoalForm(false)}}}><label>نام هدف<input required value={goalName} onChange={e=>setGoalName(e.target.value)} placeholder="مثلاً خرید لپ‌تاپ"/></label><label>مبلغ هدف<input required type="number" min="1" value={goalTarget} onChange={e=>setGoalTarget(e.target.value)}/></label><button type="submit">ثبت هدف</button></form>}<section className="nf-panel nv-goal-card"><div className="nv-goal-title"><b>هدف پس‌انداز</b><button className="nv-goal-arrow" onClick={()=>{setEditingGoalId("saving");setGoalName("هدف پس‌انداز");setGoalTarget(String(savingTarget));setGoalForm(true)}} aria-label="ویرایش هدف"><ChevronRight size={17}/></button></div><p className="nv-goal-amount-row">{cash(savedAmount,currency,loc,digits)} از {cash(savingTarget,currency,loc,digits)}</p><div className="nv-goal-track"><i style={{width:pct+"%"}}/><span className="nv-goal-percent-badge" style={{right:"12px",transform:"translateY(-50%)"}}>{fmt(Math.round(pct),digits)}%</span></div><div className="nv-goal-meta"><span>شروع: {formatDate(now,{...readRegionalPreferences(regionalFallback),language:loc,numberSystem:digits})}</span><span>پایان: {formatDate(new Date(now.getFullYear(),now.getMonth()+4,now.getDate()),{...readRegionalPreferences(regionalFallback),language:loc,numberSystem:digits})}</span></div><small className="nv-goal-monthly">مشارکت ماهانه · {cash(500000,currency,loc,digits)}</small></section><section className="nf-panel nv-goal-card nv-goal-travel"><div className="nv-goal-title"><b>صندوق سفر</b><button className="nv-goal-arrow" onClick={()=>{setEditingGoalId("travel");setGoalName("صندوق سفر");setGoalTarget(String(travelTarget));setGoalForm(true)}} aria-label="ویرایش صندوق سفر"><ChevronRight size={17}/></button></div><p className="nv-goal-amount-row">{cash(travelSaved,currency,loc,digits)} از {cash(travelTarget,currency,loc,digits)}</p><div className="nv-goal-track yellow"><i style={{width:travelPct+"%"}}/><span className="nv-goal-percent-badge yellow" style={{right:"12px",transform:"translateY(-50%)"}}>{fmt(Math.round(travelPct),digits)}%</span></div><div className="nv-goal-meta"><span>شروع: {formatDate(now,{...readRegionalPreferences(regionalFallback),language:loc,numberSystem:digits})}</span><span>پایان: {formatDate(new Date(now.getFullYear()+1,now.getMonth()+2,now.getDate()),{...readRegionalPreferences(regionalFallback),language:loc,numberSystem:digits})}</span></div><small className="nv-goal-monthly">مشارکت ماهانه · {cash(250000,currency,loc,digits)}</small></section>{customGoals.map(g=><section key={g.id} className="nf-panel nv-goal-card"><div className="nv-goal-title"><b>{g.name}</b><button className="nv-goal-arrow" onClick={()=>{setEditingGoalId(g.id);setGoalName(g.name);setGoalTarget(String(g.target));setGoalForm(true)}} aria-label="ویرایش هدف"><ChevronRight size={17}/></button></div><p className="nv-goal-amount-row">{cash(0,currency,loc,digits)} از {cash(g.target,currency,loc,digits)}</p><div className="nv-goal-track"><i style={{width:"0%"}}/><span className="nv-goal-percent-badge">0%</span></div></section>)}</div>}
 
 function SettingsPanel({account,plan,monthlyCount,referralCode,onUpgrade,prefs,setPrefs,currency,setCurrency,language,onLanguageChange,theme,setTheme,items,setItems,onExport,onLogout,onMessage,setShowBalance,accountType="personal",onAccountTypeChange,appLockType="none",onAppLockChange}:{account:Account;plan:"free"|"pro";monthlyCount:number;referralCode:string;onUpgrade:()=>void;prefs:Preferences;setPrefs:(v:Preferences)=>void;currency:string;setCurrency:(v:string)=>void;language:Language;onLanguageChange:(v:Language)=>void;theme:"light"|"dark"|"auto";setTheme:(v:"light"|"dark"|"auto")=>void;items:Tx[];setItems:(v:Tx[]|((p:Tx[])=>Tx[]))=>void;onExport:()=>void;onLogout:()=>void;onMessage:(v:string)=>void;setShowBalance:(v:boolean)=>void;accountType?:"personal"|"business";onAccountTypeChange?:(v:"personal"|"business")=>void;appLockType?:"none"|"pin"|"pattern";onAppLockChange?:(type:"none"|"pin"|"pattern",secret:string,currentSecret?:string)=>Promise<void>}){
