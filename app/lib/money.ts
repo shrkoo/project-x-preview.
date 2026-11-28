@@ -1,8 +1,9 @@
+import {numberSystems} from "../data/number-systems";
 /** Money display/input helpers. Stored values remain exactly in the selected major unit. */
 export type MoneyOptions = { hidden?: boolean };
 export const MONEY_HIDDEN_TEXT = "••••";
 const ZERO_DECIMAL = new Set(["IRR","IRT","TOMAN","BIF","CLP","DJF","GNF","ISK","JPY","KRW","PYG","RWF","UGX","VND","VUV","XAF","XOF","XPF"]);
-const DIGITS: Record<string,string> = {"۰":"0","۱":"1","۲":"2","۳":"3","۴":"4","۵":"5","۶":"6","۷":"7","۸":"8","۹":"9","٠":"0","١":"1","٢":"2","٣":"3","٤":"4","٥":"5","٦":"6","٧":"7","٨":"8","٩":"9"};
+const DIGITS:Record<string,string>=Object.fromEntries(numberSystems.flatMap(system=>Array.from(system.digits).map((digit,index)=>[digit,String(index)])));
 const codeOf=(currency:string)=>String(currency||"USD").toUpperCase();
 export function currencyDigits(currency:string):number {
   const code=codeOf(currency);
@@ -75,10 +76,4 @@ export const formatLegacyMoney = formatMoney;
 export function formatMoneyInput(amount:number,locale:string,maximumFractionDigits=2):string {
   if(!Number.isFinite(amount))return "";
   return new Intl.NumberFormat(locale,{maximumFractionDigits,useGrouping:true}).format(amount);
-}
-
-/** Persian-digit amount input with the Persian thousands separator. */
-export function formatMoneyInputFa(amount: number, maximumFractionDigits = 0): string {
-  if (!Number.isFinite(amount)) return "";
-  return new Intl.NumberFormat("fa-IR", { numberingSystem: "arabext", useGrouping: true, maximumFractionDigits }).format(amount).replace(/,/g, "٬");
 }
