@@ -244,6 +244,34 @@ for (const viewport of [{ width: 360, height: 640 }, { width: 390, height: 844 }
   });
 }
 
+test("transaction date range uses a real Jalali calendar and clears both dates", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await prepare(page, "fa", "personal");
+  await page.goto("/");
+  await page.getByRole("button", { name: /مشاهده همه/ }).click();
+  await expect(page.locator(".nv-p-transactions")).toBeVisible();
+  const fromPicker = page.locator(".nv-p-jalali-trigger").nth(0);
+  const toPicker = page.locator(".nv-p-jalali-trigger").nth(1);
+  await fromPicker.click();
+  const calendar = page.locator(".nv-p-jalali-calendar");
+  await expect(calendar).toBeVisible();
+  await expect(calendar.locator(".nv-p-jalali-month")).toContainText("۱۴۰۵");
+  const selectedDay = calendar.locator(".nv-p-jalali-day.current").first();
+  const selectedISO = await selectedDay.getAttribute("data-iso");
+  expect(selectedISO).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  await selectedDay.click();
+  await expect(fromPicker).toContainText("/");
+  await toPicker.click();
+  await expect(calendar).toBeVisible();
+  await calendar.locator(`.nv-p-jalali-day[data-iso="${selectedISO}"]`).click();
+  await expect(toPicker).toContainText("/");
+  await expect(page.locator('input[type="date"]')).toHaveCount(0);
+  await page.screenshot({ path: testInfo.outputPath("jalali-date-filters-390.png"), fullPage: false });
+  await page.locator(".nv-p-clear-date").click();
+  await expect(fromPicker).toContainText("انتخاب تاریخ");
+  await expect(toPicker).toContainText("انتخاب تاریخ");
+});
+
 for (const viewport of [{ width: 1280, height: 800 }, { width: 1440, height: 900 }]) {
   test(`personal desktop home is centered and captured at ${viewport.width}x${viewport.height}`, async ({ page }, testInfo) => {
     await page.setViewportSize(viewport);
