@@ -92,6 +92,7 @@ test("two independent browser contexts see the same account transactions from th
   await sheet.locator("#nv-tx-amount").fill("250000");
   const addAccount = async (name:string,kind:string,balance:string) => { await sheet.locator(".nv-tx-no-transfer-accounts button").click(); const modal=first.locator(".nv-tx-account-modal"); await expect(modal).toBeVisible(); await modal.locator("label").nth(0).locator("input").fill(name); await modal.locator("label").nth(1).locator("select").selectOption(kind); await modal.locator("label").nth(2).locator("input").fill(balance); await modal.getByRole("button",{name:"ذخیره حساب"}).click(); await expect(modal).toHaveCount(0); };
   await addAccount("Cash","cash","1000000");
+  await sheet.locator(".nv-tx-no-transfer-accounts button").click(); const duplicateModal=first.locator(".nv-tx-account-modal"); await duplicateModal.locator("label").nth(0).locator("input").fill("Cash"); await duplicateModal.getByRole("button",{name:"ذخیره حساب"}).click(); await expect(duplicateModal.locator(".nv-tx-account-error")).toContainText("تکراری"); await duplicateModal.locator("header button").click();
   await addAccount("Bank","bank","500000");
   await expect(sheet.locator(".nv-tx-transfer select")).toHaveCount(2);
   await sheet.locator(".nv-tx-transfer select").nth(0).selectOption("Cash");
