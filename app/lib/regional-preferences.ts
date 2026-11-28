@@ -130,12 +130,14 @@ export function weekStart(value:Date|string|number,firstDay:RegionalPreferences[
   const day=start.getUTCDay(),target=({sunday:0,monday:1,tuesday:2,wednesday:3,thursday:4,friday:5,saturday:6} as const)[firstDay];start.setUTCDate(start.getUTCDate()-((day-target+7)%7));return start;
 }
 export function monthLength(value:Date|string|number,prefs:RegionalPreferences):number {
-  const date=value instanceof Date?value:new Date(value);if(Number.isNaN(date.getTime()))throw new RangeError("Invalid date");
+  const date=value instanceof Date?new Date(Date.UTC(value.getUTCFullYear(),value.getUTCMonth(),value.getUTCDate(),12)):new Date(value);
+  if(Number.isNaN(date.getTime()))throw new RangeError("Invalid date");
   const locale=new Intl.Locale(localeForPreferences(prefs),{numberingSystem:"latn"}).toString();
-  const parts=new Intl.DateTimeFormat(locale,{year:"numeric",month:"numeric",day:"numeric",timeZone:"UTC"}).formatToParts(date);
-  const year=Number(parts.find(p=>p.type==="year")?.value),month=Number(parts.find(p=>p.type==="month")?.value);
-  const first=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),1,12));
-  for(let i=0;i<32;i++){const d=new Date(first.getTime());d.setUTCDate(i+1);const p=new Intl.DateTimeFormat(locale,{year:"numeric",month:"numeric",day:"numeric",timeZone:"UTC"}).formatToParts(d);if(Number(p.find(x=>x.type==="year")?.value)!==year||Number(p.find(x=>x.type==="month")?.value)!==month)return i;}
+  const formatter=new Intl.DateTimeFormat(locale,{year:"numeric",month:"numeric",day:"numeric",timeZone:"UTC"});
+  const parts=formatter.formatToParts(date),year=Number(parts.find(p=>p.type==="year")?.value),month=Number(parts.find(p=>p.type==="month")?.value);
+  let first=new Date(date);
+  for(let i=0;i<32;i++){const previous=new Date(first);previous.setUTCDate(previous.getUTCDate()-1);const p=formatter.formatToParts(previous);if(Number(p.find(x=>x.type==="year")?.value)!==year||Number(p.find(x=>x.type==="month")?.value)!==month)break;first=previous;}
+  for(let day=1;day<=32;day++){const candidate=new Date(first);candidate.setUTCDate(first.getUTCDate()+day-1);const p=formatter.formatToParts(candidate);if(Number(p.find(x=>x.type==="year")?.value)!==year||Number(p.find(x=>x.type==="month")?.value)!==month)return day-1;}
   return 30;
 }
 export function compact(value:number,prefs:RegionalPreferences):string {
