@@ -4610,3 +4610,57 @@ main#analytics-screen.nv-finance.an-screen-active .an-quick-card>span:first-chil
   display:flex!important;flex-direction:column!important;align-items:flex-start!important;
   justify-content:center!important;gap:3px!important;min-width:0!important;
 }
+
+
+/* Final spending-tab corrections: chart tooltip is anchored to the plot, not the card header. */
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-plot.an-chart-plot{
+  position:relative!important;
+  min-width:0!important;
+  overflow:hidden!important;
+  isolation:isolate!important;
+}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-plot.an-chart-plot .nv-spend-tooltip.an-chart-tooltip{
+  position:absolute!important;
+  z-index:30!important;
+  margin:0!important;
+  pointer-events:none!important;
+  transform:translate(-50%,-100%)!important;
+}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-plot.an-chart-plot .nv-spend-tooltip.an-chart-tooltip.is-below{
+  transform:translate(-50%,0)!important;
+}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-chart .nv-spend-y{
+  grid-template-rows:repeat(5,33px)!important;
+}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-highlights>.an-highlight-card{
+  min-height:0!important;
+  height:auto!important;
+  padding:16px!important;
+  background:rgba(255,255,255,.62)!important;
+  border:1px solid rgba(255,255,255,.75)!important;
+  backdrop-filter:blur(14px)!important;
+  -webkit-backdrop-filter:blur(14px)!important;
+}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-quick>.an-quick-card{
+  flex-basis:70%!important;
+  width:70%!important;
+}
+main#analytics-screen.nv-finance.an-screen-active .an-quick-card>span:first-child{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:flex-start!important;
+  justify-content:center!important;
+  gap:3px!important;
+  min-width:0!important;
+}
+main#analytics-screen.nv-finance.an-screen-active .an-quick-card b{
+  display:block!important;
+  max-width:100%!important;
+  white-space:normal!important;
+  overflow:visible!important;
+  text-overflow:clip!important;
+  -webkit-line-clamp:unset!important;
+  -webkit-box-orient:initial!important;
+  overflow-wrap:anywhere!important;
+  word-break:normal!important;
+}
