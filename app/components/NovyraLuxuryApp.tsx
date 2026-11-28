@@ -128,6 +128,14 @@ const chxMonthDates=(todayKey:string,calendar:CalendarCode)=>{
  return {dates:dates.length?dates:[todayKey],todayDay:Math.max(1,todayIndex+1)};
 };
 const chxExpenseTotal=(transactions:Tx[])=>transactions.reduce((total,item)=>total+item.amount,0);
+const chxBuildExpenseSeries=(monthDates:string[],todayDay:number,transactions:Tx[])=>{
+ const dailyMap=new Map<string,number>();
+ for(const item of transactions)dailyMap.set(item.date,(dailyMap.get(item.date)||0)+item.amount);
+ const dailyValues=monthDates.slice(0,todayDay).map(date=>dailyMap.get(date)||0);
+ let total=0;
+ const cumulativeValues=dailyValues.map(value=>(total+=value));
+ return {dailyValues,cumulativeValues,total};
+};
 
 function SpendingDailyChart({dailyValues,cumulativeValues,monthDays,todayDay,digits}:{dailyValues:number[];cumulativeValues:number[];monthDays:number;todayDay:number;digits:NumberSystemCode}){
  const [selectedDay,setSelectedDay]=useState<number|null>(null);
@@ -345,12 +353,9 @@ function SpendingPage({items,currency,loc,language,digits,setTab,categoryFilter,
  const month=chxMonthDates(todayKey,calendar),monthDays=month.dates.length,todayDay=month.todayDay;
  const monthStartKey=month.dates[0];
  const monthExpenses=expenses.filter(item=>item.date>=monthStartKey&&item.date<=todayKey);
- const currentTotal=chxExpenseTotal(monthExpenses);
- const dailyMap=new Map<string,number>();
- for(const item of monthExpenses)dailyMap.set(item.date,(dailyMap.get(item.date)||0)+item.amount);
- const dailyValues=month.dates.slice(0,todayDay).map(date=>dailyMap.get(date)||0);
- let runningTotal=0;
- const cumulativeValues=dailyValues.map(value=>(runningTotal+=value));
+ const monthSeries=chxBuildExpenseSeries(month.dates,todayDay,monthExpenses);
+ const currentTotal=monthSeries.total;
+ const {dailyValues,cumulativeValues}=monthSeries;
  const weekday=new Date(todayKey+"T12:00:00Z").getUTCDay();
  const weekTarget=firstDay==="sunday"?0:firstDay==="monday"?1:6;
  const weekStartKey=chxDateKeyShift(todayKey,-((weekday-weekTarget+7)%7));
