@@ -4,6 +4,7 @@ export type MoneyOptions = { hidden?: boolean };
 export const MONEY_HIDDEN_TEXT = "••••";
 const ZERO_DECIMAL = new Set(["IRR","IRT","TOMAN","BIF","CLP","DJF","GNF","ISK","JPY","KRW","PYG","RWF","UGX","VND","VUV","XAF","XOF","XPF"]);
 const DIGITS:Record<string,string>=Object.fromEntries(numberSystems.flatMap(system=>Array.from(system.digits).map((digit,index)=>[digit,String(index)])));
+export function normalizeLocalizedDigits(value:string):string{return Array.from(value,char=>DIGITS[char]??char).join("")}
 const codeOf=(currency:string)=>String(currency||"USD").toUpperCase();
 export function currencyDigits(currency:string):number {
   const code=codeOf(currency);
