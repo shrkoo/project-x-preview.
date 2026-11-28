@@ -4874,3 +4874,32 @@ main#analytics-screen.nv-finance.an-screen-active .an-quick-card b{
     stroke-dashoffset:0!important;
   }
 }
+
+
+
+/* Axis alignment follow-up: five Y values align with the four grid guides and zero baseline. */
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-chart{
+  grid-template-rows:248px 24px!important;
+}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-y{
+  position:relative!important;
+  display:block!important;
+  height:248px!important;
+  padding:0!important;
+  overflow:visible!important;
+}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-y>span{
+  position:absolute!important;
+  right:0!important;
+  left:0!important;
+  height:14px!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  text-align:right!important;
+}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-y>span:nth-child(1){top:74px!important}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-y>span:nth-child(2){top:112px!important}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-y>span:nth-child(3){top:150px!important}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-y>span:nth-child(4){top:188px!important}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-y>span:nth-child(5){top:226px!important}
