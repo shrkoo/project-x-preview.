@@ -225,7 +225,7 @@ const currentTotal=expenses.filter(x=>new Date(x.date)>=monthStart).reduce((n,x)
 const prevTotal=expenses.filter(x=>new Date(x.date)>=prevStart&&new Date(x.date)<monthStart).reduce((n,x)=>n+x.amount,0);
 const change=prevTotal?Math.round((currentTotal-prevTotal)/prevTotal*100):0;
 const days=Array.from({length:30},(_,i)=>{const d=new Date(now.getFullYear(),now.getMonth(),i+1);return expenses.filter(x=>{const z=new Date(x.date);return z.getFullYear()===d.getFullYear()&&z.getMonth()===d.getMonth()&&z.getDate()===d.getDate()}).reduce((n,x)=>n+x.amount,0)});
-const dataMax=Math.max(...days,0),scaleMagnitude=Math.pow(10,Math.floor(Math.log10(Math.max(dataMax,1)))),scaleRatio=dataMax/scaleMagnitude,niceFactor=scaleRatio<=1?1:scaleRatio<=1.25?1.25:scaleRatio<=1.5?1.5:scaleRatio<=2?2:scaleRatio<=2.5?2.5:scaleRatio<=5?5:10, max=Math.max(1,niceFactor*scaleMagnitude),weekStart=new Date(now);weekStart.setDate(now.getDate()-6);
+const dataMax=Math.max(...days,0),axisSteps=[50_000,100_000,200_000,250_000,500_000,1_000_000,2_000_000,5_000_000],axisStep=axisSteps.find(step=>step*4>=dataMax)||(Math.ceil(dataMax/20_000_000)*5_000_000),max=Math.max(axisStep*4,1),weekStart=new Date(now);weekStart.setDate(now.getDate()-6);
 const recentExpenses=expenses.filter(x=>new Date(x.date+"T12:00:00")>=weekStart);
 const high=recentExpenses.reduce<Tx|null>((a,x)=>!a||x.amount>a.amount?x:a,null),low=recentExpenses.reduce<Tx|null>((a,x)=>!a||x.amount<a.amount?x:a,null);
 const isDemo=false;
@@ -235,14 +235,26 @@ const highTrend=isDemo?4.65:high?categoryWeekChange(high.category):0;
 const lowTrend=isDemo?-2.43:low?categoryWeekChange(low.category):0;
 const demo=[3_200_000,3_650_000,4_100_000,4_800_000,5_200_000,5_900_000,6_400_000,7_100_000,7_650_000,7_900_000,7_400_000,6_850_000,6_300_000,5_900_000,5_500_000,5_100_000,4_700_000,4_300_000,3_900_000,3_500_000,3_100_000,2_800_000,2_500_000,2_250_000,2_100_000,2_350_000,2_600_000,2_450_000,2_300_000,2_200_000];
 const chartValues=days;
-const hasData=chartValues.some(v=>v>0);
-const points=chartValues.map((v,i)=>({x:i*600/(chartValues.length-1),y:176-(Math.min(v,max)/max)*152,v,day:i+1}));
-const line=points.map((p,i)=>{if(i===0)return `M ${p.x} ${p.y}`;const prev=points[i-1],dx=p.x-prev.x;return ` C ${prev.x+dx/3} ${prev.y}, ${p.x-dx/3} ${p.y}, ${p.x} ${p.y}`}).join("");
-const area=line+" L 600 176 L 0 176 Z";
-const lastDataIndex=points.reduce((last,p,i)=>p.v>0?i:last,-1);
-const selected=activeDay===null?(lastDataIndex>=0?points[lastDataIndex]:null):points[Math.min(points.length-1,Math.max(0,activeDay-1))];
+const dataIndices=chartValues.map((v,i)=>v>0?i:-1).filter(i=>i>=0);
+const hasData=dataIndices.length>0;
+const chartReady=dataIndices.length>=2;
+const points=chartValues.map((v,i)=>({x:i*600/(chartValues.length-1),y:184-(Math.min(v,max)/max)*136,v,day:i+1}));
+const monotonePath=(values:{x:number;y:number}[])=>{
+ if(values.length<2)return "M 0 184 L 600 184";
+ const slopes=values.slice(0,-1).map((p,i)=>(values[i+1].y-p.y)/(values[i+1].x-p.x));
+ const tangents=values.map((p,i)=>i===0?slopes[0]:i===values.length-1?slopes[slopes.length-1]:(slopes[i-1]*slopes[i]<=0?0:2/(1/slopes[i-1]+1/slopes[i])));
+ return values.map((p,i)=>{if(i===0)return `M ${p.x} ${p.y}`;const prev=values[i-1],dx=p.x-prev.x;return ` C ${prev.x+dx/3} ${prev.y+tangents[i-1]*dx/3}, ${p.x-dx/3} ${p.y-tangents[i]*dx/3}, ${p.x} ${p.y}`}).join("");
+};
+const line=chartReady?monotonePath(points):"M 0 184 L 600 184";
+const area=chartReady?line+" L 600 184 L 0 184 Z":"";
+const peakIndex=points.reduce((best,p,i)=>p.v>points[best].v?i:best,0);
+const defaultIndex=hasData?peakIndex:points.length-1;
+const selectedIndex=activeDay===null?defaultIndex:Math.min(points.length-1,Math.max(0,activeDay-1));
+const selected=points[selectedIndex];
 const yLabels=Array.from({length:5},(_,i)=>max*(1-i/4));
-const yLabelText=(v:number)=>max>=1_000_000?`${formatNumber(v/1_000_000,{...readRegionalPreferences(regionalFallback),numberSystem:digits},{maximumFractionDigits:3})}م`:`${fmt(v/1_000,digits)}هزار`;
+const yLabelText=(v:number)=>v===0?"۰":v>=1_000_000?`${fmt(v/1_000_000,digits)}م`:`${fmt(v/1_000,digits)}ه`;
+const chartDateLine=new Intl.DateTimeFormat("fa-IR-u-ca-persian",{day:"numeric",month:"long"}).format(new Date(now.getFullYear(),now.getMonth(),selected.day));
+const selectNearestDataDay=(clientX:number,left:number,width:number)=>{const target=Math.max(0,Math.min(29,Math.round(((clientX-left)/Math.max(width,1))*29)));const nearest=dataIndices.reduce((best,index)=>Math.abs(index-target)<Math.abs(best-target)?index:best,dataIndices[0]??29);setActiveDay(nearest+1)};
 
 const demoTotal=6_650_000,demoPrevious=6_354_860;
 const displayTotal=isDemo?demoTotal:currentTotal;
@@ -256,24 +268,27 @@ return <div className="nv-ref-spending-page an-screen">
 <section className="nf-panel nv-spend-total">
 <div className="nv-spend-total-head an-spend-total-head"><div><small>مجموع هزینه ماهانه</small><h2 className="an-spend-total-amount"><bdi dir="ltr">{spendFmt(displayTotal)}</bdi></h2></div><button className="an-spend-arrow" onClick={()=>setTab("reports")} aria-label="گزارش کامل"><ArrowLeft size={16}/></button></div>
 <div className="nv-spend-chart an-chart">
-<div className="nv-spend-y an-y-labels">{yLabels.map(v=><span key={v}><bdi dir="rtl">{v===0?"۰":yLabelText(v)}</bdi></span>)}</div>
+<div className="nv-spend-y an-y-labels">{yLabels.map(v=><span key={v}><bdi dir="rtl">{yLabelText(v)}</bdi></span>)}</div>
 <div className="nv-spend-plot an-chart-plot">
-<svg viewBox="0 0 600 190" preserveAspectRatio="none" role="img" aria-label="نمودار ناحیه‌ای هزینه‌های روزانه ماه" onPointerDown={e=>{const r=e.currentTarget.getBoundingClientRect();setActiveDay(Math.max(1,Math.min(30,Math.round(((e.clientX-r.left)/r.width)*29)+1)) )}} onPointerMove={e=>{if(e.pointerType==="mouse"||e.buttons>0){const r=e.currentTarget.getBoundingClientRect();setActiveDay(Math.max(1,Math.min(30,Math.round(((e.clientX-r.left)/r.width)*29)+1)) )}}} onPointerLeave={e=>{if(e.pointerType==="mouse")setActiveDay(null)}} onClick={e=>{const r=e.currentTarget.getBoundingClientRect();setActiveDay(Math.max(1,Math.min(30,Math.round(((e.clientX-r.left)/r.width)*29)+1)) )}}>
-<defs><linearGradient id="spendFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#22A06B" stopOpacity=".30"/><stop offset="100%" stopColor="#22A06B" stopOpacity="0"/></linearGradient><linearGradient id="spendEdgeFade" x1="0" x2="1" y1="0" y2="0"><stop offset="0%" stopColor="white" stopOpacity="0"/><stop offset="8%" stopColor="white" stopOpacity="1"/><stop offset="92%" stopColor="white" stopOpacity="1"/><stop offset="100%" stopColor="white" stopOpacity="0"/></linearGradient><mask id="spendAreaMask"><rect x="0" y="0" width="600" height="190" fill="url(#spendEdgeFade)"/></mask></defs>
-{yLabels.map((v,i)=><line key={"h"+v} x1="0" x2="600" y1={24+i*38} y2={24+i*38} stroke="#64748B" strokeOpacity=".12" strokeWidth="1" strokeDasharray="3 5"/>)}
-
-<path d={area} fill="url(#spendFill)" mask="url(#spendAreaMask)" opacity={isDemo ? 0.72 : 1}/>
-<path d={line} fill="none" stroke="#22A06B" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round"/>
-{hasData&&selected&&<><line x1={selected.x} x2={selected.x} y1={selected.y} y2="176" stroke="#22A06B" strokeOpacity=".65" strokeWidth="1"/></>}
+<svg viewBox="0 0 600 200" preserveAspectRatio="none" role="img" aria-label="نمودار هزینه‌های روزانه ماه" onPointerDown={e=>{const r=e.currentTarget.getBoundingClientRect();selectNearestDataDay(e.clientX,r.left,r.width)}} onPointerMove={e=>{if(e.pointerType==="mouse"||e.buttons>0){const r=e.currentTarget.getBoundingClientRect();selectNearestDataDay(e.clientX,r.left,r.width)}}}>
+<defs>
+ <linearGradient id="spendFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#22C55E" stopOpacity=".30"/><stop offset="100%" stopColor="#22D3EE" stopOpacity="0"/></linearGradient>
+ <linearGradient id="spendLine" x1="0" x2="1" y1="0" y2="0"><stop offset="0%" stopColor="#22D3EE"/><stop offset="100%" stopColor="#16A34A"/></linearGradient>
+</defs>
+{[0,1,2,3].map(i=><line key={"grid"+i} x1="0" x2="600" y1={32+i*38} y2={32+i*38} stroke="#64748B" strokeOpacity=".10" strokeWidth="1" strokeDasharray="4 5"/>)}
+{chartReady&&<path d={area} className="an-spend-area" fill="url(#spendFill)"/>}
+<path d={line} className={chartReady?"an-spend-line":"an-spend-empty-line"} fill="none" stroke={chartReady?"url(#spendLine)":"#CBD5E1"} strokeWidth={chartReady?2.5:1.5} strokeLinecap="round" strokeLinejoin="round"/>
+{chartReady&&<line x1={selected.x} x2={selected.x} y1={selected.y} y2="184" stroke="#16A34A" strokeOpacity=".4" strokeWidth="1"/>}
+{chartReady&&<circle className="an-spend-selected-point" cx={selected.x} cy={selected.y} r="6" fill="#FFFFFF" stroke="#16A34A" strokeWidth="3"/>}
 </svg>
-{hasData&&selected&&<>
-<i className="nv-spend-dot an-chart-point" style={{left:`${(selected.x/600)*100}%`,top:`${selected.y/190*100}%`}}/>
-</>}
-{hasData&&selected&&<div className={`nv-spend-tooltip an-chart-tooltip${selected.y<38?" is-below":""}`} style={{left:`clamp(72px, ${(selected.x/600)*100}%, calc(100% - 72px))`,top:`${selected.y<38?selected.y+10:selected.y-10}px`,transform:selected.y<38?"translate(-50%,0)":"translate(-50%,-100%)"}} aria-live="polite">{fmt(selected.v,digits)} تومان</div>}
+{chartReady&&<div className={`nv-spend-tooltip an-chart-tooltip${selected.y<40?" is-below":""}`} style={{left:`clamp(78px, ${selected.x/600*100}%, calc(100% - 78px))`,top:`${selected.y<40?48+selected.y+12:48+selected.y-12}px`}} aria-live="polite">
+ <b>{fmt(selected.v,digits)} تومان</b><small>{chartDateLine}</small><i aria-hidden="true"/>
+</div>}
+{!chartReady&&<div className="an-spend-empty">هنوز داده کافی نیست</div>}
 </div>
 </div>
 {monthlyBudget&&<div className="nv-spend-budget">بودجه ماهانه: <bdi dir="ltr">{spendFmt(Number(monthlyBudget)||0)}</bdi> · {Number(monthlyBudget)>0?Math.round(currentTotal/Number(monthlyBudget)*100)+"% used":"—"}</div>}
-<div className="nv-spend-axis an-x-axis">{[1,5,10,15,20,25,30].map(day=><span key={day}>{fmt(day,digits)}</span>)}</div>
+<div className="nv-spend-axis an-x-axis">{[1,5,10,15,20,25,30].map(day=><span key={day} className={chartReady&&selected.day===day?"is-selected":""}>{fmt(day,digits)}</span>)}</div>
 </section>
 <h2 className="nv-spend-heading">برجسته‌های این هفته</h2>
 <div className="nv-spend-highlights an-highlights">
