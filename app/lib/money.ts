@@ -35,7 +35,7 @@ export function formatMoney(amount:number,currency:string,locale:string,options:
  }
  return new Intl.NumberFormat(locale,{style:"currency",currency:code,minimumFractionDigits:digits,maximumFractionDigits:digits}).format(value);
 }
-export function currencyDisplayLabel(currency:string,language:string):string {const labels=CURRENCY_DISPLAY_LABELS[codeOf(currency)];return labels?.[language]||labels?.en||codeOf(currency)}
+export function currencyDisplayLabel(currency:string,language:string):string {const code=codeOf(currency),labels=CURRENCY_DISPLAY_LABELS[code];if(labels)return labels[language]||labels.en||code;try{return new Intl.DisplayNames([language],{type:"currency"}).of(code)||code}catch{return code}}
 /** Parse user-entered major units; no currency conversion or scaling is performed. */
 export function parseMoney(input:string,currency:string):number {
   const digits=currencyDigits(currency);
