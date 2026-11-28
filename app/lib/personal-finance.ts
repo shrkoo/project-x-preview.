@@ -70,7 +70,7 @@ export function resolvePersonalTransactionTitle(title: string, category: string,
 
 /** Format an ISO transaction date as a Jalali date in Tehran's time zone. */
 export function formatTehranPersianDate(value: Date | string | number): string {
-  const date = value instanceof Date ? value : new Date(typeof value === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(value) ? value + "T12:00:00+03:30" : value);
+  const date = value instanceof Date ? value : new Date(typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value + "T12:00:00+03:30" : value);
   if (Number.isNaN(date.getTime())) throw new RangeError("Invalid date");
   const parts = new Intl.DateTimeFormat("fa-IR-u-ca-persian-nu-arabext", {
     timeZone: "Asia/Tehran", calendar: "persian", numberingSystem: "arabext",
