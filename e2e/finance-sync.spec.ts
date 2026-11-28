@@ -114,6 +114,10 @@ test("two independent browser contexts see the same account transactions from th
   await expect(second.getByText("Sync expense")).toBeVisible();
   await expect(second.getByText("Sync income")).toBeVisible();
   await expect(second.getByText(/انتقال از Cash به Bank/)).toBeVisible();
+  const transferHomeRow = second.locator(".nv-p-tx").filter({hasText:"Cash"});
+  await expect(transferHomeRow.locator("small")).toContainText("از Cash به Bank");
+  const transferIconStyle = await transferHomeRow.locator(".nv-p-tx-icon.transfer").evaluate(el => ({color:getComputedStyle(el).color,background:getComputedStyle(el).backgroundColor}));
+  expect(transferIconStyle.color).toBe("rgb(93, 131, 162)");
   await second.locator(".nv-p-section-head button").first().click();
   await expect(second.locator(".nf-transaction").filter({ hasText: "Sync expense" })).toContainText("۱٬۲۵۰٬۰۰۰");
   await expect(second.locator(".nf-transaction").filter({ hasText: "Sync income" })).toContainText("۵٬۰۰۰٬۰۰۰");
