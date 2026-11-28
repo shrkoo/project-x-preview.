@@ -31,7 +31,7 @@
 .nv-tx-cats button small{max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;font-size:10px!important}
 .nv-tx-cats button.selected{border-color:#b7d9f3!important;background:rgba(47,128,237,.06)!important;color:#2f80ed!important}
 .nv-tx-cats .nv-tx-more>span,.nv-tx-cats .nv-tx-add-cat>span{background:rgba(255,255,255,.94)!important;border:1px dashed #9bc5e5!important}
-.nv-tx-account-chips{display:flex!important;flex-wrap:wrap!important;gap:7px!important}
+.nv-tx-account-chips{display:none!important;flex-wrap:wrap!important;gap:7px!important}.nv-tx-account-chips.expanded{display:flex!important}
 .nv-tx-account-chips button{display:flex!important;align-items:center!important;gap:7px!important;min-height:44px!important;max-width:100%!important;padding:0 12px!important;border:1px solid rgba(135,175,203,.25)!important;border-radius:999px!important;background:rgba(255,255,255,.8)!important;color:#66869b!important;font-size:11px!important}
 .nv-tx-account-chips button.selected{border-color:#91c4ee!important;background:#edf7ff!important;color:#2f80ed!important}
 .nv-tx-transfer{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important}.nv-tx-transfer label{display:grid!important;gap:6px!important;font-size:10px!important;color:#7390a4!important}.nv-tx-transfer select{width:100%!important;min-width:0!important;height:42px!important;border:1px solid #dcebf5!important;border-radius:12px!important;background:#fff!important;color:#38566d!important;padding:0 8px!important}
