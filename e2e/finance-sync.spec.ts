@@ -104,6 +104,8 @@ test("two independent browser contexts see the same account transactions from th
   const second = await secondContext.newPage();
   await second.goto("/");
   await expect(second.locator(".nv-p-home")).toBeVisible({ timeout: 30_000 });
+  await expect.poll(()=>second.evaluate(()=>JSON.parse(localStorage.getItem("nv-personal-accounts:IRT")||"[]")),{timeout:30_000}).toEqual(["Cash","Bank"]);
+  await expect.poll(()=>second.evaluate(()=>JSON.parse(localStorage.getItem("nv-personal-account-details:IRT")||"{}").Cash?.initialBalance),{timeout:30_000}).toBe(1000000);
   await expect(second.getByText("Sync expense")).toBeVisible();
   await expect(second.getByText("Sync income")).toBeVisible();
   await expect(second.getByText(/انتقال از Cash به Bank/)).toBeVisible();
