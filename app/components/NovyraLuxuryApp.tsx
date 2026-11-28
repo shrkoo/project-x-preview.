@@ -362,6 +362,7 @@ function SpendingPage({items,currency,loc,language,digits,setTab,categoryFilter,
  const low=weekExpenses.reduce<Tx|null>((best,item)=>item.amount>0&&(!best||item.amount<best.amount||(item.amount===best.amount&&item.date>best.date))?item:best,null);
  const weeklyChange=previousWeekExpenses.length>0&&previousWeekTotal>0?((weekTotal-previousWeekTotal)/previousWeekTotal)*100:null;
  const spendFmt=(value:number)=>formatMoney(Math.round(value),{...readRegionalPreferences(regionalFallback),language:loc,currency,numberSystem:digits});
+ const spendDate=(value:string)=>formatDate(value+"T12:00:00",{...readRegionalPreferences(regionalFallback),language:loc,calendar,numberSystem:digits});
  const pct=(value:number)=>`${value>0?"+":value<0?"−":""}${fmt(Math.abs(value),digits)}٪`;
  return <div className="nv-ref-spending-page an-screen">
  {categoryFilter&&<div className="nv-spend-filter"><span>{en?"Category: ":"دسته: "}{categoryFilter}</span><button onClick={clearCategory}>{en?"Clear filter":"حذف فیلتر"}</button></div>}
@@ -374,11 +375,11 @@ function SpendingPage({items,currency,loc,language,digits,setTab,categoryFilter,
  <div className="nv-spend-highlights an-highlights">
   <article className="high an-highlight-card">
    <small><TrendingUp size={14} aria-hidden="true"/> بیشترین هزینه</small>
-   {high?<><div className="nv-spend-highlight-value an-highlight-value"><b><bdi dir="ltr">{spendFmt(high.amount)}</bdi></b>{weeklyChange!==null&&<i className="up">({pct(weeklyChange)})</i>}</div><p className="nv-spend-month-note an-highlight-subtitle">{high.category} · {formatTehranPersianDate(high.date)}</p>{previousWeekExpenses.length>0&&<p className="nv-spend-week-note">هفته قبل: <bdi dir="ltr">{spendFmt(previousWeekTotal)}</bdi></p>}</>:<p className="nv-spend-empty-note">این هفته هزینه‌ای ثبت نشده است.</p>}
+   {high?<><div className="nv-spend-highlight-value an-highlight-value"><b><bdi dir="ltr">{spendFmt(high.amount)}</bdi></b>{weeklyChange!==null&&<i className="up">({pct(weeklyChange)})</i>}</div><p className="nv-spend-month-note an-highlight-subtitle">{high.category} · {spendDate(high.date)}</p>{previousWeekExpenses.length>0&&<p className="nv-spend-week-note">هفته قبل: <bdi dir="ltr">{spendFmt(previousWeekTotal)}</bdi></p>}</>:<p className="nv-spend-empty-note">این هفته هزینه‌ای ثبت نشده است.</p>}
   </article>
   <article className="low an-highlight-card">
    <small><TrendingDown size={14} aria-hidden="true"/> کمترین هزینه</small>
-   {weekExpenses.length===0?<p className="nv-spend-empty-note">این هفته هزینه‌ای ثبت نشده است.</p>:weekExpenses.length===1?<p className="nv-spend-empty-note">فقط یک هزینه ثبت شده است.</p>:low?<><div className="nv-spend-highlight-value an-highlight-value"><b><bdi dir="ltr">{spendFmt(low.amount)}</bdi></b></div><p className="nv-spend-month-note an-highlight-subtitle">{low.category} · {formatTehranPersianDate(low.date)}</p></>:<p className="nv-spend-empty-note">این هفته هزینه‌ای ثبت نشده است.</p>}
+   {weekExpenses.length===0?<p className="nv-spend-empty-note">این هفته هزینه‌ای ثبت نشده است.</p>:weekExpenses.length===1?<p className="nv-spend-empty-note">فقط یک هزینه ثبت شده است.</p>:low?<><div className="nv-spend-highlight-value an-highlight-value"><b><bdi dir="ltr">{spendFmt(low.amount)}</bdi></b></div><p className="nv-spend-month-note an-highlight-subtitle">{low.category} · {spendDate(low.date)}</p></>:<p className="nv-spend-empty-note">این هفته هزینه‌ای ثبت نشده است.</p>}
   </article>
  </div>
  <h2 className="nv-spend-heading">اقدام‌های سریع</h2>
