@@ -150,7 +150,7 @@ function calendarDayKey(date:Date){return date.getFullYear()+"-"+String(date.get
 function calendarAsciiDigits(value:string){return value.replace(/[۰-۹٠-٩]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)>=0?"۰۱۲۳۴۵۶۷۸۹".indexOf(d):"٠١٢٣٤٥٦٧٨٩".indexOf(d)))}
 function FinancialCalendar({items,currency,digits,calendar,firstDay,monthlyBudget,onBack,onBudget,onAddDate}:{items:Tx[];currency:string;digits:NumberSystemCode;calendar:CalendarCode;firstDay:WeekStartCode;monthlyBudget:string;onBack:()=>void;onBudget:()=>void;onAddDate:(date:string)=>void}){
  const [mode,setMode]=useState<"month"|"week"|"day">("month"),[filter,setFilter]=useState<"all"|"expense"|"income"|"commitment">("all"),[selectedDate,setSelectedDate]=useState(()=>{const n=new Date();n.setHours(12,0,0,0);return n});
- const activeCalendar=calendar==="jalali"?"persian":calendar==="gregorian"?"gregory":calendar||"persian",locale="fa-IR-u-ca-"+activeCalendar+"-nu-arabext";
+ const activeCalendar=calendar||"persian",locale="fa-IR-u-ca-"+activeCalendar+"-nu-arabext";
  const parts=(date:Date)=>Object.fromEntries(new Intl.DateTimeFormat(locale,{calendar:activeCalendar,year:"numeric",month:"long",day:"numeric"}).formatToParts(date).map(p=>[p.type,p.value]));
  const sameMonth=(a:Date,b:Date)=>{const x=parts(a),y=parts(b);return x.year===y.year&&x.month===y.month};
  const monthStart=useMemo(()=>{const d=new Date(selectedDate);d.setHours(12,0,0,0);for(let i=0;i<35;i++){const p=new Date(d);p.setDate(p.getDate()-1);if(!sameMonth(p,d))break;d.setTime(p.getTime())}return d},[selectedDate,activeCalendar]);
