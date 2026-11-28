@@ -375,7 +375,7 @@ function SpendingPage({items,currency,loc,language,digits,setTab,categoryFilter,
   </article>
   <article className="low an-highlight-card">
    <small><TrendingDown size={14} aria-hidden="true"/> {text("lowestExpense")}</small>
-   {weekExpenses.length===0?<p className="nv-spend-empty-note">{text("thisWeekEmpty")}</p>:weekExpenses.length===1?<p className="nv-spend-empty-note">{text("singleExpense")}</p>:low?<><div className="nv-spend-highlight-value an-highlight-value"><b><bdi dir="ltr">{spendFmt(low.amount)}</bdi></b></div><p className="nv-spend-month-note an-highlight-subtitle">{low.title||low.category} · {spendDate(low.date)}</p></>:<p className="nv-spend-empty-note">این هفته هزینه‌ای ثبت نشده است.</p>}
+   {weekExpenses.length===0?<p className="nv-spend-empty-note">{text("thisWeekEmpty")}</p>:weekExpenses.length===1?<p className="nv-spend-empty-note">{text("singleExpense")}</p>:low?<><div className="nv-spend-highlight-value an-highlight-value"><b><bdi dir="ltr">{spendFmt(low.amount)}</bdi></b></div><p className="nv-spend-month-note an-highlight-subtitle">{low.title||low.category} · {spendDate(low.date)}</p></>:<p className="nv-spend-empty-note">{text("thisWeekEmpty")}</p>}
   </article>
  </div>
  <h2 className="nv-spend-heading">{text("quickActions")}</h2>
