@@ -9,24 +9,30 @@ export function currencyDigits(currency:string):number {
   if(ZERO_DECIMAL.has(code))return 0;
   try{return new Intl.NumberFormat("en",{style:"currency",currency:code}).resolvedOptions().maximumFractionDigits ?? 2;}catch{return 2;}
 }
+const DISPLAY_LABELS:Record<string,Record<string,string>>={
+ IRT:{fa:"تومان",en:"Toman",ar:"تومان",tr:"Toman"},TOMAN:{fa:"تومان",en:"Toman",ar:"تومان",tr:"Toman"},
+ IRR:{fa:"ریال",en:"IRR",ar:"ريال",tr:"IRR"},USD:{fa:"دلار",en:"$",ar:"دولار",tr:"$"},
+ AED:{fa:"درهم",en:"AED",ar:"درهم",tr:"AED"},AFN:{fa:"افغانی",en:"AFN",ar:"أفغاني",tr:"AFN"},
+ TRY:{fa:"لیر",en:"₺",ar:"ليرة",tr:"₺"},SAR:{fa:"ریال",en:"SAR",ar:"ريال",tr:"SAR"},
+ GBP:{fa:"پوند",en:"£",ar:"جنيه",tr:"£"},EUR:{fa:"یورو",en:"€",ar:"يورو",tr:"€"},
+ CAD:{fa:"دلار کانادا",en:"CA$",ar:"دولار كندي",tr:"CA$"},AUD:{fa:"دلار استرالیا",en:"A$",ar:"دولار أسترالي",tr:"A$"},
+ IQD:{fa:"دینار",en:"IQD",ar:"دينار",tr:"IQD"},TJS:{fa:"سامانی",en:"TJS",ar:"ساموني",tr:"TJS"},INR:{fa:"روپیه",en:"₹",ar:"روبية",tr:"₹"}
+};
 export function formatMoney(amount:number,currency:string,locale:string,options:MoneyOptions={}):string {
-  if(options.hidden)return MONEY_HIDDEN_TEXT;
-  const value=Number(amount);
-  if(!Number.isFinite(value))return "—";
-  const code=codeOf(currency), digits=currencyDigits(code);
-  if(code==="IRT"||code==="TOMAN") {
-    const faLocale=/^(fa|ckb)(-|$)/i.test(locale);
-    const n=new Intl.NumberFormat(faLocale?"fa-IR":locale,{maximumFractionDigits:0,useGrouping:true}).format(Math.abs(value));
-    const sign=value<0?(faLocale?"−":"-"):"";
-    const result=faLocale?sign+n+" تومان":sign+n+" Toman";
-    return faLocale?"\u2066"+result+"\u2069":result;
-  }
-  if(code==="IRR"&&/^(fa|ckb)(-|$)/i.test(locale)) {
-    const n=new Intl.NumberFormat("fa-IR",{maximumFractionDigits:0,useGrouping:true}).format(Math.abs(value));
-    return "\u2066"+(value<0?"−":"")+n+" ریال\u2069";
-  }
-  const formatted=new Intl.NumberFormat(locale,{style:"currency",currency:code,minimumFractionDigits:digits,maximumFractionDigits:digits}).format(value);
-  return /^(fa|ar|ckb)(-|$)/i.test(locale)?"\u2066"+formatted+"\u2069":formatted;
+ if(options.hidden)return MONEY_HIDDEN_TEXT;
+ const value=Number(amount);if(!Number.isFinite(value))return "—";
+ const code=codeOf(currency),language=String(locale||"en").split("-")[0].toLowerCase();
+ const digits=currencyDigits(code);
+ const labels=DISPLAY_LABELS[code];
+ if(labels){
+  const label=labels[language]||labels.en||code;
+  const number=new Intl.NumberFormat(locale,{minimumFractionDigits:digits,maximumFractionDigits:digits,useGrouping:true}).format(Math.abs(value));
+  const negative=value<0?(language==="fa"||language==="ar"?"−":"-"):"";
+  const rtl=["fa","ar","ckb","ps"].includes(language);
+  const rendered=rtl?negative+number+" "+label:label===" $"||label==="€"||label==="£"||label==="₺"||label==="$"||label==="CA$"||label==="A$"||label==="₹"?negative+label+number:negative+label+" "+number;
+  return rtl?"\u2066"+rendered+"\u2069":rendered;
+ }
+ return new Intl.NumberFormat(locale,{style:"currency",currency:code,minimumFractionDigits:digits,maximumFractionDigits:digits}).format(value);
 }
 /** Parse user-entered major units; no currency conversion or scaling is performed. */
 export function parseMoney(input:string,currency:string):number {
