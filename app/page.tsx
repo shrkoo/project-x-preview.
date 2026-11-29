@@ -33,6 +33,7 @@ export default function Home() {
     const googleError = hash.get("google_error");
     if (googleToken) {
       setSession(googleToken);
+      localStorage.setItem("projectx-google-setup-pending", "1");
       window.history.replaceState({}, "", window.location.pathname + window.location.search);
       setGoogleSetupPending(true);
       apiRequest<{ user: Account }>("/auth/me").then(data => {
@@ -69,6 +70,22 @@ export default function Home() {
     }
 
     const token = localStorage.getItem("projectx-token");
+    if (token && localStorage.getItem("projectx-google-setup-pending") === "1") {
+      setGoogleSetupPending(true);
+      apiRequest<{ user: Account }>("/auth/me").then(data => {
+        if (!alive) return;
+        setGoogleSetupUser(data.user);
+        setStartupReady(true);
+      }).catch(() => {
+        if (!alive) return;
+        clearSession();
+        localStorage.removeItem("projectx-google-setup-pending");
+        setGoogleSetupPending(false);
+        setNotice("ورود با Google کامل نشد؛ دوباره تلاش کن.");
+        setStartupReady(true);
+      });
+      return () => { alive = false; };
+    }
     if (!token) {
       setStartupReady(true);
       return () => { alive = false; };
@@ -95,6 +112,7 @@ export default function Home() {
     document.documentElement.lang = nextLanguage;
     document.documentElement.dir = nextLanguage === "en" ? "ltr" : "rtl";
     if (user) {
+      localStorage.removeItem("projectx-google-setup-pending");
       setAccount(user);
       localStorage.setItem("projectx-account", JSON.stringify({ name: user.displayName, email: user.email }));
       setGoogleSetupPending(false);
