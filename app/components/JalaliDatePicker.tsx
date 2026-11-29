@@ -21,7 +21,7 @@ export default function JalaliDatePicker({value,onChange,label,language,locale,c
  const formatter=useMemo(()=>new Intl.DateTimeFormat(intlLocale,{calendar:activeCalendar==="islamic"?"islamic-umalqura":activeCalendar,numberingSystem,year:"numeric",month:"2-digit",day:"2-digit"}),[intlLocale,activeCalendar,numberingSystem]);
  const parts=(date:Date):Parts=>{const p=parser.formatToParts(date);const get=(key:string)=>Number(p.find(v=>v.type===key)?.value||0);return {year:get("year"),month:get("month"),day:get("day")}};
  const monthStartOf=(anchor:Date)=>{const cursor=new Date(anchor);for(let i=0;i<40;i++){if(parts(cursor).day===1)return cursor;cursor.setDate(cursor.getDate()-1)}return cursor};
- const shiftMonth=(anchor:Date,delta:number)=>{const shifted=new Date(anchor);shifted.setDate(shifted.getDate()+delta*20);return monthStartOf(shifted)};
+ const shiftMonth=(anchor:Date,delta:number)=>{const direction=Math.sign(delta);if(!direction)return monthStartOf(anchor);const current=parts(anchor);let cursor=new Date(anchor);for(let i=0;i<40;i++){cursor.setDate(cursor.getDate()+direction);const next=parts(cursor);if(next.year!==current.year||next.month!==current.month)return monthStartOf(cursor)}return monthStartOf(anchor)};
  const [open,setOpen]=useState(false);
  const [monthStart,setMonthStart]=useState(()=>monthStartOf(value?fromISO(value):new Date()));
  const [position,setPosition]=useState<Position|null>(null);
