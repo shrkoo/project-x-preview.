@@ -146,6 +146,10 @@ jobs:
           CF_PAGES_BRANCH: fix/persistent-login-and-device-unlock
           NEXT_PUBLIC_TURNSTILE_SITE_KEY: 0x4AAAAAAGT3YeW3V72DTsmj
 
+      - name: Verify mobile analytics layout at 360, 390 and 412px
+        run: |
+          npx playwright install chromium
+          npx playwright test e2e/stabilization.spec.ts --grep "spending chart responsive" --workers=1
       - name: Run live finance tombstone E2E against Preview Worker and D1
         working-directory: workers/api
         env:
