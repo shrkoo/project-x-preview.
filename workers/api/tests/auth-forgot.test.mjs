@@ -54,6 +54,8 @@ test("valid email is normalized and reset email is sent with a mocked provider",
   const result = await invoke({ user: { id: "user-1", email: validEmail } }, "\u200F  " + validEmail.toUpperCase() + " \u2066");
   assert.equal(result.response.status, 200);
   assert.equal(result.calls.find(x => x.kind === "mail")?.to, validEmail);
+  assert.match(result.calls.find(x => x.kind === "first")?.sql || "", /lower\(trim\(email\)\)=lower\(\?\)/);
+  assert.match(result.calls.find(x => x.kind === "mail")?.html || "", /۳۰ دقیقه/);
   assert.deepEqual(result.calls.find(x => x.kind === "token"), { kind: "token", userId: "user-1", tokenKind: "reset", ttlMs: 30 * 60 * 1000 });
   assert.equal(result.calls.filter(x => x.kind === "limit").length, 3);
 });
