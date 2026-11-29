@@ -32,6 +32,14 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Verify authentication and country onboarding
+        run: |
+          npm run typecheck
+          npm run test:regional-preferences
+          npm run test:auth-client
+          npm run test:auth-translations
+          npm run test:regional-profile-schema
+
       - name: Test password login handler before deployment
         run: npm run test:auth-login
 
