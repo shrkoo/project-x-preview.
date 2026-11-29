@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { API_BASE, apiRequest, setSession, createPasswordSalt, derivePasswordHash } from "../lib/api";
+import { API_BASE, apiRequest, setSession, createPasswordSalt, derivePasswordHash, ApiRequestError } from "../lib/api";
+import { saveDeviceLock } from "../lib/device-lock";
 import { countries } from "../data/countries";
 import { currencies } from "../data/currencies";
 import { languages, languageByCode } from "../data/languages";
@@ -357,10 +358,12 @@ export default function Onboarding({ onComplete, initialNotice }: Props) {
     if(!firstName.trim()||!lastName.trim()){setNotice(t("missingName"));return;}
     setBusy(true);setNotice("");
     try {
-      const lockHash=lockType==="none"?null:await derivePasswordHash(lockSecret,email.trim().toLowerCase());
+      const lockHash=lockType==="pin"||lockType==="pattern"?await derivePasswordHash(lockSecret,email.trim().toLowerCase()):null;
+      const selectedCountry=countries.find(item=>item.code===countryCode);
+      const profile=profilePreferences(countryCode);
       const profilePatch:Record<string,unknown>={
         firstName:firstName.trim(),lastName:lastName.trim(),country:countryCode,currency:regional.currency,
-        calendar:regional.calendar,numberFormat:new Intl.NumberFormat(localeForPreferences({...profilePreferences(countryCode),language,calendar:regional.calendar,numberSystem:regional.digits})).format(1234.56),
+        calendar:regional.calendar,numberFormat:selectedCountry?.defaultNumberFormat||profile.numberFormat,
         numberSystem:regional.digits,digits:regional.digits,dateFormat:regional.dateFormat,direction:dir,
         weekStart:regional.weekStart,language,accountType
       };
@@ -369,13 +372,20 @@ export default function Onboarding({ onComplete, initialNotice }: Props) {
       persistRegionalPreferences();
       localStorage.setItem("projectx-account-type",accountType);
       if(lockTouched){
+        if(lockType==="pin"||lockType==="pattern") await saveDeviceLock(user.id,lockType,lockSecret);
+        else await saveDeviceLock(user.id,"none");
         localStorage.setItem("projectx-app-lock-type",lockType);
         localStorage.setItem("projectx-app-lock-user",user.id);
-        if(lockHash)localStorage.setItem("projectx-app-lock-hash",lockHash);
-        else{localStorage.removeItem("projectx-app-lock-hash");localStorage.removeItem("projectx-app-lock-credential");}
+        localStorage.setItem("projectx-app-lock-configured",lockType==="none"?"0":"1");
+        localStorage.setItem("projectx-app-lock-biometric",lockType==="biometric"?"1":"0");
+        if(lockType==="biometric"&&lockSecret)localStorage.setItem("projectx-app-lock-credential",lockSecret);
+        else localStorage.removeItem("projectx-app-lock-credential");
       }
+      localStorage.setItem("projectx-app-lock-delay",localStorage.getItem("projectx-app-lock-delay")||"30s");
       const refreshed=await apiRequest<{user:User}>("/auth/me");
       localStorage.setItem("projectx-first-run-complete","1");
+      localStorage.setItem("projectx-onboarding-complete:"+user.id,"1");
+      localStorage.setItem("projectx-user-id",user.id);
       localStorage.setItem("projectx-account",JSON.stringify({name:refreshed.user.displayName,email:refreshed.user.email}));
       onComplete(refreshed.user,language);
     }catch(error){setNotice(error instanceof Error?error.message:t("authError"));}
