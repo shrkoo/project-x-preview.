@@ -150,7 +150,7 @@ function SpendingDailyChart({expenses,todayKey,digits,region,language,currency,c
  const tooltipBelow=pointY<58,tooltipTop=tooltipBelow?pointY+14:pointY-14;
  const text=(key:Parameters<typeof spendingText>[1])=>spendingText(language,key);
  const moneyFmt=(value:number)=>formatMoney(value,{...region,language,currency,numberSystem:digits});
- const axisMoneyFmt=(value:number)=>`${formatNumber(value,{...region,language,currency,numberSystem:digits},{notation:"compact",maximumFractionDigits:1})} ${currencyDisplayLabel(currency,language)||currency}`;
+ const axisMoneyFmt=(value:number)=>{const divisor=value>=1_000_000?1_000_000:value>=1_000?1_000:1;const unit=value>=1_000_000?(language==="en"?"million":"میلیون"):value>=1_000?(language==="en"?"thousand":"هزار"):"";const number=formatNumber(value/divisor,{...region,language,currency,numberSystem:digits},{maximumFractionDigits:1});return [number,unit,currencyDisplayLabel(currency,language)||currency].filter(Boolean).join(" ")};
  const countryFlag=countries.find(item=>item.code===country)?.flag||"🌐";
  const currencyLabel=currencyDisplayLabel(currency,language)||currency;
  const axisIndexes=[0,Math.round((range-1)/4),Math.round((range-1)/2),Math.round((range-1)*3/4),range-1].filter((value,index,array)=>array.indexOf(value)===index);
