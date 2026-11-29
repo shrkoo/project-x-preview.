@@ -3860,3 +3860,9 @@ main.nv-business-workspace .profile-btn span{display:none!important}main.nv-busi
     display: none !important;
   }
 }
+
+
+/* Settings header: the app shell already owns the Novyra brand mark. */
+.nv-finance .nvsh-header{justify-content:flex-start}
+.nv-finance .nvsh-header .nvsh-brand{display:none}
+.nv-finance .nvsh-header .nvsh-page-title{white-space:normal;min-width:0;overflow-wrap:anywhere}

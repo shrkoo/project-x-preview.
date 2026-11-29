@@ -20,9 +20,7 @@ export const REGION_PROFILES:Record<string,RegionProfile>={
  AE:profile("AE","امارات متحده عربی","United Arab Emirates","الإمارات العربية المتحدة","ar","AED","gregorian","ar",1,[0,6],"rtl","ar-AE"),
  SA:profile("SA","عربستان سعودی","Saudi Arabia","المملكة العربية السعودية","ar","SAR","hijri","ar",0,[5,6],"rtl","ar-SA"),
  IQ:profile("IQ","عراق","Iraq","العراق","ar","IQD","gregorian","ar",6,[5,6],"rtl","ar-IQ"),
- TJ:profile("TJ","تاجیکستان","Tajikistan","Тоҷикистон","tg","TJS","gregorian","en",1,[0,6],"ltr","tg-TJ"),
  CA:profile("CA","کانادا","Canada","Canada","en","CAD","gregorian","en",0,[0,6],"ltr","en-CA"),
- AU:profile("AU","استرالیا","Australia","Australia","en","AUD","gregorian","en",1,[0,6],"ltr","en-AU"),
  FR:profile("FR","فرانسه","France","France","fr","EUR","gregorian","en",1,[0,6],"ltr","fr-FR"),
  IN:profile("IN","هند","India","भारत","hi","INR","gregorian","en",1,[0,6],"ltr","hi-IN")
 };
@@ -77,15 +75,22 @@ export function profilePreferences(country:string):RegionalPreferences {
 }
 export function applyRegionOverrides(profilePrefs:RegionalPreferences,saved:Partial<RegionalPreferences>):RegionalPreferences {
   const has=(key:keyof RegionalPreferences)=>Object.prototype.hasOwnProperty.call(saved,key)&&saved[key]!==undefined&&saved[key]!==null&&saved[key]!=="";
-  const explicit=(key:"language"|"currency"|"calendar"|"digits"|"firstDay"|"dateFormat"|"weekend")=>{
-    const legacyFlag=(saved as any)[key+"Manual"];
-    if(typeof legacyFlag==="boolean")return legacyFlag;
-    if(saved.overrides&&typeof saved.overrides[key]==="boolean")return saved.overrides[key]!;
-    return has(key as keyof RegionalPreferences);
-  };
-  const digitFlag=typeof (saved as any).digitsManual==="boolean"||typeof saved.overrides?.digits==="boolean";const numberOverride=digitFlag?explicit("digits"):(explicit("digits")||has("numberSystem")),calendarOverride=explicit("calendar");
-  const legacyNumber=(saved as any).digits==="fa"?"arabext":(saved as any).digits==="ar"?"arab":(saved as any).digits==="en"?"latn":saved.numberSystem;
+  const digitKind:DigitKind=saved.digits==="fa"||saved.digits==="ar"||saved.digits==="en"?saved.digits:saved.numberSystem==="arabext"?"fa":saved.numberSystem==="arab"?"ar":"en";
+  const legacyNumber=(saved.digits as string)==="fa"?"arabext":(saved.digits as string)==="ar"?"arab":(saved.digits as string)==="en"?"latn":saved.numberSystem;
   const legacyCalendar=saved.calendar==="jalali"?"persian":saved.calendar==="gregorian"?"gregory":saved.calendar;
+  const valueFor=(key:"language"|"currency"|"calendar"|"digits"|"firstDay"|"dateFormat"|"weekend")=>key==="digits"?digitKind:key==="calendar"?legacyCalendar:saved[key];
+  const defaultFor=(key:"language"|"currency"|"calendar"|"digits"|"firstDay"|"dateFormat"|"weekend")=>key==="digits"?profilePrefs.digits:key==="calendar"?profilePrefs.calendar:profilePrefs[key];
+  const explicit=(key:"language"|"currency"|"calendar"|"digits"|"firstDay"|"dateFormat"|"weekend")=>{
+    const value=valueFor(key),defaultValue=defaultFor(key);
+    const present=key==="digits"?(has("digits")||has("numberSystem")):has(key as keyof RegionalPreferences);
+    if(!present)return false;
+    const same=Array.isArray(value)&&Array.isArray(defaultValue)?JSON.stringify(value)===JSON.stringify(defaultValue):String(value??"")===String(defaultValue??"");
+    const legacyFlag=(saved as any)[key+"Manual"];
+    if(typeof legacyFlag==="boolean")return legacyFlag&&!same;
+    if(saved.overrides&&typeof saved.overrides[key]==="boolean")return saved.overrides[key]!&&!same;
+    return !same;
+  };
+  const numberOverride=explicit("digits"),calendarOverride=explicit("calendar");
   return {...profilePrefs,...saved,
     language:explicit("language")?String(saved.language):profilePrefs.language,
     currency:explicit("currency")?String(saved.currency):profilePrefs.currency,
@@ -94,7 +99,7 @@ export function applyRegionOverrides(profilePrefs:RegionalPreferences,saved:Part
     firstDay:explicit("firstDay")?saved.firstDay!:profilePrefs.firstDay,
     dateFormat:explicit("dateFormat")?String(saved.dateFormat):profilePrefs.dateFormat,
     weekend:explicit("weekend")&&Array.isArray(saved.weekend)?saved.weekend:profilePrefs.weekend,
-     digits:numberOverride?((legacyNumber==="arabext"?"fa":legacyNumber==="arab"?"ar":"en") as DigitKind):profilePrefs.digits,
+    digits:numberOverride?digitKind:profilePrefs.digits,
     direction:profilePrefs.direction,
     overrides:{language:explicit("language"),currency:explicit("currency"),calendar:calendarOverride,digits:numberOverride,firstDay:explicit("firstDay"),dateFormat:explicit("dateFormat"),weekend:explicit("weekend")}
   };
@@ -134,20 +139,24 @@ export function formatMoney(value:number,prefs:RegionalPreferences,options:Intl.
 }
 export function pct(value:number,prefs:RegionalPreferences):string {
   const locale=localeForPreferences(prefs),absolute=Math.abs(value);
-  const number=new Intl.NumberFormat(locale,{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:false}).format(absolute);
-  const sign=value<0?"−":value>0?"+":"";
+  const number=new Intl.NumberFormat(locale,{minimumFractionDigits:0,maximumFractionDigits:2,useGrouping:false}).format(absolute);
+  const sign=value<0?"−":"";
   const percentSign=new Intl.NumberFormat(locale,{style:"percent"}).formatToParts(0).find(part=>part.type==="percentSign")?.value||"%";
-  return sign+((prefs.language==="fa"||prefs.language==="ps")?percentSign+number:number+percentSign);
+  return "\u2066"+sign+number+percentSign+"\u2069";
 }
 export type RegionalDateStyle="day"|"month"|"weekday"|"monthYear"|"short"|"medium"|"long"|"full";
 export function formatDate(value:Date|string|number,prefs:RegionalPreferences,options:Intl.DateTimeFormatOptions|RegionalDateStyle={}):string {
-  const date=value instanceof Date?value:typeof value==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(value)?(()=>{const [year,month,day]=value.split("-").map(Number);return new Date(year,month-1,day,12)})():new Date(value);if(Number.isNaN(date.getTime()))throw new RangeError("Invalid date");
+  const date=value instanceof Date?value:typeof value==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(value)?(()=>{const [year,month,day]=value.split("-").map(Number);return new Date(year,month-1,day,12)})():new Date(value);
+  if(Number.isNaN(date.getTime()))throw new RangeError("Invalid date");
   const locale=localeForPreferences(prefs);
   if(typeof options==="string"){
     const styles:Record<RegionalDateStyle,Intl.DateTimeFormatOptions>={day:{day:"numeric"},month:{month:"long"},weekday:{weekday:"long"},monthYear:{month:"long",year:"numeric"},short:{dateStyle:"short"},medium:{dateStyle:"medium"},long:{dateStyle:"long"},full:{dateStyle:"full"}};
     return new Intl.DateTimeFormat(locale,styles[options]).format(date);
   }
-  const hasStyle=options.dateStyle!==undefined||options.timeStyle!==undefined,formatter=new Intl.DateTimeFormat(locale,hasStyle?options:{year:"numeric",month:"2-digit",day:"2-digit",...options});
+  const hasStyle=options.dateStyle!==undefined||options.timeStyle!==undefined;
+  const customPattern=prefs.overrides?.dateFormat===true||(!prefs.overrides&&!!prefs.dateFormat&&prefs.dateFormat!==dateFormatFor(prefs.locale||locale));
+  if(Object.keys(options).length===0&&!customPattern)return new Intl.DateTimeFormat(locale,{dateStyle:"medium"}).format(date);
+  const formatter=new Intl.DateTimeFormat(locale,hasStyle?options:{year:"numeric",month:"2-digit",day:"2-digit",...options});
   if(hasStyle||(options.day===undefined&&Object.keys(options).length>0))return formatter.format(date);
   const parts=Object.fromEntries(formatter.formatToParts(date).map(p=>[p.type,p.value]));
   const pattern=prefs.dateFormat||"YYYY-MM-DD";

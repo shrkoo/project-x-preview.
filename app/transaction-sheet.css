@@ -145,3 +145,21 @@
 .nv-tx-amount-words{display:block!important;margin:7px 0 2px!important;color:#7891a6!important;font-size:12px!important;line-height:1.65!important;font-weight:500!important;letter-spacing:0!important;overflow-wrap:anywhere!important}
 
 .nv-tx-transfer-setup .nv-tx-sms-top,.nv-tx-transfer-setup .nv-tx-amount,.nv-tx-transfer-setup .nv-tx-section:not(.nv-tx-account-section){display:none!important}.nv-tx-transfer-setup .nv-tx-footer{display:none!important}.nv-tx-account-toggle{display:inline-flex!important;align-items:center!important;gap:7px!important;border:0!important;background:transparent!important;color:#365d78!important;font-size:12px!important;font-weight:700!important;padding:5px 0!important}.nv-tx-transfer-help{display:inline-flex;align-items:center;gap:4px;color:#66859d;font-size:10px}
+
+
+/* Disabled actions retain readable contrast; today remains visibly marked. */
+.nv-tx-footer .nv-tx-save:disabled{
+  color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+  background:linear-gradient(135deg,#5488b2,#386f98)!important;
+  opacity:1!important;
+  filter:none!important;
+  box-shadow:none!important;
+}
+.nv-tx-calendar-grid button.today:not(.selected){
+  background:#eaf3ff!important;
+  border-color:#2f80ed!important;
+  color:#1d4ed8!important;
+  box-shadow:inset 0 0 0 1px #2f80ed!important;
+  font-weight:800!important;
+}
