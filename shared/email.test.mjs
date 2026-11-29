@@ -8,8 +8,13 @@ test("accepts a valid ordinary email", () => {
 });
 
 test("trims spaces and normalizes the domain", () => {
-  assert.equal(normalizeEmail("  User@GMAIL.COM  "), "User@gmail.com");
+  assert.equal(normalizeEmail("  User@GMAIL.COM  "), "user@gmail.com");
   assert.equal(isValidEmail("  User@GMAIL.COM  "), true);
+});
+
+test("normalizes the entire address to lowercase", () => {
+  assert.equal(normalizeEmail("Mixed.Case+Tag@GMAIL.COM"), "mixed.case+tag@gmail.com");
+  assert.equal(isValidEmail("Mixed.Case+Tag@GMAIL.COM"), true);
 });
 
 test("removes zero-width and bidi controls around the address", () => {
