@@ -148,7 +148,8 @@ for(const scenario of cases){
   await expect(transferSheet.locator(".nv-tx-save")).toBeEnabled();
   await transferSheet.locator(".nv-tx-save").click();
   await expect(page.locator(".nf-toast")).toBeVisible();
-  const transferRow=page.locator(".nf-transaction").filter({hasText:"انتقال از Checking به Savings"});
+  const transferLabel=scenario.language==="fa"?"انتقال از Checking به Savings":"Transfer from Checking to Savings";
+  const transferRow=page.locator(".nf-transaction").filter({hasText:transferLabel});
   await expect(transferRow).toBeVisible();
   await expect.poll(()=>remoteItems.some(item=>item.kind==="transfer"&&item.fromAccount==="Checking"&&item.toAccount==="Savings"&&item.note.includes("انتقال پس‌انداز"))).toBe(true);
   await page.locator(".nf-toast button").first().click();
