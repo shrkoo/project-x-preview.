@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { API_BASE, apiRequest, setSession, createPasswordSalt, derivePasswordHash } from "../lib/api";
+import { API_BASE, apiRequest, setSession, createPasswordSalt, derivePasswordHash, ApiRequestError } from "../lib/api";
 import { saveDeviceLock } from "../lib/device-lock";
 import { countries } from "../data/countries";
 import { currencies } from "../data/currencies";
