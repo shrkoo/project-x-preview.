@@ -36,7 +36,7 @@ An API's support for ISO code IRR does not prove it publishes a usable Iranian m
 ## Payment providers
 
 ### Iran / local candidates (candidate list only; no commitment)
-- **Zarinpal:** official public product page describes merchant signup, identity verification, gateway application, document review/activation and API documentation. Candidate for an Iran-registered merchant only after current eligibility, fee, settlement, tax and contractual terms are confirmed.
+- **Zarinpal:** a public page branded Zarinpal surfaced with merchant signup, identity verification, gateway application, document review/activation and API documentation. The surfaced host is not clearly the canonical Zarinpal domain, so verify authenticity and canonical vendor documentation before relying on it. Candidate for an Iran-registered merchant only after current eligibility, fee, settlement, tax and contractual terms are confirmed.
 - **IDPay:** candidate to contact for merchant onboarding, API/webhook documentation, settlement and subscription/recurring support. Public eligibility and current commercial terms were not verified in this research pass; treat as unverified.
 - **Zibal:** candidate to contact for merchant onboarding, API/webhook, settlement and recurring-payment capabilities. Public eligibility and current terms were not verified in this research pass; treat as unverified.
 
@@ -90,7 +90,7 @@ Webhook processing: verify signature over raw body and timestamp tolerance; uniq
 - ExchangeRate-API supported codes: https://www.exchangerate-api.com/docs/supported-codes-endpoint
 - ExchangeRate-API terms: https://www.exchangerate-api.com/terms
 - ExchangeRate-API plans: https://www.exchangerate-api.com/docs/free
-- Zarinpal product/onboarding/API: https://v2.abrro.ir/payment-gateway
+- Zarinpal-branded page surfaced in search (host authenticity not confirmed): https://v2.abrro.ir/payment-gateway
 - Stripe supported countries: https://stripe.com/global
 - Stripe restricted jurisdictions: https://stripe.com/legal/restricted-businesses
 - Stripe foreign-country account requirements: https://support.stripe.com/questions/requirements-to-open-a-stripe-account-in-another-country
