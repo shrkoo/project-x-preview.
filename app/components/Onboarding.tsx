@@ -181,8 +181,7 @@ export default function Onboarding({ onComplete, initialNotice }: Props) {
           setCountryCode(savedCountry);setLanguageManual(!!regionalPrefs.overrides?.language);
           setRegionalOverrides({currency:!!regionalPrefs.overrides?.currency,calendar:!!regionalPrefs.overrides?.calendar,digits:!!regionalPrefs.overrides?.digits,dateFormat:!!regionalPrefs.overrides?.dateFormat,firstDay:!!regionalPrefs.overrides?.firstDay});
           setRegional({currency:regionalPrefs.currency,calendar:regionalPrefs.calendar,digits:regionalPrefs.numberSystem,dateFormat:regionalPrefs.dateFormat,weekStart:regionalPrefs.firstDay});
-          document.documentElement.lang=localeForPreferences(regionalPrefs);document.documentElement.dir=regionalPrefs.direction;
-          setAccountType(data.user.profile?.accountType || (localStorage.getItem("projectx-account-type") as "personal"|"business"|null) || "personal");
+                setAccountType(data.user.profile?.accountType || (localStorage.getItem("projectx-account-type") as "personal"|"business"|null) || "personal");
           setGooglePending(true);
           setMode("signup");
           setStage("signupAll");
@@ -218,9 +217,9 @@ export default function Onboarding({ onComplete, initialNotice }: Props) {
       setRecoveryMode(true);
       setResetTokenMode(true);
     }
-    const activeLanguage = saved && languageByCode.has(saved) ? saved : (selectedCountry?.defaultLanguage || "en");
-    document.documentElement.lang = activeLanguage;
-    document.documentElement.dir = languageByCode.get(activeLanguage)?.rtl ? "rtl" : "ltr";
+    const activeLanguage = saved && languageByCode.has(saved) ? saved : regionalPrefs.language as Language;
+    document.documentElement.lang = localeForPreferences({...regionalPrefs,language:activeLanguage});
+    document.documentElement.dir = regionalPrefs.direction;
   }, []);
 
   async function registerBiometric() {

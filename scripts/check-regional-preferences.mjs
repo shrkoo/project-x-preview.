@@ -4,6 +4,7 @@ import {
   formatMoney, formatNumber, pct, compact, weekStart, weekRange, monthLength, monthRange, calendarYear
 } from "../app/lib/regional-preferences.ts";
 import { currencies } from "../app/data/currencies.ts";
+import { countries } from "../app/data/countries.ts";
 
 const cases = [
   { country:"IR", language:"fa", direction:"rtl", currency:"IRT", calendar:"persian", numberSystem:"arabext", firstDay:"saturday", weekend:[5] },
@@ -34,6 +35,7 @@ for (const expected of cases) {
   assert.ok(formatMoney(1_234, prefs).length > 0, expected.country + " money");
   assert.ok(formatNumber(1_234, prefs).length > 0, expected.country + " number");
   assert.ok(formatDate(new Date("2026-11-28T12:00:00Z"), prefs).length > 0, expected.country + " date");
+  assert.equal(formatDate("2026-11-28",prefs),formatDate(new Date("2026-11-28T12:00:00Z"),prefs),expected.country+" ISO date parsing");
   assert.ok(monthLength(new Date("2026-11-28T12:00:00Z"), prefs) >= 28 && monthLength(new Date("2026-11-28T12:00:00Z"), prefs) <= 31, expected.country + " calendar month length");
   const activeMonth=monthRange("2026-11-28",prefs);
   assert.ok(activeMonth.start<="2026-11-28"&&activeMonth.end>="2026-11-28",expected.country+" active month bounds");
@@ -69,6 +71,14 @@ assert.equal(applyRegionOverrides(ir,{digits:"en",numberSystem:"latn",overrides:
 assert.equal(applyRegionOverrides(ir,{digits:"en",numberSystem:"latn",overrides:{digits:true}}).numberSystem,"latn");
 
 for (const [country,prefs] of [["IR",ir],["US",us],["AE",ae],["AF",af]]) assert.equal(monthLength("2026-11-28",prefs),30,country+" active calendar month length");
+for (const expected of cases) {
+  const country=countries.find(item=>item.code===expected.country);
+  assert.ok(country,expected.country+" country option exists");
+  assert.equal(country.defaultCurrency,expected.currency,expected.country+" country currency comes from profile");
+  assert.equal(country.defaultLanguage,expected.language,expected.country+" country language comes from profile");
+  assert.equal(country.weekStart,expected.firstDay,expected.country+" country week start comes from profile");
+  assert.equal(country.defaultNumberSystem,expected.numberSystem,expected.country+" country digits come from profile");
+}
 const activeCodes = new Set(currencies.map(item => item.code));
 for (const retired of ["BGN","CUC","HRK","SLL","SVC","ZWL"]) assert.equal(activeCodes.has(retired), false, retired + " must not appear in the active currency chooser");
 for (const special of ["XAG","XAU","XBA","XBB","XBC","XBD","XDR","XSU","XTS","XXX"]) assert.equal(activeCodes.has(special), false, special + " is not a regular active money currency");

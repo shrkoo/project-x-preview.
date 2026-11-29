@@ -1,4 +1,4 @@
-import {numberSystems} from "../data/number-systems";
+import {numberSystems} from "../data/number-systems.ts";
 /** Money display/input helpers. Stored values remain exactly in the selected major unit. */
 export type MoneyOptions = { hidden?: boolean };
 export const MONEY_HIDDEN_TEXT = "••••";

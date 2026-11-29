@@ -40,8 +40,12 @@ export function detectCountry():string {
   let region="";try{region=new Intl.Locale(locale).region||""}catch{}
   return /^[A-Z]{2}$/.test(region)?region:"";
 }
+export function regionalProfileForCountry(country:string):RegionProfile|undefined {
+  const code=String(country||"").trim().toUpperCase();
+  return REGION_PROFILES[code];
+}
 export function profilePreferences(country:string):RegionalPreferences {
-  const p=REGION_PROFILES[country];if(p)return {country:p.code,language:p.language,direction:p.dir,currency:p.currency,calendar:calendarIntl(p.calendar),dateFormat:dateFormatFor(p.locale),numberSystem:digitIntl(p.digits),digits:p.digits,firstDay:firstDayCode(p.firstDay),weekend:[...p.weekend],locale:p.locale};
+  const p=regionalProfileForCountry(country);if(p)return {country:p.code,language:p.language,direction:p.dir,currency:p.currency,calendar:calendarIntl(p.calendar),dateFormat:dateFormatFor(p.locale),numberSystem:digitIntl(p.digits),digits:p.digits,firstDay:firstDayCode(p.firstDay),weekend:[...p.weekend],locale:p.locale};
   let locale="en-US",deviceRegion="";try{locale=Intl.DateTimeFormat().resolvedOptions().locale||locale;deviceRegion=new Intl.Locale(locale).region||""}catch{}const region=REGION_PROFILES[country]?country:(deviceRegion||"US");
   let intlLocale:Intl.Locale;try{intlLocale=new Intl.Locale(locale)}catch{intlLocale=new Intl.Locale("en-US")}
   const language=intlLocale.language||"en",direction: "rtl"|"ltr"=["ar","fa","he","ur","ps","ckb"].includes(language)?"rtl":"ltr";
@@ -70,6 +74,7 @@ export function applyRegionOverrides(profilePrefs:RegionalPreferences,saved:Part
     firstDay:explicit("firstDay")?saved.firstDay!:profilePrefs.firstDay,
     dateFormat:explicit("dateFormat")?String(saved.dateFormat):profilePrefs.dateFormat,
     weekend:explicit("weekend")&&Array.isArray(saved.weekend)?saved.weekend:profilePrefs.weekend,
+     digits:profilePrefs.digits,
     direction:profilePrefs.direction,
     overrides:{language:explicit("language"),currency:explicit("currency"),calendar:calendarOverride,digits:numberOverride,firstDay:explicit("firstDay"),dateFormat:explicit("dateFormat"),weekend:explicit("weekend")}
   };
@@ -84,7 +89,7 @@ export function readRegionalPreferences(fallback:RegionalPreferences):RegionalPr
 }
 export function saveRegionalPreferences(preferences:RegionalPreferences):RegionalPreferences {
   if(typeof window==="undefined")return preferences;
-  const normalized={...preferences,numberSystem:preferences.numberSystem||"latn",digits:preferences.digits||({arabext:"fa",arab:"ar",latn:"en"} as Record<string,DigitKind>)[preferences.numberSystem]||"en"};
+  const numberSystem=preferences.numberSystem||"latn";const digitKind:DigitKind=preferences.digits==="fa"||preferences.digits==="ar"||preferences.digits==="en"?preferences.digits:({arabext:"fa",arab:"ar",latn:"en"} as Record<string,DigitKind>)[numberSystem]||"en";const normalized={...preferences,numberSystem,digits:digitKind};
   window.localStorage.setItem(STORAGE_KEY,JSON.stringify(normalized));
   window.localStorage.setItem("projectx-country",normalized.country);
   window.localStorage.setItem("projectx-language",normalized.language);
@@ -116,7 +121,7 @@ export function pct(value:number,prefs:RegionalPreferences):string {
 }
 export type RegionalDateStyle="day"|"month"|"weekday"|"monthYear"|"short"|"medium"|"long"|"full";
 export function formatDate(value:Date|string|number,prefs:RegionalPreferences,options:Intl.DateTimeFormatOptions|RegionalDateStyle={}):string {
-  const date=value instanceof Date?value:typeof value==="string"&&/^\\d{4}-\\d{2}-\\d{2}$/.test(value)?(()=>{const [year,month,day]=value.split("-").map(Number);return new Date(year,month-1,day,12)})():new Date(value);if(Number.isNaN(date.getTime()))throw new RangeError("Invalid date");
+  const date=value instanceof Date?value:typeof value==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(value)?(()=>{const [year,month,day]=value.split("-").map(Number);return new Date(year,month-1,day,12)})():new Date(value);if(Number.isNaN(date.getTime()))throw new RangeError("Invalid date");
   const locale=localeForPreferences(prefs);
   if(typeof options==="string"){
     const styles:Record<RegionalDateStyle,Intl.DateTimeFormatOptions>={day:{day:"numeric"},month:{month:"long"},weekday:{weekday:"long"},monthYear:{month:"long",year:"numeric"},short:{dateStyle:"short"},medium:{dateStyle:"medium"},long:{dateStyle:"long"},full:{dateStyle:"full"}};
@@ -128,7 +133,7 @@ export function formatDate(value:Date|string|number,prefs:RegionalPreferences,op
   const pattern=prefs.dateFormat||"YYYY-MM-DD";
   return pattern.replace(/YYYY|MM|DD/g,t=>t==="YYYY"?(parts.year||""):t==="MM"?(parts.month||""):(parts.day||""));
 }
-const calendarDateUtc=(value:Date|string|number):Date=>{if(value instanceof Date)return new Date(Date.UTC(value.getFullYear(),value.getMonth(),value.getDate(),12));if(typeof value==="string"&&/^\\d{4}-\\d{2}-\\d{2}$/.test(value)){const [year,month,day]=value.split("-").map(Number);return new Date(Date.UTC(year,month-1,day,12))}const parsed=new Date(value);if(Number.isNaN(parsed.getTime()))return parsed;return new Date(Date.UTC(parsed.getFullYear(),parsed.getMonth(),parsed.getDate(),12))};
+const calendarDateUtc=(value:Date|string|number):Date=>{if(value instanceof Date)return new Date(Date.UTC(value.getFullYear(),value.getMonth(),value.getDate(),12));if(typeof value==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(value)){const [year,month,day]=value.split("-").map(Number);return new Date(Date.UTC(year,month-1,day,12))}const parsed=new Date(value);if(Number.isNaN(parsed.getTime()))return parsed;return new Date(Date.UTC(parsed.getFullYear(),parsed.getMonth(),parsed.getDate(),12))};
 export function monthName(value:Date|string|number,prefs:RegionalPreferences,style:"long"|"short"="long"):string {
   return new Intl.DateTimeFormat(localeForPreferences(prefs),{month:style,timeZone:"UTC"}).format(calendarDateUtc(value));
 }
@@ -170,6 +175,6 @@ export function compact(value:number,prefs:RegionalPreferences):string {
   return n+(suffix[language]||"M");
 }
 export function defaultDateFormat(language:string,country:string):string {
-  if(REGION_PROFILES[country])return dateFormatFor(REGION_PROFILES[country].locale);
+  const profile=regionalProfileForCountry(country);if(profile)return dateFormatFor(profile.locale);
   const locale=language||"en-US";return dateFormatFor(locale);
 }
