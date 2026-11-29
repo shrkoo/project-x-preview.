@@ -7,7 +7,7 @@ import { currencies } from "../data/currencies";
 import { languages, languageByCode } from "../data/languages";
 import { calendars } from "../data/calendars";
 import { numberSystems } from "../data/number-systems";
-import { weekdays } from "../data/weekdays";
+import { weekdays,type WeekStartCode } from "../data/weekdays";
 import { saveRegionalPreferences, detectCountry, profilePreferences, readRegionalPreferences, localeForPreferences, weekdayName } from "../lib/regional-preferences";
 
 type Language = (typeof languages)[number]["code"];
@@ -125,7 +125,7 @@ export default function Onboarding({ onComplete, initialNotice }: Props) {
   const [language, setLanguage] = useState<Language>("en");
   const [countryCode, setCountryCode] = useState("US");
   const [countrySearch, setCountrySearch] = useState("");
-  const [regional, setRegional] = useState({ currency: "USD", calendar: "gregory", digits: "latn", dateFormat: "MM/DD/YYYY", weekStart: "sunday" as "saturday" | "sunday" | "monday" });
+  const [regional, setRegional] = useState({ currency: "USD", calendar: "gregory", digits: "latn", dateFormat: "MM/DD/YYYY", weekStart: "sunday" as WeekStartCode });
   const [regionalOverrides,setRegionalOverrides]=useState({currency:false,calendar:false,digits:false,dateFormat:false,firstDay:false});
   const [languageManual,setLanguageManual]=useState(false);
   const [stage, setStage] = useState<Stage>("welcome");
@@ -468,7 +468,7 @@ export default function Onboarding({ onComplete, initialNotice }: Props) {
     ar:{latn:"لاتينية",arab:"هندية عربية",arabext:"فارسية",deva:"ديفاناغاري",beng:"بنغالية"},
     ckb:{latn:"لاتینی",arab:"عەرەبی",arabext:"فارسی",deva:"دەڤاناگری",beng:"بەنگالی"}
   };
-  const localizedWeekday = (code:string, fallback:string) => { const day=({saturday:6,sunday:0,monday:1} as Record<string,number>)[code]??1;return weekdayName(new Date(2024,0,day===0?7:day,12),{...activeRegion,language,calendar:regional.calendar,numberSystem:regional.digits,locale:localeForPreferences({...activeRegion,language,calendar:regional.calendar,numberSystem:regional.digits})},"long")||fallback; };
+  const localizedWeekday = (code:string, fallback:string) => { const day=({sunday:0,monday:1,tuesday:2,wednesday:3,thursday:4,friday:5,saturday:6} as Record<string,number>)[code]??1;return weekdayName(new Date(2024,0,day===0?7:day,12),{...activeRegion,language,calendar:regional.calendar,numberSystem:regional.digits,locale:localeForPreferences({...activeRegion,language,calendar:regional.calendar,numberSystem:regional.digits})},"long")||fallback; };
 
   return (
     <main data-step={progressStep} className={"px-onboarding" + (stage === "welcome" ? " px-language-screen" : "")} dir={dir} lang={language}>
@@ -509,7 +509,7 @@ export default function Onboarding({ onComplete, initialNotice }: Props) {
               <label>{t("calendar")}<select value={regional.calendar==="islamic-umalqura"?"islamic":regional.calendar} onChange={e=>{const calendar=e.target.value==="islamic"?"islamic-umalqura":e.target.value;setRegional(v=>({...v,calendar}));setRegionalOverrides(v=>({...v,calendar:true}))}}>{calendars.map(item=><option key={item.code} value={item.code}>{calendarNames[language]?.[item.code]||item.nativeName||item.name}</option>)}</select></label>
               <label>{t("numberSystem")}<select value={regional.digits} onChange={e=>{setRegional(v=>({...v,digits:e.target.value}));setRegionalOverrides(v=>({...v,digits:true}))}}>{numberSystems.map(item=><option key={item.code} value={item.code}>{numberNames[language]?.[item.code]||item.nativeName||item.name}</option>)}</select></label>
               <label>{t("dateFormat")}<select value={regional.dateFormat} onChange={e=>{setRegional(v=>({...v,dateFormat:e.target.value}));setRegionalOverrides(v=>({...v,dateFormat:true}))}}>{["DD/MM/YYYY","MM/DD/YYYY","YYYY-MM-DD","YYYY/MM/DD","DD.MM.YYYY"].map(item=><option key={item}>{item}</option>)}</select></label>
-              <label>{t("weekStart")}<select value={regional.weekStart} onChange={e=>{setRegional(v=>({...v,weekStart:e.target.value as "saturday"|"sunday"|"monday"}));setRegionalOverrides(v=>({...v,firstDay:true}))}}>{weekdays.map(item=><option key={item.code} value={item.code}>{localizedWeekday(item.code,item.name)}</option>)}</select></label>
+              <label>{t("weekStart")}<select value={regional.weekStart} onChange={e=>{setRegional(v=>({...v,weekStart:e.target.value as WeekStartCode}));setRegionalOverrides(v=>({...v,firstDay:true}))}}>{weekdays.map(item=><option key={item.code} value={item.code}>{localizedWeekday(item.code,item.name)}</option>)}</select></label>
             </div>
           </div>
           <div className="px-signup-section">
