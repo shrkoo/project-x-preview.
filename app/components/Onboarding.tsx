@@ -379,6 +379,7 @@ export default function Onboarding({ onComplete, initialNotice }: Props) {
         localStorage.setItem("projectx-app-lock-type",lockType);
         localStorage.setItem("projectx-app-lock-user",user.id);
         localStorage.setItem("projectx-app-lock-configured",lockType==="none"?"0":"1");
+        localStorage.setItem("projectx-app-lock-biometric",lockType==="biometric"?"1":"0");
         if(lockHash)localStorage.setItem("projectx-app-lock-hash",lockHash);
         else localStorage.removeItem("projectx-app-lock-hash");
         if(lockType==="biometric"&&lockSecret)localStorage.setItem("projectx-app-lock-credential",lockSecret);
