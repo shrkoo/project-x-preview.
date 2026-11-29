@@ -253,7 +253,7 @@ export default function Onboarding({ onComplete, initialNotice }: Props) {
     const selected = countries.find(item => item.code === nextCode);
     if (!selected) return;
     const profile=profilePreferences(nextCode);
-    const tableCalendar=selected.defaultCalendar==="persian"?"jalali":selected.defaultCalendar==="islamic"?"islamic-umalqura":selected.defaultCalendar;
+    const tableCalendar=selected.defaultCalendar==="persian"?"persian":selected.defaultCalendar==="islamic"?"islamic":selected.defaultCalendar;
     const tableDigits=selected.defaultNumberSystem==="arabext"?"fa":selected.defaultNumberSystem==="arab"?"ar":"en";
     const nextLanguage=languageManual?language:(languageByCode.has(selected.defaultLanguage as Language)?selected.defaultLanguage as Language:"en");
     const direction=languageByCode.get(nextLanguage)?.rtl?"rtl":"ltr";
