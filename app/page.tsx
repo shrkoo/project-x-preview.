@@ -31,6 +31,7 @@ export default function Home() {
       const result=resolveDeviceLayout({preference:stored,coarsePointer:window.matchMedia("(pointer: coarse)").matches,maxTouchPoints:navigator.maxTouchPoints||0,screenWidth:window.screen.width||window.innerWidth,innerWidth:window.innerWidth,visualViewportWidth:window.visualViewport?.width||window.innerWidth});
       document.documentElement.classList.toggle("novyra-layout-phone",result.layout==="phone");
       document.documentElement.classList.toggle("novyra-layout-desktop",result.layout==="desktop");
+      document.documentElement.classList.toggle("novyra-layout-desktop-wide",result.wideDesktop);
       setDesktopSiteHint(result.desktopSiteHint && localStorage.getItem("novyra-desktop-hint-dismissed")!=="1");
     };
     applyLayout();
