@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/homa-auth-part1
+      - fix/session-onboarding-layout
   pull_request:
 
 permissions:
