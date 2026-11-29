@@ -1,0 +1,55 @@
+import { test, expect } from "@playwright/test";
+
+const account={id:"preview-user",email:"saved@example.com",displayName:"Saved User",xp:0,gamesPlayed:0,profile:{accountType:"personal",appLockType:"none"}};
+const savedToken="preview-session-token-012345678901234567890123456789";
+
+for (const width of [360,412]) {
+  test(`saved session survives startup and sessionStorage clearing at ${width}px`,async({page})=>{
+    await page.setViewportSize({width,height:820});
+    await page.addInitScript(({token,user})=>{
+      localStorage.setItem("projectx-token",token);
+      localStorage.setItem("projectx-account",JSON.stringify({name:user.displayName,email:user.email}));
+      localStorage.setItem("projectx-user-id",user.id);
+    },{token:savedToken,user:account});
+    await page.route("**/auth/me",route=>route.abort("internetdisconnected"));
+    await page.goto("/");
+    await expect(page.locator("main.nv-finance")).toBeVisible();
+    await page.evaluate(()=>sessionStorage.clear());
+    await page.reload();
+    await expect(page.locator("main.nv-finance")).toBeVisible();
+    await expect(page.locator("main.nv-finance")).not.toHaveCount(0);
+    await expect(page.getByText(/اتصال موقتاً در دسترس نیست/)).toBeVisible();
+    expect(await page.evaluate(()=>localStorage.getItem("projectx-token"))).toBe(savedToken);
+  });
+}
+
+test("only an authoritative 401 clears the saved session",async({page})=>{
+  await page.addInitScript(({token,user})=>{
+    localStorage.setItem("projectx-token",token);
+    localStorage.setItem("projectx-account",JSON.stringify({name:user.displayName,email:user.email}));
+    localStorage.setItem("projectx-user-id",user.id);
+  },{token:savedToken,user:account});
+  await page.route("**/auth/me",route=>route.fulfill({status:401,contentType:"application/json",body:JSON.stringify({message:"Session expired"})}));
+  await page.goto("/");
+  await expect(page.locator("main.nv-finance")).toHaveCount(0);
+  await expect(page.getByRole("button",{name:/Create account|ساخت حساب/})).toBeVisible();
+  expect(await page.evaluate(()=>localStorage.getItem("projectx-token"))).toBeNull();
+});
+
+test("touch phone in emulated desktop-site mode selects phone layout",async({browser})=>{
+  const context=await browser.newContext({viewport:{width:980,height:900},hasTouch:true,isMobile:false,userAgent:"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130.0.0.0 Safari/537.36"});
+  const page=await context.newPage();
+  await page.addInitScript(()=>{Object.defineProperty(screen,"width",{configurable:true,value:412});});
+  await page.goto("/");
+  await expect.poll(()=>page.locator("html").getAttribute("class")).toContain("novyra-layout-phone");
+  await expect(page.locator(".novyra-desktop-site-hint")).toBeVisible();
+  await context.close();
+});
+
+test("real desktop defaults to centered desktop layout",async({browser})=>{
+  const context=await browser.newContext({viewport:{width:1280,height:900}});
+  const page=await context.newPage();
+  await page.goto("/");
+  await expect.poll(()=>page.locator("html").getAttribute("class")).toContain("novyra-layout-desktop");
+  await context.close();
+});
