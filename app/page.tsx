@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import NovyraSignupFlow from "./components/NovyraSignupFlow";
+import Onboarding from "./components/Onboarding";
 import NovyraLuxuryApp from "./components/NovyraLuxuryApp";
 import AppLockScreen from "./components/AppLockScreen";
 import { apiRequest, clearSession, ApiRequestError } from "./lib/api";
@@ -9,7 +10,7 @@ import { languages, languageByCode } from "./data/languages";
 import {removeDeviceLock} from "./lib/device-lock";
 
 type Language = (typeof languages)[number]["code"];
-type Account = { id: string; email: string; displayName: string; xp?: number; gamesPlayed?: number; role?: string; profile?: { accountType?: "personal" | "business"; appLockType?: "none"|"pin"|"pattern" } };
+type Account = { id: string; email: string; displayName: string; xp?: number; gamesPlayed?: number; role?: string; profile?: { accountType?: "personal" | "business"; appLockType?: "none"|"pin"|"pattern"|"biometric" } };
 
 const allowedLanguages = new Set(languages.map(item => item.code));
 
@@ -20,19 +21,18 @@ export default function Home() {
   const [startupReady, setStartupReady] = useState(false);
   const [notice, setNotice] = useState("");
   const [locked, setLocked] = useState(false);
-  const [sessionRecovery, setSessionRecovery] = useState(false);
+  const [googleOnboarding, setGoogleOnboarding] = useState(false);
 
   function handleSessionFailure(error: unknown) {
     if (error instanceof ApiRequestError && (error.status === 401 || error.status === 403)) {
       clearSession();
       setAccount(null);
-      setSessionRecovery(false);
+      setGoogleOnboarding(false);
       return;
     }
     // Keep the saved token when the server is temporarily unreachable.
     // A network hiccup must never silently sign the user out.
-    setSessionRecovery(true);
-    setNotice("اتصال برقرار نشد؛ حساب ذخیره‌شده‌ات پاک نشده است. دوباره تلاش کن.");
+    setNotice("اتصال موقتاً در دسترس نیست؛ با حساب ذخیره‌شده ادامه می‌دهی.");
   }
 
 
@@ -62,8 +62,13 @@ export default function Home() {
 
     const fragment = new URLSearchParams(currentUrl.hash.replace(/^#/, ""));
     const googleToken = fragment.get("google_token");
+    const googleNew = fragment.get("google_new") === "1";
+    const googleError = fragment.get("google_error") || currentUrl.searchParams.get("error");
+    if (googleError) { currentUrl.hash = ""; currentUrl.searchParams.delete("error"); window.history.replaceState({}, "", currentUrl.pathname + currentUrl.search); setNotice(googleError === "access_denied" ? "ورود با Google لغو شد؛ هر زمان خواستی دوباره تلاش کن." : googleError); setStartupReady(true); return () => { alive = false; }; }
+    if (googleToken && googleNew && localStorage.getItem("projectx-onboarding-complete:" + (localStorage.getItem("projectx-user-id") || "")) !== "1") { setGoogleOnboarding(true); setStartupReady(true); return () => { alive = false; }; }
     if (googleToken) {
       localStorage.setItem("projectx-token", googleToken);
+      try { void navigator.storage?.persist?.().catch(() => false); } catch {}
       currentUrl.hash = "";
       window.history.replaceState({}, "", currentUrl.pathname + currentUrl.search);
       apiRequest<{user:Account}>("/auth/me").then(data => {
@@ -99,13 +104,21 @@ export default function Home() {
       return () => { alive = false; };
     }
 
+    let cached: {name?:string;email?:string}|null=null;
+    try { cached=JSON.parse(localStorage.getItem("projectx-account")||"null"); } catch {}
+    setAccount({id:localStorage.getItem("projectx-user-id")||"cached-session",email:cached?.email||"",displayName:cached?.name||"Homa AI"});
+    setStartupReady(true);
     apiRequest<{ user: Account }>("/auth/me").then(data => {
       if (!alive) return;
       setAccount(data.user);
-      const deviceLock = localStorage.getItem("projectx-app-lock-type");
-      if ((deviceLock === "pin" || deviceLock === "pattern") && localStorage.getItem("projectx-app-lock-configured") === "1" && localStorage.getItem("projectx-app-lock-user") === data.user.id) setLocked(true);
+      localStorage.setItem("projectx-user-id",data.user.id);
+      const hiddenAt=Number(localStorage.getItem("projectx-last-background-at")||0);
+      const delayRaw=localStorage.getItem("projectx-app-lock-delay")||"30s";
+      const delay=delayRaw==="1m"?60000:delayRaw==="5m"?300000:30000;
+      const deviceLock=localStorage.getItem("projectx-app-lock-type");
+      if (hiddenAt>0 && Date.now()-hiddenAt>=delay && ["pin","pattern","biometric"].includes(deviceLock||"") && localStorage.getItem("projectx-app-lock-user")===data.user.id) setLocked(true);
+      localStorage.removeItem("projectx-last-background-at");
       localStorage.setItem("projectx-account", JSON.stringify({ name: data.user.displayName, email: data.user.email }));
-      setStartupReady(true);
     }).catch(error => {
       if (!alive) return;
       handleSessionFailure(error);
@@ -125,6 +138,7 @@ export default function Home() {
     document.documentElement.dir = direction || (languageByCode.get(nextLanguage)?.rtl ? "rtl" : "ltr");
     if (user) {
       setAccount(user);
+      localStorage.setItem("projectx-user-id",user.id);
       const deviceLock = localStorage.getItem("projectx-app-lock-type");
       if ((deviceLock === "pin" || deviceLock === "pattern") && localStorage.getItem("projectx-app-lock-configured") === "1" && localStorage.getItem("projectx-app-lock-user") === user.id) setLocked(true);
       localStorage.setItem("projectx-account", JSON.stringify({ name: user.displayName, email: user.email }));
@@ -133,9 +147,8 @@ export default function Home() {
     }
     const token = localStorage.getItem("projectx-token");
     if (token) {
-      apiRequest<{ user: Account }>("/auth/me").then(data => { setAccount(data.user); const type=localStorage.getItem("projectx-app-lock-type"); if((type==="pin"||type==="pattern")&&localStorage.getItem("projectx-app-lock-user")===data.user.id&&localStorage.getItem("projectx-app-lock-configured")==="1") setLocked(true); }).catch(() => {
-        clearSession();
-        setAccount(null);
+      apiRequest<{ user: Account }>("/auth/me").then(data => { setAccount(data.user); const type=localStorage.getItem("projectx-app-lock-type"); if((type==="pin"||type==="pattern")&&localStorage.getItem("projectx-app-lock-user")===data.user.id&&localStorage.getItem("projectx-app-lock-configured")==="1") setLocked(true); }).catch(error => {
+        handleSessionFailure(error);
       }).finally(() => setStartupReady(true));
     } else {
       setAccount(null);
@@ -159,20 +172,20 @@ export default function Home() {
     if (!account) return;
     let hiddenAt = 0;
     const delay = () => {
-      const value = localStorage.getItem("projectx-app-lock-delay") || "immediate";
-      return value === "30s" ? 30000 : value === "1m" ? 60000 : value === "5m" ? 300000 : 0;
+      const value = localStorage.getItem("projectx-app-lock-delay") || "30s";
+      return value === "1m" ? 60000 : value === "5m" ? 300000 : 30000;
     };
     const lockIfConfigured = () => {
       const type = localStorage.getItem("projectx-app-lock-type") || "none";
       const owner = localStorage.getItem("projectx-app-lock-user");
-      if ((type === "pin" || type === "pattern") && owner === account.id && localStorage.getItem("projectx-app-lock-configured") === "1") setLocked(true); else document.documentElement.classList.remove("novyra-app-obscured");
+      if (["pin","pattern","biometric"].includes(type) && owner === account.id && (localStorage.getItem("projectx-app-lock-configured") === "1" || localStorage.getItem("projectx-app-lock-credential"))) setLocked(true); else document.documentElement.classList.remove("novyra-app-obscured");
     };
     const onVisibility = () => {
-      if (document.visibilityState === "hidden") { hiddenAt = Date.now(); document.documentElement.classList.add("novyra-app-obscured"); if (delay() === 0) lockIfConfigured(); }
-      else if (hiddenAt) { if (Date.now() - hiddenAt >= delay()) lockIfConfigured(); else document.documentElement.classList.remove("novyra-app-obscured"); }
+      if (document.visibilityState === "hidden") { hiddenAt = Date.now(); localStorage.setItem("projectx-last-background-at",String(hiddenAt)); document.documentElement.classList.add("novyra-app-obscured"); }
+      else if (hiddenAt) { if (Date.now() - hiddenAt >= delay()) lockIfConfigured(); else document.documentElement.classList.remove("novyra-app-obscured"); localStorage.removeItem("projectx-last-background-at"); }
     };
-    const onPageHide = () => { hiddenAt = Date.now(); document.documentElement.classList.add("novyra-app-obscured"); if (delay() === 0) lockIfConfigured(); };
-    const onPageShow = () => { if (hiddenAt && Date.now() - hiddenAt >= delay()) lockIfConfigured(); else document.documentElement.classList.remove("novyra-app-obscured"); };
+    const onPageHide = () => { hiddenAt = Date.now(); localStorage.setItem("projectx-last-background-at",String(hiddenAt)); document.documentElement.classList.add("novyra-app-obscured"); };
+    const onPageShow = () => { if (hiddenAt && Date.now() - hiddenAt >= delay()) lockIfConfigured(); else document.documentElement.classList.remove("novyra-app-obscured"); localStorage.removeItem("projectx-last-background-at"); };
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("pagehide", onPageHide);
     window.addEventListener("pageshow", onPageShow);
@@ -192,12 +205,11 @@ export default function Home() {
     setNotice("");
   }
 
-  if (sessionRecovery) return <main className="social-startup" dir="rtl"><span className="social-startup-mark">H</span><span>Homa AI</span><p>{notice || "اتصال با سرور برقرار نشد."}</p><button type="button" onClick={() => window.location.reload()}>تلاش دوباره</button></main>;
-
   if (locked) return <AppLockScreen email={account?.email||""} name={account?.displayName||""} language={language} onUnlock={()=>{setLocked(false);document.documentElement.classList.remove("novyra-app-obscured");}} onLogout={logoutComplete}/>;
 
   if (!startupReady) return <main className="social-startup" aria-label="Homa AI"><span className="social-startup-mark">H</span><span>Homa AI</span></main>;
 
+  if (googleOnboarding) return <Onboarding onComplete={completeOnboarding} initialNotice={notice} />;
   if (!account) return <NovyraSignupFlow onComplete={completeOnboarding} initialNotice={notice} />;
 
   return <NovyraLuxuryApp
