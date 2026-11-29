@@ -91,6 +91,7 @@ export default function Home() {
       apiRequest<{user:Account}>("/auth/me").then(data => {
         if (!alive) return;
         setAccount(data.user);
+        localStorage.setItem("projectx-user-id",data.user.id);
         localStorage.setItem("projectx-account", JSON.stringify({name:data.user.displayName,email:data.user.email}));
         setStartupReady(true);
       }).catch(error => {
@@ -156,8 +157,9 @@ export default function Home() {
     if (user) {
       setAccount(user);
       localStorage.setItem("projectx-user-id",user.id);
+      localStorage.setItem("projectx-onboarding-complete:"+user.id,"1");
       const deviceLock = localStorage.getItem("projectx-app-lock-type");
-      if ((deviceLock === "pin" || deviceLock === "pattern") && localStorage.getItem("projectx-app-lock-configured") === "1" && localStorage.getItem("projectx-app-lock-user") === user.id) setLocked(true);
+      if (["pin","pattern","biometric"].includes(deviceLock||"") && (localStorage.getItem("projectx-app-lock-configured") === "1" || localStorage.getItem("projectx-app-lock-credential")) && localStorage.getItem("projectx-app-lock-user") === user.id) setLocked(true);
       localStorage.setItem("projectx-account", JSON.stringify({ name: user.displayName, email: user.email }));
       setStartupReady(true);
       return;
