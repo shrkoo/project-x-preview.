@@ -135,7 +135,7 @@ jobs:
         env:
           DEPLOY_TARGET: cloudflare-pages
           NEXT_PUBLIC_API_BASE: https://novyra-preview-api.projectx-novyratam.workers.dev
-          CF_PAGES_BRANCH: fix-forgot-password-email-delivery-branding
+          CF_PAGES_BRANCH: fix/persistent-login-and-device-unlock
           NEXT_PUBLIC_TURNSTILE_SITE_KEY: 0x4AAAAAAGT3YeW3V72DTsmj
 
       - name: Run live finance tombstone E2E against Preview Worker and D1
@@ -179,7 +179,7 @@ jobs:
       - name: Deploy Pages preview only
         run: |
           set -euo pipefail
-          npx wrangler pages deploy out --project-name novyra --branch fix-forgot-password-email-delivery-branding 2>&1 | tee /tmp/pages-deploy.log
+          npx wrangler pages deploy out --project-name novyra --branch fix/persistent-login-and-device-unlock 2>&1 | tee /tmp/pages-deploy.log
           preview_url="$(node -e 'const fs=require("fs");const s=fs.readFileSync("/tmp/pages-deploy.log","utf8");const m=s.match(/Deployment complete! Take a peek over at (https:\/\/[^\s]+)/);if(!m)process.exit(1);process.stdout.write(m[1])')"
           echo "PREVIEW_PAGES_URL=$preview_url" >> "$GITHUB_ENV"
           echo "Verified deployment URL: $preview_url"
@@ -199,7 +199,7 @@ jobs:
           set -euo pipefail
           for attempt in $(seq 1 30); do
             if curl --fail --silent --show-error "$PREVIEW_PAGES_URL/version.json?verify=$GITHUB_SHA" --output /tmp/preview-version.json; then
-              if node -e 'const d=require("/tmp/preview-version.json");if(d.commit!==process.env.GITHUB_SHA||d.branch!=="fix-forgot-password-email-delivery-branding")process.exit(1);console.log("Live Preview version:",d.shortCommit,d.builtAt)' ; then
+              if node -e 'const d=require("/tmp/preview-version.json");if(d.commit!==process.env.GITHUB_SHA||d.branch!=="fix/persistent-login-and-device-unlock")process.exit(1);console.log("Live Preview version:",d.shortCommit,d.builtAt)' ; then
                 exit 0
               fi
             fi
