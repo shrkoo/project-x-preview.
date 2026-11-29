@@ -12,7 +12,7 @@ export function currencyDigits(currency:string):number {
   try{return new Intl.NumberFormat("en",{style:"currency",currency:code}).resolvedOptions().maximumFractionDigits ?? 2;}catch{return 2;}
 }
 export const CURRENCY_DISPLAY_LABELS:Record<string,Record<string,string>>={
- IRT:{fa:"تومان",en:"تومان",ar:"تومان",tr:"تومان",de:"تومان",fr:"تومان",hi:"تومان",tg:"туман",ps:"تومان"},TOMAN:{fa:"تومان",en:"تومان",ar:"تومان",tr:"تومان",de:"تومان",fr:"تومان",hi:"تومان",tg:"туман",ps:"تومان"},
+ IRT:{fa:"تومان",en:"Toman",ar:"تومان",tr:"تومان",de:"تومان",fr:"تومان",hi:"تومان",tg:"туман",ps:"تومان"},TOMAN:{fa:"تومان",en:"تومان",ar:"تومان",tr:"تومان",de:"تومان",fr:"تومان",hi:"تومان",tg:"туман",ps:"تومان"},
  IRR:{fa:"ریال",en:"IRR",ar:"ريال",tr:"IRR",de:"Rial",fr:"rial",hi:"रियाल",tg:"риёл",ps:"ریال"},USD:{fa:"دلار",en:"$",ar:"دولار",tr:"$",de:"$",fr:"$",hi:"$",tg:"$",ps:"$"},
  AED:{fa:"درهم",en:"AED",ar:"درهم",tr:"AED",de:"Dirham",fr:"dirham",hi:"दिरहम",tg:"дирҳам",ps:"درهم"},AFN:{fa:"افغانی",en:"AFN",ar:"أفغاني",tr:"AFN",de:"Afghani",fr:"afghani",hi:"अफ़ग़ानी",tg:"афғонӣ",ps:"افغانۍ"},
  TRY:{fa:"لیر",en:"₺",ar:"ليرة",tr:"₺",de:"₺",fr:"₺",hi:"₺",tg:"₺",ps:"₺"},SAR:{fa:"ریال",en:"SAR",ar:"ريال",tr:"SAR",de:"Riyal",fr:"riyal saoudien",hi:"रियाल",tg:"риёли Саудӣ",ps:"سعودي ریال"},
@@ -26,19 +26,19 @@ export function formatMoney(amount:number,currency:string,locale:string,options:
  const code=codeOf(currency),language=String(locale||"en").split("-")[0].toLowerCase(),digits=currencyDigits(code);
  const labels=CURRENCY_DISPLAY_LABELS[code];
  if(!labels)return "\u2066"+new Intl.NumberFormat(locale,{style:"currency",currency:code,minimumFractionDigits:digits,maximumFractionDigits:digits}).format(value)+"\u2069";
- const label=labels[language]||labels.en||code,absolute=Math.abs(value);
- const minimumFractionDigits=Number.isInteger(value)?0:digits;
+ const label=labels[language]||labels.en||code,absolute=Math.abs(value),symbolOnly=/^(\$|CA\$|A\$|£|€|₺|₹)$/.test(label);
+ const minimumFractionDigits=digits;
  const number=new Intl.NumberFormat(locale,{minimumFractionDigits,maximumFractionDigits:digits,useGrouping:true}).format(absolute);
  const negative=value<0?"−":"";
  const placeBefore=currencySymbolBefore(code,language,locale);
  const rendered=placeBefore?negative+label+(symbolOnly?"":" ")+number:negative+number+" "+label;
- return "\u2066"+rendered+"\u2069";
+ return ["fa","ar","ckb","ps"].includes(language)?"\u2066"+rendered+"\u2069":rendered;
 }
 export function currencyDisplayLabel(currency:string,language:string):string {const code=codeOf(currency),labels=CURRENCY_DISPLAY_LABELS[code];if(labels)return labels[language]||labels.en||code;try{return new Intl.DisplayNames([language],{type:"currency"}).of(code)||code}catch{return code}}
 export function currencySymbolBefore(currency:string,language:string,locale:string):boolean {
  const code=codeOf(currency),lang=String(language||"en").split("-")[0].toLowerCase();
  const label=currencyDisplayLabel(code,lang),symbolOnly=/^(\$|CA\$|A\$|£|€|₺|₹)$/.test(label);
- if(code==="USD"||(lang==="en"&&symbolOnly&&code!=="IRT"))return true;
+ if(code==="USD"||(code==="IRT"&&lang==="en")||(lang==="en"&&symbolOnly&&code!=="IRT"))return true;
  if(code==="IRT"||["fa","ar","ckb","ps"].includes(lang))return false;
  try{const parts=new Intl.NumberFormat(locale,{style:"currency",currency:code,currencyDisplay:"symbol"}).formatToParts(1);return parts.findIndex(p=>p.type==="currency")<parts.findIndex(p=>p.type==="integer")}catch{return false}
 }

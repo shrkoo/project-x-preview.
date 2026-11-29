@@ -20,6 +20,8 @@ export const REGION_PROFILES:Record<string,RegionProfile>={
  AE:profile("AE","امارات متحده عربی","United Arab Emirates","الإمارات العربية المتحدة","ar","AED","gregorian","ar",1,[0,6],"rtl","ar-AE"),
  SA:profile("SA","عربستان سعودی","Saudi Arabia","المملكة العربية السعودية","ar","SAR","hijri","ar",0,[5,6],"rtl","ar-SA"),
  IQ:profile("IQ","عراق","Iraq","العراق","ar","IQD","gregorian","ar",6,[5,6],"rtl","ar-IQ"),
+ TJ:profile("TJ","تاجیکستان","Tajikistan","Тоҷикистон","tg","TJS","gregorian","en",1,[0,6],"ltr","tg-TJ"),
+ AU:profile("AU","استرالیا","Australia","Australia","en","AUD","gregorian","en",1,[0,6],"ltr","en-AU"),
  CA:profile("CA","کانادا","Canada","Canada","en","CAD","gregorian","en",0,[0,6],"ltr","en-CA"),
  FR:profile("FR","فرانسه","France","France","fr","EUR","gregorian","en",1,[0,6],"ltr","fr-FR"),
  IN:profile("IN","هند","India","भारत","hi","INR","gregorian","en",1,[0,6],"ltr","hi-IN")
@@ -47,18 +49,17 @@ export function profilePreferences(country:string):RegionalPreferences {
   const p=regionalProfileForCountry(code);
   if(p)return {country:p.code,language:p.language,direction:p.dir,currency:p.currency,calendar:calendarIntl(p.calendar),dateFormat:dateFormatFor(p.locale),numberSystem:digitIntl(p.digits),digits:p.digits,firstDay:firstDayCode(p.firstDay),weekend:[...p.weekend],locale:p.locale};
   let locale="en-US";
-  try {
-    const deviceLocale=Intl.DateTimeFormat().resolvedOptions().locale;
-    if(deviceLocale)new Intl.Locale(deviceLocale),locale=deviceLocale;
-  } catch { locale="en-US"; }
+  try { locale=new Intl.Locale(`en-${/^[A-Z]{2}$/.test(code)?code:"US"}`).toString(); }
+  catch { locale="en-US"; }
   let intlLocale:Intl.Locale;
   try { intlLocale=new Intl.Locale(locale); }
   catch { locale="en-US";intlLocale=new Intl.Locale("en-US"); }
-  const language=intlLocale.language||"en";
-  const direction:"rtl"|"ltr"=["ar","fa","he","ur","ps","ckb"].includes(language)?"rtl":"ltr";
+  const language="en";
+  const direction:"rtl"|"ltr"="ltr";
   const numberingSystem=intlLocale.numberingSystem||"latn";
   const digits:DigitKind=numberingSystem==="arab"?"ar":numberingSystem==="arabext"?"fa":"en";
   const calendar=intlLocale.calendar||"gregory";
+  const currency="USD";
   let firstDay=1,weekend=[0,6];
   try {
     const info=(intlLocale as any).weekInfo||(intlLocale as any).getWeekInfo?.();
@@ -68,7 +69,7 @@ export function profilePreferences(country:string):RegionalPreferences {
     }
   } catch {}
   return {
-    country:code||"US",language,direction,currency:"USD",calendar,
+    country:code||"US",language,direction,currency,calendar,
     dateFormat:dateFormatFor(locale),numberSystem:numberingSystem,digits,
     firstDay:firstDayCode(firstDay),weekend,locale
   };
@@ -154,8 +155,6 @@ export function formatDate(value:Date|string|number,prefs:RegionalPreferences,op
     return new Intl.DateTimeFormat(locale,styles[options]).format(date);
   }
   const hasStyle=options.dateStyle!==undefined||options.timeStyle!==undefined;
-  const customPattern=prefs.overrides?.dateFormat===true||(!prefs.overrides&&!!prefs.dateFormat&&prefs.dateFormat!==dateFormatFor(prefs.locale||locale));
-  if(Object.keys(options).length===0&&!customPattern)return new Intl.DateTimeFormat(locale,{dateStyle:"medium"}).format(date);
   const formatter=new Intl.DateTimeFormat(locale,hasStyle?options:{year:"numeric",month:"2-digit",day:"2-digit",...options});
   if(hasStyle||(options.day===undefined&&Object.keys(options).length>0))return formatter.format(date);
   const parts=Object.fromEntries(formatter.formatToParts(date).map(p=>[p.type,p.value]));
