@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { API_BASE, apiRequest, setSession, createPasswordSalt, derivePasswordHash } from "../lib/api";
+import { API_BASE, apiRequest, setSession, createPasswordSalt, derivePasswordHash, deriveAppLockHash } from "../lib/api";
 import { saveDeviceLock } from "../lib/device-lock";
 import { countries } from "../data/countries";
 import { currencies } from "../data/currencies";
@@ -358,7 +358,7 @@ export default function Onboarding({ onComplete, initialNotice }: Props) {
     if(!firstName.trim()||!lastName.trim()){setNotice(t("missingName"));return;}
     setBusy(true);setNotice("");
     try {
-      const lockHash=lockType==="none"?null:await derivePasswordHash(lockSecret,email.trim().toLowerCase());
+      const lockHash=lockType==="none"?null:await deriveAppLockHash(lockSecret,email.trim().toLowerCase());
       const profilePatch:Record<string,unknown>={
         firstName:firstName.trim(),lastName:lastName.trim(),country:countryCode,currency:regional.currency,
         calendar:regional.calendar,numberFormat:new Intl.NumberFormat(localeForPreferences({...profilePreferences(countryCode),language,calendar:regional.calendar,numberSystem:regional.digits})).format(1234.56),
