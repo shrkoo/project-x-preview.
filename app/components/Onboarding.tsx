@@ -8,7 +8,7 @@ import { languages, languageByCode } from "../data/languages";
 import { calendars } from "../data/calendars";
 import { numberSystems } from "../data/number-systems";
 import { weekdays } from "../data/weekdays";
-import { defaultDateFormat, saveRegionalPreferences, detectCountry, profilePreferences, readRegionalPreferences, localeForPreferences, weekdayName } from "../lib/regional-preferences";
+import { saveRegionalPreferences, detectCountry, profilePreferences, readRegionalPreferences, localeForPreferences, weekdayName } from "../lib/regional-preferences";
 
 type Language = (typeof languages)[number]["code"];
 type User = { id: string; email: string; displayName: string; xp: number; gamesPlayed: number; role?: string; profile?: { firstName?:string; lastName?:string; country?:string; currency?:string; calendar?:string; numberFormat?:string; weekStart?:"saturday"|"sunday"|"monday"; language?:Language; accountType?:"personal"|"business"; appLockType?:"none"|"pin"|"pattern"|"biometric"; onboardingCompleted?:boolean } };
@@ -177,11 +177,11 @@ export default function Onboarding({ onComplete, initialNotice }: Props) {
           setFirstName(data.user.profile?.firstName || names[0] || "");
           setLastName(data.user.profile?.lastName || names.slice(1).join(" "));
           const savedCountry=localStorage.getItem("projectx-country") || data.user.profile?.country || detectCountry() || "US";
-          const savedPrefs=(()=>{try{return JSON.parse(localStorage.getItem("novyra-preferences-v1")||"{}");}catch{return {};}})();
           const regionalPrefs=readRegionalPreferences(profilePreferences(savedCountry));
           setCountryCode(savedCountry);setLanguageManual(!!regionalPrefs.overrides?.language);
           setRegionalOverrides({currency:!!regionalPrefs.overrides?.currency,calendar:!!regionalPrefs.overrides?.calendar,digits:!!regionalPrefs.overrides?.digits,dateFormat:!!regionalPrefs.overrides?.dateFormat,firstDay:!!regionalPrefs.overrides?.firstDay});
           setRegional({currency:regionalPrefs.currency,calendar:regionalPrefs.calendar,digits:regionalPrefs.numberSystem,dateFormat:regionalPrefs.dateFormat,weekStart:regionalPrefs.firstDay});
+          document.documentElement.lang=localeForPreferences(regionalPrefs);document.documentElement.dir=regionalPrefs.direction;
           setAccountType(data.user.profile?.accountType || (localStorage.getItem("projectx-account-type") as "personal"|"business"|null) || "personal");
           setGooglePending(true);
           setMode("signup");
@@ -202,7 +202,6 @@ export default function Onboarding({ onComplete, initialNotice }: Props) {
     const saved = (storedLanguage === "ku" ? "ckb" : storedLanguage) as Language | null;
     if (storedLanguage === "ku") { localStorage.setItem("projectx-language-legacy", "ku"); localStorage.setItem("projectx-language", "ckb"); }
     const savedCountry = localStorage.getItem("projectx-country") || detectCountry() || "US";
-    const savedPrefs = (() => { try { return JSON.parse(localStorage.getItem("novyra-preferences-v1") || "{}"); } catch { return {}; } })();
     const regionalPrefs=readRegionalPreferences(profilePreferences(savedCountry));
     if (saved && languageByCode.has(saved)) setLanguage(saved);
     localStorage.removeItem("novyra-text-direction");
@@ -247,7 +246,6 @@ export default function Onboarding({ onComplete, initialNotice }: Props) {
   }
 
   function chooseLanguage(next: Language) { setLanguage(next);setLanguageManual(true);const profile=profilePreferences(countryCode);document.documentElement.lang=localeForPreferences({...profile,language:next,calendar:regional.calendar,numberSystem:regional.digits});document.documentElement.dir=profile.direction; }
-  function getDateFormat(locale: string, country: string) { return defaultDateFormat(locale,country); }
   function applyCountry(nextCode: string) {
     const selected = countries.find(item => item.code === nextCode);
     if (!selected) return;
@@ -507,11 +505,11 @@ export default function Onboarding({ onComplete, initialNotice }: Props) {
             <div className="px-signup-preferences">
               <strong>{language==="fa"?"پیش‌نمایش تنظیمات منطقه‌ای":"Regional preferences"}</strong>
               <label>{t("language")}<select value={language} onChange={e=>chooseLanguage(e.target.value as Language)}>{languages.map(item=><option key={item.code} value={item.code}>{item.nativeName} · {item.name}</option>)}</select></label>
-              <label>{t("currency")}<select value={regional.currency} onChange={e=>setRegional(v=>({...v,currency:e.target.value}));setRegionalOverrides(v=>({...v,currency:true}))}>{currencies.map(item=><option key={item.code} value={item.code}>{item.code} — {localizedCurrencyName(item.code,item.name)}</option>)}</select></label>
-              <label>{t("calendar")}<select value={regional.calendar} onChange={e=>setRegional(v=>({...v,calendar:e.target.value}));setRegionalOverrides(v=>({...v,calendar:true}))}>{calendars.map(item=><option key={item.code} value={item.code}>{calendarNames[language]?.[item.code]||item.nativeName||item.name}</option>)}</select></label>
-              <label>{t("numberSystem")}<select value={regional.digits} onChange={e=>setRegional(v=>({...v,digits:e.target.value}));setRegionalOverrides(v=>({...v,digits:true}))}>{numberSystems.map(item=><option key={item.code} value={item.code}>{numberNames[language]?.[item.code]||item.nativeName||item.name}</option>)}</select></label>
-              <label>{t("dateFormat")}<select value={regional.dateFormat} onChange={e=>setRegional(v=>({...v,dateFormat:e.target.value}));setRegionalOverrides(v=>({...v,dateFormat:true}))}>{["DD/MM/YYYY","MM/DD/YYYY","YYYY-MM-DD","YYYY/MM/DD","DD.MM.YYYY"].map(item=><option key={item}>{item}</option>)}</select></label>
-              <label>{t("weekStart")}<select value={regional.weekStart} onChange={e=>setRegional(v=>({...v,weekStart:e.target.value as "saturday"|"sunday"|"monday"}))}>{weekdays.map(item=><option key={item.code} value={item.code}>{localizedWeekday(item.code,item.name)}</option>)}</select></label>
+              <label>{t("currency")}<select value={regional.currency} onChange={e=>{setRegional(v=>({...v,currency:e.target.value}));setRegionalOverrides(v=>({...v,currency:true}))}}>{currencies.map(item=><option key={item.code} value={item.code}>{item.code} — {localizedCurrencyName(item.code,item.name)}</option>)}</select></label>
+              <label>{t("calendar")}<select value={regional.calendar} onChange={e=>{setRegional(v=>({...v,calendar:e.target.value}));setRegionalOverrides(v=>({...v,calendar:true}))}}>{calendars.map(item=><option key={item.code} value={item.code}>{calendarNames[language]?.[item.code]||item.nativeName||item.name}</option>)}</select></label>
+              <label>{t("numberSystem")}<select value={regional.digits} onChange={e=>{setRegional(v=>({...v,digits:e.target.value}));setRegionalOverrides(v=>({...v,digits:true}))}}>{numberSystems.map(item=><option key={item.code} value={item.code}>{numberNames[language]?.[item.code]||item.nativeName||item.name}</option>)}</select></label>
+              <label>{t("dateFormat")}<select value={regional.dateFormat} onChange={e=>{setRegional(v=>({...v,dateFormat:e.target.value}));setRegionalOverrides(v=>({...v,dateFormat:true}))}}>{["DD/MM/YYYY","MM/DD/YYYY","YYYY-MM-DD","YYYY/MM/DD","DD.MM.YYYY"].map(item=><option key={item}>{item}</option>)}</select></label>
+              <label>{t("weekStart")}<select value={regional.weekStart} onChange={e=>{setRegional(v=>({...v,weekStart:e.target.value as "saturday"|"sunday"|"monday"}));setRegionalOverrides(v=>({...v,firstDay:true}))}}>{weekdays.map(item=><option key={item.code} value={item.code}>{localizedWeekday(item.code,item.name)}</option>)}</select></label>
             </div>
           </div>
           <div className="px-signup-section">
@@ -567,11 +565,11 @@ export default function Onboarding({ onComplete, initialNotice }: Props) {
             <strong>{language === "fa" ? "پیش‌نمایش تنظیمات" : "Editable preferences preview"}</strong>
             <label>{t("language")} <select value={language} onChange={e=>chooseLanguage(e.target.value as Language)} style={{width:"100%"}}>{languages.map(item=><option key={item.code} value={item.code}>{item.nativeName} · {item.name}</option>)}</select></label>
             
-            <label>{t("currency")} <select value={regional.currency} onChange={e=>setRegional(v=>({...v,currency:e.target.value}));setRegionalOverrides(v=>({...v,currency:true}))} style={{width:"100%"}}>{currencies.map(item=><option key={item.code} value={item.code}>{item.code} — {localizedCurrencyName(item.code,item.name)}</option>)}</select></label>
-            <label>{t("calendar")} <select value={regional.calendar} onChange={e=>setRegional(v=>({...v,calendar:e.target.value}));setRegionalOverrides(v=>({...v,calendar:true}))} style={{width:"100%"}}>{calendars.map(item=><option key={item.code} value={item.code}>{calendarNames[language]?.[item.code] || item.nativeName || item.name}</option>)}</select></label>
-            <label>{t("numberSystem")} <select value={regional.digits} onChange={e=>setRegional(v=>({...v,digits:e.target.value}));setRegionalOverrides(v=>({...v,digits:true}))} style={{width:"100%"}}>{numberSystems.map(item=><option key={item.code} value={item.code}>{numberNames[language]?.[item.code] || item.nativeName || item.name}</option>)}</select></label>
-            <label>{t("dateFormat")} <select value={regional.dateFormat} onChange={e=>setRegional(v=>({...v,dateFormat:e.target.value}));setRegionalOverrides(v=>({...v,dateFormat:true}))} style={{width:"100%"}}>{["DD/MM/YYYY","MM/DD/YYYY","YYYY-MM-DD","YYYY/MM/DD","DD.MM.YYYY"].map(item=><option key={item}>{item}</option>)}</select></label>
-            <label>{t("weekStart")} <select value={regional.weekStart} onChange={e=>setRegional(v=>({...v,weekStart:e.target.value as "saturday"|"sunday"|"monday"}))} style={{width:"100%"}}>{weekdays.map(item=><option key={item.code} value={item.code}>{localizedWeekday(item.code,item.name)}</option>)}</select></label>
+            <label>{t("currency")} <select value={regional.currency} onChange={e=>{setRegional(v=>({...v,currency:e.target.value}));setRegionalOverrides(v=>({...v,currency:true}))}} style={{width:"100%"}}>{currencies.map(item=><option key={item.code} value={item.code}>{item.code} — {localizedCurrencyName(item.code,item.name)}</option>)}</select></label>
+            <label>{t("calendar")} <select value={regional.calendar} onChange={e=>{setRegional(v=>({...v,calendar:e.target.value}));setRegionalOverrides(v=>({...v,calendar:true}))}} style={{width:"100%"}}>{calendars.map(item=><option key={item.code} value={item.code}>{calendarNames[language]?.[item.code] || item.nativeName || item.name}</option>)}</select></label>
+            <label>{t("numberSystem")} <select value={regional.digits} onChange={e=>{setRegional(v=>({...v,digits:e.target.value}));setRegionalOverrides(v=>({...v,digits:true}))}} style={{width:"100%"}}>{numberSystems.map(item=><option key={item.code} value={item.code}>{numberNames[language]?.[item.code] || item.nativeName || item.name}</option>)}</select></label>
+            <label>{t("dateFormat")} <select value={regional.dateFormat} onChange={e=>{setRegional(v=>({...v,dateFormat:e.target.value}));setRegionalOverrides(v=>({...v,dateFormat:true}))}} style={{width:"100%"}}>{["DD/MM/YYYY","MM/DD/YYYY","YYYY-MM-DD","YYYY/MM/DD","DD.MM.YYYY"].map(item=><option key={item}>{item}</option>)}</select></label>
+            <label>{t("weekStart")} <select value={regional.weekStart} onChange={e=>{setRegional(v=>({...v,weekStart:e.target.value as "saturday"|"sunday"|"monday"}));setRegionalOverrides(v=>({...v,firstDay:true}))}} style={{width:"100%"}}>{weekdays.map(item=><option key={item.code} value={item.code}>{localizedWeekday(item.code,item.name)}</option>)}</select></label>
           </div>
           <button className="px-primary-action" onClick={continueCountry}>{t("next")} <span>↗</span></button>
           <p className="px-footnote">{t("languageNote")}</p>
