@@ -135,6 +135,7 @@ jobs:
         env:
           DEPLOY_TARGET: cloudflare-pages
           NEXT_PUBLIC_API_BASE: https://novyra-preview-api.projectx-novyratam.workers.dev
+          CF_PAGES_BRANCH: fix-forgot-password-email-delivery-branding
           NEXT_PUBLIC_TURNSTILE_SITE_KEY: 0x4AAAAAAGT3YeW3V72DTsmj
 
       - name: Run live finance tombstone E2E against Preview Worker and D1
