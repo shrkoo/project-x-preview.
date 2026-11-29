@@ -1,4 +1,4 @@
-name: Build and deploy NOVYRA preview
+name: Build and validate NOVYRA preview
 
 on:
   push:
@@ -57,17 +57,3 @@ jobs:
         with:
           path: ./out
 
-  deploy:
-    if: github.event_name != 'pull_request'
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
