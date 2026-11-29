@@ -8,6 +8,7 @@ type LockConfig = { type: "pin" | "pattern"; salt: string; hash: string };
 export default function AppAccessGate({ children }: { children: ReactNode }) {
   const [config, setConfig] = useState<LockConfig | null>(null);
   const [locked, setLocked] = useState(false);
+  const [displayMode, setDisplayMode] = useState<"mobile" | "desktop">("mobile");
   const [value, setValue] = useState("");
   const [error, setError] = useState("");
   const patternPoints = value.split("-").filter(Boolean);
@@ -17,6 +18,10 @@ export default function AppAccessGate({ children }: { children: ReactNode }) {
   }
 
   useEffect(() => {
+    const savedMode = localStorage.getItem("projectx-layout-mode") === "desktop" ? "desktop" : "mobile";
+    localStorage.setItem("projectx-layout-mode", savedMode);
+    document.documentElement.dataset.displayMode = savedMode;
+    setDisplayMode(savedMode);
     try {
       const raw = localStorage.getItem("projectx-device-lock");
       const justCreated = localStorage.getItem("projectx-lock-just-created") === "1";
@@ -36,6 +41,13 @@ export default function AppAccessGate({ children }: { children: ReactNode }) {
     return () => document.removeEventListener("visibilitychange", onVisibility);
   }, []);
 
+  function toggleDisplayMode() {
+    const next = displayMode === "mobile" ? "desktop" : "mobile";
+    setDisplayMode(next);
+    localStorage.setItem("projectx-layout-mode", next);
+    document.documentElement.dataset.displayMode = next;
+  }
+
   async function unlock() {
     if (!config) return;
     const candidate = await derivePasswordHash(value, config.salt);
@@ -49,7 +61,7 @@ export default function AppAccessGate({ children }: { children: ReactNode }) {
     }
   }
 
-  if (!locked || !config) return <>{children}</>;
+  if (!locked || !config) return <>{children}<button type="button" onClick={toggleDisplayMode} aria-label="تغییر حالت نمایش" style={{ position: "fixed", zIndex: 850, top: 76, left: 10, padding: "8px 12px", borderRadius: 999, border: "1px solid rgba(120,140,150,.35)", background: "rgba(248,250,251,.9)", color: "#35434b", fontSize: 11, boxShadow: "0 4px 16px rgba(0,0,0,.12)" }}>{displayMode === "mobile" ? "حالت رایانه" : "حالت گوشی"}</button></>;
   return (
     <main className="px-onboarding" dir="rtl" lang="fa">
       <section className="px-onboarding-stage">
