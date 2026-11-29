@@ -297,8 +297,8 @@ function FinancialCalendar({items,currency,digits,calendar,firstDay,region,langu
  const limit=Number(monthlyBudget)||0,ratio=limit>0?monthExpense/limit*100:0,budgetColor=ratio>100?"#EF4444":ratio>=70?"#FACC15":"#16A34A";
  const remainingDays=Math.max(0,Math.ceil((new Date(monthEnd.getFullYear(),monthEnd.getMonth(),monthEnd.getDate(),12).getTime()-new Date().setHours(12,0,0,0))/86400000));
  const monthParts=parts(monthStart),monthTitle=monthName(monthStart,calendarRegion)+" "+formatNumber(Number(monthParts.year)||0,calendarRegion,{useGrouping:false});
- const weekdayLabels=Array.from({length:7},(_,i)=>{const d=new Date(2025,10,23,12);d.setDate(d.getDate()+((firstIndex+i-d.getDay()+7)%7));return weekdayName(new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate(),12)),calendarRegion,"short")});
- const dateTitle=(()=>{const weekday=weekdayName(new Date(Date.UTC(selectedDate.getFullYear(),selectedDate.getMonth(),selectedDate.getDate(),12)),calendarRegion,"long"),p=parts(selectedDate);return weekday+" "+(p.day||"")+" "+p.month+" "+(p.year||"")})();
+ const weekdayLabels=Array.from({length:7},(_,i)=>{const d=new Date(2025,10,23,12);d.setDate(d.getDate()+((firstIndex+i-d.getDay()+7)%7));return weekdayName(d,calendarRegion,"short")});
+ const dateTitle=(()=>{const weekday=weekdayName(selectedDate,calendarRegion,"long"),p=parts(selectedDate);return weekday+" "+(p.day||"")+" "+p.month+" "+(p.year||"")})();
  const money=(n:number)=>formatMoney(Math.abs(n),{...region,currency,numberSystem:digits});
  const dayNumber=(date:Date)=>parts(date).day||"";
  const shiftMonth=(delta:number)=>{const next=new Date(delta>0?monthEnd:monthStart);next.setDate(next.getDate()+(delta>0?1:-1));setSelectedDate(next);setMode("month")};
@@ -347,13 +347,13 @@ function SpendingPage({items,currency,loc,language,digits,setTab,categoryFilter,
  const accepted=categoryFilter?aliases[categoryFilter]||[categoryFilter]:[];
  const expenses=items.filter(item=>item.kind==="expense"&&item.category!=="Transfer"&&item.category!=="انتقال"&&item.amount>0&&(!categoryFilter||accepted.includes(item.category)));
  const now=new Date(),todayKey=localDateKey(now);
- const month=chxMonthDates(todayKey,calendar),calendarRegion={...region,calendar,numberSystem:digits,language:loc,locale:profilePreferences(region.country).locale},monthDays=monthLength(new Date(todayKey+"T12:00:00Z"),calendarRegion),todayDay=month.todayDay,monthDates=month.dates.slice(0,monthDays);
+ const month=chxMonthDates(todayKey,calendar),calendarRegion={...region,calendar,numberSystem:digits,language:loc,locale:profilePreferences(region.country).locale},monthDays=monthLength(todayKey,calendarRegion),todayDay=month.todayDay,monthDates=month.dates.slice(0,monthDays);
  const monthStartKey=monthDates[0];
  const monthExpenses=expenses.filter(item=>item.date>=monthStartKey&&item.date<=todayKey);
  const monthSeries=chxBuildExpenseSeries(monthDates,todayDay,monthExpenses);
  const currentTotal=monthSeries.total;
  const {dailyValues,cumulativeValues}=monthSeries;
- const weekStartKey=weekRange(new Date(todayKey+"T12:00:00Z"),{...region,firstDay}).start.toISOString().slice(0,10);
+ const weekStartKey=weekRange(todayKey,{...region,firstDay}).start.toISOString().slice(0,10);
  const previousWeekStartKey=chxDateKeyShift(weekStartKey,-7);
  const weekExpenses=expenses.filter(item=>item.date>=weekStartKey&&item.date<=todayKey);
  const previousWeekExpenses=expenses.filter(item=>item.date>=previousWeekStartKey&&item.date<weekStartKey);
