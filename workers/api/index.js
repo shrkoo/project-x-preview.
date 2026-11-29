@@ -142,7 +142,7 @@ const readBody = async request => { try { return await request.json(); } catch {
 async function createSession(db, userId) {
   const token = randomToken();
   const tokenHash = await digest(token);
-  const expires = Date.now() + 30 * 24 * 60 * 60 * 1000;
+  const expires = Date.now() + 365 * 24 * 60 * 60 * 1000;
   await db.prepare("INSERT INTO sessions (token_hash,user_id,expires_at) VALUES (?,?,?)").bind(tokenHash,userId,expires).run();
   return { token, expiresAt: expires };
 }
