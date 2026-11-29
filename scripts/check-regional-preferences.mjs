@@ -23,7 +23,11 @@ const cases = [
 ];
 
 for (const expected of cases) {
-  const profile = REGION_PROFILES[expected.country];\n  assert.ok(profile.nameFa && profile.nameEn && profile.nameNative, expected.country + " localized profile names");\n  assert.equal(profile.firstDay, ({sunday:0,monday:1,tuesday:2,wednesday:3,thursday:4,friday:5,saturday:6})[expected.firstDay], expected.country + " numeric first day");\n  const prefs = profilePreferences(expected.country);\n  for (const key of ["language","direction","currency","calendar","numberSystem","firstDay"]) {
+  const profile = REGION_PROFILES[expected.country];
+  assert.ok(profile.nameFa && profile.nameEn && profile.nameNative, expected.country + " localized profile names");
+  assert.equal(profile.firstDay, ({sunday:0,monday:1,tuesday:2,wednesday:3,thursday:4,friday:5,saturday:6})[expected.firstDay], expected.country + " numeric first day");
+  const prefs = profilePreferences(expected.country);
+  for (const key of ["language","direction","currency","calendar","numberSystem","firstDay"]) {
     assert.equal(prefs[key], expected[key], expected.country + " " + key);
   }
   assert.deepEqual(prefs.weekend, expected.weekend, expected.country + " weekend");
@@ -31,7 +35,9 @@ for (const expected of cases) {
   assert.ok(formatNumber(1_234, prefs).length > 0, expected.country + " number");
   assert.ok(formatDate(new Date("2026-11-28T12:00:00Z"), prefs).length > 0, expected.country + " date");
   assert.ok(monthLength(new Date("2026-11-28T12:00:00Z"), prefs) >= 28 && monthLength(new Date("2026-11-28T12:00:00Z"), prefs) <= 31, expected.country + " calendar month length");
-  const activeMonth=monthRange("2026-11-28",prefs);\n  assert.ok(activeMonth.start<="2026-11-28"&&activeMonth.end>="2026-11-28",expected.country+" active month bounds");\n  assert.equal(activeMonth.days,monthLength("2026-11-28",prefs),expected.country+" active month range length");
+  const activeMonth=monthRange("2026-11-28",prefs);
+  assert.ok(activeMonth.start<="2026-11-28"&&activeMonth.end>="2026-11-28",expected.country+" active month bounds");
+  assert.equal(activeMonth.days,monthLength("2026-11-28",prefs),expected.country+" active month range length");
   assert.equal(weekStart(new Date("2026-11-24T12:00:00Z"), prefs.firstDay).getUTCDay(), ({saturday:6,sunday:0,monday:1,tuesday:2,wednesday:3,thursday:4,friday:5})[prefs.firstDay]);
   const range = weekRange(new Date("2026-11-28T12:00:00Z"), prefs);
   assert.equal(Math.round((range.end.getTime()-range.start.getTime())/86400000), 6, expected.country + " week range");
@@ -40,10 +46,13 @@ for (const expected of cases) {
 const ir = profilePreferences("IR"), us = profilePreferences("US"), ae = profilePreferences("AE"), af = profilePreferences("AF");
 assert.match(formatMoney(1_320_000, ir), /تومان/);
 assert.doesNotMatch(formatMoney(1_320_000, ir), /IRT|IRR/);
-assert.match(formatNumber(1_234, ir), /[۰-۹]/);\nassert.doesNotMatch(formatNumber(1_234, ir), /,/);
+assert.match(formatNumber(1_234, ir), /[۰-۹]/);
+assert.doesNotMatch(formatNumber(1_234, ir), /,/);
 assert.match(formatNumber(1_234, us), /1,234/);
-assert.match(formatNumber(1_234, ae), /[٠-٩]/);\nassert.doesNotMatch(formatNumber(1_234, ae), /,/);
-assert.match(formatNumber(1_234, af), /[۰-۹]/);\nassert.doesNotMatch(formatNumber(1_234, af), /,/);
+assert.match(formatNumber(1_234, ae), /[٠-٩]/);
+assert.doesNotMatch(formatNumber(1_234, ae), /,/);
+assert.match(formatNumber(1_234, af), /[۰-۹]/);
+assert.doesNotMatch(formatNumber(1_234, af), /,/);
 assert.equal(pct(4.65, ir), "+۴٫۶۵٪");
 assert.equal(pct(4.65, us), "+4.65%");
 assert.equal(compact(1_500_000, ir), "۱٫۵م");
@@ -61,4 +70,7 @@ for (const retired of ["BGN","CUC","HRK","SLL","SVC","ZWL"]) assert.equal(active
 for (const special of ["XAG","XAU","XBA","XBB","XBC","XBD","XDR","XSU","XTS","XXX"]) assert.equal(activeCodes.has(special), false, special + " is not a regular active money currency");
 for (const current of ["USD","EUR","GBP","CAD","IRR","IRT","XCG","ZWG"]) assert.equal(activeCodes.has(current), true, current + " must be available");
 
-for (const [code,prefs] of [["IR",ir],["US",us],["AE",ae],["AF",af]]) {\n  console.log(code, JSON.stringify({money:formatMoney(1_320_000,prefs),percent:pct(4.65,prefs),date:formatDate(new Date("2026-11-28T12:00:00Z"),prefs),compact:compact(1_500_000,prefs),firstDay:prefs.firstDay,weekend:prefs.weekend,direction:prefs.direction}));\n}\nconsole.log("PASS: country profiles, regional formatting, week ranges and active-calendar month lengths");
+for (const [code,prefs] of [["IR",ir],["US",us],["AE",ae],["AF",af]]) {
+  console.log(code, JSON.stringify({money:formatMoney(1_320_000,prefs),percent:pct(4.65,prefs),date:formatDate(new Date("2026-11-28T12:00:00Z"),prefs),compact:compact(1_500_000,prefs),firstDay:prefs.firstDay,weekend:prefs.weekend,direction:prefs.direction}));
+}
+console.log("PASS: country profiles, regional formatting, week ranges and active-calendar month lengths");
