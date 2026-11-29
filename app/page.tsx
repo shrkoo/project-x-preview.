@@ -134,8 +134,7 @@ export default function Home() {
     document.documentElement.dir = direction || (languageByCode.get(nextLanguage)?.rtl ? "rtl" : "ltr");
     if (user) {
       setAccount(user);
-      const deviceLock = localStorage.getItem("projectx-app-lock-type");
-      if ((deviceLock === "pin" || deviceLock === "pattern") && localStorage.getItem("projectx-app-lock-configured") === "1" && localStorage.getItem("projectx-app-lock-user") === user.id) setLocked(true);
+      // Enter the app after setup; enforce the device lock on the next app resume/reload.
       localStorage.setItem("projectx-account", JSON.stringify({ name: user.displayName, email: user.email }));
       setStartupReady(true);
       return;
