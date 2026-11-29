@@ -114,7 +114,7 @@ export function pct(value:number,prefs:RegionalPreferences):string {
   return sign+formatted;
 }
 export function formatDate(value:Date|string|number,prefs:RegionalPreferences,options:Intl.DateTimeFormatOptions={}):string {
-  const date=value instanceof Date?value:new Date(value);if(Number.isNaN(date.getTime()))throw new RangeError("Invalid date");
+  const date=value instanceof Date?value:typeof value==="string"&&/^\\d{4}-\\d{2}-\\d{2}$/.test(value)?(()=>{const [year,month,day]=value.split("-").map(Number);return new Date(year,month-1,day,12)})():new Date(value);if(Number.isNaN(date.getTime()))throw new RangeError("Invalid date");
   const locale=localeForPreferences(prefs),formatter=new Intl.DateTimeFormat(locale,{year:"numeric",month:"2-digit",day:"2-digit",...options});
   if(options.day===undefined&&Object.keys(options).length>0)return formatter.format(date);
   const parts=Object.fromEntries(formatter.formatToParts(date).map(p=>[p.type,p.value]));
