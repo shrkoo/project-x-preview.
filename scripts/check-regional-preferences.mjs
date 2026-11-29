@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {
-  profilePreferences, applyRegionOverrides, defaultDateFormat, formatDate,
+  REGION_PROFILES, profilePreferences, applyRegionOverrides, defaultDateFormat, formatDate,
   formatMoney, formatNumber, pct, compact, weekStart, weekRange, monthLength
 } from "../app/lib/regional-preferences.ts";
 import { currencies } from "../app/data/currencies.ts";
@@ -23,8 +23,7 @@ const cases = [
 ];
 
 for (const expected of cases) {
-  const prefs = profilePreferences(expected.country);
-  for (const key of ["language","direction","currency","calendar","numberSystem","firstDay"]) {
+  const profile = REGION_PROFILES[expected.country];\n  assert.ok(profile.nameFa && profile.nameEn && profile.nameNative, expected.country + " localized profile names");\n  assert.equal(profile.firstDay, ({sunday:0,monday:1,tuesday:2,wednesday:3,thursday:4,friday:5,saturday:6})[expected.firstDay], expected.country + " numeric first day");\n  const prefs = profilePreferences(expected.country);\n  for (const key of ["language","direction","currency","calendar","numberSystem","firstDay"]) {
     assert.equal(prefs[key], expected[key], expected.country + " " + key);
   }
   assert.deepEqual(prefs.weekend, expected.weekend, expected.country + " weekend");
@@ -40,10 +39,10 @@ for (const expected of cases) {
 const ir = profilePreferences("IR"), us = profilePreferences("US"), ae = profilePreferences("AE"), af = profilePreferences("AF");
 assert.match(formatMoney(1_320_000, ir), /تومان/);
 assert.doesNotMatch(formatMoney(1_320_000, ir), /IRT|IRR/);
-assert.match(formatNumber(1_234, ir), /[۰-۹]/);
+assert.match(formatNumber(1_234, ir), /[۰-۹]/);\nassert.doesNotMatch(formatNumber(1_234, ir), /,/);
 assert.match(formatNumber(1_234, us), /1,234/);
-assert.match(formatNumber(1_234, ae), /[٠-٩]/);
-assert.match(formatNumber(1_234, af), /[۰-۹]/);
+assert.match(formatNumber(1_234, ae), /[٠-٩]/);\nassert.doesNotMatch(formatNumber(1_234, ae), /,/);
+assert.match(formatNumber(1_234, af), /[۰-۹]/);\nassert.doesNotMatch(formatNumber(1_234, af), /,/);
 assert.equal(pct(4.65, ir), "+۴٫۶۵٪");
 assert.equal(pct(4.65, us), "+4.65%");
 assert.equal(compact(1_500_000, ir), "۱٫۵م");
