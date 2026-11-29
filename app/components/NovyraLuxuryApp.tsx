@@ -380,7 +380,7 @@ function SpendingPage({items,currency,loc,language,digits,setTab,categoryFilter,
  {categoryFilter&&<div className="nv-spend-filter"><span>{text("categoryFilter")}: {categoryFilter}</span><button onClick={clearCategory}>{text("clearFilter")}</button></div>}
  <section className="nf-panel nv-spend-total chx-card">
   <div className="nv-spend-total-head an-spend-total-head"><div><small>{text("monthlyTotal")}</small><h2 className="an-spend-total-amount"><bdi dir="ltr">{spendFmt(currentTotal)}</bdi></h2></div><button className="an-spend-arrow" onClick={()=>setTab("reports")} aria-label={text("fullReport")}>{region.direction==="rtl"?<ArrowLeft size={16}/>:<ArrowRight size={16}/>}</button></div>
-  <SpendingDailyChart expenses={monthExpenses} todayKey={todayKey} digits={digits} region={region} language={language}/>
+  <SpendingDailyChart expenses={expenses} todayKey={todayKey} digits={digits} region={region} language={language}/>
   {monthlyBudget&&<div className="nv-spend-budget">{text("budget")}: <bdi dir="ltr">{spendFmt(Number(monthlyBudget)||0)}</bdi> · {Number(monthlyBudget)>0?formatNumber(currentTotal/Number(monthlyBudget),{...region,language,currency,numberSystem:digits},{style:"percent",maximumFractionDigits:0})+" "+text("consumed"):"—"}</div>}
  </section>
  <h2 className="nv-spend-heading">{text("weeklyHighlights")}</h2>
@@ -439,6 +439,33 @@ main#analytics-screen.nv-finance.an-screen-active .nf-mobile-dock.nv-ref-dock>bu
 main#analytics-screen.nv-finance.an-screen-active .nf-mobile-dock.nv-ref-dock>button svg{width:22px!important;height:22px!important;stroke-width:1.45!important}
 main#analytics-screen.nv-finance.an-screen-active .nf-mobile-dock.nv-ref-dock>button.nv-ref-dock-center{position:relative!important;inset-inline-start:auto!important;inset-inline-end:auto!important;top:auto!important;grid-column:3!important;justify-self:center!important;align-self:center!important;width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important;margin:0!important;padding:0!important;transform:none!important;border-radius:50%!important;background:conic-gradient(from 200deg,#FB923C,#EF4444,#3B82F6,#4ADE80,#FB9236)!important;color:#fff!important;box-shadow:0 4px 12px rgba(59,130,246,.16)!important}
 main#analytics-screen.nv-finance.an-screen-active .nf-main::-webkit-scrollbar,main#analytics-screen.nv-finance.an-screen-active .nv-spend-quick::-webkit-scrollbar{display:none!important}
+main#analytics-screen.nv-finance.an-screen-active .chx-wrap{position:relative!important;padding:12px 0 4px!important;touch-action:pan-y!important}
+main#analytics-screen.nv-finance.an-screen-active .chx-toolbar{display:flex!important;align-items:center!important;justify-content:space-between!important;flex-wrap:wrap!important;gap:8px!important;margin:0 0 12px!important}
+main#analytics-screen.nv-finance.an-screen-active .chx-range,main#analytics-screen.nv-finance.an-screen-active .chx-mode{display:flex!important;align-items:center!important;gap:4px!important;padding:3px!important;border-radius:12px!important;background:#f1f6fb!important}
+main#analytics-screen.nv-finance.an-screen-active .chx-range button,main#analytics-screen.nv-finance.an-screen-active .chx-mode button{min-height:32px!important;padding:0 10px!important;border:0!important;border-radius:9px!important;background:transparent!important;color:#72869a!important;font-size:11px!important;font-weight:700!important;box-shadow:none!important}
+main#analytics-screen.nv-finance.an-screen-active .chx-range button.active,main#analytics-screen.nv-finance.an-screen-active .chx-mode button.active{background:#fff!important;color:#246fbd!important;box-shadow:0 2px 8px rgba(34,88,130,.10)!important}
+main#analytics-screen.nv-finance.an-screen-active .chx-chart-summary{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;margin:0 0 5px!important;color:#718397!important;font-size:11px!important}
+main#analytics-screen.nv-finance.an-screen-active .chx-chart-summary bdi{color:#24455e!important;font-size:15px!important;font-weight:800!important}
+main#analytics-screen.nv-finance.an-screen-active .chx-plot{position:relative!important;min-height:238px!important;padding-inline-start:43px!important;box-sizing:border-box!important}
+main#analytics-screen.nv-finance.an-screen-active .chx-svg{height:200px!important;overflow:visible!important}
+main#analytics-screen.nv-finance.an-screen-active .chx-data{position:absolute!important;inset:0 0 29px 43px!important;cursor:crosshair!important;outline:none!important;touch-action:pan-y!important}
+main#analytics-screen.nv-finance.an-screen-active .chx-data:focus-visible{outline:2px solid #4b91d1!important;outline-offset:3px!important;border-radius:8px!important}
+main#analytics-screen.nv-finance.an-screen-active .chx-x-axis{left:43px!important;right:0!important;bottom:0!important}
+main#analytics-screen.nv-finance.an-screen-active .chx-y-labels{left:0!important;width:38px!important;font-size:9px!important;color:#8b9aaa!important}
+main#analytics-screen.nv-finance.an-screen-active .chx-tooltip{max-width:130px!important;padding:7px 9px!important;border-radius:10px!important;background:#173b56!important;color:#fff!important;box-shadow:0 5px 16px rgba(23,59,86,.18)!important}
+main#analytics-screen.nv-finance.an-screen-active .chx-tooltip b{font-size:11px!important}
+main#analytics-screen.nv-finance.an-screen-active .chx-tooltip small{font-size:9px!important}
+main#analytics-screen.nv-finance.an-screen-active .chx-selected-date{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;margin-top:7px!important;padding:9px 11px!important;border-radius:11px!important;background:#f4f8fc!important;color:#74869a!important;font-size:10px!important}
+main#analytics-screen.nv-finance.an-screen-active .chx-selected-date bdi{color:#24455e!important;font-size:12px!important;font-weight:800!important}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-highlights{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;overflow:visible!important;gap:10px!important}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-highlights>.an-highlight-card{width:auto!important;min-width:0!important;min-height:132px!important;flex:auto!important;scroll-snap-align:none!important}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-quick{display:grid!important;grid-template-columns:minmax(0,1fr)!important;overflow:visible!important;gap:9px!important}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-quick>.an-quick-card{width:100%!important;min-width:0!important;flex:auto!important;min-height:76px!important;scroll-snap-align:none!important}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-total{padding:17px 15px 15px!important;border-radius:22px!important;box-shadow:0 12px 30px rgba(44,76,110,.075)!important}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-heading{margin:23px 2px 10px!important;font-size:15px!important;font-weight:800!important;color:#304e64!important}
+@media(max-width:360px){main#analytics-screen.nv-finance.an-screen-active .chx-toolbar{align-items:stretch!important}main#analytics-screen.nv-finance.an-screen-active .chx-range,main#analytics-screen.nv-finance.an-screen-active .chx-mode{justify-content:center!important}main#analytics-screen.nv-finance.an-screen-active .chx-range button{padding-inline:8px!important}main#analytics-screen.nv-finance.an-screen-active .nv-spend-highlights{grid-template-columns:minmax(0,1fr)!important}}
+main#analytics-screen.nv-finance.an-screen-active .nf-mobile-dock.nv-ref-dock{z-index:11000!important;bottom:calc(12px + env(safe-area-inset-bottom))!important}
+main#analytics-screen.nv-finance.an-screen-active .nf-main{padding-bottom:calc(190px + env(safe-area-inset-bottom))!important}
 `}</style>
  </div>
 }
