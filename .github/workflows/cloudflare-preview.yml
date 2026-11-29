@@ -5,6 +5,7 @@ on:
     branches:
       - feature/homa-auth-part1
       - fix/forgot-password-email-delivery-branding
+      - fix/shared-calendar-picker-all-pages
   workflow_dispatch:
 
 permissions:
