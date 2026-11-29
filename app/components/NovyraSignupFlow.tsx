@@ -5,7 +5,7 @@ import {useForm} from "react-hook-form";
 import {z} from "zod";
 import {zodResolver} from "@hookform/resolvers/zod";
 import {ArrowLeft,ArrowRight,Globe,Eye,EyeOff,Wallet,BriefcaseBusiness,ShieldCheck,Check,LockKeyhole, Fingerprint, Sparkles} from "lucide-react";
-import {API_BASE,apiRequest,setSession,createPasswordSalt,derivePasswordHash,deriveAppLockHash,ApiRequestError} from "../lib/api";
+import {API_BASE,apiRequest,setSession,createPasswordSalt,derivePasswordHash,ApiRequestError} from "../lib/api";
 import {saveDeviceLock} from "../lib/device-lock";
 import {countries} from "../data/countries";
 import {currencies} from "../data/currencies";
