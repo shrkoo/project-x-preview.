@@ -5268,3 +5268,15 @@ main#analytics-screen.nv-finance.an-screen-active .an-quick-card small{white-spa
 /* Regional scroll affordances: keep the first quick action fully reachable in either direction. */
 main#analytics-screen.nv-finance.an-screen-active .nf-main{scroll-padding-block-end:calc(180px + env(safe-area-inset-bottom))!important;}
 main#analytics-screen.nv-finance.an-screen-active .nv-spend-quick{scroll-padding-inline-start:0!important;scroll-padding-inline-end:0!important;}
+
+/* Touch-first layout: Android browsers in "desktop site" mode can expose a wide
+   CSS viewport even on a phone. Keep the finance app in its phone layout on
+   coarse-pointer devices; normal desktop pointers retain the desktop layout. */
+@media (pointer:coarse) and (min-width:761px){
+  .nv-finance{width:min(100%,480px)!important;max-width:480px!important;margin-inline:auto!important;overflow-x:clip!important}
+  .nv-finance .nf-shell{display:block!important;grid-template-columns:minmax(0,1fr)!important;max-width:480px!important;padding:6px 12px 28px!important}
+  .nv-finance .nf-sidebar{display:none!important}
+  .nv-finance .nf-main{width:100%!important;max-width:480px!important;min-width:0!important;padding:8px 12px 170px!important}
+  .nv-finance nav.nf-mobile-dock.nv-ref-dock{position:fixed!important;z-index:1000!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;inset-inline:12px!important;bottom:calc(12px + env(safe-area-inset-bottom))!important;width:auto!important;max-width:456px!important;height:76px!important;min-height:76px!important;margin-inline:auto!important;padding:8px 10px!important}
+  .px-onboarding{width:min(100%,480px)!important;max-width:480px!important;margin-inline:auto!important}
+}
