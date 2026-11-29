@@ -1,5 +1,6 @@
 html.novyra-layout-phone main.nv-finance{width:min(100%,480px)!important;max-width:480px!important;margin-inline:auto!important;min-width:0!important}
-html.novyra-layout-desktop main.nv-finance{width:min(100%,1100px)!important;max-width:1100px!important;margin-inline:auto!important;min-width:0!important}
+html.novyra-layout-desktop main.nv-finance{width:min(100%,480px)!important;max-width:480px!important;margin-inline:auto!important;min-width:0!important}
+html.novyra-layout-desktop-wide main.nv-finance{width:min(100%,1100px)!important;max-width:1100px!important;margin-inline:auto!important;min-width:0!important}
 html.novyra-layout-desktop body{background:#edf4fb}
 html.novyra-layout-phone body{overflow-x:hidden}
 .novyra-desktop-site-hint{position:relative;z-index:2000;width:min(calc(100% - 24px),480px);margin:8px auto;padding:10px 12px;border:1px solid #d5e5f5;border-radius:12px;background:#fff;color:#36536f;font:12px/1.6 system-ui,sans-serif;display:flex;align-items:center;gap:8px}
