@@ -10,7 +10,7 @@ import { languages, languageByCode } from "./data/languages";
 import {removeDeviceLock} from "./lib/device-lock";
 
 type Language = (typeof languages)[number]["code"];
-type Account = { id: string; email: string; displayName: string; xp?: number; gamesPlayed?: number; role?: string; profile?: { accountType?: "personal" | "business"; appLockType?: "none"|"pin"|"pattern" } };
+type Account = { id: string; email: string; displayName: string; xp?: number; gamesPlayed?: number; role?: string; profile?: { accountType?: "personal" | "business"; appLockType?: "none"|"pin"|"pattern"|"biometric"; firstName?:string; lastName?:string; country?:string; currency?:string; calendar?:string; numberFormat?:string; weekStart?:"saturday"|"sunday"|"monday"; language?:Language; onboardingCompleted?:boolean } };
 
 const allowedLanguages = new Set(languages.map(item => item.code));
 
