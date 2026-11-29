@@ -1,8 +1,8 @@
 "use client";
 import {useEffect,useMemo,useState} from "react";
 import {apiRequest} from "../lib/api";
-import {formatMoney,parseMoney,normalizeLocalizedDigits} from "../lib/money";
-import {formatDate,formatNumber,localeForPreferences,type RegionalPreferences} from "../lib/regional-preferences";
+import {parseMoney,normalizeLocalizedDigits} from "../lib/money";
+import {formatDate,formatNumber,formatMoney as formatRegionalMoney,localeForPreferences,type RegionalPreferences} from "../lib/regional-preferences";
 import {localDateKey} from "../lib/personal-finance";
 import {Activity,ArrowLeft,ArrowRight,AudioLines,Banknote,Barcode, Bell,Building2,CalendarClock,Check,ChevronLeft,ChevronRight,ClipboardList,Cloud,Download,FileText,History,Lock,Package,Plus,Receipt,Search,Settings,ShieldCheck,Trash2,Users,Wallet,X} from "lucide-react";
 
@@ -17,7 +17,7 @@ const uid=()=>typeof crypto!=="undefined"&&"randomUUID"in crypto?crypto.randomUU
 const norm=(s:string)=>normalizeLocalizedDigits(s).replace(/٬/g,"").replace(/٫/g,".").replace(/،/g,".");
 const parseBank=(raw:string,currency:string)=>{const s=norm(raw);const amountMatch=s.match(/(?:مبلغ|واریز|برداشت|خرید|پرداخت|deposit|withdrawal|amount)[^0-9]{0,20}([0-9,]+(?:\\.[0-9]+)?)/i)||s.match(/([0-9,]{4,})\\s*(?:ریال|تومان|IRR|IRT)?/i);const balanceMatch=s.match(/(?:مانده|موجودی|balance)[^0-9]{0,20}([0-9,]+)/i);const dateMatch=s.match(/(14[0-9]{2}[/\\-][01]?[0-9][/\\-][0-3]?[0-9]|20[0-9]{2}[/\\-][01]?[0-9][/\\-][0-3]?[0-9])/);const withdrawal=/(برداشت|خرید|پرداخت|انتقال از|withdraw|debit)/i.test(s);const merchant=s.match(/(?:در|به|پذیرنده|فروشگاه)\\s*[:：]?\\s*([\\p{L}0-9 _-]{2,32})/u)?.[1]?.trim()||"";let amount=0,balance:number|null=null;try{if(amountMatch)amount=parseMoney(amountMatch[1],currency)}catch{}try{if(balanceMatch)balance=parseMoney(balanceMatch[1],currency)}catch{}return {amount,balance,date:dateMatch?.[1]||localDateKey(),kind:withdrawal?"expense":"income",merchant,raw};};
 export default function NovyraBusinessOperations({workspaceId,accountId,language,currency,region,onSwitchPersonal,onLogout,quickAddRequest,quickAddKind}:Props){
- const faMode=language==="fa";const t=(k:string)=>((titles[language]||localized[language]||titles.en)[k]||(localized[language]?.[k])||(titles.en[k])||k);const BackArrow=region.direction==="rtl"?ArrowRight:ArrowLeft;const ForwardArrow=region.direction==="rtl"?ChevronLeft:ChevronRight;const money=(n:number)=>formatMoney(n,{...region,currency,language});const number=(n:number)=>formatNumber(n,{...region,language});const date=(value:Date|string|number)=>formatDate(value,{...region,language});
+ const faMode=language==="fa";const t=(k:string)=>((titles[language]||localized[language]||titles.en)[k]||(localized[language]?.[k])||(titles.en[k])||k);const BackArrow=region.direction==="rtl"?ArrowRight:ArrowLeft;const ForwardArrow=region.direction==="rtl"?ChevronLeft:ChevronRight;const money=(n:number)=>formatRegionalMoney(n,{...region,currency,language});const number=(n:number)=>formatNumber(n,{...region,language});const date=(value:Date|string|number)=>formatDate(value,{...region,language});
  const [data,setData]=useState<any>(defaults),[loaded,setLoaded]=useState(false),[section,setSection]=useState("more"),[sub,setSub]=useState(""),[toast,setToast]=useState(""),[search,setSearch]=useState(""),[form,setForm]=useState<any>({}),[sms,setSms]=useState(""),[parsed,setParsed]=useState<any[]>([]),[voice,setVoice]=useState(false),[payId,setPayId]=useState("");
  const [teamRows,setTeamRows]=useState<Row[]>([]),[auditRows,setAuditRows]=useState<Row[]>([]),[journalRows,setJournalRows]=useState<Row[]>([]), [ledgerAccounts,setLedgerAccounts]=useState<Row[]>([]),[reminderRows,setReminderRows]=useState<Row[]>([]),[serverRole,setServerRole]=useState("owner");
  const [recordRevision,setRecordRevision]=useState(0);
