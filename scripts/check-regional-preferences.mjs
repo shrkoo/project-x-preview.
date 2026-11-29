@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {
   REGION_PROFILES, profilePreferences, applyRegionOverrides, defaultDateFormat, formatDate,
-  formatMoney, formatNumber, pct, compact, weekStart, weekRange, monthLength
+  formatMoney, formatNumber, pct, compact, weekStart, weekRange, monthLength, monthRange
 } from "../app/lib/regional-preferences.ts";
 import { currencies } from "../app/data/currencies.ts";
 
@@ -31,6 +31,7 @@ for (const expected of cases) {
   assert.ok(formatNumber(1_234, prefs).length > 0, expected.country + " number");
   assert.ok(formatDate(new Date("2026-11-28T12:00:00Z"), prefs).length > 0, expected.country + " date");
   assert.ok(monthLength(new Date("2026-11-28T12:00:00Z"), prefs) >= 28 && monthLength(new Date("2026-11-28T12:00:00Z"), prefs) <= 31, expected.country + " calendar month length");
+  const activeMonth=monthRange("2026-11-28",prefs);\n  assert.ok(activeMonth.start<="2026-11-28"&&activeMonth.end>="2026-11-28",expected.country+" active month bounds");\n  assert.equal(activeMonth.days,monthLength("2026-11-28",prefs),expected.country+" active month range length");
   assert.equal(weekStart(new Date("2026-11-24T12:00:00Z"), prefs.firstDay).getUTCDay(), ({saturday:6,sunday:0,monday:1,tuesday:2,wednesday:3,thursday:4,friday:5})[prefs.firstDay]);
   const range = weekRange(new Date("2026-11-28T12:00:00Z"), prefs);
   assert.equal(Math.round((range.end.getTime()-range.start.getTime())/86400000), 6, expected.country + " week range");
