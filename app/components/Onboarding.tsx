@@ -323,9 +323,10 @@ export default function Onboarding({ onComplete, initialNotice }: Props) {
       if (mode === "signup") persistRegionalPreferences();
       const signedInUser = { ...data.user, displayName: data.user.displayName || [firstName,lastName].filter(Boolean).join(" ") };
       if (mode === "signup") {
-        await saveDeviceLock(signedInUser.id,lockType,lockType==="pin"||lockType==="pattern"?lockSecret:undefined);
+        const localLockType=lockType==="pin"||lockType==="pattern"?lockType:"none";
+        await saveDeviceLock(signedInUser.id,localLockType,localLockType==="pin"||localLockType==="pattern"?lockSecret:undefined);
         persistRegionalPreferences();
-        localStorage.setItem("projectx-app-lock-type",lockType);
+        localStorage.setItem("projectx-app-lock-type",localLockType);
         localStorage.setItem("projectx-app-lock-user",signedInUser.id);
         if (lockHash) localStorage.setItem("projectx-app-lock-hash",lockHash);
         else { localStorage.removeItem("projectx-app-lock-hash"); localStorage.removeItem("projectx-app-lock-credential"); }
