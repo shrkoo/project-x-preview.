@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { API_BASE, apiRequest, setSession, createPasswordSalt, derivePasswordHash } from "../lib/api";
+import { API_BASE, apiRequest, setSession, createPasswordSalt, derivePasswordHash, deriveAppLockHash } from "../lib/api";
+import { saveDeviceLock } from "../lib/device-lock";
 import { countries } from "../data/countries";
 import { currencies } from "../data/currencies";
 import { languages, languageByCode } from "../data/languages";
@@ -357,7 +358,7 @@ export default function Onboarding({ onComplete, initialNotice }: Props) {
     if(!firstName.trim()||!lastName.trim()){setNotice(t("missingName"));return;}
     setBusy(true);setNotice("");
     try {
-      const lockHash=lockType==="none"?null:await derivePasswordHash(lockSecret,email.trim().toLowerCase());
+      const lockHash=lockType==="none"?null:await deriveAppLockHash(lockSecret,email.trim().toLowerCase());
       const profilePatch:Record<string,unknown>={
         firstName:firstName.trim(),lastName:lastName.trim(),country:countryCode,currency:regional.currency,
         calendar:regional.calendar,numberFormat:new Intl.NumberFormat(localeForPreferences({...profilePreferences(countryCode),language,calendar:regional.calendar,numberSystem:regional.digits})).format(1234.56),
@@ -369,10 +370,9 @@ export default function Onboarding({ onComplete, initialNotice }: Props) {
       persistRegionalPreferences();
       localStorage.setItem("projectx-account-type",accountType);
       if(lockTouched){
-        localStorage.setItem("projectx-app-lock-type",lockType);
-        localStorage.setItem("projectx-app-lock-user",user.id);
+        await saveDeviceLock(user.id,lockType==="biometric"?"none":lockType,lockType==="pin"||lockType==="pattern"?lockSecret:undefined);
         if(lockHash)localStorage.setItem("projectx-app-lock-hash",lockHash);
-        else{localStorage.removeItem("projectx-app-lock-hash");localStorage.removeItem("projectx-app-lock-credential");}
+        else localStorage.removeItem("projectx-app-lock-hash");
       }
       const refreshed=await apiRequest<{user:User}>("/auth/me");
       localStorage.setItem("projectx-first-run-complete","1");
@@ -513,16 +513,16 @@ export default function Onboarding({ onComplete, initialNotice }: Props) {
               <label>{t("weekStart")}<select value={regional.weekStart} onChange={e=>{setRegional(v=>({...v,weekStart:e.target.value as WeekStartCode}));setRegionalOverrides(v=>({...v,firstDay:true}))}}>{weekdays.map(item=><option key={item.code} value={item.code}>{localizedWeekday(item.code,item.name)}</option>)}</select></label>
             </div>
           </div>
-          <div className="px-signup-section">
+          {!googlePending&&<div className="px-signup-section">
             <h2>{t("password")}</h2>
             <label className="px-field"><span>{t("password")}</span><span className="px-password-wrap"><input type={showPassword?"text":"password"} autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)} /><button type="button" onClick={()=>setShowPassword(v=>!v)} aria-label={showPassword?t("hidePassword"):t("showPassword")}><EyeMark visible={showPassword}/></button></span></label>
             <div className="px-password-strength"><span>{t("passwordStrength")}: </span><b>{passwordStrengthScore<3?t("weak"):passwordStrengthScore<4?t("medium"):t("strong")}</b><div style={{height:5,borderRadius:8,background:"rgba(120,130,150,.22)",overflow:"hidden",marginTop:6}}><div style={{height:"100%",width:(passwordStrengthScore*20)+"%",background:passwordStrengthScore<3?"#c45d5d":passwordStrengthScore<4?"#c39a42":"#39956b",transition:"width .2s"}}/></div></div>
             <label className="px-field"><span>{t("confirm")}</span><span className="px-password-wrap"><input type={showConfirm?"text":"password"} autoComplete="new-password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} /><button type="button" onClick={()=>setShowConfirm(v=>!v)} aria-label={showConfirm?t("hidePassword"):t("showPassword")}><EyeMark visible={showConfirm}/></button></span></label>
             {confirmPassword&&password!==confirmPassword&&<small role="alert">{t("passwordMismatch")}</small>}
-          </div>
+          </div>}
           <div className="px-signup-section">
             <h2>{t("lockTitle")}</h2><p className="px-stage-subtitle">{t("lockExplain")}</p>
-            <div className="px-lock-options">{(["none","pin","pattern","biometric"] as const).map(value=><button type="button" key={value} className={lockType===value?"is-selected":""} onClick={()=>{setLockType(value);setLockSecret("");setLockTouched(true);}}>{t(value==="none"?"noLock":value)}</button>)}</div>
+            <div className="px-lock-options">{(googlePending?["none","pin","pattern"] as const:["none","pin","pattern","biometric"] as const).map(value=><button type="button" key={value} className={lockType===value?"is-selected":""} onClick={()=>{setLockType(value);setLockSecret("");setLockTouched(true);}}>{t(value==="none"?"noLock":value)}</button>)}</div>
             {lockType==="pin"&&<label className="px-field"><span>{t("lockSecret")}</span><input type="password" inputMode="numeric" value={lockSecret} onChange={e=>setLockSecret(e.target.value.replace(/[^0-9]/g,"").slice(0,12))} autoComplete="off" /></label>}
             {lockType==="pattern"&&<div className="px-lock-grid" role="group" aria-label={t("pattern")}>{Array.from({length:9},(_,i)=>String(i+1)).map(point=><button type="button" key={point} aria-pressed={lockSecret.includes(point)} className={lockSecret.includes(point)?"is-selected":""} onClick={()=>setLockSecret(value=>value.includes(point)?value:value+point)}>{lockSecret.includes(point)?"●":"○"}</button>)}<button type="button" className="px-pattern-clear" onClick={()=>setLockSecret("")}>{t("clearPattern")}</button></div>}
             {lockType==="biometric"&&<><p role="status">{lockSecret?t("biometric"):t("biometricUnsupported")}</p><button type="button" className="px-skip-action" disabled={busy} onClick={registerBiometric}>{busy?"…":t("biometric")}</button></>}
@@ -530,7 +530,7 @@ export default function Onboarding({ onComplete, initialNotice }: Props) {
           <div className="px-signup-section">
             <h2>{t("accountType")}</h2><div className="px-lock-options"><button type="button" className={accountType==="personal"?"is-selected":""} onClick={()=>setAccountType("personal")}>{t("personal")}</button><button type="button" className={accountType==="business"?"is-selected":""} onClick={()=>setAccountType("business")}>{t("business")}</button></div>
           </div>
-          <button className="px-primary-action" disabled={busy} onClick={async()=>{if(!firstName.trim()){setNotice(t("firstRequired"));return;}if(!lastName.trim()){setNotice(t("lastRequired"));return;}if(!/^\S+@\S+\.\S+$/.test(email.trim())){setNotice(t("emailInvalid"));return;}if(password.length<10){setNotice(t("weakPassword"));return;}if(password!==confirmPassword){setNotice(t("passwordMismatch"));return;}if(lockType==="pin"&&lockSecret.length<6||lockType==="pattern"&&lockSecret.length<4){setNotice(t("lockRequired"));return;}if(lockType==="biometric"&&!lockSecret){setNotice(t("biometricUnsupported"));return;}if(googlePending){await finishGoogleOnboarding();return;}setMode("signup");await submitAuth();}}>{busy?t("creatingAccount"):t("createAccount")} ↗</button>
+          <button className="px-primary-action" disabled={busy} onClick={async()=>{if(!firstName.trim()){setNotice(t("firstRequired"));return;}if(!lastName.trim()){setNotice(t("lastRequired"));return;}if(!/^\S+@\S+\.\S+$/.test(email.trim())){setNotice(t("emailInvalid"));return;}if(!googlePending&&password.length<10){setNotice(t("weakPassword"));return;}if(!googlePending&&password!==confirmPassword){setNotice(t("passwordMismatch"));return;}if(lockType==="pin"&&lockSecret.length<6||lockType==="pattern"&&lockSecret.length<4){setNotice(t("lockRequired"));return;}if(lockType==="biometric"&&!lockSecret){setNotice(t("biometricUnsupported"));return;}if(googlePending){await finishGoogleOnboarding();return;}setMode("signup");await submitAuth();}}>{busy?t("creatingAccount"):t("createAccount")} ↗</button>
           <button type="button" className="px-switch-mode" onClick={()=>{setMode("login");setStage("login");setNotice("");}}>{t("haveAccount")} {t("loginLink")}</button>
         </div>}
         {stage === "firstName" && <div className="px-glass-panel px-auth-panel">
@@ -594,7 +594,7 @@ export default function Onboarding({ onComplete, initialNotice }: Props) {
         {stage === "appLock" && <div className="px-glass-panel px-auth-panel">
           <button className="px-back-link" onClick={()=>setStage("confirmPassword")}>{t("back")}</button><div className="px-eyebrow">Homa AI / SIGN UP</div>
           <h1>{t("lockTitle")}</h1><p className="px-stage-subtitle">{t("lockExplain")}</p>
-          <div className="px-lock-options">{(["none","pin","pattern","biometric"] as const).map(value=><button type="button" key={value} className={lockType===value?"is-selected":""} onClick={()=>{setLockType(value);setLockSecret("");setLockTouched(true);}}>{t(value==="none"?"noLock":value)}</button>)}</div>
+          <div className="px-lock-options">{(["none","pin","pattern"] as const).map(value=><button type="button" key={value} className={lockType===value?"is-selected":""} onClick={()=>{setLockType(value);setLockSecret("");setLockTouched(true);}}>{t(value==="none"?"noLock":value)}</button>)}</div>
           {lockType==="pin"&&<label className="px-field"><span>{t("lockSecret")}</span><input type="password" inputMode="numeric" value={lockSecret} onChange={e=>setLockSecret(e.target.value.replace(/[^0-9]/g,"").slice(0,12))} autoComplete="off" /></label>}{lockType==="pattern"&&<div className="px-lock-grid" role="group" aria-label={t("pattern")}>{Array.from({length:9},(_,i)=>String(i+1)).map(point=><button type="button" key={point} aria-pressed={lockSecret.includes(point)} className={lockSecret.includes(point)?"is-selected":""} onClick={()=>setLockSecret(value=>value.includes(point)?value:value+point)}>{lockSecret.includes(point)?"●":"○"}</button>)}<button type="button" className="px-pattern-clear" onClick={()=>setLockSecret("")}>{t("clearPattern")}</button></div>}
           {lockType==="biometric"&&<><p role="status">{lockSecret?t("biometric"):t("biometricUnsupported")}</p><button type="button" className="px-skip-action" disabled={busy} onClick={registerBiometric}>{busy?"…":t("biometric")}</button></>}
           <button className="px-primary-action" onClick={()=>{if(lockType==="biometric"&&!lockSecret){setNotice(t("biometricUnsupported"));return;}if(lockType==="pin"&&lockSecret.length<6){setNotice(t("lockRequired"));return;}if(lockType==="pattern"&&lockSecret.length<4){setNotice(t("lockRequired"));return;}setNotice("");setStage("accountType");}}>{t("next")} ↗</button>

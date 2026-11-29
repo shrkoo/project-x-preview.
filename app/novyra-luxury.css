@@ -578,6 +578,7 @@
 @media(max-width:760px){
   .nv-finance{padding-bottom:calc(105px + env(safe-area-inset-bottom))!important}
   .nv-finance .nf-sidebar{display:none!important}
+  .nv-finance .nf-shell{display:block!important;grid-template-columns:minmax(0,1fr)!important;max-width:100%!important}
   .nv-finance .nf-main{padding:24px 15px 26px!important}
   .nv-finance .nf-page-top{gap:13px;margin-bottom:20px}
   .nv-finance .nf-page-top h1{font-size:25px!important;margin:8px 0 5px}

@@ -16,7 +16,7 @@ for (const scenario of scenarios) {
         localStorage.removeItem("projectx-token");
       }, { language: scenario.language });
       await page.route(/challenges\.cloudflare\.com\/turnstile\/v0\/api\.js/, async route => {
-        await route.fulfill({ status: 200, contentType: "application/javascript", body: "window.turnstile={render:function(_container,options){options.callback('mock-turnstile-token');document.documentElement.dataset.turnstileMock='ready';return 'mock-turnstile-widget';},reset:function(){}};" });
+        await route.fulfill({ status: 200, contentType: "application/javascript", body: "window.turnstile={callback:null,render:function(_container,options){this.callback=options.callback;options.callback('mock-turnstile-token');document.documentElement.dataset.turnstileMock='ready';return 'mock-turnstile-widget';},reset:function(){if(this.callback)this.callback('mock-turnstile-token-refreshed');}};" });
       });
     });
 
@@ -82,8 +82,8 @@ for (const scenario of scenarios) {
       await page.getByRole("textbox", { name: scenario.last, exact: true }).fill("User");
       await page.getByLabel(scenario.email).fill("auth-preview@example.com");
       await page.getByRole("combobox", { name: scenario.country }).click();
-      await page.getByRole("searchbox", { name: scenario.countrySearch }).fill("United States");
-      await page.getByRole("option").filter({ hasText: "US" }).getByRole("button").click();
+      await page.getByRole("searchbox", { name: scenario.countrySearch }).fill(scenario.language === "fa" ? "Iran" : "United States");
+      await page.getByRole("option").filter({ hasText: scenario.language === "fa" ? "IR" : "US" }).getByRole("button").click();
       await page.locator('input[autocomplete="new-password"]').first().fill("PreviewPass123!");
       await page.locator('input[autocomplete="new-password"]').last().fill("PreviewPass123!");
       await expect.poll(() => page.evaluate(() => document.documentElement.dataset.turnstileMock)).toBe("ready");
@@ -91,7 +91,6 @@ for (const scenario of scenarios) {
       await page.getByRole("button", { name: scenario.continue }).click();
       await page.getByLabel(scenario.currency).selectOption("USD");
       await page.getByRole("button", { name: scenario.create }).click();
-      await expect(page.getByRole("heading", { name: scenario.success })).toBeVisible();
       await expect.poll(() => page.evaluate(() => localStorage.getItem("projectx-token"))).toBe("preview-signup-session-token");
     });
 

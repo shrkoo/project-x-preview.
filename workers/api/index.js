@@ -161,7 +161,10 @@ async function authenticate(request, db) {
   const token = request.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
   if (!token || token.length < 30) return null;
   const tokenHash = await digest(token);
-  return await db.prepare("SELECT u.id,u.email,u.password_hash,u.password_salt,u.display_name,u.xp,u.games_played,u.role,u.username,u.avatar_url,u.bio,u.first_name,u.last_name,u.country,u.currency,u.calendar,u.number_format,u.number_system,u.date_format,u.text_direction,u.week_start,u.language,u.account_type,u.app_lock_type,u.app_lock_hash,u.app_lock_timeout,u.lock_failed_attempts,u.onboarding_completed FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?").bind(tokenHash,Date.now()).first();
+  const user = await db.prepare("SELECT u.id,u.email,u.password_hash,u.password_salt,u.display_name,u.xp,u.games_played,u.role,u.username,u.avatar_url,u.bio,u.first_name,u.last_name,u.country,u.currency,u.calendar,u.number_format,u.number_system,u.date_format,u.text_direction,u.week_start,u.language,u.account_type,u.app_lock_type,u.app_lock_hash,u.app_lock_timeout,u.lock_failed_attempts,u.onboarding_completed FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?").bind(tokenHash,Date.now()).first();
+  // Sliding 30-day session: active users stay signed in; inactivity still expires the session.
+  if (user) await db.prepare("UPDATE sessions SET expires_at=? WHERE token_hash=?").bind(Date.now() + 30 * 24 * 60 * 60 * 1000, tokenHash).run();
+  return user;
 }
 
 const BUSINESS_ROLE_PERMISSIONS = {
