@@ -5,6 +5,7 @@ on:
     branches:
       - feature/homa-auth-part1
       - fix/session-onboarding-layout
+      - fix/session-onboarding-layout-from-current-head
   pull_request:
 
 permissions:
