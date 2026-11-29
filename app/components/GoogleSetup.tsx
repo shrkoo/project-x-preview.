@@ -29,6 +29,11 @@ export default function GoogleSetup({ user, onComplete }: Props) {
   const [lockValue, setLockValue] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const patternPoints = lockValue.split("-").filter(Boolean);
+
+  function addPatternPoint(point: string) {
+    if (!patternPoints.includes(point)) setLockValue(current => current ? current + "-" + point : point);
+  }
 
   function changeCountry(code: string) {
     const selected = countries.find(item => item.code === code) || countries[0];
@@ -115,9 +120,16 @@ export default function GoogleSetup({ user, onComplete }: Props) {
               <option value="none">بدون رمز — ورود مستقیم</option><option value="pin">رمز عددی PIN</option><option value="pattern">الگوی ترسیمی (ترتیب نقاط ۱ تا ۹)</option>
             </select>
           </div>
-          {lockType !== "none" && <label className="px-field"><span>{lockType === "pin" ? "PIN (۴ تا ۸ رقم)" : "الگو (مثلاً 1-2-5-8)"}</span>
-            <input value={lockValue} onChange={event => setLockValue(event.target.value)} type={lockType === "pin" ? "password" : "text"} inputMode={lockType === "pin" ? "numeric" : "text"} autoComplete="new-password" />
+          {lockType === "pin" && <label className="px-field"><span>PIN (۴ تا ۸ رقم)</span>
+            <input value={lockValue} onChange={event => setLockValue(event.target.value)} type="password" inputMode="numeric" autoComplete="new-password" />
           </label>}
+          {lockType === "pattern" && <div className="px-field"><span>الگوی خود را روی شبکه رسم کن (حداقل ۴ نقطه)</span>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 54px)", gap: 10, justifyContent: "center", padding: "12px 0" }}>
+              {Array.from({ length: 9 }, (_, index) => String(index + 1)).map(point => <button key={point} type="button" disabled={patternPoints.includes(point)} onClick={() => addPatternPoint(point)} style={{ width: 54, height: 54, borderRadius: "50%", border: "1px solid #c9b58e", background: patternPoints.includes(point) ? "#c9b58e" : "transparent", color: patternPoints.includes(point) ? "#171717" : "inherit", fontSize: 17 }}>{point}</button>)}
+            </div>
+            <small style={{ display: "block", textAlign: "center" }}>نقاط انتخاب‌شده: {patternPoints.length ? patternPoints.join(" → ") : "هنوز انتخاب نشده"}</small>
+            <button type="button" className="px-skip-action" onClick={() => setLockValue("")}>پاک کردن الگو</button>
+          </div>}
           {error && <p role="alert" className="px-stage-subtitle">{error}</p>}
           <button type="button" className="px-primary-action" disabled={busy} onClick={finish}>{busy ? "در حال ذخیره..." : "ذخیره و ورود به برنامه"} <span>↗</span></button>
           <p className="px-footnote">از این پس با بازگشت به برنامه، ثبت‌نام و ورود دوباره لازم نیست. قفل دستگاه هم اختیاری است.</p>
