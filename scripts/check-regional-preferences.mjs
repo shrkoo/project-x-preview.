@@ -79,6 +79,14 @@ for (const expected of cases) {
   assert.equal(country.weekStart,expected.firstDay,expected.country+" country week start comes from profile");
   assert.equal(country.defaultNumberSystem,expected.numberSystem,expected.country+" country digits come from profile");
 }
+for (const country of countries) {
+  if (REGION_PROFILES[country.code]) continue;
+  const prefs=profilePreferences(country.code);
+  assert.equal(prefs.currency,country.defaultCurrency==="XXX"?"USD":country.defaultCurrency,country.code+" regional currency comes from the country catalog");
+  assert.equal(prefs.language,country.defaultLanguage,country.code+" regional language comes from the country catalog");
+  assert.equal(prefs.firstDay,country.weekStart,country.code+" regional week start comes from the country catalog");
+  assert.equal(prefs.numberSystem,country.defaultNumberSystem,country.code+" regional numbering system comes from the country catalog");
+}
 const norway = countries.find(item => item.code === "NO");
 assert.ok(norway, "Norway country option exists");
 assert.equal(norway.defaultCurrency, "NOK", "non-profile countries retain their catalog currency");
