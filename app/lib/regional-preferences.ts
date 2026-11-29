@@ -59,7 +59,7 @@ export function applyRegionOverrides(profilePrefs:RegionalPreferences,saved:Part
     if(saved.overrides&&typeof saved.overrides[key]==="boolean")return saved.overrides[key]!;
     return has(key as keyof RegionalPreferences);
   };
-  const numberOverride=explicit("digits")||has("numberSystem"),calendarOverride=explicit("calendar");
+  const digitFlag=typeof (saved as any).digitsManual==="boolean"||typeof saved.overrides?.digits==="boolean";const numberOverride=digitFlag?explicit("digits"):(explicit("digits")||has("numberSystem")),calendarOverride=explicit("calendar");
   const legacyNumber=(saved as any).digits==="fa"?"arabext":(saved as any).digits==="ar"?"arab":(saved as any).digits==="en"?"latn":saved.numberSystem;
   const legacyCalendar=saved.calendar==="jalali"?"persian":saved.calendar==="gregorian"?"gregory":saved.calendar;
   return {...profilePrefs,...saved,
