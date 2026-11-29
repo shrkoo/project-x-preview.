@@ -5241,3 +5241,13 @@ main#analytics-screen.nv-finance.an-screen-active .an-quick-card small{
   display:block!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;
   overflow-wrap:anywhere!important
 }
+
+/* Country-aware chart: keep the plotting coordinate system strictly LTR. */
+main#analytics-screen.nv-finance.an-screen-active .chx-plot,
+main#analytics-screen.nv-finance.an-screen-active .chx-data,
+main#analytics-screen.nv-finance.an-screen-active .chx-svg,
+main#analytics-screen.nv-finance.an-screen-active .chx-x-axis{direction:ltr!important}
+main#analytics-screen.nv-finance.an-screen-active .chx-data{inset-inline-start:2.3529411765%!important;inset-inline-end:auto!important}
+main#analytics-screen.nv-finance.an-screen-active .chx-x-axis{inset-inline-start:2.3529411765%!important;inset-inline-end:auto!important}
+main#analytics-screen.nv-finance.an-screen-active .chx-y-labels{direction:var(--chx-label-direction,ltr)!important}
+main#analytics-screen.nv-finance.an-screen-active .chx-y-labels>span{text-align:end!important}
