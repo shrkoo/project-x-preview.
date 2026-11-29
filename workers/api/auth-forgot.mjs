@@ -102,11 +102,13 @@ export async function handleForgotPassword({ body, request, db, env, requestId, 
     const token = await issueEmailToken(db, target.id, "reset", 30 * 60 * 1000);
     const link = (env.APP_URL || "https://novyra.pages.dev") + "/?reset=" + encodeURIComponent(token);
     try {
-      await sendMail(env, target.email, "بازیابی رمز عبور HomaAi", renderHomaAiResetEmail({ actionUrl: link }));
+      const delivery = await sendMail(env, target.email, "بازیابی رمز عبور HomaAi", renderHomaAiResetEmail({ actionUrl: link }));
+      console.log("novyra-password-reset-email-accepted", { requestId, provider: delivery?.provider || "configured", messageId: delivery?.messageId || null });
     } catch (error) {
+      await db.prepare("UPDATE email_tokens SET used_at=CURRENT_TIMESTAMP WHERE user_id=? AND kind='reset' AND used_at IS NULL").bind(target.id).run();
       logError({ requestId, route: "/auth/forgot-password", code: "EMAIL_SEND_FAILED", errorName: String(error?.name || "Error"), message: String(error?.message || "Email provider failure").slice(0, 160) });
       // Keep the public response identical for known and unknown accounts.
-      // The provider failure is recorded above for operators; do not expose account existence.
+      // Invalidate the unsent token so it cannot strand the account.
     }
   }
 
