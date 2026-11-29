@@ -94,6 +94,7 @@ export default function Home() {
     }
 
     const token = localStorage.getItem("projectx-token");
+    if (token && localStorage.getItem("projectx-google-onboarding-pending")==="1") { setGoogleOnboarding(true); setStartupReady(true); return () => { alive = false; }; }
     if (!token) {
       setStartupReady(true);
       return () => { alive = false; };
@@ -116,6 +117,7 @@ export default function Home() {
   }, []);
 
   function completeOnboarding(user: Account | null, nextLanguage: Language) {
+    localStorage.removeItem("projectx-google-onboarding-pending");
     setLanguage(nextLanguage);
     localStorage.setItem("projectx-language", nextLanguage);
     document.documentElement.lang = nextLanguage;
