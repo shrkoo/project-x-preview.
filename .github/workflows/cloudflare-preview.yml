@@ -4,13 +4,14 @@ on:
   push:
     branches:
       - feature/homa-auth-part1
+      - fix/forgot-password-email-delivery-branding
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: cloudflare-preview-feature-homa-auth-part1
+  group: cloudflare-preview-auth
   cancel-in-progress: true
 
 jobs:
@@ -173,14 +174,14 @@ jobs:
           exit "$test_status"
 
       - name: Deploy Pages preview only
-        run: npx wrangler pages deploy out --project-name novyra --branch feature-homa-auth-part1
+        run: npx wrangler pages deploy out --project-name novyra --branch fix-forgot-password-email-delivery-branding
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
       - name: Smoke-test deployed preview Pages site
         env:
-          PREVIEW_PAGES_URL: https://feature-homa-auth-part1.novyra.pages.dev
+          PREVIEW_PAGES_URL: https://fix-forgot-password-email-de.novyra.pages.dev
         run: |
           set -euo pipefail
           html="$(curl --fail --silent --show-error "$PREVIEW_PAGES_URL/")"
@@ -189,12 +190,12 @@ jobs:
 
       - name: Verify live Preview version stamp
         env:
-          PREVIEW_PAGES_URL: https://feature-homa-auth-part1.novyra.pages.dev
+          PREVIEW_PAGES_URL: https://fix-forgot-password-email-de.novyra.pages.dev
         run: |
           set -euo pipefail
           for attempt in $(seq 1 30); do
             if curl --fail --silent --show-error "$PREVIEW_PAGES_URL/version.json?verify=$GITHUB_SHA" --output /tmp/preview-version.json; then
-              if node -e 'const d=require("/tmp/preview-version.json");if(d.commit!==process.env.GITHUB_SHA||d.branch!=="feature/homa-auth-part1")process.exit(1);console.log("Live Preview version:",d.shortCommit,d.builtAt)' ; then
+              if node -e 'const d=require("/tmp/preview-version.json");if(d.commit!==process.env.GITHUB_SHA||d.branch!=="fix/forgot-password-email-delivery-branding")process.exit(1);console.log("Live Preview version:",d.shortCommit,d.builtAt)' ; then
                 exit 0
               fi
             fi

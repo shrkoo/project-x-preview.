@@ -4,7 +4,7 @@ export function normalizeEmail(value) {
   const normalized = String(value ?? "").normalize("NFKC").replace(EMAIL_INVISIBLE, "").trim();
   const at = normalized.lastIndexOf("@");
   if (at < 0) return normalized;
-  return normalized.slice(0, at) + "@" + normalized.slice(at + 1).toLowerCase();
+  return normalized.toLowerCase();
 }
 
 export function isValidEmail(value) {

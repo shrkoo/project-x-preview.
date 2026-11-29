@@ -26,30 +26,37 @@ const digest = async value => {
 
 
 async function sendMail(env,to,subject,html) {
- if(String(env.EMAIL_BRIDGE_URL||"").trim() && String(env.EMAIL_BRIDGE_SECRET||"").trim()) {
-  const bridgeUrl=String(env.EMAIL_BRIDGE_URL).trim();
-  const bridgeSecret=String(env.EMAIL_BRIDGE_SECRET).trim();
-  const response=await fetch(bridgeUrl,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({secret:bridgeSecret,to,subject,html}),redirect:"follow"});
-  const responseText=await response.text();
-  if(!response.ok) {
-    console.error("novyra-email-bridge-http",response.status,responseText.slice(0,500));
-    throw new Error("email_bridge_http_"+response.status);
+ const failures=[];
+ const bridgeUrl=String(env.EMAIL_BRIDGE_URL||"").trim();
+ const bridgeSecret=String(env.EMAIL_BRIDGE_SECRET||"").trim();
+ if(bridgeUrl && bridgeSecret) {
+  try {
+   const response=await fetch(bridgeUrl,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({secret:bridgeSecret,to,subject,html}),redirect:"follow"});
+   const responseText=await response.text();
+   if(!response.ok) throw new Error("bridge_http_"+response.status);
+   let result;
+   try { result=JSON.parse(responseText); } catch { throw new Error("bridge_invalid_json"); }
+   if(result?.success!==true) throw new Error("bridge_rejected");
+   return {provider:"bridge",messageId:result.messageId||result.id||null};
+  } catch(error) {
+   failures.push("bridge:"+String(error?.message||"failed").slice(0,100));
+   console.error("novyra-email-provider-failed",{provider:"bridge",reason:failures[failures.length-1]});
   }
-  let result;
-  try { result=JSON.parse(responseText); } catch {
-    console.error("novyra-email-bridge-invalid-json",response.headers.get("content-type"),responseText.slice(0,500));
-    throw new Error("email_bridge_invalid_response");
-  }
-  if(result?.success!==true) {
-    console.error("novyra-email-bridge-rejected",JSON.stringify(result).slice(0,500));
-    throw new Error("email_bridge_delivery_failed");
-  }
-  return true;
  }
- if(!env.RESEND_API_KEY || !env.EMAIL_FROM) return false;
- const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":`Bearer ${env.RESEND_API_KEY}`,"Content-Type":"application/json"},body:JSON.stringify({from:env.EMAIL_FROM,to:[to],subject,html})});
- if(!response.ok) throw new Error("email_provider_error");
- return true;
+ if(env.RESEND_API_KEY && env.EMAIL_FROM) {
+  try {
+   const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":`Bearer ${env.RESEND_API_KEY}`,"Content-Type":"application/json"},body:JSON.stringify({from:env.EMAIL_FROM,to:[to],subject,html})});
+   const responseText=await response.text();
+   let result={};
+   try { result=JSON.parse(responseText); } catch {}
+   if(!response.ok || !result?.id) throw new Error("resend_http_"+response.status);
+   return {provider:"resend",messageId:result.id};
+  } catch(error) {
+   failures.push("resend:"+String(error?.message||"failed").slice(0,100));
+   console.error("novyra-email-provider-failed",{provider:"resend",reason:failures[failures.length-1]});
+  }
+ }
+ throw new Error(failures.length ? "all_email_providers_failed:"+failures.join("|") : "email_provider_not_configured");
 }
 const hasMailProvider = env => Boolean((String(env.EMAIL_BRIDGE_URL||"").trim() && String(env.EMAIL_BRIDGE_SECRET||"").trim()) || (env.RESEND_API_KEY && env.EMAIL_FROM));
 

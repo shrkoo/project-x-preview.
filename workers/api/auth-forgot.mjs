@@ -47,7 +47,7 @@ function renderHomaAiResetEmail({ actionUrl }) {
           <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;margin:0 0 22px;border:1px solid #35443f;border-radius:14px;background-color:#18221f;">
             <tr><td style="padding:15px 17px;text-align:right;">
               <div style="margin-bottom:5px;color:#9be7cf;font-size:12px;font-weight:700;">یادآوری امنیتی</div>
-              <div style="color:#c4d5ce;font-size:12px;line-height:2;">این لینک فقط تا یک ساعت معتبر است و پس از آن منقضی می‌شود.</div>
+              <div style="color:#c4d5ce;font-size:12px;line-height:2;">این لینک فقط تا ۳۰ دقیقه معتبر است و پس از آن منقضی می‌شود.</div>
             </td></tr>
           </table>
           <p style="margin:0 0 9px;color:#969aaa;font-size:11px;line-height:2;">اگر دکمه بالا باز نشد، نشانی زیر را در مرورگر خود کپی کنید:</p>
@@ -96,17 +96,19 @@ export async function handleForgotPassword({ body, request, db, env, requestId, 
     return json({ code: "RATE_LIMITED", message: "برای ارسال دوباره کمی صبر کن.", requestId, retryAfterSeconds: 60 }, 429);
   }
 
-  const target = await db.prepare("SELECT id,email FROM users WHERE email=?").bind(email).first();
+  const target = await db.prepare("SELECT id,email FROM users WHERE lower(trim(email))=lower(?)").bind(email).first();
   if (target) {
     await db.prepare("UPDATE email_tokens SET used_at=CURRENT_TIMESTAMP WHERE user_id=? AND kind='reset' AND used_at IS NULL").bind(target.id).run();
     const token = await issueEmailToken(db, target.id, "reset", 30 * 60 * 1000);
     const link = (env.APP_URL || "https://novyra.pages.dev") + "/?reset=" + encodeURIComponent(token);
     try {
-      await sendMail(env, target.email, "بازیابی رمز عبور HomaAi", renderHomaAiResetEmail({ actionUrl: link }));
+      const delivery = await sendMail(env, target.email, "بازیابی رمز عبور HomaAi", renderHomaAiResetEmail({ actionUrl: link }));
+      console.log("novyra-password-reset-email-accepted", { requestId, provider: delivery?.provider || "configured", messageId: delivery?.messageId || null });
     } catch (error) {
+      await db.prepare("UPDATE email_tokens SET used_at=CURRENT_TIMESTAMP WHERE user_id=? AND kind='reset' AND used_at IS NULL").bind(target.id).run();
       logError({ requestId, route: "/auth/forgot-password", code: "EMAIL_SEND_FAILED", errorName: String(error?.name || "Error"), message: String(error?.message || "Email provider failure").slice(0, 160) });
       // Keep the public response identical for known and unknown accounts.
-      // The provider failure is recorded above for operators; do not expose account existence.
+      // Invalidate the unsent token so it cannot strand the account.
     }
   }
 
