@@ -1,12 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { calculateAccountBalances, dateOffsetInTehran, isValidTransfer, parseBankSms, summarizeTransactions, tehranDateKey, validatePersonalTransaction, resolvePersonalTransactionTitle, formatTehranPersianDate, transferValidationMessage } from "./personal-finance.ts";
-import { parseMoney, formatMoneyInputFa } from "./money.ts";
+import { calculateAccountBalances, localDateKey, localDateOffset, isValidTransfer, parseBankSms, summarizeTransactions, validatePersonalTransaction, resolvePersonalTransactionTitle, transferValidationMessage } from "./personal-finance.ts";
+import { parseMoney, formatMoneyInput } from "./money.ts";
+import { profilePreferences, localeForPreferences, formatDate } from "./regional-preferences.ts";
 
-test("Tehran date crosses midnight at Tehran midnight, not UTC midnight", () => {
-  assert.equal(tehranDateKey(new Date("2026-11-27T20:29:59.000Z")), "2026-11-27");
-  assert.equal(tehranDateKey(new Date("2026-11-27T20:30:00.000Z")), "2026-11-28");
-  assert.equal(dateOffsetInTehran(-1, new Date("2026-11-27T20:30:00.000Z")), "2026-11-27");
+test("date keys and offsets use the device local calendar day", () => {
+  assert.equal(localDateKey(new Date(2026, 10, 27, 23, 59, 59)), "2026-11-27");
+  assert.equal(localDateOffset(1, new Date(2026, 10, 27, 12)), "2026-11-28");
+  assert.equal(formatDate("2026-11-27", profilePreferences("IR")), "۱۴۰۵/۰۹/۰۶");
+  assert.equal(formatDate("2026-11-27", profilePreferences("US")), "11/27/2026");
 });
 
 test("opening balances are included before income, expense and transfers", () => {
@@ -54,7 +56,8 @@ test("grouped Latin and Persian amounts parse in the selected Toman currency", (
 });
 
 test("amount input uses Persian digits and the Persian thousands separator", () => {
-  assert.equal(formatMoneyInputFa(100000), "۱۰۰٬۰۰۰");
+  assert.equal(formatMoneyInput(100000, localeForPreferences(profilePreferences("IR")), 0), "۱۰۰٬۰۰۰");
+  assert.equal(formatMoneyInput(100000, localeForPreferences(profilePreferences("US")), 0), "100,000");
 });
 
 test("shared validation accepts a positive amount and rejects zero", () => {
@@ -75,11 +78,6 @@ test("personal transaction draft permits zero accounts or a selected account", (
   assert.equal(withoutAccount.account, undefined);
   assert.equal(validatePersonalTransaction(withAccount.amount), null);
   assert.equal(withAccount.account, "نقدی");
-});
-
-test("transaction dates render as Jalali calendar dates in Tehran", () => {
-  assert.equal(formatTehranPersianDate("2026-11-27"), "۱۴۰۵/۰۹/۰۶");
-  assert.equal(formatTehranPersianDate("2026-11-27T20:30:00.000Z"), "۱۴۰۵/۰۹/۰۷");
 });
 
 test("transfer validation explains the first actionable problem", () => {
