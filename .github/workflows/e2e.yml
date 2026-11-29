@@ -5,6 +5,7 @@ on:
     branches:
       - "feature/**"
       - "fix/session-onboarding-layout"
+      - "fix/session-onboarding-layout-from-current-head"
   pull_request:
   workflow_dispatch:
 
