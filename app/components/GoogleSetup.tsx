@@ -56,8 +56,11 @@ export default function GoogleSetup({ user, onComplete }: Props) {
     try {
       localStorage.setItem("projectx-country", country);
       localStorage.setItem("projectx-currency", currency);
+      localStorage.setItem("novyra-finance-currency", currency);
       localStorage.setItem("projectx-language", language);
       localStorage.setItem("projectx-calendar", calendar);
+      const savedFinancePrefs = JSON.parse(localStorage.getItem("novyra-preferences-v1") || "{}");
+      localStorage.setItem("novyra-preferences-v1", JSON.stringify({ ...savedFinancePrefs, calendar, digits: language === "en" ? "en" : "fa" }));
       localStorage.setItem("projectx-preferences-complete:" + user.id, "1");
       localStorage.setItem("projectx-layout-mode", "mobile");
       if (lockType === "none") {
