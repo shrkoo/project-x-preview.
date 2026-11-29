@@ -276,7 +276,7 @@ nav.nv-goals-dock .nv-ref-dock-center .nf-dock-icon svg{width:23px!important;hei
 function calendarDayKey(date:Date){return localDateKey(date)}
 function FinancialCalendar({items,currency,digits,calendar,firstDay,region,language,monthlyBudget,onBack,onBudget,onAddDate}:{items:Tx[];currency:string;digits:NumberSystemCode;calendar:CalendarCode;firstDay:WeekStartCode;region:RegionalPreferences;language:string;monthlyBudget:string;onBack:()=>void;onBudget:()=>void;onAddDate:(date:string)=>void}){
  const [mode,setMode]=useState<"month"|"week"|"day">("month"),[filter,setFilter]=useState<"all"|"expense"|"income"|"commitment"|"transfer">("all"),[selectedDate,setSelectedDate]=useState(()=>{const n=new Date();n.setHours(12,0,0,0);return n});
- const activeCalendar=calendar||region.calendar,locale=localeForPreferences({...region,calendar:activeCalendar,numberSystem:digits,language,locale:profilePreferences(region.country).locale});const text=(key:Parameters<typeof spendingText>[1])=>spendingText(language,key);
+ const activeCalendar=calendar||region.calendar,calendarRegion={...region,calendar:activeCalendar,numberSystem:digits,language,locale:profilePreferences(region.country).locale},locale=localeForPreferences(calendarRegion);const text=(key:Parameters<typeof spendingText>[1])=>spendingText(language,key);
  const parts=(date:Date)=>Object.fromEntries(new Intl.DateTimeFormat(locale,{calendar:activeCalendar,year:"numeric",month:"long",day:"numeric"}).formatToParts(date).map(p=>[p.type,p.value]));
  const sameMonth=(a:Date,b:Date)=>{const x=parts(a),y=parts(b);return x.year===y.year&&x.month===y.month};
  const monthStart=useMemo(()=>{const d=new Date(selectedDate);d.setHours(12,0,0,0);for(let i=0;i<35;i++){const p=new Date(d);p.setDate(p.getDate()-1);if(!sameMonth(p,d))break;d.setTime(p.getTime())}return d},[selectedDate,activeCalendar,locale]);
@@ -296,9 +296,9 @@ function FinancialCalendar({items,currency,digits,calendar,firstDay,region,langu
  const monthIncome=monthRows.filter(x=>x.kind==="income").reduce((n,x)=>n+x.amount,0),monthExpense=monthRows.filter(x=>x.kind==="expense").reduce((n,x)=>n+x.amount,0);
  const limit=Number(monthlyBudget)||0,ratio=limit>0?monthExpense/limit*100:0,budgetColor=ratio>100?"#EF4444":ratio>=70?"#FACC15":"#16A34A";
  const remainingDays=Math.max(0,Math.ceil((new Date(monthEnd.getFullYear(),monthEnd.getMonth(),monthEnd.getDate(),12).getTime()-new Date().setHours(12,0,0,0))/86400000));
- const monthParts=parts(monthStart),monthTitle=monthParts.month+" "+(monthParts.year||"");
- const weekdayLabels=Array.from({length:7},(_,i)=>{const d=new Date(2025,10,23);d.setDate(d.getDate()+((firstIndex+i-d.getDay()+7)%7));return new Intl.DateTimeFormat(locale,{weekday:"short"}).format(d)});
- const dateTitle=(()=>{const weekday=new Intl.DateTimeFormat(locale,{weekday:"long"}).format(selectedDate),p=parts(selectedDate);return weekday+" "+(p.day||"")+" "+p.month+" "+(p.year||"")})();
+ const monthParts=parts(monthStart),monthTitle=monthName(monthStart,calendarRegion)+" "+formatNumber(Number(monthParts.year)||0,calendarRegion,{useGrouping:false});
+ const weekdayLabels=Array.from({length:7},(_,i)=>{const d=new Date(2025,10,23,12);d.setDate(d.getDate()+((firstIndex+i-d.getDay()+7)%7));return weekdayName(new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate(),12)),calendarRegion,"short")});
+ const dateTitle=(()=>{const weekday=weekdayName(new Date(Date.UTC(selectedDate.getFullYear(),selectedDate.getMonth(),selectedDate.getDate(),12)),calendarRegion,"long"),p=parts(selectedDate);return weekday+" "+(p.day||"")+" "+p.month+" "+(p.year||"")})();
  const money=(n:number)=>formatMoney(Math.abs(n),{...region,currency,numberSystem:digits});
  const dayNumber=(date:Date)=>parts(date).day||"";
  const shiftMonth=(delta:number)=>{const next=new Date(delta>0?monthEnd:monthStart);next.setDate(next.getDate()+(delta>0?1:-1));setSelectedDate(next);setMode("month")};
