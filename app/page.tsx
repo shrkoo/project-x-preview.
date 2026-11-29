@@ -84,6 +84,8 @@ export default function Home() {
     if (googleError) { currentUrl.hash = ""; currentUrl.searchParams.delete("error"); window.history.replaceState({}, "", currentUrl.pathname + currentUrl.search); setNotice(googleError === "access_denied" ? "ورود با Google لغو شد؛ هر زمان خواستی دوباره تلاش کن." : googleError); setStartupReady(true); return () => { alive = false; }; }
     if (googleToken && googleNew && localStorage.getItem("projectx-onboarding-complete:" + (localStorage.getItem("projectx-user-id") || "")) !== "1") { setGoogleOnboarding(true); setStartupReady(true); return () => { alive = false; }; }
     if (googleToken) {
+      const lockRecoveryPending=localStorage.getItem("projectx-lock-recovery-pending")==="1";
+      if(lockRecoveryPending){localStorage.setItem("projectx-lock-recovery-authorized","1");localStorage.removeItem("projectx-lock-recovery-pending");}
       localStorage.setItem("projectx-token", googleToken);
       try { void navigator.storage?.persist?.().catch(() => false); } catch {}
       currentUrl.hash = "";
@@ -91,6 +93,7 @@ export default function Home() {
       apiRequest<{user:Account}>("/auth/me").then(data => {
         if (!alive) return;
         setAccount(data.user);
+        if(lockRecoveryPending)setLocked(true);
         localStorage.setItem("projectx-user-id",data.user.id);
         localStorage.setItem("projectx-account", JSON.stringify({name:data.user.displayName,email:data.user.email}));
         setStartupReady(true);
