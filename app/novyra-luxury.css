@@ -531,7 +531,7 @@
 .nf-mobile-dock{display:none}
 @media(max-width:760px){
   .nv-finance{padding-bottom:calc(94px + env(safe-area-inset-bottom))!important}
-  .nf-mobile-dock{position:fixed;z-index:60;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;left:12px;right:12px;bottom:calc(9px + env(safe-area-inset-bottom));min-height:72px;padding:8px 7px;border:1px solid rgba(230,245,251,.24);border-radius:23px;background:linear-gradient(145deg,rgba(255,255,255,.19),rgba(255,255,255,.045) 42%,rgba(142,181,199,.10)),rgba(12,19,26,.78);box-shadow:inset 0 1px 0 rgba(255,255,255,.36),inset 0 -1px 0 rgba(0,0,0,.3),0 18px 48px rgba(0,0,0,.42),0 0 36px rgba(155,199,218,.10);backdrop-filter:blur(34px) saturate(190%);-webkit-backdrop-filter:blur(34px) saturate(190%)}
+  .nf-mobile-dock{position:fixed;z-index:60;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;inset-inline:12px;bottom:calc(9px + env(safe-area-inset-bottom));min-height:72px;padding:8px 7px;border:1px solid rgba(230,245,251,.24);border-radius:23px;background:linear-gradient(145deg,rgba(255,255,255,.19),rgba(255,255,255,.045) 42%,rgba(142,181,199,.10)),rgba(12,19,26,.78);box-shadow:inset 0 1px 0 rgba(255,255,255,.36),inset 0 -1px 0 rgba(0,0,0,.3),0 18px 48px rgba(0,0,0,.42),0 0 36px rgba(155,199,218,.10);backdrop-filter:blur(34px) saturate(190%);-webkit-backdrop-filter:blur(34px) saturate(190%)}
   .nf-mobile-dock button{position:relative;display:flex;min-width:0;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:1px solid transparent;border-radius:16px;background:transparent;color:#93a7b1;padding:4px 1px;transition:all .25s ease}
   .nf-mobile-dock button .nf-dock-icon{width:34px;height:31px;display:grid;place-items:center;border-radius:11px;transition:all .25s ease}
   .nf-mobile-dock button small{font-size:8px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;color:inherit}
@@ -543,7 +543,7 @@
   .nv-finance[data-theme="light"] .nf-mobile-dock button.active .nf-dock-icon{background:linear-gradient(145deg,#fff,#cddde4);color:#385462}
   .nf-footer{padding-bottom:10px}
 }
-@media(max-width:380px){.nf-mobile-dock{left:7px;right:7px;gap:1px;padding:7px 4px}.nf-mobile-dock button small{font-size:7px}.nf-mobile-dock button .nf-dock-icon{width:30px}}
+@media(max-width:380px){.nf-mobile-dock{inset-inline:7px;gap:1px;padding:7px 4px}.nf-mobile-dock button small{font-size:7px}.nf-mobile-dock button .nf-dock-icon{width:30px}}
 @media(prefers-reduced-motion:reduce){.nf-mobile-dock button,.nf-mobile-dock button .nf-dock-icon{transition:none}}
 
 
@@ -597,7 +597,7 @@
   .nv-finance .nf-transaction{gap:9px;padding:13px 0}
   .nv-finance .nf-transaction>strong{font-size:11px}
   .nv-finance .nf-mobile-dock{
-    left:10px!important;right:10px!important;bottom:calc(9px + env(safe-area-inset-bottom))!important;
+    inset-inline:10px!important;bottom:calc(9px + env(safe-area-inset-bottom))!important;
     min-height:76px!important;padding:7px 6px!important;gap:3px!important;
     grid-template-columns:repeat(6,minmax(0,1fr))!important;
     border:1px solid rgba(224,241,248,.22)!important;border-radius:22px!important;
@@ -632,7 +632,7 @@
   .nv-finance .nf-footer{padding:15px 16px 8px!important;font-size:7px}
 }
 @media(max-width:370px){
-  .nv-finance .nf-mobile-dock{left:6px!important;right:6px!important;gap:1px!important;padding-inline:3px!important}
+  .nv-finance .nf-mobile-dock{inset-inline:6px!important;gap:1px!important;padding-inline:3px!important}
   .nv-finance .nf-mobile-dock button small{font-size:8px!important}
   .nv-finance .nf-mobile-dock button .nf-dock-icon{width:31px!important}
 }
@@ -777,7 +777,7 @@
   .nv-finance .nf-transaction>strong{font-size:10px!important}
   .nv-finance .nf-mobile-dock{
     position:fixed!important;z-index:100!important;display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;
-    left:10px!important;right:10px!important;bottom:calc(8px + env(safe-area-inset-bottom))!important;
+    inset-inline:10px!important;bottom:calc(8px + env(safe-area-inset-bottom))!important;
     min-height:67px!important;padding:6px 5px!important;gap:2px!important;
     border:1px solid #ffffff!important;border-radius:21px!important;
     background:rgba(255,255,255,.88)!important;box-shadow:0 10px 30px #5c81951f, inset 0 1px 0 #fff!important;
@@ -793,7 +793,7 @@
   .nv-finance .nf-footer{padding:10px 0 2px!important;font-size:7px!important}
 }
 @media(max-width:380px){
-  .nv-finance .nf-mobile-dock{left:6px!important;right:6px!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;padding-inline:3px!important}
+  .nv-finance .nf-mobile-dock{inset-inline:6px!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;padding-inline:3px!important}
   .nv-finance .nf-mobile-dock button small{font-size:6.5px!important}
 }
 
@@ -866,7 +866,7 @@
 .nv-finance .nf-panel{background:#fff!important;border:1px solid #e8eff4!important;border-radius:17px!important;box-shadow:0 5px 17px #7796a710!important;color:#263f50!important}
 .nv-finance .nf-panel h2,.nv-finance .nf-panel-head h2{color:#263f50!important}
 .nv-finance .nf-toolbar label,.nv-finance .nf-toolbar select,.nv-finance .nf-settings select,.nv-finance .nf-modal label input,.nv-finance .nf-modal label select{background:#f7fafc!important;border:1px solid #e2edf3!important;color:#304957!important;border-radius:12px!important}
-.nv-finance .nf-mobile-dock.nv-ref-dock{position:fixed!important;left:10px!important;right:10px!important;bottom:calc(8px + env(safe-area-inset-bottom))!important;z-index:100!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;align-items:center!important;min-height:65px!important;padding:5px 7px!important;gap:2px!important;border:1px solid #ffffff!important;border-radius:22px!important;background:rgba(255,255,255,.91)!important;box-shadow:0 8px 28px #567b921c,inset 0 1px 0 #fff!important;backdrop-filter:blur(20px) saturate(150%)!important}
+.nv-finance .nf-mobile-dock.nv-ref-dock{position:fixed!important;inset-inline:10px!important;bottom:calc(8px + env(safe-area-inset-bottom))!important;z-index:100!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;align-items:center!important;min-height:65px!important;padding:5px 7px!important;gap:2px!important;border:1px solid #ffffff!important;border-radius:22px!important;background:rgba(255,255,255,.91)!important;box-shadow:0 8px 28px #567b921c,inset 0 1px 0 #fff!important;backdrop-filter:blur(20px) saturate(150%)!important}
 .nv-finance .nv-ref-dock button{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;min-width:0!important;padding:3px 1px!important;border:0!important;border-radius:13px!important;background:transparent!important;color:#8296a2!important}
 .nv-finance .nv-ref-dock button .nf-dock-icon{display:grid!important;place-items:center!important;width:29px!important;height:28px!important;border-radius:50%!important;background:transparent!important;color:inherit!important;box-shadow:none!important}
 .nv-finance .nv-ref-dock button small{font-size:7px!important;line-height:1.1!important;color:inherit!important;max-width:100%!important}
@@ -953,7 +953,7 @@
   .nv-finance .nf-main{padding-bottom:130px!important;min-width:0!important}
   .nv-finance .nf-shell{min-width:0!important;overflow:visible!important}
   .nv-finance .nf-mobile-dock.nv-ref-dock{
-    position:fixed!important;left:16px!important;right:16px!important;
+    position:fixed!important;inset-inline:16px!important;
     bottom:calc(16px + env(safe-area-inset-bottom))!important;
     width:auto!important;max-width:none!important;min-width:0!important;
     height:72px!important;min-height:72px!important;box-sizing:border-box!important;
@@ -1032,9 +1032,9 @@
 .nv-finance .nv-ref-spend-grid{display:none!important}
 .nv-finance .nv-ref-dock button.nv-ref-dock-center{background:transparent!important;box-shadow:none!important;border:0!important}
 .nv-finance .nv-ref-dock button.nv-ref-dock-center .nf-dock-icon{box-shadow:0 6px 18px rgba(85,130,180,.22)!important;border:0!important;outline:0!important}
-.nv-finance .nf-toast{left:16px!important;right:16px!important;bottom:calc(120px + env(safe-area-inset-bottom))!important;z-index:120!important;max-width:520px!important;margin:0 auto!important;animation:nvToastIn .22s ease-out!important}
+.nv-finance .nf-toast{inset-inline:16px!important;bottom:calc(120px + env(safe-area-inset-bottom))!important;z-index:120!important;max-width:520px!important;margin:0 auto!important;animation:nvToastIn .22s ease-out!important}
 @keyframes nvToastIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-.nv-finance .nf-footer{padding-left:16px!important;padding-right:16px!important}
+.nv-finance .nf-footer{padding-inline:16px!important}
 .nv-finance .nv-spend-total-head{display:flex!important;justify-content:space-between!important;align-items:flex-start!important;gap:12px!important}
 .nv-finance .nv-spend-total-head h2{margin:8px 0!important;font-size:clamp(22px,4vw,30px)!important;color:#203e53!important}
 .nv-finance .nv-spend-total-head>button,.nv-finance .nv-goal-arrow{width:36px!important;height:36px!important;display:grid!important;place-items:center!important;border:1px solid #e3edf2!important;border-radius:50%!important;background:#fff!important;color:#5488a9!important;box-shadow:0 5px 14px rgba(69,112,145,.1)!important}
@@ -1417,7 +1417,7 @@
 .nv-finance .nv-ref-balance-head>div>small:first-child{flex-basis:100%!important}
 .nv-finance .nv-ref-balance-head>div>strong{margin-inline-end:6px!important}
 .nv-finance .nv-ref-category.other .nv-ref-wave i{background:linear-gradient(180deg,#d6c7f4,#9b83d5)!important}
-.nv-finance .nv-ref-insight p[dir="rtl"]{direction:var(--nv-region-direction,inherit)!important;text-align:start!important;unicode-bidi:plaintext!important}
+.nv-finance .nv-ref-insight p{direction:var(--nv-region-direction,inherit)!important;text-align:start!important;unicode-bidi:plaintext!important}
 .nv-finance .nf-mobile-dock{z-index:800!important}
 @media(max-width:760px){.nv-finance .nf-main,.nv-finance .nf-shell,.nv-finance .nv-ref-spending-page,.nv-finance .nv-income-page,.nv-finance .nf-settings{padding-bottom:calc(220px + env(safe-area-inset-bottom))!important}.nv-finance .nv-spend-chart{grid-template-columns:minmax(0,1fr) 56px!important}.nv-finance .nv-spend-axis{width:calc(100% - 64px)!important;margin-inline-start:64px!important}.nv-finance .nv-ref-cheer{font-size:8px!important}}
 
@@ -1505,7 +1505,7 @@
 .nv-finance .nv-ref-spending-page{padding-bottom:calc(220px + env(safe-area-inset-bottom))!important;min-height:calc(100dvh - 62px)!important}
 .nv-finance .nv-spend-chart{display:block!important;position:relative!important;width:100%!important;min-height:190px!important;overflow:hidden!important;padding:0!important}
 .nv-finance .nv-spend-chart>svg{display:block!important;width:100%!important;height:190px!important;margin:0!important}
-.nv-finance .nv-spend-chart>.nv-spend-y{position:absolute!important;top:4px!important;right:5px!important;left:auto!important;bottom:8px!important;z-index:3!important;display:flex!important;align-items:flex-end!important;justify-content:space-between!important;width:auto!important;max-width:27%!important;padding:0!important;background:transparent!important;pointer-events:none!important}
+.nv-finance .nv-spend-chart>.nv-spend-y{position:absolute!important;top:4px!important;inset-inline-end:5px!important;inset-inline-start:auto!important;bottom:8px!important;z-index:3!important;display:flex!important;align-items:flex-end!important;justify-content:space-between!important;width:auto!important;max-width:27%!important;padding:0!important;background:transparent!important;pointer-events:none!important}
 .nv-finance .nv-spend-chart>.nv-spend-y span{font-size:9px!important;text-align:start!important;white-space:nowrap!important;background:#ffffffc9!important;border-radius:4px!important;padding:1px 3px!important}
 .nv-finance .nv-spend-tooltip{max-width:calc(100% - 16px)!important;width:max-content!important;white-space:normal!important;overflow-wrap:anywhere!important}
 .nv-finance .nv-spend-axis{width:100%!important;margin:0!important;padding:0 2px!important;display:flex!important;justify-content:space-between!important}
@@ -1554,7 +1554,7 @@
 }
 .nv-finance .nv-spend-chart > .nv-spend-y {
   position: absolute !important; top: 4px !important;
-  right: 4px !important; left: auto !important; bottom: 8px !important;
+  inset-inline-end:4px!important;inset-inline-start:auto!important; bottom: 8px !important;
   z-index: 4 !important; display: flex !important;
   flex-direction: column !important; justify-content: space-between !important;
   align-items: flex-end !important; width: max-content !important;
@@ -1867,14 +1867,14 @@ body{position:relative!important}
   content:" هزینه‌ها"!important;
 }
 .nv-finance .nf-mobile-dock.nv-ref-dock{
-  position:fixed!important;left:16px!important;right:16px!important;bottom:16px!important;
+  position:fixed!important;inset-inline:16px!important;bottom:16px!important;
   width:auto!important;max-width:calc(100vw - 32px)!important;min-width:0!important;
   margin:0!important;transform:none!important;translate:none!important;
   box-sizing:border-box!important;z-index:1000!important;
 }
 @media(max-width:760px){
   .nv-finance .nf-mobile-dock.nv-ref-dock{
-    left:16px!important;right:16px!important;width:auto!important;
+    inset-inline:16px!important;width:auto!important;
     max-width:calc(100vw - 32px)!important;
   }
   .nv-finance .nv-ref-category-grid article{
@@ -1966,13 +1966,13 @@ body{position:relative!important}
   min-height:44px!important;
 }
 .nv-finance .nf-notice-panel{
-  position:absolute!important;z-index:1100!important;top:62px!important;right:16px!important;
+  position:absolute!important;z-index:1100!important;top:62px!important;inset-inline-end:16px!important;
   width:min(290px,calc(100vw - 32px))!important;padding:16px!important;
   border:1px solid var(--line)!important;border-radius:12px!important;
   background:#fffefa!important;box-shadow:0 14px 40px #241d0e1c!important;
 }
 .nv-finance .nf-notice-panel p{font-size:11px!important;color:var(--muted)!important;margin:8px 0 0!important}
-.nv-finance .nf-notice-panel>button{position:absolute!important;top:8px!important;left:8px!important;min-width:36px!important;min-height:36px!important}
+.nv-finance .nf-notice-panel>button{position:absolute!important;top:8px!important;inset-inline-end:8px!important;min-width:36px!important;min-height:36px!important}
 .nv-finance .nv-ref-insight{cursor:pointer!important}
 .nv-finance .nv-ref-insight>div{pointer-events:none!important}
 .nv-finance .nv-ref-category-grid article{cursor:pointer!important;min-height:44px!important}
