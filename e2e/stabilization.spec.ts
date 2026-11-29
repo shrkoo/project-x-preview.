@@ -99,7 +99,7 @@ for (const language of ["fa", "en"] as const) {
           await expect(page.locator(".nvbd-sales-tabs")).toBeVisible();
           await page.getByRole("button", { name: language === "fa" ? "مشتریان" : "Customers" }).click();
           await expect(page.locator(".nvbd-sales-tabs")).toBeVisible();
-          await nav.nth(3).click({ force: true });
+          await page.locator(".nvbd-shortcuts button").filter({ hasText: "گزارش‌ها" }).click();
           await expect(page.locator(".nvr-root")).toBeVisible();
           const reportsText = await page.locator("body").innerText();
           expect(reportsText).not.toContain("\\n");
