@@ -38,7 +38,13 @@ export default function Home() {
       setGoogleSetupPending(true);
       apiRequest<{ user: Account }>("/auth/me").then(data => {
         if (!alive) return;
-        setGoogleSetupUser(data.user);
+        if (localStorage.getItem("projectx-preferences-complete:" + data.user.id) === "1") {
+          localStorage.removeItem("projectx-google-setup-pending");
+          setGoogleSetupPending(false);
+          setAccount(data.user);
+        } else {
+          setGoogleSetupUser(data.user);
+        }
         setStartupReady(true);
       }).catch(() => {
         if (!alive) return;
@@ -74,7 +80,13 @@ export default function Home() {
       setGoogleSetupPending(true);
       apiRequest<{ user: Account }>("/auth/me").then(data => {
         if (!alive) return;
-        setGoogleSetupUser(data.user);
+        if (localStorage.getItem("projectx-preferences-complete:" + data.user.id) === "1") {
+          localStorage.removeItem("projectx-google-setup-pending");
+          setGoogleSetupPending(false);
+          setAccount(data.user);
+        } else {
+          setGoogleSetupUser(data.user);
+        }
         setStartupReady(true);
       }).catch(() => {
         if (!alive) return;
