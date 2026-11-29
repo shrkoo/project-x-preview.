@@ -136,17 +136,19 @@ export function weekStart(value:Date|string|number,firstDay:RegionalPreferences[
   const start=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),date.getUTCDate(),0));
   const day=start.getUTCDay(),target=({sunday:0,monday:1,tuesday:2,wednesday:3,thursday:4,friday:5,saturday:6} as const)[firstDay];start.setUTCDate(start.getUTCDate()-((day-target+7)%7));return start;
 }
-export function monthLength(value:Date|string|number,prefs:RegionalPreferences):number {
+export function monthRange(value:Date|string|number,prefs:RegionalPreferences):{start:string;end:string;days:number} {
   const date=calendarDateUtc(value);
   if(Number.isNaN(date.getTime()))throw new RangeError("Invalid date");
   const locale=new Intl.Locale(localeForPreferences(prefs),{numberingSystem:"latn"}).toString();
-  const formatter=new Intl.DateTimeFormat(locale,{year:"numeric",month:"numeric",day:"numeric",timeZone:"UTC"});
-  const parts=formatter.formatToParts(date),year=Number(parts.find(p=>p.type==="year")?.value),month=Number(parts.find(p=>p.type==="month")?.value);
-  let first=new Date(date);
-  for(let i=0;i<32;i++){const previous=new Date(first);previous.setUTCDate(previous.getUTCDate()-1);const p=formatter.formatToParts(previous);if(Number(p.find(x=>x.type==="year")?.value)!==year||Number(p.find(x=>x.type==="month")?.value)!==month)break;first=previous;}
-  for(let day=1;day<=32;day++){const candidate=new Date(first);candidate.setUTCDate(first.getUTCDate()+day-1);const p=formatter.formatToParts(candidate);if(Number(p.find(x=>x.type==="year")?.value)!==year||Number(p.find(x=>x.type==="month")?.value)!==month)return day-1;}
-  return 30;
+  const formatter=new Intl.DateTimeFormat(locale,{year:"numeric",month:"numeric",timeZone:"UTC"});
+  const parts=(d:Date)=>formatter.formatToParts(d),year=Number(parts(date).find(p=>p.type==="year")?.value),month=Number(parts(date).find(p=>p.type==="month")?.value);
+  let first=new Date(date),last=new Date(date);
+  for(let i=0;i<32;i++){const previous=new Date(first);previous.setUTCDate(previous.getUTCDate()-1);const p=parts(previous);if(Number(p.find(x=>x.type==="year")?.value)!==year||Number(p.find(x=>x.type==="month")?.value)!==month)break;first=previous;}
+  for(let i=0;i<32;i++){const next=new Date(last);next.setUTCDate(next.getUTCDate()+1);const p=parts(next);if(Number(p.find(x=>x.type==="year")?.value)!==year||Number(p.find(x=>x.type==="month")?.value)!==month)break;last=next;}
+  const start=first.toISOString().slice(0,10),end=last.toISOString().slice(0,10),days=Math.round((Date.parse(end+"T00:00:00Z")-Date.parse(start+"T00:00:00Z"))/86400000)+1;
+  return {start,end,days};
 }
+export function monthLength(value:Date|string|number,prefs:RegionalPreferences):number { return monthRange(value,prefs).days; }
 export function compact(value:number,prefs:RegionalPreferences):string {
   const abs=Math.abs(value),language=prefs.language;
   if(abs<1000)return formatNumber(value,prefs,{maximumFractionDigits:0});
