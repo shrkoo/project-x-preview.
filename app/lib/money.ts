@@ -12,7 +12,7 @@ export function currencyDigits(currency:string):number {
   try{return new Intl.NumberFormat("en",{style:"currency",currency:code}).resolvedOptions().maximumFractionDigits ?? 2;}catch{return 2;}
 }
 export const CURRENCY_DISPLAY_LABELS:Record<string,Record<string,string>>={
- IRT:{fa:"تومان",en:"تومان",ar:"تومان",tr:"تومان",de:"تومان",fr:"تومان",hi:"تومان",tg:"туман",ps:"تومان"},TOMAN:{fa:"تومان",en:"تومان",ar:"تومان",tr:"تومان",de:"تومان",fr:"تومان",hi:"تومان",tg:"туман",ps:"تومان"},
+ IRT:{fa:"تومان",en:"تومان",ar:"تومان",tr:"تومان",de:"تومان",fr:"تومان",hi:"तومان",tg:"туман",ps:"تومان"},TOMAN:{fa:"تومان",en:"تومان",ar:"تومان",tr:"تومان",de:"تومان",fr:"تومان",hi:"तومان",tg:"туман",ps:"تومان"},
  IRR:{fa:"ریال",en:"IRR",ar:"ريال",tr:"IRR",de:"Rial",fr:"rial",hi:"रियाल",tg:"риёл",ps:"ریال"},USD:{fa:"دلار",en:"$",ar:"دولار",tr:"$",de:"$",fr:"$",hi:"$",tg:"$",ps:"$"},
  AED:{fa:"درهم",en:"AED",ar:"درهم",tr:"AED",de:"Dirham",fr:"dirham",hi:"दिरहम",tg:"дирҳам",ps:"درهم"},AFN:{fa:"افغانی",en:"AFN",ar:"أفغاني",tr:"AFN",de:"Afghani",fr:"afghani",hi:"अफ़ग़ानी",tg:"афғонӣ",ps:"افغانۍ"},
  TRY:{fa:"لیر",en:"₺",ar:"ليرة",tr:"₺",de:"₺",fr:"₺",hi:"₺",tg:"₺",ps:"₺"},SAR:{fa:"ریال",en:"SAR",ar:"ريال",tr:"SAR",de:"Riyal",fr:"riyal saoudien",hi:"रियाल",tg:"риёли Саудӣ",ps:"سعودي ریال"},
@@ -20,6 +20,9 @@ export const CURRENCY_DISPLAY_LABELS:Record<string,Record<string,string>>={
  CAD:{fa:"دلار کانادا",en:"CA$",ar:"دولار كندي",tr:"CA$",de:"CA$",fr:"CA$",hi:"CA$",tg:"CA$",ps:"CA$"},AUD:{fa:"دلار استرالیا",en:"A$",ar:"دولار أسترالي",tr:"A$",de:"A$",fr:"A$",hi:"A$",tg:"A$",ps:"A$"},
  IQD:{fa:"دینار",en:"IQD",ar:"دينار",tr:"IQD",de:"Irakischer Dinar",fr:"dinar irakien",hi:"इराकी दीनार",tg:"динори Ироқ",ps:"عراقي دینار"},TJS:{fa:"سامانی",en:"TJS",ar:"ساموني",tr:"TJS",de:"Somoni",fr:"somoni",hi:"सोमोनी",tg:"сомонӣ",ps:"ساماني"},INR:{fa:"روپیه",en:"₹",ar:"روبية",tr:"₹",de:"₹",fr:"₹",hi:"₹",tg:"₹",ps:"₹"}
 };
+export function isSymbolOnlyCurrencyLabel(label:string):boolean {
+ return /^(\$|CA\$|A\$|£|€|₺|₹)$/.test(String(label||"").trim());
+}
 export function formatMoney(amount:number,currency:string,locale:string,options:MoneyOptions={}):string {
  if(options.hidden)return MONEY_HIDDEN_TEXT;
  const value=Number(amount);if(!Number.isFinite(value))return "—";
@@ -31,13 +34,14 @@ export function formatMoney(amount:number,currency:string,locale:string,options:
  const number=new Intl.NumberFormat(locale,{minimumFractionDigits,maximumFractionDigits:digits,useGrouping:true}).format(absolute);
  const negative=value<0?"−":"";
  const placeBefore=currencySymbolBefore(code,language,locale);
+ const symbolOnly=isSymbolOnlyCurrencyLabel(label);
  const rendered=placeBefore?negative+label+(symbolOnly?"":" ")+number:negative+number+" "+label;
  return "\u2066"+rendered+"\u2069";
 }
 export function currencyDisplayLabel(currency:string,language:string):string {const code=codeOf(currency),labels=CURRENCY_DISPLAY_LABELS[code];if(labels)return labels[language]||labels.en||code;try{return new Intl.DisplayNames([language],{type:"currency"}).of(code)||code}catch{return code}}
 export function currencySymbolBefore(currency:string,language:string,locale:string):boolean {
  const code=codeOf(currency),lang=String(language||"en").split("-")[0].toLowerCase();
- const label=currencyDisplayLabel(code,lang),symbolOnly=/^(\$|CA\$|A\$|£|€|₺|₹)$/.test(label);
+ const label=currencyDisplayLabel(code,lang),symbolOnly=isSymbolOnlyCurrencyLabel(label);
  if(code==="USD"||(lang==="en"&&symbolOnly&&code!=="IRT"))return true;
  if(code==="IRT"||["fa","ar","ckb","ps"].includes(lang))return false;
  try{const parts=new Intl.NumberFormat(locale,{style:"currency",currency:code,currencyDisplay:"symbol"}).formatToParts(1);return parts.findIndex(p=>p.type==="currency")<parts.findIndex(p=>p.type==="integer")}catch{return false}
