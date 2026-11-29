@@ -111,6 +111,6 @@ test("email signup country selection applies editable Iran defaults immediately"
   await expect(page.locator(".nv-country-preferences select").nth(0)).toHaveValue("fa");
   await expect(page.locator(".nv-country-preferences select").nth(1)).toHaveValue("IRT");
   await expect(page.locator(".nv-country-preferences select").nth(2)).toHaveValue("persian");
-  await expect(page.locator(".nv-country-preferences select").nth(3)).toHaveValue("fa");
+  await expect(page.locator(".nv-country-preferences select").nth(3)).toHaveValue("arabext");
   await expect(page.locator(".nv-country-preferences select").nth(4)).toHaveValue("saturday");
 });
