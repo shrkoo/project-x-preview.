@@ -191,7 +191,7 @@ export default function Onboarding({ onComplete, initialNotice }: Props) {
         }
         const preferredLanguage = (localStorage.getItem("projectx-language") || data.user.profile?.language || language) as Language;
         onComplete(data.user, languageByCode.has(preferredLanguage) ? preferredLanguage : language);
-      }).catch(() => { localStorage.removeItem("projectx-token"); setNotice(t("googleFailed")); });
+      }).catch((error) => { if(error instanceof ApiRequestError&&(error.status===401||error.status===403)) localStorage.removeItem("projectx-token"); setNotice(error instanceof ApiRequestError&&(error.status===401||error.status===403)?t("googleFailed"):"اتصال موقتاً در دسترس نیست؛ نشست ذخیره‌شده پاک نشده است. دوباره تلاش کن."); });
     } else if (googleError) {
       window.history.replaceState({}, "", window.location.pathname + window.location.search);
       setNotice(googleError);
