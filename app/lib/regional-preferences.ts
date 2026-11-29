@@ -149,6 +149,7 @@ export function monthRange(value:Date|string|number,prefs:RegionalPreferences):{
   return {start,end,days};
 }
 export function monthLength(value:Date|string|number,prefs:RegionalPreferences):number { return monthRange(value,prefs).days; }
+export function calendarYear(value:Date|string|number,prefs:RegionalPreferences):string {const date=calendarDateUtc(value);if(Number.isNaN(date.getTime()))throw new RangeError("Invalid date");const locale=new Intl.Locale(localeForPreferences(prefs),{numberingSystem:"latn"}).toString();return new Intl.DateTimeFormat(locale,{year:"numeric",timeZone:"UTC"}).format(date)}
 export function compact(value:number,prefs:RegionalPreferences):string {
   const abs=Math.abs(value),language=prefs.language;
   if(abs<1000)return formatNumber(value,prefs,{maximumFractionDigits:0});
