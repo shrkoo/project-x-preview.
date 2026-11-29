@@ -109,10 +109,9 @@ export function formatMoney(value:number,prefs:RegionalPreferences,options:Intl.
 }
 export function pct(value:number,prefs:RegionalPreferences):string {
   const locale=localeForPreferences(prefs),negative=value<0,absolute=Math.abs(value);
-  const number=new Intl.NumberFormat(locale,{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:false}).format(absolute);
+  const formatted=new Intl.NumberFormat(locale,{style:"percent",minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:false}).format(absolute/100);
   const sign=negative?"−":value>0?"+":"";
-  const symbol=new Intl.NumberFormat(locale,{style:"percent",maximumFractionDigits:0}).formatToParts(0).find(p=>p.type==="percentSign")?.value||"%";
-  return prefs.language==="fa"||prefs.language==="ps"?sign+symbol+number:sign+number+symbol;
+  return sign+formatted;
 }
 export function formatDate(value:Date|string|number,prefs:RegionalPreferences,options:Intl.DateTimeFormatOptions={}):string {
   const date=value instanceof Date?value:new Date(value);if(Number.isNaN(date.getTime()))throw new RangeError("Invalid date");
