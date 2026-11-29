@@ -5,7 +5,6 @@ export type CountryOption={code:string;name:string;nativeName:string;flag:string
 import { countryCatalog } from "./country-catalog.ts";
 import type { NumberSystemCode } from "./number-systems.ts";
 
-;
 const regionalCountryDefaults:Record<string,Partial<CountryOption>>={
   IR:{name:"Iran",nativeName:"ایران",defaultCurrency:"IRT",defaultCalendar:"persian",defaultNumberFormat:"۱٬۲۳۴٫۵۶",defaultNumberSystem:"arabext",weekStart:"saturday",defaultLanguage:"fa"},
   AF:{name:"Afghanistan",nativeName:"افغانستان",defaultCurrency:"AFN",defaultCalendar:"persian",defaultNumberFormat:"۱٬۲۳۴٫۵۶",defaultNumberSystem:"arabext",weekStart:"saturday",defaultLanguage:"fa"},
