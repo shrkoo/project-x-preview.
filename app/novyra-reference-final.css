@@ -5280,3 +5280,51 @@ main#analytics-screen.nv-finance.an-screen-active .nv-spend-quick{scroll-padding
   html:not([data-novyra-layout="desktop"]) .nv-finance nav.nf-mobile-dock.nv-ref-dock{position:fixed!important;z-index:1000!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;inset-inline:12px!important;bottom:calc(12px + env(safe-area-inset-bottom))!important;width:auto!important;max-width:456px!important;height:76px!important;min-height:76px!important;margin-inline:auto!important;padding:8px 10px!important}
   html:not([data-novyra-layout="desktop"]) .px-onboarding{width:min(100%,480px)!important;max-width:480px!important;margin-inline:auto!important}
 }
+
+
+/* Personal transactions: reserve space for the fixed mobile dock and keep
+   filter actions above decorative/scrolling layers on touch devices. */
+.nv-personal-v1 .nf-main{
+  padding-block-end:calc(190px + env(safe-area-inset-bottom))!important;
+  scroll-padding-block-end:calc(190px + env(safe-area-inset-bottom))!important;
+}
+.nv-personal-v1 .nv-p-transactions{
+  position:relative!important;
+  z-index:1!important;
+  padding-block-end:calc(190px + env(safe-area-inset-bottom))!important;
+  scroll-margin-block-end:calc(190px + env(safe-area-inset-bottom))!important;
+}
+.nv-personal-v1 .nv-p-date-filters{
+  position:relative!important;
+  z-index:2!important;
+}
+.nv-personal-v1 .nv-p-date-filters .nv-p-clear-date{
+  position:relative!important;
+  z-index:3!important;
+  pointer-events:auto!important;
+  touch-action:manipulation!important;
+  cursor:pointer!important;
+}
+.nv-personal-v1 nav.nf-mobile-dock.nv-ref-dock.nv-p-dock{
+  position:fixed!important;
+  z-index:1000!important;
+  inset-inline:12px!important;
+  bottom:calc(10px + env(safe-area-inset-bottom))!important;
+  width:auto!important;
+  max-width:520px!important;
+  margin-inline:auto!important;
+  pointer-events:auto!important;
+}
+.nv-personal-v1 nav.nf-mobile-dock.nv-ref-dock.nv-p-dock>button{
+  pointer-events:auto!important;
+  touch-action:manipulation!important;
+}
+@media(max-width:760px){
+  .nv-personal-v1 .nf-main{
+    min-height:calc(100dvh - 64px)!important;
+    padding-block-end:calc(190px + env(safe-area-inset-bottom))!important;
+  }
+  .nv-personal-v1 .nv-p-transactions{
+    padding-block-end:calc(190px + env(safe-area-inset-bottom))!important;
+  }
+}
