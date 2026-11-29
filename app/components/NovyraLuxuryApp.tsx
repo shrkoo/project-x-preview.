@@ -91,7 +91,6 @@ const chxMonotonePath=(cumulative:number[],niceMax:number,monthDays:number)=>{
   const slope=slopes[index];let m0=tangents[index],m1=tangents[index+1];
   if(slope===0){m0=0;m1=0;}
   else{const alpha=m0/slope,beta=m1/slope,sum=alpha*alpha+beta*beta;if(sum>9){const scale=3/Math.sqrt(sum);m0=scale*alpha*slope;m1=scale*beta*slope;}}
-  const p0=points[index],p1=points[index+1];
   const c1y=Math.max(16,Math.min(168,p0.y+m0*dx/3)),c2y=Math.max(16,Math.min(168,p1.y-m1*dx/3));
   path+=" C "+(p0.x+dx/3)+" "+c1y+", "+(p1.x-dx/3)+" "+c2y+", "+p1.x+" "+p1.y;
  }
