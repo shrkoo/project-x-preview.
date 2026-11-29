@@ -30,7 +30,7 @@ const STORAGE_KEY="novyra-preferences-v1";
 const calendarIntl=(calendar:string)=>calendar==="jalali"?"persian":calendar==="hijri"?"islamic-umalqura":calendar==="gregorian"?"gregory":calendar;
 const digitIntl=(digits:string)=>digits==="fa"?"arabext":digits==="ar"?"arab":digits==="en"?"latn":digits;
 const firstDayCode=(day:number):RegionalPreferences["firstDay"]=>{const days:Record<number,RegionalPreferences["firstDay"]>={0:"sunday",1:"monday",2:"tuesday",3:"wednesday",4:"thursday",5:"friday",6:"saturday"};return days[day]||"monday"};
-const dateFormatFor=(locale:string)=>{try{const parts=new Intl.DateTimeFormat(locale,{year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date(Date.UTC(2025,10,24)));const order=parts.filter(p=>["year","month","day"].includes(p.type)).map(p=>p.type==="year"?"YYYY":p.type==="month"?"MM":"DD");const sep=locale.startsWith("de")||locale.startsWith("fr")?".":"/";return order.join(sep)}catch{return "YYYY-MM-DD"}};
+const dateFormatFor=(locale:string)=>{try{const parts=new Intl.DateTimeFormat(locale,{year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date(Date.UTC(2025,10,24)));const order=parts.filter(p=>["year","month","day"].includes(p.type)).map(p=>p.type==="year"?"YYYY":p.type==="month"?"MM":"DD");const literal=parts.find(p=>p.type==="literal")?.value.replace(/[\u200e\u200f\u061c]/g,"").trim();const separator=literal&&/^[-./年月日]$/.test(literal)?literal:"-";return order.join(separator)}catch{return "YYYY-MM-DD"}};
 export function detectCountry():string {
   if(typeof Intl==="undefined")return "";
   let zone="";try{zone=Intl.DateTimeFormat().resolvedOptions().timeZone||""}catch{}
