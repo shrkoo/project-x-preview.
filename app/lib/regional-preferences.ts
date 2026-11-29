@@ -114,9 +114,15 @@ export function pct(value:number,prefs:RegionalPreferences):string {
   const percentSign=new Intl.NumberFormat(locale,{style:"percent"}).formatToParts(0).find(part=>part.type==="percentSign")?.value||"%";
   return sign+((prefs.language==="fa"||prefs.language==="ps")?percentSign+number:number+percentSign);
 }
-export function formatDate(value:Date|string|number,prefs:RegionalPreferences,options:Intl.DateTimeFormatOptions={}):string {
+export type RegionalDateStyle="day"|"month"|"weekday"|"monthYear"|"short"|"medium"|"long"|"full";
+export function formatDate(value:Date|string|number,prefs:RegionalPreferences,options:Intl.DateTimeFormatOptions|RegionalDateStyle={}):string {
   const date=value instanceof Date?value:typeof value==="string"&&/^\\d{4}-\\d{2}-\\d{2}$/.test(value)?(()=>{const [year,month,day]=value.split("-").map(Number);return new Date(year,month-1,day,12)})():new Date(value);if(Number.isNaN(date.getTime()))throw new RangeError("Invalid date");
-  const locale=localeForPreferences(prefs),hasStyle=options.dateStyle!==undefined||options.timeStyle!==undefined,formatter=new Intl.DateTimeFormat(locale,hasStyle?options:{year:"numeric",month:"2-digit",day:"2-digit",...options});
+  const locale=localeForPreferences(prefs);
+  if(typeof options==="string"){
+    const styles:Record<RegionalDateStyle,Intl.DateTimeFormatOptions>={day:{day:"numeric"},month:{month:"long"},weekday:{weekday:"long"},monthYear:{month:"long",year:"numeric"},short:{dateStyle:"short"},medium:{dateStyle:"medium"},long:{dateStyle:"long"},full:{dateStyle:"full"}};
+    return new Intl.DateTimeFormat(locale,styles[options]).format(date);
+  }
+  const hasStyle=options.dateStyle!==undefined||options.timeStyle!==undefined,formatter=new Intl.DateTimeFormat(locale,hasStyle?options:{year:"numeric",month:"2-digit",day:"2-digit",...options});
   if(hasStyle||(options.day===undefined&&Object.keys(options).length>0))return formatter.format(date);
   const parts=Object.fromEntries(formatter.formatToParts(date).map(p=>[p.type,p.value]));
   const pattern=prefs.dateFormat||"YYYY-MM-DD";

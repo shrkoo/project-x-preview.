@@ -132,7 +132,7 @@ const chxBuildExpenseSeries=(monthDates:string[],todayDay:number,transactions:Tx
  return {dailyValues,cumulativeValues,total};
 };
 
-function SpendingDailyChart({dailyValues,cumulativeValues,monthDays,todayDay,digits,region,language}:{dailyValues:number[];cumulativeValues:number[];monthDays:number;todayDay:number;digits:NumberSystemCode;region:RegionalPreferences;language:string}){
+function SpendingDailyChart({dailyValues,cumulativeValues,monthDates,monthDays,todayDay,digits,region,language}:{dailyValues:number[];cumulativeValues:number[];monthDates:string[];monthDays:number;todayDay:number;digits:NumberSystemCode;region:RegionalPreferences;language:string}){
  const lastExpenseDay=dailyValues.reduceRight((found,value,index)=>found===0&&value>0?index+1:found,0);
  const [selectedDay,setSelectedDay]=useState<number|null>(null);
  const maxValue=Math.max(...cumulativeValues,0),niceMax=chxNiceMax(maxValue);
@@ -140,11 +140,11 @@ function SpendingDailyChart({dailyValues,cumulativeValues,monthDays,todayDay,dig
  const path=maxValue>0?chxMonotonePath(cumulativeValues,niceMax,monthDays):"M 8 168 L 296 168";
  const area=path+" L "+chxX(todayDay,monthDays)+" 168 L 8 168 Z";
  const day=selectedDay===null?(lastExpenseDay||todayDay):Math.max(1,Math.min(todayDay,selectedDay));
- const daily=dailyValues[day-1]??0,cumulative=cumulativeValues[day-1]??0;
+ const daily=dailyValues[day-1]??0,cumulative=cumulativeValues[day-1]??0,tooltipDate=formatDate(monthDates[day-1],region);
  const pointY=chxY(cumulative,niceMax);
  const xPct=monthDays<=1?0:((day-1)/(monthDays-1))*100;
  const yPct=(pointY/200)*100;
- const tooltipBelow=pointY<62;
+ const tooltipBelow=pointY<54;
  const tooltipTop=tooltipBelow?pointY+14:pointY-14;
  const text=(key:Parameters<typeof spendingText>[1])=>spendingText(language,key);
  const axisDays=[1,5,10,15,20,25,monthDays].filter((value,index,array)=>value<=monthDays&&array.indexOf(value)===index);
@@ -166,9 +166,9 @@ function SpendingDailyChart({dailyValues,cumulativeValues,monthDays,todayDay,dig
    <div className="chx-data">
     {maxValue>0&&<div className="chx-guide" style={{left:`${xPct}%`,top:`${yPct}%`,height:`${((168-pointY)/200)*100}%`}}/>}
     {maxValue>0&&<div className="chx-point" style={{left:`${xPct}%`,top:`${yPct}%`}}/>}
-    {maxValue>0&&<div className={`chx-tooltip${tooltipBelow?" chx-tooltip-below":""}`} style={{left:`clamp(64px, ${xPct}%, calc(100% - 64px))`,top:`${tooltipTop}px`}}><b>{formatMoney(daily,region)}</b><small>{text("untilThatDay")}: {formatMoney(cumulative,region)}</small></div>}
+    {maxValue>0&&<div className={`chx-tooltip${tooltipBelow?" chx-tooltip-below":""}`} title={tooltipDate} aria-label={`${tooltipDate}. ${formatMoney(daily,region)}. ${text("untilThatDay")}: ${formatMoney(cumulative,region)}`} style={{left:`clamp(64px, ${xPct}%, calc(100% - 64px))`,top:`${tooltipTop}px`}}><b>{formatMoney(daily,region)}</b><small>{text("untilThatDay")}: {formatMoney(cumulative,region)}</small></div>}
    </div>
-   <div className="chx-x-axis">{axisDays.map(dayNumber=><span key={dayNumber} style={{left:`${monthDays<=1?0:((dayNumber-1)/(monthDays-1))*100}%`}}>{fmt(dayNumber,digits)}</span>)}</div>
+   <div className="chx-x-axis">{axisDays.map(dayNumber=><span key={dayNumber} style={{left:`${monthDays<=1?0:((dayNumber-1)/(monthDays-1))*100}%`}}>{formatDate(monthDates[dayNumber-1],region,"day")}</span>)}</div>
   </div>
   <div className="chx-y-labels">{ticks.map((tick,index)=><span key={"chx-y-"+index} style={{top:`${(chxY(tick,niceMax)/200)*100}%`}}>{regionCompact(tick,region)}</span>)}</div>
   {maxValue===0&&<div className="chx-empty">{text("thisWeekEmpty")}</div>}
@@ -369,7 +369,7 @@ function SpendingPage({items,currency,loc,language,digits,setTab,categoryFilter,
  {categoryFilter&&<div className="nv-spend-filter"><span>{text("categoryFilter")}: {categoryFilter}</span><button onClick={clearCategory}>{text("clearFilter")}</button></div>}
  <section className="nf-panel nv-spend-total chx-card">
   <div className="nv-spend-total-head an-spend-total-head"><div><small>{text("monthlyTotal")}</small><h2 className="an-spend-total-amount"><bdi dir="ltr">{spendFmt(currentTotal)}</bdi></h2></div><button className="an-spend-arrow" onClick={()=>setTab("reports")} aria-label={text("fullReport")}>{region.direction==="rtl"?<ArrowLeft size={16}/>:<ArrowRight size={16}/>}</button></div>
-  <SpendingDailyChart dailyValues={dailyValues} cumulativeValues={cumulativeValues} monthDays={monthDays} todayDay={todayDay} digits={digits} region={region} language={language}/>
+  <SpendingDailyChart dailyValues={dailyValues} cumulativeValues={cumulativeValues} monthDates={monthDates.dates} monthDays={monthDays} todayDay={todayDay} digits={digits} region={region} language={language}/>
   {monthlyBudget&&<div className="nv-spend-budget">{text("budget")}: <bdi dir="ltr">{spendFmt(Number(monthlyBudget)||0)}</bdi> · {Number(monthlyBudget)>0?formatNumber(currentTotal/Number(monthlyBudget),{...region,language,currency,numberSystem:digits},{style:"percent",maximumFractionDigits:0})+" "+text("consumed"):"—"}</div>}
  </section>
  <h2 className="nv-spend-heading">{text("weeklyHighlights")}</h2>
