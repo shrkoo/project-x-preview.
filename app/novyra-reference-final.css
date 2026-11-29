@@ -5271,3 +5271,6 @@ main#analytics-screen.nv-finance.an-screen-active .nv-spend-quick{scroll-padding
 
 /* Keep the business dock center action physically centered in both LTR and RTL layouts. */
 .nv-finance .nvbd-business-dock>button.nv-ref-dock-center{position:absolute!important;left:50%!important;right:auto!important;inset-inline-start:auto!important;inset-inline-end:auto!important;top:-18px!important;width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;padding:0!important;transform:translateX(-50%)!important;z-index:3!important}
+
+/* Keep the raised business assistant inside its own center grid cell; it must not cover the adjacent nav hit target. */
+.nv-finance .nvbd-business-dock>button.nv-ref-dock-center{position:static!important;inset:auto!important;left:auto!important;right:auto!important;top:auto!important;transform:none!important;grid-column:3!important;justify-self:center!important;align-self:center!important;z-index:1!important}
