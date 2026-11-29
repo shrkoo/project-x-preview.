@@ -40,7 +40,7 @@ async function prepare(page: Page, language: "fa" | "en", accountType: "personal
 }
 
 for (const language of ["fa", "en"] as const) {
-  for (const viewport of [{ width: 360, height: 640 }, { width: 390, height: 844 }, { width: 420, height: 844 }]) {
+  for (const viewport of [{ width: 360, height: 640 }, { width: 390, height: 844 }, { width: 412, height: 844 }]) {
     for (const accountType of ["personal", "business"] as const) {
       test(`${accountType} workspace / ${language} / ${viewport.width}x${viewport.height}`, async ({ page }, testInfo) => {
         await page.setViewportSize(viewport);
@@ -213,7 +213,7 @@ for (const language of ["fa", "en"] as const) {
 }
 
 
-for (const viewport of [{ width: 360, height: 640 }, { width: 390, height: 844 }, { width: 420, height: 844 }]) {
+for (const viewport of [{ width: 360, height: 640 }, { width: 390, height: 844 }, { width: 412, height: 844 }]) {
   test(`negative balance label never overlaps amount at ${viewport.width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize(viewport);
     await prepare(page, "fa", "personal");
@@ -375,4 +375,65 @@ for (const viewport of [{ width: 768, height: 900 }, { width: 390, height: 844 }
     expect(result.dockWidth).toBeLessThanOrEqual(480);
     expect(Math.abs(result.dockCenter - result.appCenter)).toBeLessThanOrEqual(1);
   });
+}
+
+
+for (const viewport of [{ width: 360, height: 760 }, { width: 390, height: 844 }, { width: 412, height: 844 }]) {
+  for (const dataSize of ["one", "many"] as const) {
+    test(`spending chart responsive / ${viewport.width}px / ${dataSize} transaction set`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await prepare(page, "fa", "personal");
+      await page.addInitScript(({ dataSize }) => {
+        const today = new Date();
+        const todayKey = [today.getFullYear(), String(today.getMonth()+1).padStart(2,"0"), String(today.getDate()).padStart(2,"0")].join("-");
+        const rows = dataSize === "one"
+          ? [{ id: "chart-one", title: "سلامت", amount: 10000, kind: "expense", category: "سلامت", date: todayKey }]
+          : Array.from({ length: 42 }, (_, index) => {
+              const date = new Date(today);
+              date.setDate(date.getDate() - (41-index));
+              return { id: "chart-many-"+index, title: "هزینه "+(index+1), amount: 15000 + (index%9)*235000, kind: "expense", category: index%2 ? "سلامت" : "خوراک", date: [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-") };
+            });
+        localStorage.setItem("novyra-finance-transactions-v1:pw-user:personal", JSON.stringify(rows));
+      }, { dataSize });
+      await page.goto("/");
+      await expect(page.locator(".nv-finance[data-account-type]")).toBeVisible({ timeout: 30000 });
+      const nav = page.locator(".nf-mobile-dock button");
+      await nav.nth(1).click();
+      await expect(page.locator(".chx-wrap")).toBeVisible();
+      const geometry = await page.evaluate(() => {
+        const rect = (selector: string) => {
+          const el = document.querySelector(selector);
+          if (!el) return null;
+          const r = el.getBoundingClientRect();
+          return { left:r.left, right:r.right, top:r.top, bottom:r.bottom, width:r.width, height:r.height };
+        };
+        const root = document.querySelector("main.nv-finance")!;
+        const dock = document.querySelector(".nf-mobile-dock")!;
+        const center = dock.querySelector(".nv-ref-dock-center")!;
+        const dr = dock.getBoundingClientRect(), cr = center.getBoundingClientRect();
+        const cards = Array.from(document.querySelectorAll(".nv-spend-month-summary article")).map(el=>el.getBoundingClientRect().width);
+        return {
+          viewport: document.documentElement.clientWidth,
+          pageWidth: document.documentElement.scrollWidth,
+          toolbar: rect(".chx-toolbar"),
+          summary: rect(".chx-chart-summary"),
+          plot: rect(".chx-plot"),
+          yLabels: rect(".chx-y-labels"),
+          centerOffset: Math.abs((cr.left+cr.width/2)-(dr.left+dr.width/2)),
+          cardWidths: cards,
+          chartVisible: root.querySelector(".chx-svg") !== null
+        };
+      });
+      expect(geometry.chartVisible).toBeTruthy();
+      expect(geometry.pageWidth).toBeLessThanOrEqual(geometry.viewport + 1);
+      expect(geometry.centerOffset).toBeLessThanOrEqual(2);
+      expect(geometry.toolbar!.bottom).toBeLessThanOrEqual(geometry.summary!.top + 2);
+      expect(geometry.summary!.bottom).toBeLessThanOrEqual(geometry.plot!.top + 2);
+      expect(Math.max(...geometry.cardWidths)-Math.min(...geometry.cardWidths)).toBeLessThanOrEqual(1);
+      await page.locator(".chx-range button").nth(0).click();
+      await page.locator(".chx-range button").nth(1).click();
+      await page.locator(".chx-mode button").nth(1).click();
+      await expect(page.locator(".chx-mode button").nth(1)).toHaveAttribute("aria-pressed","true");
+    });
+  }
 }
