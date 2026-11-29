@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import NovyraSignupFlow from "./components/NovyraSignupFlow";
+import Onboarding from "./components/Onboarding";
 import NovyraLuxuryApp from "./components/NovyraLuxuryApp";
 import AppLockScreen from "./components/AppLockScreen";
 import { apiRequest, clearSession, ApiRequestError } from "./lib/api";
@@ -21,6 +22,7 @@ export default function Home() {
   const [notice, setNotice] = useState("");
   const [locked, setLocked] = useState(false);
   const [sessionRecovery, setSessionRecovery] = useState(false);
+  const [googleOnboarding, setGoogleOnboarding] = useState(false);
 
   function handleSessionFailure(error: unknown) {
     if (error instanceof ApiRequestError && (error.status === 401 || error.status === 403)) {
@@ -62,6 +64,13 @@ export default function Home() {
 
     const fragment = new URLSearchParams(currentUrl.hash.replace(/^#/, ""));
     const googleToken = fragment.get("google_token");
+    const googleNew = fragment.get("google_new") === "1";
+    if (googleToken && googleNew) {
+      // Keep OAuth result in the URL until Onboarding consumes it.
+      setGoogleOnboarding(true);
+      setStartupReady(true);
+      return () => { alive = false; };
+    }
     if (googleToken) {
       localStorage.setItem("projectx-token", googleToken);
       currentUrl.hash = "";
@@ -197,6 +206,8 @@ export default function Home() {
   if (locked) return <AppLockScreen email={account?.email||""} name={account?.displayName||""} language={language} onUnlock={()=>{setLocked(false);document.documentElement.classList.remove("novyra-app-obscured");}} onLogout={logoutComplete}/>;
 
   if (!startupReady) return <main className="social-startup" aria-label="Homa AI"><span className="social-startup-mark notranslate" translate="no" lang="en">H</span><span className="notranslate" translate="no" lang="en">Homa AI</span></main>;
+
+  if (!account && googleOnboarding) return <Onboarding onComplete={completeOnboarding} initialNotice={notice} />;
 
   if (!account) return <NovyraSignupFlow onComplete={completeOnboarding} initialNotice={notice} />;
 
