@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from "react";
 import Onboarding from "./components/Onboarding";
+import GoogleSetup from "./components/GoogleSetup";
+import AppAccessGate from "./components/AppAccessGate";
 import NovyraLuxuryApp from "./components/NovyraLuxuryApp";
-import { apiRequest, clearSession } from "./lib/api";
+import { apiRequest, clearSession, setSession } from "./lib/api";
 
 type Language = "en" | "fa" | "ar" | "ku";
 type Account = { id: string; email: string; displayName: string; xp?: number; gamesPlayed?: number; role?: string };
@@ -12,6 +14,8 @@ const allowedLanguages: Language[] = ["fa", "en", "ar", "ku"];
 
 export default function Home() {
   const [account, setAccount] = useState<Account | null>(null);
+  const [googleSetupUser, setGoogleSetupUser] = useState<Account | null>(null);
+  const [googleSetupPending, setGoogleSetupPending] = useState(false);
   const [language, setLanguage] = useState<Language>("fa");
   const [startupReady, setStartupReady] = useState(false);
   const [notice, setNotice] = useState("");
@@ -23,6 +27,32 @@ export default function Home() {
     setLanguage(nextLanguage);
     document.documentElement.lang = nextLanguage;
     document.documentElement.dir = nextLanguage === "en" ? "ltr" : "rtl";
+
+    const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const googleToken = hash.get("google_token");
+    const googleError = hash.get("google_error");
+    if (googleToken) {
+      setSession(googleToken);
+      localStorage.setItem("projectx-google-setup-pending", "1");
+      window.history.replaceState({}, "", window.location.pathname + window.location.search);
+      setGoogleSetupPending(true);
+      apiRequest<{ user: Account }>("/auth/me").then(data => {
+        if (!alive) return;
+        setGoogleSetupUser(data.user);
+        setStartupReady(true);
+      }).catch(() => {
+        if (!alive) return;
+        clearSession();
+        setGoogleSetupPending(false);
+        setNotice("ورود با Google کامل نشد؛ دوباره تلاش کن.");
+        setStartupReady(true);
+      });
+      return () => { alive = false; };
+    }
+    if (googleError) {
+      window.history.replaceState({}, "", window.location.pathname + window.location.search);
+      setNotice(googleError);
+    }
 
     const currentUrl = new URL(window.location.href);
     const verificationToken = currentUrl.searchParams.get("verify");
@@ -40,6 +70,22 @@ export default function Home() {
     }
 
     const token = localStorage.getItem("projectx-token");
+    if (token && localStorage.getItem("projectx-google-setup-pending") === "1") {
+      setGoogleSetupPending(true);
+      apiRequest<{ user: Account }>("/auth/me").then(data => {
+        if (!alive) return;
+        setGoogleSetupUser(data.user);
+        setStartupReady(true);
+      }).catch(() => {
+        if (!alive) return;
+        clearSession();
+        localStorage.removeItem("projectx-google-setup-pending");
+        setGoogleSetupPending(false);
+        setNotice("ورود با Google کامل نشد؛ دوباره تلاش کن.");
+        setStartupReady(true);
+      });
+      return () => { alive = false; };
+    }
     if (!token) {
       setStartupReady(true);
       return () => { alive = false; };
@@ -66,8 +112,11 @@ export default function Home() {
     document.documentElement.lang = nextLanguage;
     document.documentElement.dir = nextLanguage === "en" ? "ltr" : "rtl";
     if (user) {
+      localStorage.removeItem("projectx-google-setup-pending");
       setAccount(user);
       localStorage.setItem("projectx-account", JSON.stringify({ name: user.displayName, email: user.email }));
+      setGoogleSetupPending(false);
+      setGoogleSetupUser(null);
       setStartupReady(true);
       return;
     }
@@ -93,19 +142,26 @@ export default function Home() {
   function logoutComplete() {
     clearSession();
     setAccount(null);
+    setGoogleSetupUser(null);
+    setGoogleSetupPending(false);
     setNotice("");
   }
 
   if (!startupReady) return <main className="social-startup" aria-label="NOVYRA"><span className="social-startup-mark">N</span><span>NOVYRA</span></main>;
 
+  if (googleSetupPending && googleSetupUser) {
+    return <GoogleSetup user={googleSetupUser} onComplete={(user, nextLanguage) => completeOnboarding(user, nextLanguage)} />;
+  }
   if (!account) return <Onboarding onComplete={completeOnboarding} initialNotice={notice} />;
 
-  return <NovyraLuxuryApp
-    account={account}
-    language={language}
-    notice={notice}
-    onClearNotice={() => setNotice("")}
-    onLanguageChange={changeLanguage}
-    onLogout={logoutComplete}
-  />;
+  return <AppAccessGate>
+    <NovyraLuxuryApp
+      account={account}
+      language={language}
+      notice={notice}
+      onClearNotice={() => setNotice("")}
+      onLanguageChange={changeLanguage}
+      onLogout={logoutComplete}
+    />
+  </AppAccessGate>;
 }
