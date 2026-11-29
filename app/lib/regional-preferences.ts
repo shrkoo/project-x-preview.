@@ -147,10 +147,16 @@ export function monthLength(value:Date|string|number,prefs:RegionalPreferences):
   return 30;
 }
 export function compact(value:number,prefs:RegionalPreferences):string {
-  const abs=Math.abs(value),fa=prefs.language==="fa"||prefs.language==="ps",ar=prefs.language==="ar";
+  const abs=Math.abs(value),language=prefs.language;
   if(abs<1000)return formatNumber(value,prefs,{maximumFractionDigits:0});
-  if(abs<1_000_000){const n=value/1000;return fa?formatNumber(n,prefs,{maximumFractionDigits:1})+" هزار":ar?formatNumber(n,prefs,{maximumFractionDigits:1})+" ألف":formatNumber(n,prefs,{maximumFractionDigits:1})+"K";}
-  const n=value/1_000_000;return fa?formatNumber(n,prefs,{maximumFractionDigits:1})+"م":ar?formatNumber(n,prefs,{maximumFractionDigits:1})+" مليون":formatNumber(n,prefs,{maximumFractionDigits:1})+"M";
+  if(abs<1_000_000){
+    const n=formatNumber(value/1000,prefs,{maximumFractionDigits:1});
+    const suffix:Record<string,string>={fa:"ه",ps:"ه",ar:"أ",tr:"B",de:"Tsd",fr:"k",hi:"ह",tg:"ҳ"};
+    return n+(suffix[language]||"K");
+  }
+  const n=formatNumber(value/1_000_000,prefs,{maximumFractionDigits:1});
+  const suffix:Record<string,string>={fa:"م",ps:"م",ar:"م",tr:"Mn",de:"Mio",fr:"M",hi:"म",tg:"м"};
+  return n+(suffix[language]||"M");
 }
 export function defaultDateFormat(language:string,country:string):string {
   if(REGION_PROFILES[country])return dateFormatFor(REGION_PROFILES[country].locale);
