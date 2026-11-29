@@ -186,12 +186,12 @@ export default function Onboarding({ onComplete, initialNotice }: Props) {
         setUser(data.user);
         setEmail(data.user.email);
         if (googleNew === "1") {
-          const savedLanguage=(localStorage.getItem("projectx-language") || data.user.profile?.language || "en") as Language;
+          const savedLanguage=(localStorage.getItem("projectx-language") || (googleNew==="1"?onboardingDefaults(savedCountry).language:data.user.profile?.language) || "en") as Language;
           if(languageByCode.has(savedLanguage)){setLanguage(savedLanguage);document.documentElement.lang=savedLanguage;document.documentElement.dir=languageByCode.get(savedLanguage)?.rtl?"rtl":"ltr";}
           const names=(data.user.displayName||"").trim().split(/\s+/);
           setFirstName(data.user.profile?.firstName || names[0] || "");
           setLastName(data.user.profile?.lastName || names.slice(1).join(" "));
-          const savedCountry=localStorage.getItem("projectx-country") || data.user.profile?.country || detectCountry() || "US";
+          const savedCountry=localStorage.getItem("projectx-country") || (googleNew==="1"?detectCountry():"") || data.user.profile?.country || detectCountry() || "US";
           const regionalPrefs=readRegionalPreferences(onboardingDefaults(savedCountry));
           setCountryCode(savedCountry);setLanguageManual(!!regionalPrefs.overrides?.language);
           setRegionalOverrides({currency:!!regionalPrefs.overrides?.currency,calendar:!!regionalPrefs.overrides?.calendar,digits:!!regionalPrefs.overrides?.digits,dateFormat:!!regionalPrefs.overrides?.dateFormat,firstDay:!!regionalPrefs.overrides?.firstDay});
