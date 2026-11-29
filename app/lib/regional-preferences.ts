@@ -5,7 +5,7 @@ export type DigitKind = "fa" | "ar" | "en";
 export type RegionalPreferences = {
   country: string; language: string; direction: "rtl" | "ltr"; currency: string;
   calendar: string; dateFormat: string; numberSystem: string; firstDay: "sunday"|"monday"|"tuesday"|"wednesday"|"thursday"|"friday"|"saturday";
-  weekend?: number[]; locale?: string; digits?: DigitKind; overrides?: Partial<Record<"language"|"currency"|"calendar"|"digits"|"firstDay",boolean>>;
+  weekend?: number[]; locale?: string; digits?: DigitKind; overrides?: Partial<Record<"language"|"currency"|"calendar"|"digits"|"firstDay"|"dateFormat"|"weekend",boolean>>;
   tomanDisplay?: boolean;
 };
 export type RegionProfile = { code:string; nameFa:string; nameEn:string; nameNative:string; language:string; currency:string; calendar:CalendarKind; digits:DigitKind; firstDay:number; weekend:number[]; dir:"rtl"|"ltr"; locale:string };
@@ -53,18 +53,25 @@ export function profilePreferences(country:string):RegionalPreferences {
 }
 export function applyRegionOverrides(profilePrefs:RegionalPreferences,saved:Partial<RegionalPreferences>):RegionalPreferences {
   const has=(key:keyof RegionalPreferences)=>Object.prototype.hasOwnProperty.call(saved,key)&&saved[key]!==undefined&&saved[key]!==null&&saved[key]!=="";
+  const explicit=(key:"language"|"currency"|"calendar"|"digits"|"firstDay"|"dateFormat"|"weekend")=>{
+    const legacyFlag=(saved as any)[key+"Manual"];
+    if(typeof legacyFlag==="boolean")return legacyFlag;
+    if(saved.overrides&&typeof saved.overrides[key]==="boolean")return saved.overrides[key]!;
+    return has(key as keyof RegionalPreferences);
+  };
+  const numberOverride=explicit("digits"),calendarOverride=explicit("calendar");
   const legacyNumber=(saved as any).digits==="fa"?"arabext":(saved as any).digits==="ar"?"arab":(saved as any).digits==="en"?"latn":saved.numberSystem;
   const legacyCalendar=saved.calendar==="jalali"?"persian":saved.calendar==="gregorian"?"gregory":saved.calendar;
   return {...profilePrefs,...saved,
-    language:has("language")?String(saved.language):profilePrefs.language,
-    currency:has("currency")?String(saved.currency):profilePrefs.currency,
-    calendar:has("calendar")?String(legacyCalendar):profilePrefs.calendar,
-    numberSystem:has("numberSystem")?String(legacyNumber):profilePrefs.numberSystem,
-    firstDay:has("firstDay")?saved.firstDay!:profilePrefs.firstDay,
-    direction:has("direction")?saved.direction!:profilePrefs.direction,
-    dateFormat:has("dateFormat")?String(saved.dateFormat):profilePrefs.dateFormat,
-    weekend:profilePrefs.weekend,
-    overrides:{language:has("language"),currency:has("currency"),calendar:has("calendar"),digits:has("numberSystem")||has("digits"),firstDay:has("firstDay")}
+    language:explicit("language")?String(saved.language):profilePrefs.language,
+    currency:explicit("currency")?String(saved.currency):profilePrefs.currency,
+    calendar:calendarOverride?String(legacyCalendar):profilePrefs.calendar,
+    numberSystem:numberOverride?String(legacyNumber):profilePrefs.numberSystem,
+    firstDay:explicit("firstDay")?saved.firstDay!:profilePrefs.firstDay,
+    dateFormat:explicit("dateFormat")?String(saved.dateFormat):profilePrefs.dateFormat,
+    weekend:explicit("weekend")&&Array.isArray(saved.weekend)?saved.weekend:profilePrefs.weekend,
+    direction:profilePrefs.direction,
+    overrides:{language:explicit("language"),currency:explicit("currency"),calendar:calendarOverride,digits:numberOverride,firstDay:explicit("firstDay"),dateFormat:explicit("dateFormat"),weekend:explicit("weekend")}
   };
 }
 export function localeForPreferences(prefs:Pick<RegionalPreferences,"language"|"calendar"|"numberSystem"> & Partial<RegionalPreferences>):string {
