@@ -17,7 +17,28 @@ const countries = [
   { code: "AE", name: "امارات متحده عربی", currency: "AED", language: "ar" as Language, calendar: "gregorian" },
   { code: "SA", name: "عربستان سعودی", currency: "SAR", language: "ar" as Language, calendar: "ummalqura" },
   { code: "CA", name: "کانادا", currency: "CAD", language: "en" as Language, calendar: "gregorian" },
-  { code: "FR", name: "فرانسه", currency: "EUR", language: "en" as Language, calendar: "gregorian" }
+  { code: "FR", name: "فرانسه", currency: "EUR", language: "en" as Language, calendar: "gregorian" },
+  { code: "AU", name: "استرالیا", currency: "AUD", language: "en" as Language, calendar: "gregorian" },
+  { code: "IN", name: "هند", currency: "INR", language: "en" as Language, calendar: "gregorian" },
+  { code: "PK", name: "پاکستان", currency: "PKR", language: "en" as Language, calendar: "gregorian" },
+  { code: "AF", name: "افغانستان", currency: "AFN", language: "fa" as Language, calendar: "jalali" },
+  { code: "TJ", name: "تاجیکستان", currency: "TJS", language: "fa" as Language, calendar: "jalali" },
+  { code: "QA", name: "قطر", currency: "QAR", language: "ar" as Language, calendar: "gregorian" },
+  { code: "KW", name: "کویت", currency: "KWD", language: "ar" as Language, calendar: "gregorian" },
+  { code: "BH", name: "بحرین", currency: "BHD", language: "ar" as Language, calendar: "gregorian" },
+  { code: "OM", name: "عمان", currency: "OMR", language: "ar" as Language, calendar: "gregorian" },
+  { code: "EG", name: "مصر", currency: "EGP", language: "ar" as Language, calendar: "gregorian" },
+  { code: "JP", name: "ژاپن", currency: "JPY", language: "en" as Language, calendar: "gregorian" },
+  { code: "CN", name: "چین", currency: "CNY", language: "en" as Language, calendar: "gregorian" },
+  { code: "RU", name: "روسیه", currency: "RUB", language: "en" as Language, calendar: "gregorian" },
+  { code: "ZA", name: "آفریقای جنوبی", currency: "ZAR", language: "en" as Language, calendar: "gregorian" },
+  { code: "BR", name: "برزیل", currency: "BRL", language: "en" as Language, calendar: "gregorian" },
+  { code: "NL", name: "هلند", currency: "EUR", language: "en" as Language, calendar: "gregorian" },
+  { code: "IT", name: "ایتالیا", currency: "EUR", language: "en" as Language, calendar: "gregorian" },
+  { code: "ES", name: "اسپانیا", currency: "EUR", language: "en" as Language, calendar: "gregorian" },
+  { code: "SE", name: "سوئد", currency: "SEK", language: "en" as Language, calendar: "gregorian" },
+  { code: "CH", name: "سوئیس", currency: "CHF", language: "en" as Language, calendar: "gregorian" },
+  { code: "NO", name: "نروژ", currency: "NOK", language: "en" as Language, calendar: "gregorian" }
 ];
 
 export default function GoogleSetup({ user, onComplete }: Props) {
@@ -101,7 +122,7 @@ export default function GoogleSetup({ user, onComplete }: Props) {
           </label>
           <label className="px-field"><span>واحد پول</span>
             <select value={currency} onChange={event => setCurrency(event.target.value)}>
-              {["IRR","EUR","USD","GBP","IQD","TRY","AED","SAR","CAD","AFN","PKR","JPY"].map(item => <option key={item} value={item}>{item}</option>)}
+              {["IRR","EUR","USD","GBP","IQD","TRY","AED","SAR","CAD","AFN","TJS","PKR","INR","AUD","QAR","KWD","BHD","OMR","EGP","JPY","CNY","RUB","ZAR","BRL","SEK","CHF","NOK"].map(item => <option key={item} value={item}>{item}</option>)}
             </select>
           </label>
           <label className="px-field"><span>زبان برنامه</span>
