@@ -10,9 +10,6 @@ export function localDateOffset(offset:number,now:Date=new Date()):string {
   const shifted=new Date(now.getFullYear(),now.getMonth(),now.getDate()+offset,12);
   return localDateKey(shifted);
 }
-/** Backwards-compatible aliases; these now use the device's local calendar day. */
-export const tehranDateKey=localDateKey;
-export const dateOffsetInTehran=localDateOffset;
 
 export function summarizeTransactions(events: FinanceEvent[]) {
   return events.reduce((totals, event) => {
@@ -63,13 +60,6 @@ export function validatePersonalTransaction(amount: number): string | null {
 
 export function resolvePersonalTransactionTitle(title: string, category: string, kind: "income" | "expense"): string {
   return title.trim() || category.trim() || (kind === "income" ? "درآمد" : "هزینه");
-}
-
-/** Backwards-compatible device-locale date formatter. UI screens should use regional-preferences.formatDate. */
-export function formatTehranPersianDate(value: Date | string | number): string {
-  const date=value instanceof Date?value:new Date(typeof value==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(value)?value+"T12:00:00":value);
-  if(Number.isNaN(date.getTime()))throw new RangeError("Invalid date");
-  return new Intl.DateTimeFormat(Intl.DateTimeFormat().resolvedOptions().locale,{year:"numeric",month:"2-digit",day:"2-digit"}).format(date);
 }
 
 /** Returns the first actionable reason a transfer cannot be saved. */
