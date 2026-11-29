@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - "feature/**"
+      - "fix/session-onboarding-layout"
   pull_request:
   workflow_dispatch:
 
