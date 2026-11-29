@@ -2146,3 +2146,6 @@ body{position:relative!important}
 .nv-finance .chx-y-labels>span{position:absolute;inset-inline:0;transform:translateY(-50%);line-height:1.15;text-align:start}
 .nv-finance .chx-y-labels>span:first-child{transform:translateY(0)}
 .nv-finance .chx-y-labels>span:last-child{transform:translateY(-100%)}
+
+.nv-finance .chx-y-labels>span:first-child{transform:translateY(-100%)}
+.nv-finance .chx-y-labels>span:last-child{transform:translateY(0)}
