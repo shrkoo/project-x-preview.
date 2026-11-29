@@ -5,6 +5,7 @@ on:
     branches:
       - feature/homa-auth-part1
       - fix/session-onboarding-layout
+      - fix/session-onboarding-layout-from-current-head
   workflow_dispatch:
 
 permissions:
@@ -174,14 +175,14 @@ jobs:
           exit "$test_status"
 
       - name: Deploy Pages preview only
-        run: npx wrangler pages deploy out --project-name novyra --branch fix-session-onboarding-layout
+        run: npx wrangler pages deploy out --project-name novyra --branch fix-session-onboarding-layout-from-current-head
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
       - name: Smoke-test deployed preview Pages site
         env:
-          PREVIEW_PAGES_URL: https://fix-session-onboarding-layout.novyra.pages.dev
+          PREVIEW_PAGES_URL: https://fix-session-onboarding-layout-from-current-head.novyra.pages.dev
         run: |
           set -euo pipefail
           html="$(curl --fail --silent --show-error "$PREVIEW_PAGES_URL/")"
@@ -190,12 +191,12 @@ jobs:
 
       - name: Verify live Preview version stamp
         env:
-          PREVIEW_PAGES_URL: https://fix-session-onboarding-layout.novyra.pages.dev
+          PREVIEW_PAGES_URL: https://fix-session-onboarding-layout-from-current-head.novyra.pages.dev
         run: |
           set -euo pipefail
           for attempt in $(seq 1 30); do
             if curl --fail --silent --show-error "$PREVIEW_PAGES_URL/version.json?verify=$GITHUB_SHA" --output /tmp/preview-version.json; then
-              if node -e 'const d=require("/tmp/preview-version.json");if(d.commit!==process.env.GITHUB_SHA||d.branch!=="fix-session-onboarding-layout")process.exit(1);console.log("Live Preview version:",d.shortCommit,d.builtAt)' ; then
+              if node -e 'const d=require("/tmp/preview-version.json");if(d.commit!==process.env.GITHUB_SHA||d.branch!=="fix-session-onboarding-layout-from-current-head")process.exit(1);console.log("Live Preview version:",d.shortCommit,d.builtAt)' ; then
                 exit 0
               fi
             fi
