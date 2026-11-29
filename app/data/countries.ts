@@ -14,12 +14,12 @@ export const countries:CountryOption[]=countryCatalog.map(item=>{
   return {
     ...item,
     ...(profile?{name:profile.nameEn,nativeName:profile.nameNative}:{}),
-    defaultCurrency:preferences.currency||"USD",
-    defaultCalendar:calendar,
-    defaultNumberFormat:new Intl.NumberFormat(preferences.locale||"en-US",{numberingSystem:preferences.numberSystem||"latn"}).format(1234.56),
-    defaultNumberSystem:(preferences.numberSystem||"latn") as NumberSystemCode,
-    weekStart:firstDayName(({sunday:0,monday:1,tuesday:2,wednesday:3,thursday:4,friday:5,saturday:6} as Record<string,number>)[preferences.firstDay]??1),
-    defaultLanguage:preferences.language||"en"
+    defaultCurrency:profile?.currency||item.defaultCurrency||preferences.currency||"USD",
+    defaultCalendar:profile?calendar:(item.defaultCalendar||"gregory"),
+    defaultNumberFormat:profile?new Intl.NumberFormat(preferences.locale||"en-US",{numberingSystem:preferences.numberSystem||"latn"}).format(1234.56):(item.defaultNumberFormat||"1,234.56"),
+    defaultNumberSystem:(profile?preferences.numberSystem:item.defaultNumberSystem||preferences.numberSystem||"latn") as NumberSystemCode,
+    weekStart:profile?firstDayName(({sunday:0,monday:1,tuesday:2,wednesday:3,thursday:4,friday:5,saturday:6} as Record<string,number>)[preferences.firstDay]??1):(item.weekStart||"monday"),
+    defaultLanguage:profile?.language||item.defaultLanguage||preferences.language||"en"
   };
 });
 export const countryByCode=new Map(countries.map(item=>[item.code,item]));
