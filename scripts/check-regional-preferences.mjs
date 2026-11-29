@@ -1,37 +1,62 @@
 import assert from "node:assert/strict";
-import { defaultDateFormat, formatDate, formatMoney, formatNumber, weekStart } from "../app/lib/regional-preferences.ts";
+import {
+  profilePreferences, applyRegionOverrides, defaultDateFormat, formatDate,
+  formatMoney, formatNumber, pct, compact, weekStart, weekRange, monthLength
+} from "../app/lib/regional-preferences.ts";
 import { currencies } from "../app/data/currencies.ts";
 
 const cases = [
-  { country:"IR", language:"fa", direction:"rtl", currency:"IRR", calendar:"persian", dateFormat:"YYYY/MM/DD", numberSystem:"arabext", firstDay:"saturday" },
-  { country:"US", language:"en", direction:"ltr", currency:"USD", calendar:"gregory", dateFormat:"MM/DD/YYYY", numberSystem:"latn", firstDay:"sunday" },
-  { country:"SA", language:"ar", direction:"rtl", currency:"SAR", calendar:"islamic", dateFormat:"DD/MM/YYYY", numberSystem:"arab", firstDay:"saturday" },
-  { country:"DE", language:"de", direction:"ltr", currency:"EUR", calendar:"gregory", dateFormat:"DD.MM.YYYY", numberSystem:"latn", firstDay:"monday" },
-  { country:"JP", language:"ja", direction:"ltr", currency:"JPY", calendar:"japanese", dateFormat:"YYYY/MM/DD", numberSystem:"latn", firstDay:"sunday" },
-  { country:"IN", language:"hi", direction:"ltr", currency:"INR", calendar:"gregory", dateFormat:"DD/MM/YYYY", numberSystem:"latn", firstDay:"monday" }
+  { country:"IR", language:"fa", direction:"rtl", currency:"IRT", calendar:"persian", numberSystem:"arabext", firstDay:"saturday", weekend:[5] },
+  { country:"US", language:"en", direction:"ltr", currency:"USD", calendar:"gregory", numberSystem:"latn", firstDay:"sunday", weekend:[0,6] },
+  { country:"AE", language:"ar", direction:"rtl", currency:"AED", calendar:"gregory", numberSystem:"arab", firstDay:"monday", weekend:[0,6] },
+  { country:"AF", language:"fa", direction:"rtl", currency:"AFN", calendar:"persian", numberSystem:"arabext", firstDay:"saturday", weekend:[5] },
+  { country:"GB", language:"en", direction:"ltr", currency:"GBP", calendar:"gregory", numberSystem:"latn", firstDay:"monday", weekend:[0,6] },
+  { country:"DE", language:"de", direction:"ltr", currency:"EUR", calendar:"gregory", numberSystem:"latn", firstDay:"monday", weekend:[0,6] },
+  { country:"TR", language:"tr", direction:"ltr", currency:"TRY", calendar:"gregory", numberSystem:"latn", firstDay:"monday", weekend:[0,6] },
+  { country:"SA", language:"ar", direction:"rtl", currency:"SAR", calendar:"islamic-umalqura", numberSystem:"arab", firstDay:"sunday", weekend:[5,6] },
+  { country:"IQ", language:"ar", direction:"rtl", currency:"IQD", calendar:"gregory", numberSystem:"arab", firstDay:"saturday", weekend:[5,6] },
+  { country:"TJ", language:"tg", direction:"ltr", currency:"TJS", calendar:"gregory", numberSystem:"latn", firstDay:"monday", weekend:[0,6] },
+  { country:"CA", language:"en", direction:"ltr", currency:"CAD", calendar:"gregory", numberSystem:"latn", firstDay:"sunday", weekend:[0,6] },
+  { country:"AU", language:"en", direction:"ltr", currency:"AUD", calendar:"gregory", numberSystem:"latn", firstDay:"monday", weekend:[0,6] },
+  { country:"FR", language:"fr", direction:"ltr", currency:"EUR", calendar:"gregory", numberSystem:"latn", firstDay:"monday", weekend:[0,6] },
+  { country:"IN", language:"hi", direction:"ltr", currency:"INR", calendar:"gregory", numberSystem:"latn", firstDay:"monday", weekend:[0,6] }
 ];
 
-for (const prefs of cases) {
-  const amount = formatMoney(1234, prefs);
-  const number = formatNumber(1234, prefs);
-  const date = formatDate(new Date("2026-11-24T12:00:00Z"), prefs);
-  assert.ok(amount.length > 0, prefs.country + " money formatter");
-  assert.ok(number.length > 0, prefs.country + " number formatter");
-  assert.ok(date.length > 0, prefs.country + " date formatter");
-  assert.equal(weekStart(new Date("2026-11-24T12:00:00"), prefs.firstDay).getDay(), ({saturday:6,sunday:0,monday:1})[prefs.firstDay]);
+for (const expected of cases) {
+  const prefs = profilePreferences(expected.country);
+  for (const key of ["language","direction","currency","calendar","numberSystem","firstDay"]) {
+    assert.equal(prefs[key], expected[key], expected.country + " " + key);
+  }
+  assert.deepEqual(prefs.weekend, expected.weekend, expected.country + " weekend");
+  assert.ok(formatMoney(1_234, prefs).length > 0, expected.country + " money");
+  assert.ok(formatNumber(1_234, prefs).length > 0, expected.country + " number");
+  assert.ok(formatDate(new Date("2026-11-28T12:00:00Z"), prefs).length > 0, expected.country + " date");
+  assert.ok(monthLength(new Date("2026-11-28T12:00:00Z"), prefs) >= 28 && monthLength(new Date("2026-11-28T12:00:00Z"), prefs) <= 31, expected.country + " calendar month length");
+  assert.equal(weekStart(new Date("2026-11-24T12:00:00Z"), prefs.firstDay).getUTCDay(), ({saturday:6,sunday:0,monday:1,tuesday:2,wednesday:3,thursday:4,friday:5})[prefs.firstDay]);
+  const range = weekRange(new Date("2026-11-28T12:00:00Z"), prefs);
+  assert.equal(Math.round((range.end.getTime()-range.start.getTime())/86400000), 6, expected.country + " week range");
 }
-assert.match(formatMoney(150000, {...cases[0], currency:"IRT"}), /تومان/);
-assert.match(formatNumber(1234, cases[0]), /[۰-۹]/);
-assert.match(formatDate(new Date("2026-11-24T12:00:00Z"), cases[0]), /\//, "Iran date format uses configured slash pattern");
-assert.match(formatDate(new Date("2026-11-24T12:00:00Z"), cases[1]), /\//, "US date format uses configured slash pattern");
+
+const ir = profilePreferences("IR"), us = profilePreferences("US"), ae = profilePreferences("AE"), af = profilePreferences("AF");
+assert.match(formatMoney(1_320_000, ir), /تومان/);
+assert.doesNotMatch(formatMoney(1_320_000, ir), /IRT|IRR/);
+assert.match(formatNumber(1_234, ir), /[۰-۹]/);
+assert.match(formatNumber(1_234, us), /1,234/);
+assert.match(formatNumber(1_234, ae), /[٠-٩]/);
+assert.match(formatNumber(1_234, af), /[۰-۹]/);
+assert.equal(pct(4.65, ir), "+۴٫۶۵٪");
+assert.equal(pct(4.65, us), "+4.65%");
+assert.equal(compact(1_500_000, ir), "۱٫۵م");
+assert.equal(compact(1_500_000, us), "1.5M");
 assert.equal(defaultDateFormat("fa","IR"),"YYYY/MM/DD");
 assert.equal(defaultDateFormat("en","US"),"MM/DD/YYYY");
 assert.equal(defaultDateFormat("de","DE"),"DD.MM.YYYY");
-assert.equal(defaultDateFormat("ja","JP"),"YYYY/MM/DD");
+assert.equal(applyRegionOverrides(ir,{country:"US",currency:"EUR",currencyManual:true}).currency,"EUR");
+assert.equal(applyRegionOverrides(ir,{country:"US",currency:"EUR",currencyManual:false}).currency,"IRT");
+
 const activeCodes = new Set(currencies.map(item => item.code));
 for (const retired of ["BGN","CUC","HRK","SLL","SVC","ZWL"]) assert.equal(activeCodes.has(retired), false, retired + " must not appear in the active currency chooser");
 for (const special of ["XAG","XAU","XBA","XBB","XBC","XBD","XDR","XSU","XTS","XXX"]) assert.equal(activeCodes.has(special), false, special + " is not a regular active money currency");
-for (const current of ["USD","EUR","GBP","CAD","IRR","XCG","ZWG"]) assert.equal(activeCodes.has(current), true, current + " must be available");
-assert.equal(activeCodes.has("IRT"), true, "Toman remains available as a clearly separate display unit");
+for (const current of ["USD","EUR","GBP","CAD","IRR","IRT","XCG","ZWG"]) assert.equal(activeCodes.has(current), true, current + " must be available");
 
-console.log("PASS: regional formatters and country date defaults for IR, US, SA, DE, JP and IN");
+console.log("PASS: country profiles, regional formatting, week ranges and active-calendar month lengths");
