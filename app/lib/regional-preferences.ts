@@ -1,4 +1,5 @@
 import { formatMoney as formatMoneyValue } from "./money.ts";
+import { countryCatalog } from "../data/country-catalog.ts";
 
 export type CalendarKind = "jalali" | "gregorian" | "hijri";
 export type DigitKind = "fa" | "ar" | "en";
@@ -48,25 +49,26 @@ export function profilePreferences(country:string):RegionalPreferences {
   const code=String(country||"").trim().toUpperCase();
   const p=regionalProfileForCountry(code);
   if(p)return {country:p.code,language:p.language,direction:p.dir,currency:p.currency,calendar:calendarIntl(p.calendar),dateFormat:dateFormatFor(p.locale),numberSystem:digitIntl(p.digits),digits:p.digits,firstDay:firstDayCode(p.firstDay),weekend:[...p.weekend],locale:p.locale};
+  const catalog=countryCatalog.find(item=>item.code===code);
+  const region=/^[A-Z]{2}$/.test(code)?code:"US";
+  const language=catalog?.defaultLanguage||"en";
+  const numberingSystem=catalog?.defaultNumberSystem||"latn";
+  const digits:DigitKind=numberingSystem==="arab"?"ar":numberingSystem==="arabext"?"fa":"en";
+  const calendar=calendarIntl(catalog?.defaultCalendar||"gregory");
+  const currency=catalog?.defaultCurrency&&catalog.defaultCurrency!=="XXX"?catalog.defaultCurrency:"USD";
+  const direction:"rtl"|"ltr"=["ar","fa","he","ur","ps","ckb"].includes(language)?"rtl":"ltr";
+  const firstDayName=catalog?.weekStart||"monday";
+  const firstDay=({sunday:0,monday:1,tuesday:2,wednesday:3,thursday:4,friday:5,saturday:6} as Record<string,number>)[firstDayName]??1;
   let locale="en-US";
-  try { locale=new Intl.Locale(`en-${/^[A-Z]{2}$/.test(code)?code:"US"}`).toString(); }
-  catch { locale="en-US"; }
+  try { locale=new Intl.Locale(`${language}-${region}`,{calendar,numberingSystem}).toString(); }
+  catch { try { locale=new Intl.Locale(`en-${region}`).toString(); } catch { locale="en-US"; } }
   let intlLocale:Intl.Locale;
   try { intlLocale=new Intl.Locale(locale); }
   catch { locale="en-US";intlLocale=new Intl.Locale("en-US"); }
-  const language="en";
-  const direction:"rtl"|"ltr"="ltr";
-  const numberingSystem=intlLocale.numberingSystem||"latn";
-  const digits:DigitKind=numberingSystem==="arab"?"ar":numberingSystem==="arabext"?"fa":"en";
-  const calendar=intlLocale.calendar||"gregory";
-  const currency="USD";
-  let firstDay=1,weekend=[0,6];
+  let weekend=[0,6];
   try {
     const info=(intlLocale as any).weekInfo||(intlLocale as any).getWeekInfo?.();
-    if(info) {
-      firstDay=info.firstDay===7?0:info.firstDay;
-      weekend=Array.isArray(info.weekend)?info.weekend.map((day:number)=>day===7?0:day):weekend;
-    }
+    if(info) weekend=Array.isArray(info.weekend)?info.weekend.map((day:number)=>day===7?0:day):weekend;
   } catch {}
   return {
     country:code||"US",language,direction,currency,calendar,
