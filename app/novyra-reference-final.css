@@ -5270,4 +5270,4 @@ main#analytics-screen.nv-finance.an-screen-active .nf-main{scroll-padding-block-
 main#analytics-screen.nv-finance.an-screen-active .nv-spend-quick{scroll-padding-inline-start:0!important;scroll-padding-inline-end:0!important;}
 
 /* Keep the business dock center action physically centered in both LTR and RTL layouts. */
-.nv-finance .nvbd-business-dock>button.nv-ref-dock-center{position:absolute!important;left:50%!important;right:auto!important;inset-inline-start:auto!important;inset-inline-end:auto!important;top:-24px!important;transform:translateX(-50%)!important;z-index:3!important}
+.nv-finance .nvbd-business-dock>button.nv-ref-dock-center{position:absolute!important;left:50%!important;right:auto!important;inset-inline-start:auto!important;inset-inline-end:auto!important;top:-18px!important;width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;padding:0!important;transform:translateX(-50%)!important;z-index:3!important}
