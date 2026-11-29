@@ -31,6 +31,7 @@ export function formatMoney(amount:number,currency:string,locale:string,options:
  const number=new Intl.NumberFormat(locale,{minimumFractionDigits,maximumFractionDigits:digits,useGrouping:true}).format(absolute);
  const negative=value<0?"−":"";
  const placeBefore=currencySymbolBefore(code,language,locale);
+  const symbolOnly=/^(\$|CA\$|A\$|£|€|₺|₹)$/.test(label);
  const rendered=placeBefore?negative+label+(symbolOnly?"":" ")+number:negative+number+" "+label;
  return "\u2066"+rendered+"\u2069";
 }
