@@ -140,7 +140,7 @@ for(const scenario of cases){
   await expect(transferSheet.locator(".nv-tx-transfer select").nth(1)).toHaveValue("Savings");
   await expect(transferSheet.locator(".nv-tx-disabled-reason")).toHaveCount(0);
   await expect(transferSheet.locator(".nv-tx-transfer")).toHaveCSS("margin-top","12px");
-  await transferSheet.locator('input[placeholder="توضیح (اختیاری)"]').fill("انتقال پس‌انداز");
+  await transferSheet.locator(".nv-tx-field input").first().fill("انتقال پس‌انداز");
   await transferSheet.locator(".nv-tx-transfer select").nth(0).selectOption("Checking");
   await transferSheet.locator(".nv-tx-transfer select").nth(1).selectOption("Savings");
   await transferSheet.locator(".nv-tx-field input").first().fill("انتقال پس‌انداز");
