@@ -32,7 +32,7 @@ export function formatMoney(amount:number,currency:string,locale:string,options:
  const negative=value<0?"−":"";
  const placeBefore=currencySymbolBefore(code,language,locale);
  const rendered=placeBefore?negative+label+(symbolOnly?"":" ")+number:negative+number+" "+label;
- return "\u2066"+rendered+"\u2069";
+ return symbolOnly?rendered:"\u2066"+rendered+"\u2069";
 }
 export function currencyDisplayLabel(currency:string,language:string):string {const code=codeOf(currency),labels=CURRENCY_DISPLAY_LABELS[code];if(labels)return labels[language]||labels.en||code;try{return new Intl.DisplayNames([language],{type:"currency"}).of(code)||code}catch{return code}}
 export function currencySymbolBefore(currency:string,language:string,locale:string):boolean {
