@@ -16,7 +16,7 @@ for (const scenario of scenarios) {
         localStorage.removeItem("projectx-token");
       }, { language: scenario.language });
       await page.route(/challenges\.cloudflare\.com\/turnstile\/v0\/api\.js/, async route => {
-        await route.fulfill({ status: 200, contentType: "application/javascript", body: "window.turnstile={render:function(_container,options){options.callback('mock-turnstile-token');document.documentElement.dataset.turnstileMock='ready';return 'mock-turnstile-widget';},reset:function(){}};" });
+        await route.fulfill({ status: 200, contentType: "application/javascript", body: "window.turnstile={callback:null,render:function(_container,options){this.callback=options.callback;options.callback('mock-turnstile-token');document.documentElement.dataset.turnstileMock='ready';return 'mock-turnstile-widget';},reset:function(){if(this.callback)this.callback('mock-turnstile-token-refreshed');}};" });
       });
     });
 
