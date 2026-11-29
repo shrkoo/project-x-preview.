@@ -6,6 +6,7 @@ on:
       - feature/homa-auth-part1
       - fix/forgot-password-email-delivery-branding
       - fix/shared-calendar-picker-all-pages
+      - fix/persistent-login-and-device-unlock
   workflow_dispatch:
 
 permissions:
