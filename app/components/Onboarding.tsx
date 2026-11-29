@@ -261,7 +261,7 @@ export default function Onboarding({ onComplete, initialNotice }: Props) {
   }
   function persistRegionalPreferences() {
     saveRegionalPreferences({
-      ...profilePreferences(countryCode),country: countryCode, language, direction: dir, currency: regional.currency,
+      ...profilePreferences(countryCode),country: countryCode, language, direction: dir, currency: regional.currency, numberFormat:countries.find(item=>item.code===countryCode)?.defaultNumberFormat||profilePreferences(countryCode).numberFormat,
       calendar: regional.calendar, dateFormat: regional.dateFormat,numberSystem: regional.digits, firstDay: regional.weekStart,
       overrides:{language:languageManual,currency:regionalOverrides.currency,calendar:regionalOverrides.calendar,digits:regionalOverrides.digits,dateFormat:regionalOverrides.dateFormat,firstDay:regionalOverrides.firstDay,weekend:false}
     });
