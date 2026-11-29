@@ -1,0 +1,10 @@
+html[data-display-mode="mobile"] .nv-finance .nf-shell{display:block!important;grid-template-columns:minmax(0,1fr)!important;max-width:100%!important;padding:10px 14px 18px!important}
+html[data-display-mode="mobile"] .nv-finance .nf-sidebar{display:none!important}
+html[data-display-mode="mobile"] .nv-finance .nf-main{min-width:0!important;width:100%!important;padding:8px 13px calc(180px + env(safe-area-inset-bottom))!important}
+html[data-display-mode="mobile"] .nv-finance .nf-mobile-dock{display:grid!important;position:fixed!important;z-index:850!important;left:16px!important;right:16px!important;bottom:calc(16px + env(safe-area-inset-bottom))!important;width:auto!important;max-width:calc(100vw - 32px)!important;min-height:72px!important;padding:7px 9px!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;align-items:center!important;gap:0!important;border:1px solid rgba(255,255,255,.98)!important;border-radius:24px!important;background:rgba(255,255,255,.88)!important;box-shadow:0 12px 34px rgba(61,105,143,.2),inset 0 1px 0 #fff!important;backdrop-filter:blur(22px) saturate(160%)!important}
+html[data-display-mode="mobile"] .nv-finance .nf-mobile-dock button{display:flex!important;min-width:0!important;min-height:44px!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;border:0!important;background:transparent!important;color:#8295a4!important;padding:3px!important}
+html[data-display-mode="mobile"] .nv-finance .nf-mobile-dock button small{font-size:8px!important;white-space:nowrap!important}
+html[data-display-mode="desktop"] .nv-finance .nf-shell{display:grid!important;grid-template-columns:240px minmax(0,1fr)!important;max-width:1440px!important;margin:auto!important;padding:0!important}
+html[data-display-mode="desktop"] .nv-finance .nf-sidebar{display:flex!important}
+html[data-display-mode="desktop"] .nv-finance .nf-main{padding:8px 24px 24px!important}
+html[data-display-mode="desktop"] .nv-finance .nf-mobile-dock{display:none!important}
