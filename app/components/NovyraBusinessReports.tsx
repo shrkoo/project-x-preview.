@@ -1,5 +1,5 @@
 "use client";
-import {formatMoney} from "../lib/money";
+import {formatMoney} from "../lib/regional-preferences";
 import {localeForPreferences,type RegionalPreferences} from "../lib/regional-preferences";
 import {localDateKey} from "../lib/personal-finance";
 import {useEffect,useMemo,useState} from "react";
