@@ -8,6 +8,7 @@ export function setSession(token: string) {
 
 export function clearSession() {
   localStorage.removeItem("projectx-token");
+  localStorage.removeItem("projectx-user-id");
 }
 
 export function createPasswordSalt() {
