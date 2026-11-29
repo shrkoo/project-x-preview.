@@ -90,7 +90,7 @@ export function saveRegionalPreferences(preferences:RegionalPreferences):Regiona
   window.localStorage.setItem("projectx-language",normalized.language);
   window.localStorage.setItem("novyra-finance-currency",normalized.currency);
   window.localStorage.setItem("novyra-date-format",normalized.dateFormat);
-  window.document.documentElement.lang=normalized.locale||localeForPreferences(normalized);
+  window.document.documentElement.lang=localeForPreferences(normalized);
   window.document.documentElement.dir=normalized.direction;
   window.dispatchEvent(new CustomEvent("novyra:preferences-change",{detail:normalized}));
   return normalized;
@@ -128,7 +128,7 @@ export function weekdayName(value:Date|string|number,prefs:RegionalPreferences,s
   return new Intl.DateTimeFormat(localeForPreferences(prefs),{weekday:style,timeZone:"UTC"}).format(value instanceof Date?value:new Date(value));
 }
 export function weekRange(value:Date|string|number,prefs:RegionalPreferences):{start:Date;end:Date} {
-  const start=weekStart(value,prefs.firstDay);const end=new Date(start);end.setDate(end.getDate()+6);return {start,end};
+  const start=weekStart(value,prefs.firstDay);const end=new Date(start);end.setUTCDate(end.getUTCDate()+6);return {start,end};
 }
 export function weekStart(value:Date|string|number,firstDay:RegionalPreferences["firstDay"]):Date {
   const date=value instanceof Date?value:new Date(value);if(Number.isNaN(date.getTime()))throw new RangeError("Invalid date");
