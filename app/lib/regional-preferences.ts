@@ -154,7 +154,7 @@ export function formatDate(value:Date|string|number,prefs:RegionalPreferences,op
     return new Intl.DateTimeFormat(locale,styles[options]).format(date);
   }
   const hasStyle=options.dateStyle!==undefined||options.timeStyle!==undefined;
-  const customPattern=prefs.overrides?.dateFormat===true||(!prefs.overrides&&!!prefs.dateFormat&&prefs.dateFormat!==dateFormatFor(prefs.locale||locale));
+  const customPattern=prefs.overrides?.dateFormat===true||(!prefs.overrides&&!!prefs.dateFormat);
   if(Object.keys(options).length===0&&!customPattern)return new Intl.DateTimeFormat(locale,{dateStyle:"medium"}).format(date);
   const formatter=new Intl.DateTimeFormat(locale,hasStyle?options:{year:"numeric",month:"2-digit",day:"2-digit",...options});
   if(hasStyle||(options.day===undefined&&Object.keys(options).length>0))return formatter.format(date);
