@@ -53,3 +53,20 @@ test("real desktop defaults to centered desktop layout",async({browser})=>{
   await expect.poll(()=>page.locator("html").getAttribute("class")).toContain("novyra-layout-desktop");
   await context.close();
 });
+
+test("new Google callback enters onboarding, not the app, and asks for no second password",async({page})=>{
+  await page.route("**/auth/me",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({user:{...account,displayName:"Google Preview User",profile:{accountType:"personal",onboardingCompleted:false}}})}));
+  await page.goto("/#google_token="+savedToken+"&google_new=1");
+  await expect(page.locator(".px-signup-one-page")).toBeVisible();
+  await expect(page.locator("main.nv-finance")).toHaveCount(0);
+  await expect(page.getByLabel(/First name|نام/)).toBeVisible();
+  await expect(page.locator('input[autocomplete="new-password"]')).toHaveCount(0);
+  expect(await page.evaluate(()=>location.hash)).toBe("");
+});
+
+test("returning Google callback enters the app without onboarding",async({page})=>{
+  await page.route("**/auth/me",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({user:account})}));
+  await page.goto("/#google_token="+savedToken);
+  await expect(page.locator("main.nv-finance")).toBeVisible();
+  await expect(page.locator(".px-signup-one-page")).toHaveCount(0);
+});
