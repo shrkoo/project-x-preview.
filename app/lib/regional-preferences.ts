@@ -42,7 +42,7 @@ export function detectCountry():string {
 }
 export function profilePreferences(country:string):RegionalPreferences {
   const p=REGION_PROFILES[country];if(p)return {country:p.code,language:p.language,direction:p.dir,currency:p.currency,calendar:calendarIntl(p.calendar),dateFormat:dateFormatFor(p.locale),numberSystem:digitIntl(p.digits),digits:p.digits,firstDay:firstDayCode(p.firstDay),weekend:[...p.weekend],locale:p.locale};
-  let locale="en-US",region=country;try{locale=Intl.DateTimeFormat().resolvedOptions().locale||locale;region=region||new Intl.Locale(locale).region||"US"}catch{}
+  let locale="en-US",deviceRegion="";try{locale=Intl.DateTimeFormat().resolvedOptions().locale||locale;deviceRegion=new Intl.Locale(locale).region||""}catch{}const region=REGION_PROFILES[country]?country:(deviceRegion||"US");
   let intlLocale:Intl.Locale;try{intlLocale=new Intl.Locale(locale)}catch{intlLocale=new Intl.Locale("en-US")}
   const language=intlLocale.language||"en",direction: "rtl"|"ltr"=["ar","fa","he","ur","ps","ckb"].includes(language)?"rtl":"ltr";
   const currencyByRegion:Record<string,string>={BR:"BRL",MX:"MXN",JP:"JPY",CN:"CNY",KR:"KRW",CH:"CHF",SE:"SEK",NO:"NOK",DK:"DKK",NZ:"NZD",SG:"SGD",HK:"HKD",ZA:"ZAR",AE:"AED",SA:"SAR",IQ:"IQD",TR:"TRY",TJ:"TJS",IN:"INR",GB:"GBP",DE:"EUR",FR:"EUR",CA:"CAD",AU:"AUD"};
@@ -59,7 +59,7 @@ export function applyRegionOverrides(profilePrefs:RegionalPreferences,saved:Part
     if(saved.overrides&&typeof saved.overrides[key]==="boolean")return saved.overrides[key]!;
     return has(key as keyof RegionalPreferences);
   };
-  const numberOverride=explicit("digits"),calendarOverride=explicit("calendar");
+  const numberOverride=explicit("digits")||has("numberSystem"),calendarOverride=explicit("calendar");
   const legacyNumber=(saved as any).digits==="fa"?"arabext":(saved as any).digits==="ar"?"arab":(saved as any).digits==="en"?"latn":saved.numberSystem;
   const legacyCalendar=saved.calendar==="jalali"?"persian":saved.calendar==="gregorian"?"gregory":saved.calendar;
   return {...profilePrefs,...saved,
