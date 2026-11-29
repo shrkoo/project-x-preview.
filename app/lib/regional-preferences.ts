@@ -59,8 +59,7 @@ export function profilePreferences(country:string):RegionalPreferences {
   const numberingSystem=intlLocale.numberingSystem||"latn";
   const digits:DigitKind=numberingSystem==="arab"?"ar":numberingSystem==="arabext"?"fa":"en";
   const calendar=intlLocale.calendar||"gregory";
-  let currency="USD";
-  try { currency=new Intl.NumberFormat(locale,{style:"currency"}).resolvedOptions().currency||"USD"; } catch { currency="USD"; }
+  const currency="USD";
   let firstDay=1,weekend=[0,6];
   try {
     const info=(intlLocale as any).weekInfo||(intlLocale as any).getWeekInfo?.();
