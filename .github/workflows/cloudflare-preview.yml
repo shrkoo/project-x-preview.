@@ -4,13 +4,14 @@ on:
   push:
     branches:
       - feature/homa-auth-part1
+      - fix/forgot-password-email-delivery-branding
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: cloudflare-preview-feature-homa-auth-part1
+  group: cloudflare-preview-auth
   cancel-in-progress: true
 
 jobs:
