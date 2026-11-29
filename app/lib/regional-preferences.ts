@@ -121,22 +121,23 @@ export function formatDate(value:Date|string|number,prefs:RegionalPreferences,op
   const pattern=prefs.dateFormat||"YYYY-MM-DD";
   return pattern.replace(/YYYY|MM|DD/g,t=>t==="YYYY"?(parts.year||""):t==="MM"?(parts.month||""):(parts.day||""));
 }
+const calendarDateUtc=(value:Date|string|number):Date=>{if(value instanceof Date)return new Date(Date.UTC(value.getFullYear(),value.getMonth(),value.getDate(),12));if(typeof value==="string"&&/^\\d{4}-\\d{2}-\\d{2}$/.test(value)){const [year,month,day]=value.split("-").map(Number);return new Date(Date.UTC(year,month-1,day,12))}const parsed=new Date(value);if(Number.isNaN(parsed.getTime()))return parsed;return new Date(Date.UTC(parsed.getFullYear(),parsed.getMonth(),parsed.getDate(),12))};
 export function monthName(value:Date|string|number,prefs:RegionalPreferences,style:"long"|"short"="long"):string {
-  return new Intl.DateTimeFormat(localeForPreferences(prefs),{month:style,timeZone:"UTC"}).format(value instanceof Date?value:new Date(value));
+  return new Intl.DateTimeFormat(localeForPreferences(prefs),{month:style,timeZone:"UTC"}).format(calendarDateUtc(value));
 }
 export function weekdayName(value:Date|string|number,prefs:RegionalPreferences,style:"long"|"short"="short"):string {
-  return new Intl.DateTimeFormat(localeForPreferences(prefs),{weekday:style,timeZone:"UTC"}).format(value instanceof Date?value:new Date(value));
+  return new Intl.DateTimeFormat(localeForPreferences(prefs),{weekday:style,timeZone:"UTC"}).format(calendarDateUtc(value));
 }
 export function weekRange(value:Date|string|number,prefs:RegionalPreferences):{start:Date;end:Date} {
   const start=weekStart(value,prefs.firstDay);const end=new Date(start);end.setUTCDate(end.getUTCDate()+6);return {start,end};
 }
 export function weekStart(value:Date|string|number,firstDay:RegionalPreferences["firstDay"]):Date {
-  const date=value instanceof Date?value:new Date(value);if(Number.isNaN(date.getTime()))throw new RangeError("Invalid date");
+  const date=calendarDateUtc(value);if(Number.isNaN(date.getTime()))throw new RangeError("Invalid date");
   const start=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),date.getUTCDate(),0));
   const day=start.getUTCDay(),target=({sunday:0,monday:1,tuesday:2,wednesday:3,thursday:4,friday:5,saturday:6} as const)[firstDay];start.setUTCDate(start.getUTCDate()-((day-target+7)%7));return start;
 }
 export function monthLength(value:Date|string|number,prefs:RegionalPreferences):number {
-  const date=value instanceof Date?new Date(Date.UTC(value.getUTCFullYear(),value.getUTCMonth(),value.getUTCDate(),12)):new Date(value);
+  const date=calendarDateUtc(value);
   if(Number.isNaN(date.getTime()))throw new RangeError("Invalid date");
   const locale=new Intl.Locale(localeForPreferences(prefs),{numberingSystem:"latn"}).toString();
   const formatter=new Intl.DateTimeFormat(locale,{year:"numeric",month:"numeric",day:"numeric",timeZone:"UTC"});
