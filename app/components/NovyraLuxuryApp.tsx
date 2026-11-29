@@ -132,49 +132,49 @@ const chxBuildExpenseSeries=(monthDates:string[],todayDay:number,transactions:Tx
  return {dailyValues,cumulativeValues,total};
 };
 
-function SpendingDailyChart({dailyValues,cumulativeValues,monthDates,monthDays,todayDay,digits,region,language}:{dailyValues:number[];cumulativeValues:number[];monthDates:string[];monthDays:number;todayDay:number;digits:NumberSystemCode;region:RegionalPreferences;language:string}){
- const lastExpenseDay=dailyValues.reduceRight((found,value,index)=>found===0&&value>0?index+1:found,0);
- const [selectedDay,setSelectedDay]=useState<number|null>(null);
- const maxValue=Math.max(...cumulativeValues,0),niceMax=chxNiceMax(maxValue);
+function SpendingDailyChart({expenses,todayKey,digits,region,language}:{expenses:Tx[];todayKey:string;digits:NumberSystemCode;region:RegionalPreferences;language:string}){
+ const [range,setRange]=useState<7|30|90>(30),[mode,setMode]=useState<"daily"|"cumulative">("cumulative"),[selectedDay,setSelectedDay]=useState<number|null>(null);
+ const dates=useMemo(()=>Array.from({length:range},(_,index)=>chxDateKeyShift(todayKey,index-(range-1))),[todayKey,range]);
+ const dailyValues=useMemo(()=>{const totals=new Map<string,number>();for(const item of expenses)totals.set(item.date,(totals.get(item.date)||0)+item.amount);return dates.map(date=>totals.get(date)||0)},[expenses,dates]);
+ const cumulativeValues=useMemo(()=>{let total=0;return dailyValues.map(value=>(total+=value))},[dailyValues]);
+ const values=mode==="daily"?dailyValues:cumulativeValues;
+ const maxValue=Math.max(...values,0),niceMax=chxNiceMax(maxValue);
  const ticks=[...new Set(Array.from({length:5},(_,index)=>Math.round(niceMax*index/4)))];
- const path=maxValue>0?chxMonotonePath(cumulativeValues,niceMax,monthDays):"M 8 168 L 296 168";
- const area=path+" L "+chxX(todayDay,monthDays)+" 168 L 8 168 Z";
- const day=selectedDay===null?(lastExpenseDay||todayDay):Math.max(1,Math.min(todayDay,selectedDay));
- const daily=dailyValues[day-1]??0,cumulative=cumulativeValues[day-1]??0,tooltipDate=formatDate(monthDates[day-1],region);
- const pointY=chxY(cumulative,niceMax);
- const xPct=monthDays<=1?0:((day-1)/(monthDays-1))*100;
- const yPct=(pointY/200)*100;
- const tooltipBelow=pointY<58;
- const tooltipTop=tooltipBelow?pointY+14:pointY-14;
+ const path=maxValue>0?chxMonotonePath(values,niceMax,range):"M 8 168 L 296 168";
+ const area=path+" L "+chxX(range,range)+" 168 L 8 168 Z";
+ const lastExpenseDay=dailyValues.reduceRight((found,value,index)=>found===0&&value>0?index+1:found,0);
+ const day=selectedDay===null?(lastExpenseDay||range):Math.max(1,Math.min(range,selectedDay));
+ const daily=dailyValues[day-1]??0,cumulative=cumulativeValues[day-1]??0,tooltipDate=formatDate(dates[day-1],region);
+ const plotted=values[day-1]??0,pointY=chxY(plotted,niceMax),xPct=range<=1?0:((day-1)/(range-1))*100,yPct=(pointY/200)*100;
+ const tooltipBelow=pointY<58,tooltipTop=tooltipBelow?pointY+14:pointY-14;
  const text=(key:Parameters<typeof spendingText>[1])=>spendingText(language,key);
- const axisDays=[1,5,10,15,20,25,monthDays].filter((value,index,array)=>value<=monthDays&&array.indexOf(value)===index);
- const selectNearestDay=(clientX:number,container:HTMLDivElement)=>{
-  const plot=container.querySelector<HTMLElement>(".chx-data");
-  if(!plot)return;
-  const bounds=plot.getBoundingClientRect();
-  const ratio=Math.max(0,Math.min(1,(clientX-bounds.left)/Math.max(bounds.width,1)));
-  setSelectedDay(Math.min(todayDay,Math.max(1,Math.round(ratio*(monthDays-1))+1)));
- };
- return <div className="chx-wrap" style={{"--chx-label-direction":region.direction} as any} onPointerDown={event=>selectNearestDay(event.clientX,event.currentTarget)} onPointerMove={event=>{if(event.pointerType==="mouse"||event.buttons>0)selectNearestDay(event.clientX,event.currentTarget)}} role="group" aria-label={text("monthlyTotal")}>
+ const axisIndexes=[0,Math.round((range-1)/4),Math.round((range-1)/2),Math.round((range-1)*3/4),range-1].filter((value,index,array)=>array.indexOf(value)===index);
+ const selectNearestDay=(clientX:number,container:HTMLDivElement)=>{const plot=container.querySelector<HTMLElement>(".chx-data");if(!plot)return;const bounds=plot.getBoundingClientRect();const ratio=Math.max(0,Math.min(1,(clientX-bounds.left)/Math.max(bounds.width,1)));setSelectedDay(Math.min(range,Math.max(1,Math.round(ratio*(range-1))+1)))};
+ return <div className="chx-wrap" style={{"--chx-label-direction":region.direction} as any}>
+  <div className="chx-toolbar" dir={region.direction}>
+   <div className="chx-range" role="group" aria-label={language==="en"?"Chart range":"بازه نمودار"}>{([7,30,90] as const).map(value=><button type="button" key={value} className={range===value?"active":""} aria-pressed={range===value} onClick={()=>{setRange(value);setSelectedDay(null)}}>{language==="en"?value+"D":value===7?"۷ روز":value===30?"۳۰ روز":"۹۰ روز"}</button>)}</div>
+   <div className="chx-mode" role="group" aria-label={language==="en"?"Chart type":"نوع نمودار"}><button type="button" className={mode==="cumulative"?"active":""} aria-pressed={mode==="cumulative"} onClick={()=>setMode("cumulative")}>{language==="en"?"Total":"تجمعی"}</button><button type="button" className={mode==="daily"?"active":""} aria-pressed={mode==="daily"} onClick={()=>setMode("daily")}>{language==="en"?"Daily":"روزانه"}</button></div>
+  </div>
+  <div className="chx-chart-summary" dir={region.direction}><span>{language==="en"?(mode==="daily"?"Daily spending":"Cumulative spending"):(mode==="daily"?"هزینه روزانه":"مجموع هزینه تا روز انتخابی")}</span><bdi dir="ltr">{formatMoney(plotted,{...region,numberSystem:digits})}</bdi></div>
   <div className="chx-plot" dir="ltr">
-   <svg className="chx-svg" viewBox="0 0 340 200" width="100%" preserveAspectRatio="none" style={{display:"block",height:"200px"}} role="img" aria-label={text("cumulativeAmount")}>
-    <defs><linearGradient id="chx-area-fill" x1="0" y1="16" x2="0" y2="168" gradientUnits="userSpaceOnUse"><stop offset="0%" stopColor="rgba(34,197,94,.28)"/><stop offset="100%" stopColor="rgba(34,197,94,0)"/></linearGradient></defs>
+   <svg className="chx-svg" viewBox="0 0 340 200" width="100%" preserveAspectRatio="none" style={{display:"block",height:"200px"}} role="img" aria-label={language==="en"?"Interactive spending chart":"نمودار تعاملی هزینه‌ها"}>
+    <defs><linearGradient id="chx-area-fill" x1="0" y1="16" x2="0" y2="168" gradientUnits="userSpaceOnUse"><stop offset="0%" stopColor={mode==="daily"?"rgba(59,130,246,.28)":"rgba(34,197,94,.28)"}/><stop offset="100%" stopColor="rgba(34,197,94,0)"/></linearGradient></defs>
     {ticks.map((tick,index)=><line key={"chx-grid-"+index} x1="8" x2="296" y1={chxY(tick,niceMax)} y2={chxY(tick,niceMax)} stroke={index===0?"rgba(100,116,139,.25)":"rgba(100,116,139,.15)"} strokeWidth="1" strokeDasharray={index===0?"none":"4 4"}/>)}
     {maxValue>0&&<path d={area} fill="url(#chx-area-fill)"/>}
-    <path d={path} stroke="#16A34A" strokeWidth="2.5" fill="none" strokeLinecap="round" vectorEffect="non-scaling-stroke"/>
+    <path d={path} stroke={mode==="daily"?"#3B82F6":"#16A34A"} strokeWidth="2.8" fill="none" strokeLinecap="round" vectorEffect="non-scaling-stroke"/>
    </svg>
-   <div className="chx-data">
+   <div className="chx-data" onPointerDown={event=>{event.currentTarget.setPointerCapture?.(event.pointerId);selectNearestDay(event.clientX,event.currentTarget.parentElement as HTMLDivElement)}} onPointerMove={event=>{if(event.pointerType==="mouse"||event.buttons>0)selectNearestDay(event.clientX,event.currentTarget.parentElement as HTMLDivElement)}} onKeyDown={event=>{if(event.key==="ArrowLeft"||event.key==="ArrowDown"){event.preventDefault();setSelectedDay(Math.max(1,day-1))}if(event.key==="ArrowRight"||event.key==="ArrowUp"){event.preventDefault();setSelectedDay(Math.min(range,day+1))}}} role="slider" tabIndex={0} aria-label={language==="en"?"Select chart day":"انتخاب روز نمودار"} aria-valuemin={1} aria-valuemax={range} aria-valuenow={day}>
     {maxValue>0&&<div className="chx-guide" style={{left:`${xPct}%`,top:`${yPct}%`,height:`${((168-pointY)/200)*100}%`}}/>}
     {maxValue>0&&<div className="chx-point" style={{left:`${xPct}%`,top:`${yPct}%`}}/>}
     {maxValue>0&&<div dir={region.direction} className={`chx-tooltip${tooltipBelow?" chx-tooltip-below":""}`} title={tooltipDate} aria-label={`${tooltipDate}. ${formatMoney(daily,region)}. ${text("untilThatDay")}: ${formatMoney(cumulative,region)}`} style={{left:`clamp(64px, ${xPct}%, calc(100% - 64px))`,top:`${tooltipTop}px`}}><b>{formatMoney(daily,region)}</b><small>{text("untilThatDay")}: {formatMoney(cumulative,region)}</small></div>}
    </div>
-   <div className="chx-x-axis" dir="ltr">{axisDays.map(dayNumber=><span key={dayNumber} style={{left:`${monthDays<=1?0:((dayNumber-1)/(monthDays-1))*100}%`}}>{formatDate(monthDates[dayNumber-1],region,"day")}</span>)}</div>
+   <div className="chx-x-axis" dir="ltr">{axisIndexes.map(index=><span key={index} style={{left:`${range<=1?0:(index/(range-1))*100}%`}}>{formatDate(dates[index],region,"day")}</span>)}</div>
   </div>
   <div className="chx-y-labels">{ticks.map((tick,index)=><span key={"chx-y-"+index} style={{top:`${(chxY(tick,niceMax)/200)*100}%`}}>{regionCompact(tick,region)}</span>)}</div>
   {maxValue===0&&<div className="chx-empty">{text("thisWeekEmpty")}</div>}
+  <div className="chx-selected-date" dir={region.direction}><span>{language==="en"?"Selected day":"روز انتخاب‌شده"} · {tooltipDate}</span><bdi dir="ltr">{formatMoney(daily,{...region,numberSystem:digits})}</bdi></div>
  </div>;
 }
-
 export default function NovyraLuxuryApp({account,language:initialLanguage,notice,onClearNotice,onLanguageChange,directionOverride,accountType="personal",onAccountTypeChange,onLogout}:Props){
 const initialRegional=readRegionalPreferences(profilePreferences(detectCountry()));const language=initialLanguage;const hasTranslation=true;const t=words[language]||words.en!;const homeT=words[language]||words.en!;
 const [appLockType,setAppLockType]=useState<"none"|"pin"|"pattern">(()=>{const profileLock=account.profile?.appLockType;if(profileLock==="pin")return "pin";if(profileLock==="pattern")return "pattern";const savedLock=typeof window!=="undefined"?localStorage.getItem("projectx-app-lock-type"):null;return savedLock==="pin"||savedLock==="pattern"?savedLock:"none"});const [tab,setTab]=useState<Tab>("overview"),[items,setItems]=useState<Tx[]>([]),[workspaceId,setWorkspaceId]=useState(""),[ready,setReady]=useState(false),[show,setShow]=useState(false),[editingId,setEditingId]=useState<string|null>(null),[quickAddOpen,setQuickAddOpen]=useState(false),[notificationsOpen,setNotificationsOpen]=useState(false),[quickBusinessKind,setQuickBusinessKind]=useState<"income"|"expense">("expense"),[quickBusinessRequest,setQuickBusinessRequest]=useState(0),[invoiceRequest,setInvoiceRequest]=useState(0),[msg,setMsg]=useState(notice||""),[query,setQuery]=useState(""),[kindFilter,setKindFilter]=useState("all"),[currency,setCurrency]=useState(initialRegional.currency),[saving,setSaving]=useState("500000"),[months,setMonths]=useState("12"),[theme,setTheme]=useState<"light"|"dark"|"auto">("light"),[showBalance,setShowBalance]=useState(()=>{if(typeof window==="undefined")return true;const saved=window.localStorage.getItem("novyra-show-balance");return saved===null?true:saved==="true"}),[spendCategory,setSpendCategory]=useState(""),[transactionCategory,setTransactionCategory]=useState("all"),[groupByCategory,setGroupByCategory]=useState(false),[dateFrom,setDateFrom]=useState(""),[dateTo,setDateTo]=useState(""),[savingGoalTarget,setSavingGoalTarget]=useState(0),[prefs,setPrefs]=useState<Preferences>(()=>({...defaultPreferences,...initialRegional,country:initialRegional.country,language:initialRegional.language,calendar:initialRegional.calendar as CalendarCode,digits:initialRegional.numberSystem as NumberSystemCode,firstDay:initialRegional.firstDay,weekend:initialRegional.weekend||defaultPreferences.weekend,dateFormat:initialRegional.dateFormat,currencyManual:!!initialRegional.overrides?.currency,calendarManual:!!initialRegional.overrides?.calendar,digitsManual:!!initialRegional.overrides?.digits,firstDayManual:!!initialRegional.overrides?.firstDay,languageManual:!!initialRegional.overrides?.language,dateFormatManual:!!initialRegional.overrides?.dateFormat,weekendManual:!!initialRegional.overrides?.weekend})); const activeProfile=profilePreferences(prefs.country||initialRegional.country);const dir=language===activeProfile.language?activeProfile.direction:(languageByCode.get(language)?.rtl?"rtl":"ltr");const loc=localeForPreferences({...activeProfile,...initialRegional,...prefs,digits:activeProfile.digits,language,direction:dir,currency,numberSystem:prefs.digits,locale:activeProfile.locale});const homeDemoMode=false; const viewItems=items; const viewCurrency=currency;
@@ -380,7 +380,7 @@ function SpendingPage({items,currency,loc,language,digits,setTab,categoryFilter,
  {categoryFilter&&<div className="nv-spend-filter"><span>{text("categoryFilter")}: {categoryFilter}</span><button onClick={clearCategory}>{text("clearFilter")}</button></div>}
  <section className="nf-panel nv-spend-total chx-card">
   <div className="nv-spend-total-head an-spend-total-head"><div><small>{text("monthlyTotal")}</small><h2 className="an-spend-total-amount"><bdi dir="ltr">{spendFmt(currentTotal)}</bdi></h2></div><button className="an-spend-arrow" onClick={()=>setTab("reports")} aria-label={text("fullReport")}>{region.direction==="rtl"?<ArrowLeft size={16}/>:<ArrowRight size={16}/>}</button></div>
-  <SpendingDailyChart dailyValues={dailyValues} cumulativeValues={cumulativeValues} monthDates={monthDates} monthDays={monthDays} todayDay={todayDay} digits={digits} region={region} language={language}/>
+  <SpendingDailyChart expenses={monthExpenses} todayKey={todayKey} digits={digits} region={region} language={language}/>
   {monthlyBudget&&<div className="nv-spend-budget">{text("budget")}: <bdi dir="ltr">{spendFmt(Number(monthlyBudget)||0)}</bdi> · {Number(monthlyBudget)>0?formatNumber(currentTotal/Number(monthlyBudget),{...region,language,currency,numberSystem:digits},{style:"percent",maximumFractionDigits:0})+" "+text("consumed"):"—"}</div>}
  </section>
  <h2 className="nv-spend-heading">{text("weeklyHighlights")}</h2>
