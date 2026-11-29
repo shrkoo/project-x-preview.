@@ -4524,20 +4524,20 @@ main.nv-business-overview .nf-topbar .profile-btn span{display:none!important}
 .nv-business-overview .nvbd-pending-row small{max-height:38px!important;overflow:hidden!important;font-size:10px!important;color:#7890a5!important}
 .nv-business-overview .nvbd-pending-row>button{min-height:42px!important;padding:0 10px!important;border:1px solid #dceaf6!important;border-radius:11px!important;background:#fff!important;color:#42617f!important}
 .nv-business-overview .nvbd-pending-row>button.nvbd-primary{background:#2f80ed!important;color:#fff!important}
-.nv-business-overview .nvbd-business-dock{
+.nv-finance .nvbd-business-dock{
   position:fixed!important;z-index:1100!important;inset-inline-start:12px!important;inset-inline-end:12px!important;bottom:calc(8px + env(safe-area-inset-bottom))!important;
   display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;align-items:center!important;gap:2px!important;
   width:auto!important;height:76px!important;min-height:76px!important;padding:5px 7px!important;border:1px solid #ffffffed!important;
   border-radius:22px!important;background:#ffffffd9!important;backdrop-filter:blur(18px)!important;-webkit-backdrop-filter:blur(18px)!important;
   box-shadow:0 9px 28px #285a8c20!important;
 }
-.nv-business-overview .nvbd-business-dock>button{position:static!important;transform:none!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;min-width:0!important;min-height:62px!important;height:64px!important;padding:2px!important;border:0!important;background:transparent!important;color:#8ba0b4!important;font-size:9px!important;font-weight:650!important;white-space:nowrap!important}
-.nv-business-overview .nvbd-business-dock>button svg{width:19px!important;height:19px!important;flex:none!important}
-.nv-business-overview .nvbd-business-dock>button span{font-size:9px!important;line-height:12px!important}
-.nv-business-overview .nvbd-business-dock>button.active{color:#2f80ed!important}
-.nv-business-overview .nvbd-business-dock>button.nv-ref-dock-center{display:flex!important;flex-direction:column!important;gap:1px!important;align-items:center!important;justify-content:center!important}
-.nv-business-overview .nvbd-business-dock .nv-ref-dock-center .nf-dock-icon{display:grid!important;place-items:center!important;width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;border-radius:50%!important;background:linear-gradient(135deg,#2f80ed,#58a9ef)!important;box-shadow:0 5px 16px #2f80ed35!important;color:#fff!important}
-.nv-business-overview .nvbd-business-dock .nv-ref-dock-center .nf-dock-icon svg{width:21px!important;height:21px!important;stroke:#fff!important;color:#fff!important}
+.nv-finance .nvbd-business-dock>button{position:static!important;transform:none!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;min-width:0!important;min-height:62px!important;height:64px!important;padding:2px!important;border:0!important;background:transparent!important;color:#8ba0b4!important;font-size:9px!important;font-weight:650!important;white-space:nowrap!important}
+.nv-finance .nvbd-business-dock>button svg{width:19px!important;height:19px!important;flex:none!important}
+.nv-finance .nvbd-business-dock>button span{font-size:9px!important;line-height:12px!important}
+.nv-finance .nvbd-business-dock>button.active{color:#2f80ed!important}
+.nv-finance .nvbd-business-dock>button.nv-ref-dock-center{display:flex!important;flex-direction:column!important;gap:1px!important;align-items:center!important;justify-content:center!important}
+.nv-finance .nvbd-business-dock .nv-ref-dock-center .nf-dock-icon{display:grid!important;place-items:center!important;width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;border-radius:50%!important;background:linear-gradient(135deg,#2f80ed,#58a9ef)!important;box-shadow:0 5px 16px #2f80ed35!important;color:#fff!important}
+.nv-finance .nvbd-business-dock .nv-ref-dock-center .nf-dock-icon svg{width:21px!important;height:21px!important;stroke:#fff!important;color:#fff!important}
 @media(max-width:380px){
   main.nv-business-overview .nf-topbar{grid-template-columns:44px minmax(0,1fr) auto!important;gap:4px!important;padding-inline:8px!important}
   main.nv-business-overview .nvbd-head-icon{flex-basis:36px!important;width:36px!important;min-width:36px!important}
@@ -4548,7 +4548,7 @@ main.nv-business-overview .nf-topbar .profile-btn span{display:none!important}
 @media(min-width:760px){
   .nv-business-overview .nvbd-root.nvbd-overview{padding:14px 24px calc(120px + env(safe-area-inset-bottom))!important}
   .nv-business-overview .nvbd-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}
-  .nv-business-overview .nvbd-business-dock{inset-inline-start:50%!important;inset-inline-end:auto!important;width:min(520px,calc(100% - 32px))!important;transform:translateX(-50%)!important}
+  .nv-finance .nvbd-business-dock{inset-inline-start:50%!important;inset-inline-end:auto!important;width:min(520px,calc(100% - 32px))!important;transform:translateX(-50%)!important}
 }
 
 
@@ -5268,3 +5268,6 @@ main#analytics-screen.nv-finance.an-screen-active .an-quick-card small{white-spa
 /* Regional scroll affordances: keep the first quick action fully reachable in either direction. */
 main#analytics-screen.nv-finance.an-screen-active .nf-main{scroll-padding-block-end:calc(180px + env(safe-area-inset-bottom))!important;}
 main#analytics-screen.nv-finance.an-screen-active .nv-spend-quick{scroll-padding-inline-start:0!important;scroll-padding-inline-end:0!important;}
+
+/* Keep the business dock center action physically centered in both LTR and RTL layouts. */
+.nv-finance .nvbd-business-dock>button.nv-ref-dock-center{position:absolute!important;left:50%!important;right:auto!important;inset-inline-start:auto!important;inset-inline-end:auto!important;top:-24px!important;transform:translateX(-50%)!important;z-index:3!important}
