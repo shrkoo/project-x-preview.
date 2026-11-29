@@ -177,23 +177,24 @@ jobs:
           exit "$test_status"
 
       - name: Deploy Pages preview only
-        run: npx wrangler pages deploy out --project-name novyra --branch fix-forgot-password-email-delivery-branding
+        run: |
+          set -euo pipefail
+          npx wrangler pages deploy out --project-name novyra --branch fix-forgot-password-email-delivery-branding 2>&1 | tee /tmp/pages-deploy.log
+          preview_url="$(node -e 'const fs=require("fs");const s=fs.readFileSync("/tmp/pages-deploy.log","utf8");const m=s.match(/Deployment complete! Take a peek over at (https:\/\/[^\s]+)/);if(!m)process.exit(1);process.stdout.write(m[1])')"
+          echo "PREVIEW_PAGES_URL=$preview_url" >> "$GITHUB_ENV"
+          echo "Verified deployment URL: $preview_url"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
       - name: Smoke-test deployed preview Pages site
-        env:
-          PREVIEW_PAGES_URL: https://fix-forgot-password-email-de.novyra.pages.dev
         run: |
           set -euo pipefail
           html="$(curl --fail --silent --show-error "$PREVIEW_PAGES_URL/")"
           test -n "$html"
-          echo "Preview Pages returned a successful HTML response."
+          echo "Preview Pages returned a successful HTML response at $PREVIEW_PAGES_URL."
 
       - name: Verify live Preview version stamp
-        env:
-          PREVIEW_PAGES_URL: https://fix-forgot-password-email-de.novyra.pages.dev
         run: |
           set -euo pipefail
           for attempt in $(seq 1 30); do
@@ -204,6 +205,6 @@ jobs:
             fi
             sleep 4
           done
-          echo "Live /version.json did not match $GITHUB_SHA" >&2
+          echo "Live /version.json did not match $GITHUB_SHA at $PREVIEW_PAGES_URL" >&2
           cat /tmp/preview-version.json 2>/dev/null || true
           exit 1
