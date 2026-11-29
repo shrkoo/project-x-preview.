@@ -1,4 +1,4 @@
-"use client";
+const quick=[10,50,100,500,1000];"use client";
 import {useEffect,useMemo,useRef,useState,type Dispatch,type SetStateAction,type FormEvent} from "react";
 import {X,ArrowLeftRight,ArrowDownLeft,ArrowUpRight,CalendarDays,ChevronDown,ChevronLeft,ChevronRight,Check,Search,Plus,Wallet,Camera,Repeat2,Tag,MessageSquareText,Trash2,ImagePlus,Clock3,Utensils,Car,ShoppingBag,House,HeartPulse,BookOpen,Lightbulb,Gift,BriefcaseBusiness,WalletCards,ChartNoAxesCombined,Receipt,MoreHorizontal,CircleHelp} from "lucide-react";
 import {formatMoney,parseMoney,currencyDigits,formatMoneyInput,currencyDisplayLabel,normalizeLocalizedDigits} from "../lib/money";
