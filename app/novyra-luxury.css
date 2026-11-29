@@ -2070,3 +2070,14 @@ body{position:relative!important}
 .nv-finance[data-theme="dark"] .nv-spend-budget{background:#17231d;color:#a5d8bb}
 @media(prefers-color-scheme:dark){.nv-finance[data-theme="auto"]{--paper:#090b0e;--panel:#11151a;--ink:#f1eee7;--muted:#92959a;--line:#272c32;--g:#d1b47d;color-scheme:dark}.nv-finance[data-theme="auto"] .nf-setting-section{background:rgba(18,23,29,.92);border-color:#292f36}.nv-finance[data-theme="auto"] .nf-setting-section input:not([type=checkbox]),.nv-finance[data-theme="auto"] .nf-setting-section select{background:#12171d;border-color:#2b3138;color:#e9e5dc}}
 @media(max-width:760px){.nv-finance .nf-settings{padding:0 0 calc(180px + env(safe-area-inset-bottom))!important}.nv-finance .nf-setting-section{padding:15px}.nv-finance .nv-spend-quick button{height:68px!important;min-height:68px!important}}
+
+
+/* Touch-first devices use the compact navigation layout even when the browser reports a wide viewport. */
+@media(pointer:coarse) and (min-width:761px){
+ .nv-finance .nf-shell{display:block!important;min-width:0!important;padding-bottom:170px!important}
+ .nv-finance .nf-sidebar{display:none!important}
+ .nv-finance .nf-main{width:min(100%,560px)!important;max-width:560px!important;margin:0 auto!important;padding:12px 15px 190px!important;min-width:0!important}
+ .nv-finance .nf-mobile-dock.nv-ref-dock{display:grid!important;position:fixed!important;z-index:800!important;left:50%!important;right:auto!important;bottom:calc(16px + env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important;width:min(calc(100vw - 32px),440px)!important;height:72px!important;min-height:72px!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;align-items:center!important;gap:0!important;padding:7px 9px!important;border-radius:24px!important;box-sizing:border-box!important}
+ .nv-finance .nf-mobile-dock.nv-ref-dock>button{display:grid!important;place-items:center!important;width:100%!important;height:52px!important;min-height:52px!important;margin:0!important}
+ .nv-finance .nf-mobile-dock.nv-ref-dock>button.nv-ref-dock-center{grid-column:3!important;justify-self:center!important;width:52px!important;height:52px!important;min-height:52px!important;position:static!important;transform:none!important}
+}

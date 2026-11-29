@@ -110,3 +110,27 @@
 .nv-brand-copy{display:grid;gap:1px;letter-spacing:0}.nv-brand-copy b{font-size:17px;letter-spacing:.17em}.nv-brand-copy small{font-size:9px;font-weight:500;letter-spacing:.015em;color:#6486a7}.nv-field input,.nv-field select{scroll-margin-bottom:180px}.nv-step{scroll-margin-bottom:180px}
 
 .nv-root[dir=rtl] .nv-progress-track{direction:rtl}.nv-root[dir=rtl] .nv-phone-front{left:auto;right:190px}.nv-root[dir=rtl] .nv-phone-back{left:auto;right:38px}
+
+
+/* Google OAuth first-run completion */
+.nv-google-setup{min-height:100svh;display:grid;place-items:center;padding:24px 16px max(24px,env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 0%,#dfe9ff 0%,#f6f8fc 56%,#eef1f7 100%);color:#182438;font-family:Inter,Vazirmatn,Arial,sans-serif}
+.nv-google-setup-card{width:min(100%,520px);padding:clamp(20px,5vw,36px);border:1px solid #ffffff;border-radius:26px;background:#ffffffed;box-shadow:0 24px 80px #172b4d18;display:flex;flex-direction:column;gap:14px}
+.nv-google-setup-mark{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;background:#182438;color:#fff;font-size:30px;font-weight:800;margin:auto}
+.nv-google-setup-card>small{text-align:center;letter-spacing:.1em;color:#738097;font-size:10px}
+.nv-google-setup-card h1,.nv-google-setup-card h2,.nv-google-setup-card p{text-align:center;margin:0}
+.nv-google-setup-card h1{font-size:clamp(22px,5vw,28px)}
+.nv-google-setup-card h2{font-size:16px;margin-top:8px}
+.nv-google-setup-card p{color:#69778c;font-size:13px;line-height:1.8}
+.nv-google-setup-card label{display:flex;flex-direction:column;gap:7px;font-size:13px;font-weight:650}
+.nv-google-setup-card label>select,.nv-google-setup-card label>input{width:100%;height:48px;border:1px solid #dce2eb;border-radius:12px;padding:0 12px;background:#fff;color:#172033;font:inherit}
+.nv-google-setup-field .nv-country-field{gap:7px}
+.nv-google-setup-mode,.nv-google-setup-locks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.nv-google-setup-locks{grid-template-columns:repeat(3,minmax(0,1fr))}
+.nv-google-setup-mode button,.nv-google-setup-locks button{min-height:46px;border:1px solid #dce2eb;border-radius:12px;background:#fff;color:#24364b;display:flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-size:13px}
+.nv-google-setup-mode button.selected,.nv-google-setup-locks button.selected{border-color:#657ce8;background:#eef1ff;color:#3448a5}
+.nv-google-setup-secret{display:grid;justify-items:center;gap:10px}
+.nv-google-setup-secret>button{border:0;border-radius:10px;padding:10px 20px;background:#e9edff;color:#3448a5}
+.nv-google-setup-submit{min-height:50px;border:0;border-radius:14px;background:#243c71;color:white;font:inherit;font-weight:750;display:flex;align-items:center;justify-content:center;gap:10px}
+.nv-google-setup-submit:disabled{opacity:.55}
+.nv-google-setup-error{padding:10px 12px;border-radius:10px;background:#fff0f0;color:#a52a2a;font-size:12px}
+@media(max-width:480px){.nv-google-setup{padding:14px 12px max(14px,env(safe-area-inset-bottom));align-items:start}.nv-google-setup-card{padding:20px 16px;border-radius:20px;gap:12px}.nv-google-setup-locks button{font-size:11px;gap:4px}}

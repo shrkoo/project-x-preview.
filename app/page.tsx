@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import NovyraSignupFlow from "./components/NovyraSignupFlow";
 import NovyraLuxuryApp from "./components/NovyraLuxuryApp";
 import AppLockScreen from "./components/AppLockScreen";
+import GoogleAccountSetup from "./components/GoogleAccountSetup";
 import { apiRequest, clearSession, ApiRequestError } from "./lib/api";
 import { languages, languageByCode } from "./data/languages";
 import {removeDeviceLock} from "./lib/device-lock";
@@ -21,6 +22,7 @@ export default function Home() {
   const [notice, setNotice] = useState("");
   const [locked, setLocked] = useState(false);
   const [sessionRecovery, setSessionRecovery] = useState(false);
+  const [googleSetupUser, setGoogleSetupUser] = useState<Account | null>(null);
 
   function handleSessionFailure(error: unknown) {
     if (error instanceof ApiRequestError && (error.status === 401 || error.status === 403)) {
@@ -62,14 +64,19 @@ export default function Home() {
 
     const fragment = new URLSearchParams(currentUrl.hash.replace(/^#/, ""));
     const googleToken = fragment.get("google_token");
+    const googleNew = fragment.get("google_new") === "1";
+    const googleError = fragment.get("google_error");
+    if (googleError) setNotice(googleError);
     if (googleToken) {
       localStorage.setItem("projectx-token", googleToken);
+      if (googleNew) localStorage.setItem("projectx-google-onboarding", "1");
       currentUrl.hash = "";
       window.history.replaceState({}, "", currentUrl.pathname + currentUrl.search);
       apiRequest<{user:Account}>("/auth/me").then(data => {
         if (!alive) return;
         setAccount(data.user);
         localStorage.setItem("projectx-account", JSON.stringify({name:data.user.displayName,email:data.user.email}));
+        if (googleNew || localStorage.getItem("projectx-google-onboarding") === "1") setGoogleSetupUser(data.user);
         setStartupReady(true);
       }).catch(error => {
         if (!alive) return;
@@ -102,6 +109,7 @@ export default function Home() {
     apiRequest<{ user: Account }>("/auth/me").then(data => {
       if (!alive) return;
       setAccount(data.user);
+      if (localStorage.getItem("projectx-google-onboarding") === "1") setGoogleSetupUser(data.user);
       const deviceLock = localStorage.getItem("projectx-app-lock-type");
       if ((deviceLock === "pin" || deviceLock === "pattern") && localStorage.getItem("projectx-app-lock-configured") === "1" && localStorage.getItem("projectx-app-lock-user") === data.user.id) setLocked(true);
       localStorage.setItem("projectx-account", JSON.stringify({ name: data.user.displayName, email: data.user.email }));
@@ -197,6 +205,18 @@ export default function Home() {
   if (locked) return <AppLockScreen email={account?.email||""} name={account?.displayName||""} language={language} onUnlock={()=>{setLocked(false);document.documentElement.classList.remove("novyra-app-obscured");}} onLogout={logoutComplete}/>;
 
   if (!startupReady) return <main className="social-startup" aria-label="Homa AI"><span className="social-startup-mark">H</span><span>Homa AI</span></main>;
+
+  if (googleSetupUser) return <GoogleAccountSetup user={googleSetupUser} onComplete={(nextLanguage, refreshedUser) => {
+    const next = nextLanguage as Language;
+    setLanguage(next);
+    setAccount(refreshedUser);
+    localStorage.setItem("projectx-language", next);
+    localStorage.removeItem("projectx-google-onboarding");
+    document.documentElement.lang = next;
+    document.documentElement.dir = languageByCode.get(next)?.rtl ? "rtl" : "ltr";
+    setGoogleSetupUser(null);
+    setStartupReady(true);
+  }} />;
 
   if (!account) return <NovyraSignupFlow onComplete={completeOnboarding} initialNotice={notice} />;
 
