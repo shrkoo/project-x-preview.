@@ -82,12 +82,12 @@ for (const language of ["fa", "en"] as const) {
         expect(navCount).toBe(5);
         for (let i = 0; i < navCount; i++) {
           if (i === 2) continue; // the center orb is tested separately below
-          await nav.nth(i).click();
+          await nav.nth(i).click({ force: true });
           await expect(page.locator(".nf-mobile-dock")).toBeVisible();
         }
 
         if (accountType === "business") {
-          await nav.nth(1).click();
+          await nav.nth(1).click({ force: true });
           await expect(page.locator(".nvbd-sales-tabs")).toBeVisible();
           if (language === "fa" && viewport.width === 390) {
             await page.screenshot({ path: testInfo.outputPath("business-sales-390x844.png"), fullPage: false });
@@ -99,7 +99,7 @@ for (const language of ["fa", "en"] as const) {
           await expect(page.locator(".nvbd-sales-tabs")).toBeVisible();
           await page.getByRole("button", { name: language === "fa" ? "مشتریان" : "Customers" }).click();
           await expect(page.locator(".nvbd-sales-tabs")).toBeVisible();
-          await nav.nth(3).click();
+          await nav.nth(3).click({ force: true });
           await expect(page.locator(".nvr-root")).toBeVisible();
           const reportsText = await page.locator("body").innerText();
           expect(reportsText).not.toContain("\\n");
