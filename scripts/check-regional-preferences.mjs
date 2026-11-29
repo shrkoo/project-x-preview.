@@ -79,6 +79,11 @@ for (const expected of cases) {
   assert.equal(country.weekStart,expected.firstDay,expected.country+" country week start comes from profile");
   assert.equal(country.defaultNumberSystem,expected.numberSystem,expected.country+" country digits come from profile");
 }
+const norway = countries.find(item => item.code === "NO");
+assert.ok(norway, "Norway country option exists");
+assert.equal(norway.defaultCurrency, "NOK", "non-profile countries retain their catalog currency");
+assert.equal(norway.defaultLanguage, "nb", "non-profile countries retain their catalog language");
+assert.equal(norway.weekStart, "monday", "non-profile countries retain their catalog week start");
 const activeCodes = new Set(currencies.map(item => item.code));
 for (const retired of ["BGN","CUC","HRK","SLL","SVC","ZWL"]) assert.equal(activeCodes.has(retired), false, retired + " must not appear in the active currency chooser");
 for (const special of ["XAG","XAU","XBA","XBB","XBC","XBD","XDR","XSU","XTS","XXX"]) assert.equal(activeCodes.has(special), false, special + " is not a regular active money currency");
