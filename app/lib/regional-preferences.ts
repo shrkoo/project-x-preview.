@@ -47,18 +47,18 @@ export function profilePreferences(country:string):RegionalPreferences {
   const p=regionalProfileForCountry(code);
   if(p)return {country:p.code,language:p.language,direction:p.dir,currency:p.currency,calendar:calendarIntl(p.calendar),dateFormat:dateFormatFor(p.locale),numberSystem:digitIntl(p.digits),digits:p.digits,firstDay:firstDayCode(p.firstDay),weekend:[...p.weekend],locale:p.locale};
   let locale="en-US";
-  try {
-    const deviceLocale=Intl.DateTimeFormat().resolvedOptions().locale;
-    if(deviceLocale)new Intl.Locale(deviceLocale),locale=deviceLocale;
-  } catch { locale="en-US"; }
+  try { locale=new Intl.Locale(`en-${/^[A-Z]{2}$/.test(code)?code:"US"}`).toString(); }
+  catch { locale="en-US"; }
   let intlLocale:Intl.Locale;
   try { intlLocale=new Intl.Locale(locale); }
   catch { locale="en-US";intlLocale=new Intl.Locale("en-US"); }
-  const language=intlLocale.language||"en";
-  const direction:"rtl"|"ltr"=["ar","fa","he","ur","ps","ckb"].includes(language)?"rtl":"ltr";
+  const language="en";
+  const direction:"rtl"|"ltr"="ltr";
   const numberingSystem=intlLocale.numberingSystem||"latn";
   const digits:DigitKind=numberingSystem==="arab"?"ar":numberingSystem==="arabext"?"fa":"en";
   const calendar=intlLocale.calendar||"gregory";
+  let currency="USD";
+  try { currency=new Intl.NumberFormat(locale,{style:"currency"}).resolvedOptions().currency||"USD"; } catch { currency="USD"; }
   let firstDay=1,weekend=[0,6];
   try {
     const info=(intlLocale as any).weekInfo||(intlLocale as any).getWeekInfo?.();
@@ -68,7 +68,7 @@ export function profilePreferences(country:string):RegionalPreferences {
     }
   } catch {}
   return {
-    country:code||"US",language,direction,currency:"USD",calendar,
+    country:code||"US",language,direction,currency,calendar,
     dateFormat:dateFormatFor(locale),numberSystem:numberingSystem,digits,
     firstDay:firstDayCode(firstDay),weekend,locale
   };
