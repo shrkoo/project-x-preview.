@@ -347,7 +347,7 @@ function SpendingPage({items,currency,loc,language,digits,setTab,categoryFilter,
  const accepted=categoryFilter?aliases[categoryFilter]||[categoryFilter]:[];
  const expenses=items.filter(item=>item.kind==="expense"&&item.category!=="Transfer"&&item.category!=="انتقال"&&item.amount>0&&(!categoryFilter||accepted.includes(item.category)));
  const now=new Date(),todayKey=localDateKey(now);
- const month=chxMonthDates(todayKey,calendar),calendarRegion={...region,calendar,numberSystem:digits,language:loc,locale:profilePreferences(region.country).locale},monthDays=monthLength(todayKey,calendarRegion),todayDay=month.todayDay,monthDates=month.dates.slice(0,monthDays);
+ const month=chxMonthDates(todayKey,calendar),calendarRegion={...region,calendar,numberSystem:digits,language,locale:profilePreferences(region.country).locale},monthDays=monthLength(todayKey,calendarRegion),todayDay=month.todayDay,monthDates=month.dates.slice(0,monthDays);
  const monthStartKey=monthDates[0];
  const monthExpenses=expenses.filter(item=>item.date>=monthStartKey&&item.date<=todayKey);
  const monthSeries=chxBuildExpenseSeries(monthDates,todayDay,monthExpenses);
