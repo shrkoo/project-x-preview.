@@ -48,24 +48,24 @@ All unresolved decisions are explicit assumptions, not facts or approvals. Revis
 
 | Path | Purpose | Status |
 |---|---|---|
-| `00-index.md` | Index, assumptions, completeness and coverage ledger | In progress |
-| `01-product-brief.md` | Personas, goals, non-goals, product principles | Planned |
-| `02-information-architecture.md` | Route map, workspace model, navigation | Planned |
-| `03-screens/*.md` | Screen specifications and complete UI states | Planned |
-| `04-button-inventory.csv` | Control-level action and test inventory | In progress |
-| `05-flows.md` | End-to-end user journeys | Planned |
-| `06-data-model.md` | Entities, fields, constraints and indexes | Planned |
-| `07-api-spec.md` | API contracts, auth, errors, pagination, idempotency | Planned |
-| `08-localization.md` | Country, language, calendar, currency, tax-ID strategy | Planned |
-| `09-accounting-spec.md` | Ledger, accounting methods, invoices, tax and reports | Planned |
-| `10-security-privacy.md` | Threat model, controls, permissions, privacy requests | Planned |
-| `11-design-system.md` | Brand, tokens, components, themes and accessibility | Planned |
-| `12-notifications-and-email.md` | Push, email, provider abstraction and templates | Planned |
-| `13-help-and-tutorial-content.md` | Help center and six-step fa/en onboarding tutorial | Planned |
-| `14-legal-drafts.md` | Terms, privacy, cookies and refund drafts | Planned |
-| `15-qa-plan.md` | Test matrix, acceptance, accessibility and performance | Planned |
-| `16-release-plan.md` | Milestones, dependencies, risk and entity decision table | Planned |
-| `17-play-store-readiness.md` | Android packaging and store readiness checklist | Planned |
+| `00-index.md` | Index, assumptions, completeness and coverage ledger | Updated; final audit pending |
+| `01-product-brief.md` | Personas, goals, non-goals, product principles | Drafted |
+| `02-information-architecture.md` | Route map, workspace model, navigation | Drafted |
+| `03-screens/*.md` | Route-specific screen specifications and UI states | Drafted; route/control reconciliation pending |
+| `04-button-inventory.csv` | Control-level action and test inventory | Expanded initial inventory; final UI audit pending |
+| `05-flows.md` | End-to-end user journeys | Drafted |
+| `06-data-model.md` | Entities, fields, constraints and indexes | Drafted |
+| `07-api-spec.md` | API contracts, auth, errors, pagination, idempotency | Drafted |
+| `08-localization.md` | Country, language, calendar, currency, tax-ID strategy | Drafted |
+| `09-accounting-spec.md` | Ledger, accounting methods, invoices, tax and reports | Drafted |
+| `10-security-privacy.md` | Threat model, controls, permissions, privacy requests | Drafted |
+| `11-design-system.md` | Brand, tokens, components, themes and accessibility | Drafted |
+| `12-notifications-and-email.md` | Push, email, provider abstraction and templates | Drafted |
+| `13-help-and-tutorial-content.md` | Help center and six-step fa/en onboarding tutorial | Drafted |
+| `14-legal-drafts.md` | Terms, privacy, cookies and refund drafts | Drafted |
+| `15-qa-plan.md` | Test matrix, acceptance, accessibility and performance | Drafted |
+| `16-release-plan.md` | Milestones, dependencies, risk and entity decision table | Drafted |
+| `17-play-store-readiness.md` | Android packaging and store readiness checklist | Drafted |\n| `18-provider-evaluation.md` | Email, FX and payment provider comparisons and state machine | Drafted; vendor eligibility remains unverified |
 
 ## Stage 1 completeness gates
 
@@ -73,12 +73,12 @@ The following are release gates for design approval. A gate is not considered co
 
 | Gate | Evidence required | Current status |
 |---|---|---|
-| Every screen has all required states | Each screen spec covers loading, empty, error, offline, no-permission, long text, RTL/LTR, light/dark, 360px and 412px | Pending screen specifications |
-| Every visible control is inventoried | Each interactive control appears in `04-button-inventory.csv` with stable screen/control IDs | Initial inventory created; reconciliation pending |
-| Every inventory row has an action and test | API endpoint or local action, preconditions, validation, success/error result, a11y label and test ID populated | Initial inventory created; reconciliation pending |
+| Every screen has all required states | Route-specific specs cover loading, empty, error, offline, no-permission, long text, RTL/LTR, light/dark, 360px and 412px | Drafted; final QA review pending |
+| Every visible control is inventoried | Each interactive control appears in `04-button-inventory.csv` with stable screen/control IDs | Expanded inventory; compare against implementation and final screen designs |
+| Every inventory row has an action and test | API endpoint or local action, preconditions, validation, success/error result, a11y label and test ID populated | Populated for listed rows; verify all controls and API naming before approval |
 | No TBD / coming soon controls | Unsupported features are omitted or explicitly disabled with reason; no fake affordances | Pending full screen review |
 | Assumptions are explicit | All unknowns are recorded as A-numbers here and referenced by dependent specs | Initial register created |
-| Coverage matrix | Screen × state matrix completed for every route | Pending route and screen specs |
+| Coverage matrix | Screen × state matrix completed for every route | Route specs drafted; matrix still requires final audit |
 | API/data consistency | Every API operation maps to data model and authorization rule | Pending specs |
 | Accounting integrity | Ledger invariants, immutable issued documents, multi-currency provenance | Pending accounting spec |
 | Country/entity readiness | Payment, tax, privacy, hosting and Play dependencies recorded | Pending release plan |
@@ -89,11 +89,11 @@ Every screen specification must explicitly address: loading, empty, error, offli
 
 ### Coverage matrix
 
-This matrix is populated as screen specs are completed. `P` = pending specification; `N/A` must include a reason in the screen document.
+Route-specific specifications have been drafted for the groups below. `D` = addressed in route spec; final visual/QA verification remains required; `N/A` must include a reason in the screen document.
 
 | Screen / route group | Loading | Empty | Error | Offline | No permission | Long text | RTL/LTR | Light/dark | 360/412 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Splash / welcome / auth | P | P | P | P | P | P | P | P | P |
+| Splash / welcome / auth | D | D | D | D | D | D | D | D | D |
 | Personal home / overview | P | P | P | P | P | P | P | P | P |
 | Transactions / transaction detail | P | P | P | P | P | P | P | P | P |
 | Accounts / account detail | P | P | P | P | P | P | P | P | P |
