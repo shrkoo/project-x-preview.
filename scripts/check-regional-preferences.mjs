@@ -59,4 +59,4 @@ for (const retired of ["BGN","CUC","HRK","SLL","SVC","ZWL"]) assert.equal(active
 for (const special of ["XAG","XAU","XBA","XBB","XBC","XBD","XDR","XSU","XTS","XXX"]) assert.equal(activeCodes.has(special), false, special + " is not a regular active money currency");
 for (const current of ["USD","EUR","GBP","CAD","IRR","IRT","XCG","ZWG"]) assert.equal(activeCodes.has(current), true, current + " must be available");
 
-console.log("PASS: country profiles, regional formatting, week ranges and active-calendar month lengths");
+for (const [code,prefs] of [["IR",ir],["US",us],["AE",ae],["AF",af]]) {\n  console.log(code, JSON.stringify({money:formatMoney(1_320_000,prefs),percent:pct(4.65,prefs),date:formatDate(new Date("2026-11-28T12:00:00Z"),prefs),compact:compact(1_500_000,prefs),firstDay:prefs.firstDay,weekend:prefs.weekend,direction:prefs.direction}));\n}\nconsole.log("PASS: country profiles, regional formatting, week ranges and active-calendar month lengths");
