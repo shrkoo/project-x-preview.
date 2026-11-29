@@ -7,11 +7,11 @@ tr:{monthlyTotal:"Aylık harcamalar",weeklyHighlights:"Bu haftanın öne çıkan
 };
 export function spendingText(language:string,key:SpendingStringKey):string{return spendingStrings[language as keyof typeof spendingStrings]?.[key]||spendingStrings.en[key]||key}
 
-export type RegionalSettingsStringKey="resetCountryDefaults"|"currencyNoConversion"|"gotIt";
+export type RegionalSettingsStringKey="resetCountryDefaults"|"currencyNoConversion"|"gotIt"|"noAccount"|"noAccountsYet"|"transferFrom"|"transferTo"|"from"|"to";
 export const regionalSettingsStrings:Record<"fa"|"en"|"ar"|"tr",Record<RegionalSettingsStringKey,string>>={
- fa:{resetCountryDefaults:"بازنشانی به پیش‌فرض کشور",currencyNoConversion:"تغییر واحد پول، مبلغ‌های قبلی را تبدیل نمی‌کند.",gotIt:"متوجه شدم"},
- en:{resetCountryDefaults:"Reset to country defaults",currencyNoConversion:"Changing currency does not convert existing amounts.",gotIt:"Got it"},
- ar:{resetCountryDefaults:"إعادة ضبط إعدادات البلد",currencyNoConversion:"تغيير العملة لا يحوّل المبالغ السابقة.",gotIt:"فهمت"},
- tr:{resetCountryDefaults:"Ülke varsayılanlarına sıfırla",currencyNoConversion:"Para birimini değiştirmek önceki tutarları dönüştürmez.",gotIt:"Anladım"}
+ fa:{resetCountryDefaults:"بازنشانی به پیش‌فرض کشور",currencyNoConversion:"تغییر واحد پول، مبلغ‌های قبلی را تبدیل نمی‌کند.",gotIt:"متوجه شدم",noAccount:"بدون حساب",noAccountsYet:"هنوز حسابی ندارید",transferFrom:"انتقال از",transferTo:"به",from:"از",to:"به"},
+ en:{resetCountryDefaults:"Reset to country defaults",currencyNoConversion:"Changing currency does not convert existing amounts.",gotIt:"Got it",noAccount:"No account",noAccountsYet:"No accounts yet",transferFrom:"Transfer from",transferTo:"to",from:"from",to:"to"},
+ ar:{resetCountryDefaults:"إعادة ضبط إعدادات البلد",currencyNoConversion:"تغيير العملة لا يحوّل المبالغ السابقة.",gotIt:"فهمت",noAccount:"بدون حساب",noAccountsYet:"لا توجد حسابات بعد",transferFrom:"تحويل من",transferTo:"إلى",from:"من",to:"إلى"},
+ tr:{resetCountryDefaults:"Ülke varsayılanlarına sıfırla",currencyNoConversion:"Para birimini değiştirmek önceki tutarları dönüştürmez.",gotIt:"Anladım",noAccount:"Hesap yok",noAccountsYet:"Henüz hesap yok",transferFrom:"Şuradan aktarım",transferTo:"şuraya",from:"şuradan",to:"şuraya"}
 };
 export function regionalSettingsText(language:string,key:RegionalSettingsStringKey):string{return regionalSettingsStrings[language as keyof typeof regionalSettingsStrings]?.[key]||regionalSettingsStrings.en[key]||key}

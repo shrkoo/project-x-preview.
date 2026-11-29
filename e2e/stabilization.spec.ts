@@ -7,7 +7,8 @@ async function prepare(page: Page, language: "fa" | "en", accountType: "personal
     localStorage.setItem("projectx-token", "playwright-preview-token");
     localStorage.setItem("projectx-language", language);
     localStorage.setItem("projectx-account-type", accountType);
-    localStorage.setItem("novyra-finance-currency", language === "fa" ? "IRR" : "USD");
+    localStorage.setItem("novyra-finance-currency", language === "fa" ? "IRT" : "USD");
+    localStorage.setItem("novyra-preferences-v1", JSON.stringify({ country: language === "fa" ? "IR" : "US", language, currency: language === "fa" ? "IRT" : "USD", calendar: language === "fa" ? "persian" : "gregory", dateFormat: language === "fa" ? "YYYY/MM/DD" : "MM/DD/YYYY", numberSystem: language === "fa" ? "arabext" : "latn", digits: language === "fa" ? "fa" : "en", firstDay: language === "fa" ? "saturday" : "sunday", weekend: language === "fa" ? [5] : [0,6] }));
     localStorage.removeItem("novyra-text-direction");
     localStorage.removeItem("projectx-app-lock-type");
     localStorage.removeItem("projectx-app-lock-configured");
@@ -220,7 +221,7 @@ for (const viewport of [{ width: 360, height: 640 }, { width: 390, height: 844 }
       localStorage.setItem("novyra-finance-currency", "IRT");
       localStorage.setItem("novyra-preferences-v1", JSON.stringify({
         country: "IR", language: "fa", direction: "rtl", currency: "IRT", calendar: "persian",
-        dateFormat: "YYYY/MM/DD", numberSystem: "arabext", digits: "arabext", firstDay: "saturday"
+        dateFormat: "YYYY/MM/DD", numberSystem: "arabext", digits: "fa", firstDay: "saturday"
       }));
       localStorage.setItem("novyra-finance-transactions-v1:pw-user:personal", JSON.stringify([
         { id: "negative-layout-proof", title: "Negative balance proof", amount: 100000, kind: "expense", category: "عمومی", date: "2026-11-28", updatedAt: "2026-11-28T10:00:00.000Z" }
@@ -230,7 +231,7 @@ for (const viewport of [{ width: 360, height: 640 }, { width: 390, height: 844 }
     const link = page.locator(".nv-p-account-link");
     await expect(link).toBeVisible({ timeout: 30_000 });
     const text = (await link.locator("strong").innerText()).replace(/[\u2066-\u2069]/g, "");
-    expect(text).toContain("−۱۰۰٬۰۰۰ تومان");
+    expect(text).toContain("−۱۰۰٬۰۰۰\u00A0تومان");
     const geometry = await link.evaluate(element => {
       const label = element.querySelector("span")!.getBoundingClientRect();
       const amount = element.querySelector("strong")!.getBoundingClientRect();

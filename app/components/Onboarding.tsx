@@ -6,6 +6,7 @@ import { countries } from "../data/countries";
 import { currencies } from "../data/currencies";
 import { languages, languageByCode } from "../data/languages";
 import { calendars } from "../data/calendars";
+import { currencyDisplayLabel } from "../lib/money.ts";
 import { numberSystems } from "../data/number-systems";
 import { weekdays,type WeekStartCode } from "../data/weekdays";
 import { saveRegionalPreferences, detectCountry, profilePreferences, readRegionalPreferences, localeForPreferences, weekdayName } from "../lib/regional-preferences";
@@ -218,8 +219,10 @@ export default function Onboarding({ onComplete, initialNotice }: Props) {
       setResetTokenMode(true);
     }
     const activeLanguage = saved && languageByCode.has(saved) ? saved : regionalPrefs.language as Language;
+    const localeProfile=profilePreferences(regionalPrefs.country);
+    const activeDirection=activeLanguage===localeProfile.language?localeProfile.direction:(languageByCode.get(activeLanguage)?.rtl?"rtl":"ltr");
     document.documentElement.lang = localeForPreferences({...regionalPrefs,language:activeLanguage});
-    document.documentElement.dir = regionalPrefs.direction;
+    document.documentElement.dir = activeDirection;
   }, []);
 
   async function registerBiometric() {
@@ -455,7 +458,7 @@ export default function Onboarding({ onComplete, initialNotice }: Props) {
   const progressStep = signupStages.indexOf(stage) + 1;
   const previousStage: Partial<Record<Stage,Stage>> = { firstName:"welcome", lastName:"firstName", email:"lastName", country:"email", password:"country", confirmPassword:"password", appLock:"confirmPassword", accountType:"appLock" };
   const localizedCountryName = (code:string, fallback:string) => { try { return new Intl.DisplayNames([language], {type:"region"}).of(code) || fallback; } catch { return fallback; } };
-  const localizedCurrencyName = (code:string, fallback:string) => { if(code==="IRT")return language==="fa"?"تومان":language==="ar"?"التومان":language==="ckb"?"تومان":"Toman"; try { return new Intl.DisplayNames([language], {type:"currency"}).of(code) || fallback; } catch { return fallback; } };
+  const localizedCurrencyName = (code:string, fallback:string) => { const label=currencyDisplayLabel(code,language);return label===code?(fallback||code):label; };
   const calendarNames:Record<string,Record<string,string>> = {
     fa:{gregory:"میلادی",persian:"هجری شمسی",islamic:"هجری قمری",hebrew:"عبری",buddhist:"بودایی",chinese:"چینی",japanese:"ژاپنی",indian:"ملی هند (ساکا)",ethiopic:"اتیوپیایی",coptic:"قبطی"},
     ar:{gregory:"الميلادي",persian:"الفارسي",islamic:"الهجري",hebrew:"العبري",buddhist:"البوذي",chinese:"الصيني",japanese:"الياباني",indian:"الهندي",ethiopic:"الإثيوبي",coptic:"القبطي"},
@@ -503,7 +506,7 @@ export default function Onboarding({ onComplete, initialNotice }: Props) {
             <div className="px-signup-preferences">
               <strong>{language==="fa"?"پیش‌نمایش تنظیمات منطقه‌ای":"Regional preferences"}</strong>
               <label>{t("language")}<select value={language} onChange={e=>chooseLanguage(e.target.value as Language)}>{languages.map(item=><option key={item.code} value={item.code}>{item.nativeName} · {item.name}</option>)}</select></label>
-              <label>{t("currency")}<select value={regional.currency} onChange={e=>{setRegional(v=>({...v,currency:e.target.value}));setRegionalOverrides(v=>({...v,currency:true}))}}>{currencies.map(item=><option key={item.code} value={item.code}>{item.code} — {localizedCurrencyName(item.code,item.name)}</option>)}</select></label>
+              <label>{t("currency")}<select value={regional.currency} onChange={e=>{setRegional(v=>({...v,currency:e.target.value}));setRegionalOverrides(v=>({...v,currency:true}))}}>{currencies.map(item=><option key={item.code} value={item.code}>{item.code==="IRT"?localizedCurrencyName(item.code,item.name):`${item.code} — ${localizedCurrencyName(item.code,item.name)}`}</option>)}</select></label>
               <label>{t("calendar")}<select value={regional.calendar==="islamic-umalqura"?"islamic":regional.calendar} onChange={e=>{const calendar=e.target.value==="islamic"?"islamic-umalqura":e.target.value;setRegional(v=>({...v,calendar}));setRegionalOverrides(v=>({...v,calendar:true}))}}>{calendars.map(item=><option key={item.code} value={item.code}>{calendarNames[language]?.[item.code]||item.nativeName||item.name}</option>)}</select></label>
               <label>{t("numberSystem")}<select value={regional.digits} onChange={e=>{setRegional(v=>({...v,digits:e.target.value}));setRegionalOverrides(v=>({...v,digits:true}))}}>{numberSystems.map(item=><option key={item.code} value={item.code}>{numberNames[language]?.[item.code]||item.nativeName||item.name}</option>)}</select></label>
               <label>{t("dateFormat")}<select value={regional.dateFormat} onChange={e=>{setRegional(v=>({...v,dateFormat:e.target.value}));setRegionalOverrides(v=>({...v,dateFormat:true}))}}>{["DD/MM/YYYY","MM/DD/YYYY","YYYY-MM-DD","YYYY/MM/DD","DD.MM.YYYY"].map(item=><option key={item}>{item}</option>)}</select></label>
@@ -563,7 +566,7 @@ export default function Onboarding({ onComplete, initialNotice }: Props) {
             <strong>{language === "fa" ? "پیش‌نمایش تنظیمات" : "Editable preferences preview"}</strong>
             <label>{t("language")} <select value={language} onChange={e=>chooseLanguage(e.target.value as Language)} style={{width:"100%"}}>{languages.map(item=><option key={item.code} value={item.code}>{item.nativeName} · {item.name}</option>)}</select></label>
             
-            <label>{t("currency")} <select value={regional.currency} onChange={e=>{setRegional(v=>({...v,currency:e.target.value}));setRegionalOverrides(v=>({...v,currency:true}))}} style={{width:"100%"}}>{currencies.map(item=><option key={item.code} value={item.code}>{item.code} — {localizedCurrencyName(item.code,item.name)}</option>)}</select></label>
+            <label>{t("currency")} <select value={regional.currency} onChange={e=>{setRegional(v=>({...v,currency:e.target.value}));setRegionalOverrides(v=>({...v,currency:true}))}} style={{width:"100%"}}>{currencies.map(item=><option key={item.code} value={item.code}>{item.code==="IRT"?localizedCurrencyName(item.code,item.name):`${item.code} — ${localizedCurrencyName(item.code,item.name)}`}</option>)}</select></label>
             <label>{t("calendar")} <select value={regional.calendar==="islamic-umalqura"?"islamic":regional.calendar} onChange={e=>{const calendar=e.target.value==="islamic"?"islamic-umalqura":e.target.value;setRegional(v=>({...v,calendar}));setRegionalOverrides(v=>({...v,calendar:true}))}} style={{width:"100%"}}>{calendars.map(item=><option key={item.code} value={item.code}>{calendarNames[language]?.[item.code] || item.nativeName || item.name}</option>)}</select></label>
             <label>{t("numberSystem")} <select value={regional.digits} onChange={e=>{setRegional(v=>({...v,digits:e.target.value}));setRegionalOverrides(v=>({...v,digits:true}))}} style={{width:"100%"}}>{numberSystems.map(item=><option key={item.code} value={item.code}>{numberNames[language]?.[item.code] || item.nativeName || item.name}</option>)}</select></label>
             <label>{t("dateFormat")} <select value={regional.dateFormat} onChange={e=>{setRegional(v=>({...v,dateFormat:e.target.value}));setRegionalOverrides(v=>({...v,dateFormat:true}))}} style={{width:"100%"}}>{["DD/MM/YYYY","MM/DD/YYYY","YYYY-MM-DD","YYYY/MM/DD","DD.MM.YYYY"].map(item=><option key={item}>{item}</option>)}</select></label>

@@ -5263,3 +5263,8 @@ main#analytics-screen.nv-finance.an-screen-active[dir="ltr"] .chx-plot{grid-colu
 .nv-finance.an-screen-active[dir] .an-screen .nv-spend-plot svg{transform:none!important;direction:ltr!important}
 main#analytics-screen.nv-finance.an-screen-active .an-quick-card b{overflow:hidden!important}
 main#analytics-screen.nv-finance.an-screen-active .an-quick-card small{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;overflow-wrap:normal!important}
+
+
+/* Regional scroll affordances: keep the first quick action fully reachable in either direction. */
+main#analytics-screen.nv-finance.an-screen-active .nf-main{scroll-padding-block-end:calc(180px + env(safe-area-inset-bottom))!important;}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-quick{scroll-padding-inline-start:0!important;scroll-padding-inline-end:0!important;}

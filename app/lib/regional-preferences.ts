@@ -20,7 +20,9 @@ export const REGION_PROFILES:Record<string,RegionProfile>={
  AE:profile("AE","امارات متحده عربی","United Arab Emirates","الإمارات العربية المتحدة","ar","AED","gregorian","ar",1,[0,6],"rtl","ar-AE"),
  SA:profile("SA","عربستان سعودی","Saudi Arabia","المملكة العربية السعودية","ar","SAR","hijri","ar",0,[5,6],"rtl","ar-SA"),
  IQ:profile("IQ","عراق","Iraq","العراق","ar","IQD","gregorian","ar",6,[5,6],"rtl","ar-IQ"),
+ TJ:profile("TJ","تاجیکستان","Tajikistan","Тоҷикистон","tg","TJS","gregorian","en",1,[0,6],"ltr","tg-TJ"),
  CA:profile("CA","کانادا","Canada","Canada","en","CAD","gregorian","en",0,[0,6],"ltr","en-CA"),
+ AU:profile("AU","استرالیا","Australia","Australia","en","AUD","gregorian","en",1,[0,6],"ltr","en-AU"),
  FR:profile("FR","فرانسه","France","France","fr","EUR","gregorian","en",1,[0,6],"ltr","fr-FR"),
  IN:profile("IN","هند","India","भारत","hi","INR","gregorian","en",1,[0,6],"ltr","hi-IN")
 };
@@ -93,7 +95,7 @@ export function applyRegionOverrides(profilePrefs:RegionalPreferences,saved:Part
     dateFormat:explicit("dateFormat")?String(saved.dateFormat):profilePrefs.dateFormat,
     weekend:explicit("weekend")&&Array.isArray(saved.weekend)?saved.weekend:profilePrefs.weekend,
      digits:numberOverride?((legacyNumber==="arabext"?"fa":legacyNumber==="arab"?"ar":"en") as DigitKind):profilePrefs.digits,
-    direction:saved.direction==="rtl"||saved.direction==="ltr"?saved.direction:profilePrefs.direction,
+    direction:profilePrefs.direction,
     overrides:{language:explicit("language"),currency:explicit("currency"),calendar:calendarOverride,digits:numberOverride,firstDay:explicit("firstDay"),dateFormat:explicit("dateFormat"),weekend:explicit("weekend")}
   };
 }
