@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {
   REGION_PROFILES, profilePreferences, applyRegionOverrides, defaultDateFormat, formatDate,
-  formatMoney, formatNumber, pct, compact, weekStart, weekRange, monthLength, monthRange
+  formatMoney, formatNumber, pct, compact, weekStart, weekRange, monthLength, monthRange, calendarYear
 } from "../app/lib/regional-preferences.ts";
 import { currencies } from "../app/data/currencies.ts";
 
@@ -60,6 +60,8 @@ assert.equal(compact(1_500_000, us), "1.5M");
 assert.equal(defaultDateFormat("fa","IR"),"YYYY/MM/DD");
 assert.equal(defaultDateFormat("en","US"),"MM/DD/YYYY");
 assert.equal(defaultDateFormat("de","DE"),"DD.MM.YYYY");
+assert.equal(calendarYear("2026-11-28",ir),"1405");
+assert.equal(calendarYear("2026-11-28",us),"2026");
 assert.equal(applyRegionOverrides(ir,{country:"US",currency:"EUR",currencyManual:true}).currency,"EUR");
 assert.equal(applyRegionOverrides(ir,{country:"US",currency:"EUR",currencyManual:false}).currency,"IRT");
 assert.equal(applyRegionOverrides(ir,{digits:"en",numberSystem:"latn",overrides:{digits:false}}).numberSystem,"arabext");
