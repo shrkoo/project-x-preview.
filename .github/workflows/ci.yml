@@ -38,7 +38,7 @@ jobs:
           node --check workers/api/index.js
           node --check workers/api/tests/finance-transfer-smoke.mjs
 
-      - name: Test personal finance transfers, Tehran dates and bank SMS parsing
+      - name: Test personal finance transfers, device-local dates and bank SMS parsing
         run: npm run test:personal-finance
       - name: Test finance merge and outbox
         run: npm run test:finance-sync
