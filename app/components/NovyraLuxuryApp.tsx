@@ -365,6 +365,9 @@ function SpendingPage({items,currency,loc,language,digits,setTab,categoryFilter,
  const monthSeries=chxBuildExpenseSeries(monthDates,todayDay,monthExpenses);
  const currentTotal=monthSeries.total;
  const {dailyValues,cumulativeValues}=monthSeries;
+ const categoryRows=Object.entries(monthExpenses.reduce<Record<string,number>>((totals,item)=>{const key=item.category||"سایر";totals[key]=(totals[key]||0)+item.amount;return totals},{})).sort((a,b)=>b[1]-a[1]);
+ const categoryMax=Math.max(1,...categoryRows.map(([,value])=>value));
+ const averageDaily=currentTotal/Math.max(1,todayDay);
  const weekStartKey=localDateKey(weekRange(todayKey,{...region,firstDay}).start);
  const previousWeekStartKey=chxDateKeyShift(weekStartKey,-7);
  const weekExpenses=expenses.filter(item=>item.date>=weekStartKey&&item.date<=todayKey);
@@ -381,8 +384,9 @@ function SpendingPage({items,currency,loc,language,digits,setTab,categoryFilter,
  <section className="nf-panel nv-spend-total chx-card">
   <div className="nv-spend-total-head an-spend-total-head"><div><small>{text("monthlyTotal")}</small><h2 className="an-spend-total-amount"><bdi dir="ltr">{spendFmt(currentTotal)}</bdi></h2></div><button className="an-spend-arrow" onClick={()=>setTab("reports")} aria-label={text("fullReport")}>{region.direction==="rtl"?<ArrowLeft size={16}/>:<ArrowRight size={16}/>}</button></div>
   <SpendingDailyChart expenses={expenses} todayKey={todayKey} digits={digits} region={region} language={language}/>
-  {monthlyBudget&&<div className="nv-spend-budget">{text("budget")}: <bdi dir="ltr">{spendFmt(Number(monthlyBudget)||0)}</bdi> · {Number(monthlyBudget)>0?formatNumber(currentTotal/Number(monthlyBudget),{...region,language,currency,numberSystem:digits},{style:"percent",maximumFractionDigits:0})+" "+text("consumed"):"—"}</div>}
+  {monthlyBudget&&<div className="nv-spend-budget nv-spend-budget-meter"><div><span>{text("budget")}</span><bdi dir="ltr">{spendFmt(Number(monthlyBudget)||0)}</bdi><strong>{Number(monthlyBudget)>0?formatNumber(currentTotal/Number(monthlyBudget),{...region,language,currency,numberSystem:digits},{style:"percent",maximumFractionDigits:0}):"—"}</strong></div><i><b style={{width:Math.min(100,Number(monthlyBudget)>0?currentTotal/Number(monthlyBudget)*100:0)+"%"}}/></i>{Number(monthlyBudget)>0&&currentTotal>Number(monthlyBudget)&&<small>{language==="en"?"You are over your monthly budget.":"هزینه‌ها از بودجهٔ ماهانه عبور کرده‌اند."}</small>}</div>}
  </section>
+ <div className="nv-spend-month-summary" dir={region.direction}><article><small>{language==="en"?"Expense records":"تعداد هزینه‌ها"}</small><b>{formatNumber(monthExpenses.length,{...region,language,numberSystem:digits})}</b></article><article><small>{language==="en"?"Daily average":"میانگین روزانه"}</small><bdi dir="ltr">{spendFmt(averageDaily)}</bdi></article><article><small>{language==="en"?"Days with spending":"روزهای دارای هزینه"}</small><b>{formatNumber(dailyValues.filter(value=>value>0).length,{...region,language,numberSystem:digits})}</b></article></div>
  <h2 className="nv-spend-heading">{text("weeklyHighlights")}</h2>
  <div className="nv-spend-highlights an-highlights">
   <article className="high an-highlight-card">
@@ -394,7 +398,8 @@ function SpendingPage({items,currency,loc,language,digits,setTab,categoryFilter,
    {weekExpenses.length===0?<p className="nv-spend-empty-note">{text("thisWeekEmpty")}</p>:weekExpenses.length===1?<p className="nv-spend-empty-note">{text("singleExpense")}</p>:low?<><div className="nv-spend-highlight-value an-highlight-value"><b><bdi dir="ltr">{spendFmt(low.amount)}</bdi></b></div><p className="nv-spend-month-note an-highlight-subtitle">{low.title||low.category} · {spendDate(low.date)}</p></>:<p className="nv-spend-empty-note">{text("thisWeekEmpty")}</p>}
   </article>
  </div>
- <h2 className="nv-spend-heading">{text("quickActions")}</h2>
+  <section className="nv-spend-category-panel" dir={region.direction}><header><div><small>{language==="en"?"MONTHLY BREAKDOWN":"تحلیل این ماه"}</small><h2>{language==="en"?"Spending by category":"هزینه بر اساس دسته‌بندی"}</h2></div><bdi dir="ltr">{spendFmt(currentTotal)}</bdi></header>{categoryRows.length?categoryRows.slice(0,6).map(([name,value])=><div className="nv-spend-category-row" key={name}><div><span>{regionalSystemLabel(name,language)}</span><bdi dir="ltr">{spendFmt(value)}</bdi></div><i><b style={{width:Math.max(3,value/categoryMax*100)+"%"}}/></i></div>):<p>{language==="en"?"No spending categories yet.":"هنوز هزینه‌ای برای دسته‌بندی ثبت نشده است."}</p>}</section>
+<h2 className="nv-spend-heading">{text("quickActions")}</h2>
  <div className="nv-spend-quick an-quick-cards"><button className="an-quick-card" onClick={()=>setTab("reports")}><span><b>{text("monthlyBudgetReview")}</b><small>{text("budgetUsage")}</small></span><span className="nv-quick-chevron">{region.direction==="rtl"?<ArrowLeft size={16}/>:<ArrowRight size={16}/>}</span></button><button className="an-quick-card" onClick={()=>setTab("transactions")}><span><b>{text("updateCategories")}</b><small>{text("reviewExpenses")}</small></span><span className="nv-quick-chevron">{region.direction==="rtl"?<ArrowLeft size={16}/>:<ArrowRight size={16}/>}</span></button><button className="an-quick-card" onClick={()=>setTab("calendar")}><span><b>{text("financialCalendar")}</b><small>{text("highSpendDays")}</small></span><span className="nv-quick-chevron">{region.direction==="rtl"?<ArrowLeft size={16}/>:<ArrowRight size={16}/>}</span></button></div>
  <style jsx global>{`/* Spending page: cumulative totals and weekly expense highlights. */
 main#analytics-screen.nv-finance.an-screen-active{background:linear-gradient(180deg,#DCEEFF 0%,#F1F7FD 48%,#FCFDFE 100%)!important}
@@ -466,6 +471,26 @@ main#analytics-screen.nv-finance.an-screen-active .nv-spend-heading{margin:23px 
 @media(max-width:360px){main#analytics-screen.nv-finance.an-screen-active .chx-toolbar{align-items:stretch!important}main#analytics-screen.nv-finance.an-screen-active .chx-range,main#analytics-screen.nv-finance.an-screen-active .chx-mode{justify-content:center!important}main#analytics-screen.nv-finance.an-screen-active .chx-range button{padding-inline:8px!important}main#analytics-screen.nv-finance.an-screen-active .nv-spend-highlights{grid-template-columns:minmax(0,1fr)!important}}
 main#analytics-screen.nv-finance.an-screen-active .nf-mobile-dock.nv-ref-dock{z-index:11000!important;bottom:calc(12px + env(safe-area-inset-bottom))!important}
 main#analytics-screen.nv-finance.an-screen-active .nf-main{padding-bottom:calc(190px + env(safe-area-inset-bottom))!important}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-month-summary{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;margin:12px 0 2px!important}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-month-summary article{display:flex!important;flex-direction:column!important;gap:5px!important;min-width:0!important;padding:12px 9px!important;border:1px solid rgba(255,255,255,.92)!important;border-radius:15px!important;background:rgba(255,255,255,.70)!important;box-shadow:0 4px 14px rgba(44,76,110,.045)!important}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-month-summary small{color:#8193a3!important;font-size:9px!important;line-height:1.4!important}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-month-summary b,main#analytics-screen.nv-finance.an-screen-active .nv-spend-month-summary bdi{color:#294a62!important;font-size:13px!important;font-weight:800!important;white-space:nowrap!important}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-category-panel{margin-top:22px!important;padding:16px!important;border:1px solid rgba(255,255,255,.92)!important;border-radius:21px!important;background:rgba(255,255,255,.82)!important;box-shadow:0 8px 24px rgba(44,76,110,.055)!important}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-category-panel header{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;margin-bottom:14px!important}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-category-panel header small{color:#8a9aaa!important;font-size:9px!important;letter-spacing:1px!important;font-weight:800!important}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-category-panel header h2{margin:4px 0 0!important;color:#304e64!important;font-size:14px!important;font-weight:800!important}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-category-panel header>bdi{color:#315c7a!important;font-size:12px!important;font-weight:800!important}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-category-row{margin-top:13px!important}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-category-row>div{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;color:#526c80!important;font-size:11px!important}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-category-row>div bdi{color:#2c4c63!important;font-size:11px!important;font-weight:800!important}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-category-row>i{display:block!important;height:7px!important;margin-top:7px!important;overflow:hidden!important;border-radius:99px!important;background:#edf3f8!important}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-category-row>i>b{display:block!important;height:100%!important;border-radius:99px!important;background:linear-gradient(90deg,#5aa8e8,#56c5aa)!important}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-budget-meter>div{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:6px!important;flex-wrap:wrap!important}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-budget-meter>div strong{color:#3c8d79!important;font-size:11px!important}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-budget-meter>i{display:block!important;height:7px!important;margin-top:9px!important;overflow:hidden!important;border-radius:99px!important;background:#e7eff5!important}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-budget-meter>i>b{display:block!important;height:100%!important;border-radius:99px!important;background:linear-gradient(90deg,#37b98c,#58a7e8)!important}
+main#analytics-screen.nv-finance.an-screen-active .nv-spend-budget-meter>small{display:block!important;margin-top:6px!important;color:#d15c59!important;font-size:10px!important}
+@media(max-width:360px){main#analytics-screen.nv-finance.an-screen-active .nv-spend-month-summary{gap:5px!important}main#analytics-screen.nv-finance.an-screen-active .nv-spend-month-summary article{padding:10px 6px!important}}
 `}</style>
  </div>
 }
