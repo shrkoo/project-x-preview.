@@ -26,13 +26,13 @@ export function CountrySelect({value,onChange,locale,label,placeholder}:Props){
  return <div className="nv-field nv-country-field" ref={root}>
   <span>{label}</span>
   <button type="button" className="nv-country-trigger" role="combobox" aria-label={label} aria-expanded={open} aria-controls={listId} aria-haspopup="listbox" onClick={()=>setOpen(v=>!v)} onKeyDown={keyDown}>
-   {selected?<><span aria-hidden="true">{selected.flag}</span><span>{names.of(selected.code)||selected.name}</span></>:<span className="nv-country-placeholder">{placeholder}</span>}
+   {selected?<><span aria-hidden="true">{selected.flag}</span><span translate="no" className="notranslate">{names.of(selected.code)||selected.name}</span></>:<span className="nv-country-placeholder">{placeholder}</span>}
    <span className="nv-country-chevron" aria-hidden="true">⌄</span>
   </button>
   {open&&<div className="nv-country-popover" onKeyDown={keyDown}>
-   <input ref={search} className="nv-country-search" value={query} onChange={e=>{setQuery(e.target.value);setActive(0)}} placeholder={placeholder} role="searchbox" aria-label={placeholder} aria-activedescendant={items[active]?`nv-country-${items[active].code}`:undefined} autoComplete="off" />
+   <input ref={search} className="nv-country-search" value={query} onChange={e=>{setQuery(e.target.value);setActive(0)}} placeholder={placeholder} role="searchbox" aria-label={placeholder} aria-activedescendant={items[active]?`nv-country-${items[active].code}`:undefined} autoComplete="off" spellCheck={false} autoCapitalize="off" lang="en" dir="ltr" translate="no" />
    <ul id={listId} role="listbox" aria-label={label} className="nv-country-list">
-    {items.length===0?<li className="nv-country-empty" role="option" aria-selected="false">{locale==="fa"?"نتیجه‌ای پیدا نشد":locale==="ar"?"لا توجد نتائج":locale==="tr"?"Sonuç bulunamadı":locale==="de"?"Keine Ergebnisse":"No results"}</li>:items.map((c,i)=><li key={c.code} id={`nv-country-${c.code}`} role="option" aria-selected={value===c.code} className={i===active?"active":""}><button type="button" onMouseEnter={()=>setActive(i)} onClick={()=>choose(c.code)}><span>{c.flag}</span><span>{c.localized}</span><small>{c.code}</small></button></li>)}
+    {items.length===0?<li className="nv-country-empty" role="option" aria-selected="false">{locale==="fa"?"نتیجه‌ای پیدا نشد":locale==="ar"?"لا توجد نتائج":locale==="tr"?"Sonuç bulunamadı":locale==="de"?"Keine Ergebnisse":"No results"}</li>:items.map((c,i)=><li key={c.code} id={`nv-country-${c.code}`} role="option" aria-selected={value===c.code} className={i===active?"active":""}><button type="button" onMouseEnter={()=>setActive(i)} onClick={()=>choose(c.code)}><span>{c.flag}</span><span translate="no" className="notranslate">{c.localized}</span><small translate="no" className="notranslate">{c.code}</small></button></li>)}
    </ul>
   </div>}
  </div>;
