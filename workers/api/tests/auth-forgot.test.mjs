@@ -38,7 +38,7 @@ function harness({ user = null, mailAvailable = true, rateAllowed = true, sendFa
     renderNovyraEmail: value => JSON.stringify(value),
     logError: value => errors.push(value)
   };
-  return { request, db, helpers, calls, errors, env: { APP_URL: "https://feature-homa-auth-part1.novyra.pages.dev" } };
+  return { request, db, helpers, calls, errors, env: { APP_URL: "https://fix-forgot-password-email-de.novyra.pages.dev" } };
 }
 
 async function invoke(options = {}, email = validEmail) {
@@ -56,6 +56,7 @@ test("valid email is normalized and reset email is sent with a mocked provider",
   assert.equal(result.calls.find(x => x.kind === "mail")?.to, validEmail);
   assert.match(result.calls.find(x => x.kind === "first")?.sql || "", /lower\(trim\(email\)\)=lower\(\?\)/);
   assert.match(result.calls.find(x => x.kind === "mail")?.html || "", /۳۰ دقیقه/);
+  assert.match(result.calls.find(x => x.kind === "mail")?.html || "", /fix-forgot-password-email-de\\.novyra\\.pages\\.dev/);
   assert.deepEqual(result.calls.find(x => x.kind === "token"), { kind: "token", userId: "user-1", tokenKind: "reset", ttlMs: 30 * 60 * 1000 });
   assert.equal(result.calls.filter(x => x.kind === "limit").length, 3);
 });
