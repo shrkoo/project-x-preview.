@@ -8,7 +8,7 @@ import { languages, languageByCode } from "../data/languages";
 import { calendars } from "../data/calendars";
 import { numberSystems } from "../data/number-systems";
 import { weekdays } from "../data/weekdays";
-import { defaultDateFormat, saveRegionalPreferences } from "../lib/regional-preferences";
+import { defaultDateFormat, saveRegionalPreferences, detectCountry, profilePreferences, readRegionalPreferences, localeForPreferences, weekdayName } from "../lib/regional-preferences";
 
 type Language = (typeof languages)[number]["code"];
 type User = { id: string; email: string; displayName: string; xp: number; gamesPlayed: number; role?: string; profile?: { firstName?:string; lastName?:string; country?:string; currency?:string; calendar?:string; numberFormat?:string; weekStart?:"saturday"|"sunday"|"monday"; language?:Language; accountType?:"personal"|"business"; appLockType?:"none"|"pin"|"pattern"|"biometric"; onboardingCompleted?:boolean } };
@@ -122,10 +122,12 @@ function EyeMark({ visible }: { visible: boolean }) {
 }
 
 export default function Onboarding({ onComplete, initialNotice }: Props) {
-  const [language, setLanguage] = useState<Language>("fa");
-  const [countryCode, setCountryCode] = useState("IR");
+  const [language, setLanguage] = useState<Language>("en");
+  const [countryCode, setCountryCode] = useState("US");
   const [countrySearch, setCountrySearch] = useState("");
-  const [regional, setRegional] = useState({ currency: "IRR", calendar: "persian", digits: "arabext", dateFormat: "YYYY/MM/DD", weekStart: "saturday" as "saturday" | "sunday" | "monday" });
+  const [regional, setRegional] = useState({ currency: "USD", calendar: "gregory", digits: "latn", dateFormat: "MM/DD/YYYY", weekStart: "sunday" as "saturday" | "sunday" | "monday" });
+  const [regionalOverrides,setRegionalOverrides]=useState({currency:false,calendar:false,digits:false,dateFormat:false,firstDay:false});
+  const [languageManual,setLanguageManual]=useState(false);
   const [stage, setStage] = useState<Stage>("welcome");
   const [mode, setMode] = useState<Mode>("login");
   const [name, setName] = useState("");
@@ -151,7 +153,7 @@ export default function Onboarding({ onComplete, initialNotice }: Props) {
   const [resetTokenMode, setResetTokenMode] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const t = (key: string) => flowCopy[language]?.[key] || flowCopy.en?.[key] || copy[language]?.[key] || copy.en?.[key] || key;
-  const dir = languageByCode.get(language)?.rtl ? "rtl" : "ltr";
+  const activeRegion=profilePreferences(countryCode);const dir=activeRegion.direction;
   const translationAvailable = Boolean(copy[language]);
   const passwordStrengthScore = [password.length>=10,/^[\s\S]*[a-z]/i.test(password),/[A-Z]/.test(password),/[0-9]/.test(password),/[^a-zA-Z0-9]/.test(password)].filter(Boolean).length;
 
@@ -174,18 +176,13 @@ export default function Onboarding({ onComplete, initialNotice }: Props) {
           const names=(data.user.displayName||"").trim().split(/\s+/);
           setFirstName(data.user.profile?.firstName || names[0] || "");
           setLastName(data.user.profile?.lastName || names.slice(1).join(" "));
-          const savedCountry=localStorage.getItem("projectx-country") || data.user.profile?.country || "US";
+          const savedCountry=localStorage.getItem("projectx-country") || data.user.profile?.country || detectCountry() || "US";
           const savedPrefs=(()=>{try{return JSON.parse(localStorage.getItem("novyra-preferences-v1")||"{}");}catch{return {};}})();
-          const selectedCountry=countries.find(item=>item.code===savedCountry);
-          setCountryCode(savedCountry);
+          const regionalPrefs=readRegionalPreferences(profilePreferences(savedCountry));
+          setCountryCode(savedCountry);setLanguageManual(!!regionalPrefs.overrides?.language);
+          setRegionalOverrides({currency:!!regionalPrefs.overrides?.currency,calendar:!!regionalPrefs.overrides?.calendar,digits:!!regionalPrefs.overrides?.digits,dateFormat:!!regionalPrefs.overrides?.dateFormat,firstDay:!!regionalPrefs.overrides?.firstDay});
+          setRegional({currency:regionalPrefs.currency,calendar:regionalPrefs.calendar,digits:regionalPrefs.numberSystem,dateFormat:regionalPrefs.dateFormat,weekStart:regionalPrefs.firstDay});
           setAccountType(data.user.profile?.accountType || (localStorage.getItem("projectx-account-type") as "personal"|"business"|null) || "personal");
-          setRegional({
-            currency:localStorage.getItem("novyra-finance-currency") || data.user.profile?.currency || selectedCountry?.defaultCurrency || "USD",
-            calendar:savedPrefs.calendar || data.user.profile?.calendar || selectedCountry?.defaultCalendar || "gregory",
-            digits:savedPrefs.digits || selectedCountry?.defaultNumberSystem || "latn",
-            dateFormat:localStorage.getItem("novyra-date-format") || savedPrefs.dateFormat || getDateFormat(savedLanguage,savedCountry),
-            weekStart:savedPrefs.firstDay || data.user.profile?.weekStart || selectedCountry?.weekStart || "monday"
-          });
           setGooglePending(true);
           setMode("signup");
           setStage("signupAll");
@@ -204,22 +201,16 @@ export default function Onboarding({ onComplete, initialNotice }: Props) {
     const storedLanguage = localStorage.getItem("projectx-language");
     const saved = (storedLanguage === "ku" ? "ckb" : storedLanguage) as Language | null;
     if (storedLanguage === "ku") { localStorage.setItem("projectx-language-legacy", "ku"); localStorage.setItem("projectx-language", "ckb"); }
-    const savedCountry = localStorage.getItem("projectx-country") || "IR";
+    const savedCountry = localStorage.getItem("projectx-country") || detectCountry() || "US";
     const savedPrefs = (() => { try { return JSON.parse(localStorage.getItem("novyra-preferences-v1") || "{}"); } catch { return {}; } })();
-    const selectedCountry = countries.find(item => item.code === savedCountry);
+    const regionalPrefs=readRegionalPreferences(profilePreferences(savedCountry));
     if (saved && languageByCode.has(saved)) setLanguage(saved);
     localStorage.removeItem("novyra-text-direction");
-    setCountryCode(savedCountry);
-    if (selectedCountry) {
-      setRegional({
-        currency: localStorage.getItem("novyra-finance-currency") || selectedCountry.defaultCurrency || "USD",
-        calendar: savedPrefs.calendar || selectedCountry.defaultCalendar,
-        digits: savedPrefs.digits || selectedCountry.defaultNumberSystem,
-        dateFormat: savedPrefs.dateFormat || getDateFormat(selectedCountry.defaultLanguage, selectedCountry.code),
-        weekStart: savedPrefs.firstDay || selectedCountry.weekStart
-      });
-      if (!saved) setLanguage(selectedCountry.defaultLanguage as Language);
-    }
+    setCountryCode(savedCountry);setLanguageManual(!!regionalPrefs.overrides?.language);
+    setRegionalOverrides({currency:!!regionalPrefs.overrides?.currency,calendar:!!regionalPrefs.overrides?.calendar,digits:!!regionalPrefs.overrides?.digits,dateFormat:!!regionalPrefs.overrides?.dateFormat,firstDay:!!regionalPrefs.overrides?.firstDay});
+    setRegional({currency:regionalPrefs.currency,calendar:regionalPrefs.calendar,digits:regionalPrefs.numberSystem,dateFormat:regionalPrefs.dateFormat,weekStart:regionalPrefs.firstDay});
+    if(!saved)setLanguage(regionalPrefs.language as Language);
+    document.documentElement.lang=localeForPreferences(regionalPrefs);document.documentElement.dir=regionalPrefs.direction;
     const reset = new URLSearchParams(window.location.search).get("reset");
     if (reset) {
       localStorage.setItem("projectx-reset-token", reset);
@@ -255,32 +246,23 @@ export default function Onboarding({ onComplete, initialNotice }: Props) {
     finally { setBusy(false); }
   }
 
-  function chooseLanguage(next: Language) { setLanguage(next); document.documentElement.lang=next; document.documentElement.dir=languageByCode.get(next)?.rtl?"rtl":"ltr"; }
+  function chooseLanguage(next: Language) { setLanguage(next);setLanguageManual(true);const profile=profilePreferences(countryCode);document.documentElement.lang=localeForPreferences({...profile,language:next,calendar:regional.calendar,numberSystem:regional.digits});document.documentElement.dir=profile.direction; }
   function getDateFormat(locale: string, country: string) { return defaultDateFormat(locale,country); }
   function applyCountry(nextCode: string) {
     const selected = countries.find(item => item.code === nextCode);
     if (!selected) return;
-    const nextLanguage = languageByCode.has(selected.defaultLanguage) ? selected.defaultLanguage as Language : "en";
-    setCountryCode(nextCode);
-    setLanguage(nextLanguage);
-    document.documentElement.lang=nextLanguage;
-    document.documentElement.dir=languageByCode.get(nextLanguage)?.rtl?"rtl":"ltr";
-    const nextRegional = {
-      currency: selected.defaultCurrency || "USD",
-      calendar: selected.defaultCalendar,
-      digits: selected.defaultNumberSystem,
-      dateFormat: getDateFormat(nextLanguage, selected.code),
-      weekStart: selected.weekStart
-    };
+    const profile=profilePreferences(nextCode);
+    const nextLanguage=languageManual?language:(languageByCode.has(profile.language)?profile.language as Language:"en");
+    setCountryCode(nextCode);setLanguage(nextLanguage);
+    const nextRegional={currency:regionalOverrides.currency?regional.currency:profile.currency,calendar:regionalOverrides.calendar?regional.calendar:profile.calendar,digits:regionalOverrides.digits?regional.digits:profile.numberSystem,dateFormat:regionalOverrides.dateFormat?regional.dateFormat:profile.dateFormat,weekStart:regionalOverrides.firstDay?regional.weekStart:profile.firstDay};
     setRegional(nextRegional);
-    document.documentElement.lang = nextLanguage;
-    document.documentElement.dir = languageByCode.get(nextLanguage)?.rtl ? "rtl" : "ltr";
+    document.documentElement.lang=localeForPreferences({...profile,language:nextLanguage,calendar:nextRegional.calendar,numberSystem:nextRegional.digits});document.documentElement.dir=profile.direction;
   }
   function persistRegionalPreferences() {
     saveRegionalPreferences({
-      country: countryCode, language, direction: dir, currency: regional.currency,
-      calendar: regional.calendar, dateFormat: regional.dateFormat,
-      numberSystem: regional.digits, firstDay: regional.weekStart
+      ...profilePreferences(countryCode),country: countryCode, language, direction: dir, currency: regional.currency,
+      calendar: regional.calendar, dateFormat: regional.dateFormat,numberSystem: regional.digits, firstDay: regional.weekStart,
+      overrides:{language:languageManual,currency:regionalOverrides.currency,calendar:regionalOverrides.calendar,digits:regionalOverrides.digits,dateFormat:regionalOverrides.dateFormat,firstDay:regionalOverrides.firstDay,weekend:false}
     });
   }
   function continueCountry() { setStage(googlePending ? "appLock" : "password"); }
@@ -488,7 +470,7 @@ export default function Onboarding({ onComplete, initialNotice }: Props) {
     ar:{latn:"لاتينية",arab:"هندية عربية",arabext:"فارسية",deva:"ديفاناغاري",beng:"بنغالية"},
     ckb:{latn:"لاتینی",arab:"عەرەبی",arabext:"فارسی",deva:"دەڤاناگری",beng:"بەنگالی"}
   };
-  const localizedWeekday = (code:string, fallback:string) => { const day=({saturday:6,sunday:0,monday:1} as Record<string,number>)[code]??1; return new Intl.DateTimeFormat(language,{weekday:"long"}).format(new Date(2024,0,day===0?7:day)); };
+  const localizedWeekday = (code:string, fallback:string) => { const day=({saturday:6,sunday:0,monday:1} as Record<string,number>)[code]??1;return weekdayName(new Date(2024,0,day===0?7:day,12),{...activeRegion,language,calendar:regional.calendar,numberSystem:regional.digits,locale:localeForPreferences({...activeRegion,language,calendar:regional.calendar,numberSystem:regional.digits})},"long")||fallback; };
 
   return (
     <main data-step={progressStep} className={"px-onboarding" + (stage === "welcome" ? " px-language-screen" : "")} dir={dir} lang={language}>
@@ -525,10 +507,10 @@ export default function Onboarding({ onComplete, initialNotice }: Props) {
             <div className="px-signup-preferences">
               <strong>{language==="fa"?"پیش‌نمایش تنظیمات منطقه‌ای":"Regional preferences"}</strong>
               <label>{t("language")}<select value={language} onChange={e=>chooseLanguage(e.target.value as Language)}>{languages.map(item=><option key={item.code} value={item.code}>{item.nativeName} · {item.name}</option>)}</select></label>
-              <label>{t("currency")}<select value={regional.currency} onChange={e=>setRegional(v=>({...v,currency:e.target.value}))}>{currencies.map(item=><option key={item.code} value={item.code}>{item.code} — {localizedCurrencyName(item.code,item.name)}</option>)}</select></label>
-              <label>{t("calendar")}<select value={regional.calendar} onChange={e=>setRegional(v=>({...v,calendar:e.target.value}))}>{calendars.map(item=><option key={item.code} value={item.code}>{calendarNames[language]?.[item.code]||item.nativeName||item.name}</option>)}</select></label>
-              <label>{t("numberSystem")}<select value={regional.digits} onChange={e=>setRegional(v=>({...v,digits:e.target.value}))}>{numberSystems.map(item=><option key={item.code} value={item.code}>{numberNames[language]?.[item.code]||item.nativeName||item.name}</option>)}</select></label>
-              <label>{t("dateFormat")}<select value={regional.dateFormat} onChange={e=>setRegional(v=>({...v,dateFormat:e.target.value}))}>{["DD/MM/YYYY","MM/DD/YYYY","YYYY-MM-DD","YYYY/MM/DD","DD.MM.YYYY"].map(item=><option key={item}>{item}</option>)}</select></label>
+              <label>{t("currency")}<select value={regional.currency} onChange={e=>setRegional(v=>({...v,currency:e.target.value}));setRegionalOverrides(v=>({...v,currency:true}))}>{currencies.map(item=><option key={item.code} value={item.code}>{item.code} — {localizedCurrencyName(item.code,item.name)}</option>)}</select></label>
+              <label>{t("calendar")}<select value={regional.calendar} onChange={e=>setRegional(v=>({...v,calendar:e.target.value}));setRegionalOverrides(v=>({...v,calendar:true}))}>{calendars.map(item=><option key={item.code} value={item.code}>{calendarNames[language]?.[item.code]||item.nativeName||item.name}</option>)}</select></label>
+              <label>{t("numberSystem")}<select value={regional.digits} onChange={e=>setRegional(v=>({...v,digits:e.target.value}));setRegionalOverrides(v=>({...v,digits:true}))}>{numberSystems.map(item=><option key={item.code} value={item.code}>{numberNames[language]?.[item.code]||item.nativeName||item.name}</option>)}</select></label>
+              <label>{t("dateFormat")}<select value={regional.dateFormat} onChange={e=>setRegional(v=>({...v,dateFormat:e.target.value}));setRegionalOverrides(v=>({...v,dateFormat:true}))}>{["DD/MM/YYYY","MM/DD/YYYY","YYYY-MM-DD","YYYY/MM/DD","DD.MM.YYYY"].map(item=><option key={item}>{item}</option>)}</select></label>
               <label>{t("weekStart")}<select value={regional.weekStart} onChange={e=>setRegional(v=>({...v,weekStart:e.target.value as "saturday"|"sunday"|"monday"}))}>{weekdays.map(item=><option key={item.code} value={item.code}>{localizedWeekday(item.code,item.name)}</option>)}</select></label>
             </div>
           </div>
@@ -585,10 +567,10 @@ export default function Onboarding({ onComplete, initialNotice }: Props) {
             <strong>{language === "fa" ? "پیش‌نمایش تنظیمات" : "Editable preferences preview"}</strong>
             <label>{t("language")} <select value={language} onChange={e=>chooseLanguage(e.target.value as Language)} style={{width:"100%"}}>{languages.map(item=><option key={item.code} value={item.code}>{item.nativeName} · {item.name}</option>)}</select></label>
             
-            <label>{t("currency")} <select value={regional.currency} onChange={e=>setRegional(v=>({...v,currency:e.target.value}))} style={{width:"100%"}}>{currencies.map(item=><option key={item.code} value={item.code}>{item.code} — {localizedCurrencyName(item.code,item.name)}</option>)}</select></label>
-            <label>{t("calendar")} <select value={regional.calendar} onChange={e=>setRegional(v=>({...v,calendar:e.target.value}))} style={{width:"100%"}}>{calendars.map(item=><option key={item.code} value={item.code}>{calendarNames[language]?.[item.code] || item.nativeName || item.name}</option>)}</select></label>
-            <label>{t("numberSystem")} <select value={regional.digits} onChange={e=>setRegional(v=>({...v,digits:e.target.value}))} style={{width:"100%"}}>{numberSystems.map(item=><option key={item.code} value={item.code}>{numberNames[language]?.[item.code] || item.nativeName || item.name}</option>)}</select></label>
-            <label>{t("dateFormat")} <select value={regional.dateFormat} onChange={e=>setRegional(v=>({...v,dateFormat:e.target.value}))} style={{width:"100%"}}>{["DD/MM/YYYY","MM/DD/YYYY","YYYY-MM-DD","YYYY/MM/DD","DD.MM.YYYY"].map(item=><option key={item}>{item}</option>)}</select></label>
+            <label>{t("currency")} <select value={regional.currency} onChange={e=>setRegional(v=>({...v,currency:e.target.value}));setRegionalOverrides(v=>({...v,currency:true}))} style={{width:"100%"}}>{currencies.map(item=><option key={item.code} value={item.code}>{item.code} — {localizedCurrencyName(item.code,item.name)}</option>)}</select></label>
+            <label>{t("calendar")} <select value={regional.calendar} onChange={e=>setRegional(v=>({...v,calendar:e.target.value}));setRegionalOverrides(v=>({...v,calendar:true}))} style={{width:"100%"}}>{calendars.map(item=><option key={item.code} value={item.code}>{calendarNames[language]?.[item.code] || item.nativeName || item.name}</option>)}</select></label>
+            <label>{t("numberSystem")} <select value={regional.digits} onChange={e=>setRegional(v=>({...v,digits:e.target.value}));setRegionalOverrides(v=>({...v,digits:true}))} style={{width:"100%"}}>{numberSystems.map(item=><option key={item.code} value={item.code}>{numberNames[language]?.[item.code] || item.nativeName || item.name}</option>)}</select></label>
+            <label>{t("dateFormat")} <select value={regional.dateFormat} onChange={e=>setRegional(v=>({...v,dateFormat:e.target.value}));setRegionalOverrides(v=>({...v,dateFormat:true}))} style={{width:"100%"}}>{["DD/MM/YYYY","MM/DD/YYYY","YYYY-MM-DD","YYYY/MM/DD","DD.MM.YYYY"].map(item=><option key={item}>{item}</option>)}</select></label>
             <label>{t("weekStart")} <select value={regional.weekStart} onChange={e=>setRegional(v=>({...v,weekStart:e.target.value as "saturday"|"sunday"|"monday"}))} style={{width:"100%"}}>{weekdays.map(item=><option key={item.code} value={item.code}>{localizedWeekday(item.code,item.name)}</option>)}</select></label>
           </div>
           <button className="px-primary-action" onClick={continueCountry}>{t("next")} <span>↗</span></button>
