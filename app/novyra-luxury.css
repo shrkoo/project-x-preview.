@@ -2071,3 +2071,69 @@ body{position:relative!important}
 .nv-finance[data-theme="dark"] .nv-spend-budget{background:#17231d;color:#a5d8bb}
 @media(prefers-color-scheme:dark){.nv-finance[data-theme="auto"]{--paper:#090b0e;--panel:#11151a;--ink:#f1eee7;--muted:#92959a;--line:#272c32;--g:#d1b47d;color-scheme:dark}.nv-finance[data-theme="auto"] .nf-setting-section{background:rgba(18,23,29,.92);border-color:#292f36}.nv-finance[data-theme="auto"] .nf-setting-section input:not([type=checkbox]),.nv-finance[data-theme="auto"] .nf-setting-section select{background:#12171d;border-color:#2b3138;color:#e9e5dc}}
 @media(max-width:760px){.nv-finance .nf-settings{padding:0 0 calc(180px + env(safe-area-inset-bottom))!important}.nv-finance .nf-setting-section{padding:15px}.nv-finance .nv-spend-quick button{height:68px!important;min-height:68px!important}}
+
+
+/* NOVYRA mobile layout contract — single source of truth for 360–412px screens.
+   These rules intentionally replace conflicting legacy dimensions in the cascade. */
+.nv-finance,.nv-finance *{box-sizing:border-box}
+.nv-finance{width:100%;max-width:100%;min-width:0;overflow-x:clip}
+.nv-finance .nf-shell,.nv-finance .nf-main,.nv-finance .nv-ref-spending-page,
+.nv-finance .nv-p-transactions,.nv-finance .nv-spend-total{min-width:0;max-width:100%}
+.nv-finance .nf-main{width:100%;overflow-x:clip}
+.nv-finance .nv-spend-total{height:auto;min-height:0;overflow:visible}
+.nv-finance .chx-wrap{display:grid;grid-template-columns:minmax(0,1fr) 78px;grid-template-rows:auto auto 228px auto auto;gap:8px;width:100%;min-width:0;max-width:100%;padding:0;overflow:visible}
+.nv-finance .chx-toolbar{grid-column:1/-1;grid-row:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:8px;width:100%;min-width:0;margin:0;padding:0}
+.nv-finance .chx-currency-badge{grid-column:1/-1;justify-self:start;max-width:100%;min-width:0}
+.nv-finance .chx-range,.nv-finance .chx-mode{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px;min-width:0;max-width:100%}
+.nv-finance .chx-range button,.nv-finance .chx-mode button{min-width:0;max-width:100%;padding-inline:8px;white-space:nowrap}
+.nv-finance .chx-chart-summary{grid-column:1/-1;grid-row:2;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;min-width:0;width:100%;margin:0;padding:8px 10px;overflow-wrap:anywhere}
+.nv-finance .chx-plot{grid-row:3;grid-column:1;position:relative;width:100%;height:228px;min-width:0;margin:0;padding:0;overflow:visible;direction:ltr}
+.nv-finance .chx-svg{display:block;width:100%;height:200px;min-width:0}
+.nv-finance .chx-data{position:absolute;inset-block-start:0;inset-inline-start:2.3529411765%;width:84.7058823529%;height:200px;min-width:0;touch-action:pan-y}
+.nv-finance .chx-point{transform:translate(-50%,-50%)}
+.nv-finance .chx-tooltip{z-index:8;transform:translate(-50%,-50%);max-width:min(150px,calc(100% - 12px));white-space:normal;overflow-wrap:anywhere}
+.nv-finance .chx-tooltip.chx-tooltip-below{transform:translate(-50%,0)}
+.nv-finance .chx-x-axis{position:absolute;inset-block-start:206px;inset-inline-start:2.3529411765%;width:84.7058823529%;height:20px;margin:0;padding:0;direction:ltr}
+.nv-finance .chx-x-axis>span{position:absolute;transform:translateX(-50%);white-space:nowrap;font-variant-numeric:tabular-nums}
+.nv-finance .chx-y-labels{grid-row:3;grid-column:2;position:relative;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;width:100%;height:200px;min-width:0;padding:0;overflow:visible}
+.nv-finance .chx-y-labels>span{position:static;display:block;width:100%;min-width:0;text-align:start;white-space:normal;overflow-wrap:anywhere;font:500 9px/1.2 Vazirmatn,system-ui,sans-serif}
+.nv-finance .chx-empty,.nv-finance .chx-selected-date{grid-column:1/-1;min-width:0;max-width:100%}
+.nv-finance .nv-spend-month-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:8px;width:100%;min-width:0;margin-block:12px}
+.nv-finance .nv-spend-month-summary>article{display:flex;flex-direction:column;justify-content:space-between;gap:6px;width:100%;min-width:0;max-width:100%;height:auto;min-height:82px;padding:12px 9px}
+.nv-finance .nv-spend-month-summary>article>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.nv-finance .nv-spend-highlights{display:flex;flex-flow:row nowrap;direction:inherit;gap:12px;width:100%;min-width:0;margin:0;padding:6px 12px 14px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-padding-inline:12px;overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch}
+.nv-finance .nv-spend-highlights>.an-highlight-card{position:relative;flex:0 0 min(82%,300px);width:min(82%,300px);min-width:250px;max-width:300px;min-height:132px;height:auto;margin:0;scroll-snap-align:start;overflow:hidden}
+.nv-finance .an-highlight-card>small{position:static;display:flex;align-items:center;gap:6px;min-width:0;white-space:normal}
+.nv-finance .an-highlight-card.high>small::before,.nv-finance .an-highlight-card.high>small::after{content:none!important}
+.nv-finance .an-highlight-value{position:static;display:flex;flex-wrap:wrap;align-items:center;gap:7px;min-width:0;max-width:100%;margin-block:10px 4px}
+.nv-finance .an-highlight-value>b{display:block;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.nv-finance .an-highlight-value>i{position:static;display:inline-flex;flex:0 0 auto;align-items:center;padding:3px 8px;border-radius:999px;font-style:normal;white-space:nowrap}
+.nv-finance .an-highlight-subtitle,.nv-finance .nv-spend-week-note{position:static;max-width:100%;margin-inline:0;white-space:normal;overflow-wrap:anywhere}
+.nv-finance .nv-spend-quick{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;width:100%;min-width:0;max-width:100%;margin:0;padding:0 0 8px;overflow:visible}
+.nv-finance .nv-spend-quick>.an-quick-card{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-width:0;max-width:100%;height:auto;min-height:72px;margin:0;padding:12px 14px;overflow:hidden;white-space:normal}
+.nv-finance .an-quick-card>span:first-child{display:flex;flex:1 1 auto;flex-direction:column;gap:4px;min-width:0;max-width:100%}
+.nv-finance .an-quick-card b,.nv-finance .an-quick-card small{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.nv-finance .nf-mobile-dock.nv-ref-dock{position:fixed;inset-inline:12px;inset-block-end:calc(10px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;gap:0;width:auto;max-width:520px;min-width:0;height:68px;min-height:68px;margin-inline:auto;padding:6px 8px calc(6px + env(safe-area-inset-bottom));transform:none;translate:none;z-index:11000}
+.nv-finance .nf-mobile-dock.nv-ref-dock>button{position:relative;inset:auto;grid-column:auto;display:flex;align-items:center;justify-content:center;width:100%;min-width:0;height:52px;min-height:52px;margin:0;padding:0;transform:none}
+.nv-finance .nf-mobile-dock.nv-ref-dock>button.nv-ref-dock-center{grid-column:3;justify-self:center;align-self:center;width:48px;min-width:48px;height:48px;min-height:48px;margin:0;transform:none}
+.nv-finance.nv-personal-v1 .nf-main{padding-block-end:calc(104px + env(safe-area-inset-bottom));scroll-padding-block-end:calc(104px + env(safe-area-inset-bottom))}
+.nv-finance.nv-personal-v1 .nv-p-transactions{display:flex;flex-direction:column;align-items:stretch;gap:12px;height:auto;min-height:0;max-height:none;padding-block-end:0;margin-block:0 12px;overflow:visible}
+.nv-finance.nv-personal-v1 .nv-p-date-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;min-width:0}
+.nv-finance.nv-personal-v1 .nv-p-date-filters>*{min-width:0;max-width:100%}
+.nv-finance.nv-personal-v1 .nv-p-clear-date{grid-column:1/-1;justify-self:start}
+.nv-finance.nv-personal-v1 .nf-transaction{display:flex;align-items:center;min-width:0;max-width:100%;gap:8px}
+.nv-finance.nv-personal-v1 .nf-transaction>button{flex:0 0 40px}
+.nv-finance.nv-personal-v1 .nf-transaction bdi{direction:ltr;unicode-bidi:isolate}
+.nv-finance .nf-mobile-dock,.nv-finance .nf-mobile-dock *{box-sizing:border-box}
+@media(max-width:380px){
+ .nv-finance .nf-main{padding-inline:12px}
+ .nv-finance .chx-wrap{grid-template-columns:minmax(0,1fr) 70px;column-gap:6px}
+ .nv-finance .nv-spend-month-summary{gap:5px}
+ .nv-finance .nv-spend-month-summary>article{padding-inline:6px}
+ .nv-finance .nv-spend-highlights{padding-inline:10px;scroll-padding-inline:10px}
+ .nv-finance .nv-spend-highlights>.an-highlight-card{flex-basis:min(86%,280px);min-width:240px}
+}
+@media(min-width:381px) and (max-width:430px){
+ .nv-finance .chx-wrap{grid-template-columns:minmax(0,1fr) 78px}
+}
+@media(prefers-reduced-motion:reduce){.nv-finance .nv-spend-highlights{scroll-behavior:auto}}
