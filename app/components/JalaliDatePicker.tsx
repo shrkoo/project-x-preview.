@@ -9,7 +9,7 @@ type Position={top:number;inlineStart:number;width:number};
 const isoDate=(date:Date)=>`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`;
 const fromISO=(value:string)=>{const [y,m,d]=value.split("-").map(Number);return new Date(y,m-1,d,12)};
 export default function JalaliDatePicker({value,onChange,label,language,locale,calendar,digits,direction,firstDay,country,dateFormat}:Props){
- const fallback=profilePreferences(country||"US");
+ const fallback=useMemo(()=>profilePreferences(country||"US"),[country]);
  const activeCalendar=calendar||fallback.calendar;
  const numberingSystem=digits||fallback.numberSystem;
  const activeLocale=locale||fallback.locale||"en-US";
@@ -28,8 +28,9 @@ export default function JalaliDatePicker({value,onChange,label,language,locale,c
  useEffect(()=>{if(value)setMonthStart(monthStartOf(fromISO(value)))},[value,intlLocale]);
  const monthParts=parts(monthStart);
  const grid=useMemo(()=>{const first=new Date(monthStart);first.setDate(first.getDate()-((first.getDay()-startDay+7)%7));return Array.from({length:42},(_,i)=>{const date=new Date(first);date.setDate(first.getDate()+i);return date})},[monthStart,startDay]);
- const monthTitle=monthName(monthStart,regional)+" "+formatNumber(monthParts.year,regional,{useGrouping:false});
- const weekdays=useMemo(()=>Array.from({length:7},(_,i)=>{const date=new Date(2025,10,2,12);date.setDate(date.getDate()+((startDay+i-date.getDay()+7)%7));return weekdayName(date,regional,"short")}),[regional,startDay]);
+ const utcCalendarDate=(date:Date)=>new Date(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate(),12));
+ const monthTitle=monthName(utcCalendarDate(monthStart),regional)+" "+formatNumber(monthParts.year,regional,{useGrouping:false});
+ const weekdays=useMemo(()=>Array.from({length:7},(_,i)=>{const date=new Date(2025,10,2,12);date.setDate(date.getDate()+((startDay+i-date.getDay()+7)%7));return weekdayName(utcCalendarDate(date),regional,"short")}),[regional,startDay]);
  const displayDate=(date:Date)=>formatRegionalDate(date,regional);
  const toggle=(event:MouseEvent<HTMLButtonElement>)=>{if(open){setOpen(false);return}const rect=event.currentTarget.getBoundingClientRect(),width=Math.min(320,window.innerWidth-24),height=340;const inlineStart=dir==="rtl"?window.innerWidth-rect.right:rect.left;setPosition({top:Math.max(12,Math.min(rect.bottom+6,window.innerHeight-height-12)),inlineStart:Math.max(12,Math.min(inlineStart,window.innerWidth-width-12)),width});setOpen(true)};
  const english=language==="en";
