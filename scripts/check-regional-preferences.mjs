@@ -53,8 +53,9 @@ assert.match(formatNumber(1_234, ae), /[٠-٩]/);
 assert.doesNotMatch(formatNumber(1_234, ae), /,/);
 assert.match(formatNumber(1_234, af), /[۰-۹]/);
 assert.doesNotMatch(formatNumber(1_234, af), /,/);
-assert.equal(pct(4.65, ir), "+۴٫۶۵٪");
+assert.equal(pct(4.65, ir), "+٪۴٫۶۵");
 assert.equal(pct(4.65, us), "+4.65%");
+assert.equal(compact(500_000, ir), "۵۰۰ هزار");
 assert.equal(compact(1_500_000, ir), "۱٫۵م");
 assert.equal(compact(1_500_000, us), "1.5M");
 assert.equal(defaultDateFormat("fa","IR"),"YYYY/MM/DD");
@@ -67,12 +68,13 @@ assert.equal(applyRegionOverrides(ir,{country:"US",currency:"EUR",currencyManual
 assert.equal(applyRegionOverrides(ir,{digits:"en",numberSystem:"latn",overrides:{digits:false}}).numberSystem,"arabext");
 assert.equal(applyRegionOverrides(ir,{digits:"en",numberSystem:"latn",overrides:{digits:true}}).numberSystem,"latn");
 
+for (const [country,prefs] of [["IR",ir],["US",us],["AE",ae],["AF",af]]) assert.equal(monthLength("2026-11-28",prefs),30,country+" active calendar month length");
 const activeCodes = new Set(currencies.map(item => item.code));
 for (const retired of ["BGN","CUC","HRK","SLL","SVC","ZWL"]) assert.equal(activeCodes.has(retired), false, retired + " must not appear in the active currency chooser");
 for (const special of ["XAG","XAU","XBA","XBB","XBC","XBD","XDR","XSU","XTS","XXX"]) assert.equal(activeCodes.has(special), false, special + " is not a regular active money currency");
 for (const current of ["USD","EUR","GBP","CAD","IRR","IRT","XCG","ZWG"]) assert.equal(activeCodes.has(current), true, current + " must be available");
 
 for (const [code,prefs] of [["IR",ir],["US",us],["AE",ae],["AF",af]]) {
-  console.log(code, JSON.stringify({money:formatMoney(1_320_000,prefs),percent:pct(4.65,prefs),date:formatDate(new Date("2026-11-28T12:00:00Z"),prefs),compact:compact(1_500_000,prefs),firstDay:prefs.firstDay,weekend:prefs.weekend,direction:prefs.direction}));
+  console.log(code, JSON.stringify({money:formatMoney(1_320_000,prefs),percent:pct(4.65,prefs),date:formatDate(new Date("2026-11-28T12:00:00Z"),prefs),compact:compact(1_500_000,prefs),firstDay:prefs.firstDay,weekend:prefs.weekend,direction:prefs.direction,monthDays:monthLength("2026-11-28",prefs)}));
 }
 console.log("PASS: country profiles, regional formatting, week ranges and active-calendar month lengths");

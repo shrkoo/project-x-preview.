@@ -108,10 +108,11 @@ export function formatMoney(value:number,prefs:RegionalPreferences,options:Intl.
   return money(value,prefs,{hidden:options.hidden});
 }
 export function pct(value:number,prefs:RegionalPreferences):string {
-  const locale=localeForPreferences(prefs),negative=value<0,absolute=Math.abs(value);
-  const formatted=new Intl.NumberFormat(locale,{style:"percent",minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:false}).format(absolute/100);
-  const sign=negative?"−":value>0?"+":"";
-  return sign+formatted;
+  const locale=localeForPreferences(prefs),absolute=Math.abs(value);
+  const number=new Intl.NumberFormat(locale,{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:false}).format(absolute);
+  const sign=value<0?"−":value>0?"+":"";
+  const percentSign=new Intl.NumberFormat(locale,{style:"percent"}).formatToParts(0).find(part=>part.type==="percentSign")?.value||"%";
+  return sign+((prefs.language==="fa"||prefs.language==="ps")?percentSign+number:number+percentSign);
 }
 export function formatDate(value:Date|string|number,prefs:RegionalPreferences,options:Intl.DateTimeFormatOptions={}):string {
   const date=value instanceof Date?value:typeof value==="string"&&/^\\d{4}-\\d{2}-\\d{2}$/.test(value)?(()=>{const [year,month,day]=value.split("-").map(Number);return new Date(year,month-1,day,12)})():new Date(value);if(Number.isNaN(date.getTime()))throw new RangeError("Invalid date");
@@ -155,7 +156,7 @@ export function compact(value:number,prefs:RegionalPreferences):string {
   if(abs<1000)return formatNumber(value,prefs,{maximumFractionDigits:0});
   if(abs<1_000_000){
     const n=formatNumber(value/1000,prefs,{maximumFractionDigits:1});
-    const suffix:Record<string,string>={fa:"ه",ps:"ه",ar:"أ",tr:"B",de:"Tsd",fr:"k",hi:"ह",tg:"ҳ"};
+    const suffix:Record<string,string>={fa:" هزار",ps:" زره",ar:" ألف",tr:" B",de:" Tsd",fr:" k",hi:" हज़ार",tg:" ҳазор"};
     return n+(suffix[language]||"K");
   }
   const n=formatNumber(value/1_000_000,prefs,{maximumFractionDigits:1});

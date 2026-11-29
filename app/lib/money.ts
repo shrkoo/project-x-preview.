@@ -32,7 +32,10 @@ export function formatMoney(amount:number,currency:string,locale:string,options:
  let currencyBefore=false;
  try{const parts=new Intl.NumberFormat(locale,{style:"currency",currency:code,currencyDisplay:"symbol",minimumFractionDigits:digits,maximumFractionDigits:digits}).formatToParts(absolute);currencyBefore=parts.findIndex(p=>p.type==="currency")<parts.findIndex(p=>p.type==="integer")}catch{currencyBefore=false}
  const symbolOnly=/^(\$|CA\$|A\$|£|€|₺|₹)$/.test(label);
- const rendered=symbolOnly?(currencyBefore?negative+label+number:negative+number+" "+label):negative+number+" "+label;
+ const forceBefore=language==="en";
+ const forceAfter=["fa","ar","ckb","ps"].includes(language);
+ const placeBefore=forceBefore||(!forceAfter&&currencyBefore);
+ const rendered=placeBefore?negative+label+(symbolOnly?"":" ")+number:negative+number+" "+label;
  return ["fa","ar","ckb","ps"].includes(language)?"\u2066"+rendered+"\u2069":rendered;
 }
 export function currencyDisplayLabel(currency:string,language:string):string {const code=codeOf(currency),labels=CURRENCY_DISPLAY_LABELS[code];if(labels)return labels[language]||labels.en||code;try{return new Intl.DisplayNames([language],{type:"currency"}).of(code)||code}catch{return code}}
