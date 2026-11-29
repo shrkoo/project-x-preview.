@@ -167,6 +167,7 @@ export default function Onboarding({ onComplete, initialNotice }: Props) {
     const googleError = hash.get("google_error");
     const googleNew = hash.get("google_new");
     if (googleToken) {
+      localStorage.setItem("projectx-google-onboarding-pending","1");
       setSession(googleToken);
       window.history.replaceState({}, "", window.location.pathname + window.location.search);
       apiRequest<{user:User}>("/auth/me").then(data => {
@@ -189,15 +190,35 @@ export default function Onboarding({ onComplete, initialNotice }: Props) {
           setStage("signupAll");
           return;
         }
+        localStorage.removeItem("projectx-google-onboarding-pending");
         const preferredLanguage = (localStorage.getItem("projectx-language") || data.user.profile?.language || language) as Language;
         onComplete(data.user, languageByCode.has(preferredLanguage) ? preferredLanguage : language);
-      }).catch(() => { localStorage.removeItem("projectx-token"); setNotice(t("googleFailed")); });
+      }).catch((error) => { if(error instanceof ApiRequestError&&(error.status===401||error.status===403)){localStorage.removeItem("projectx-token");localStorage.removeItem("projectx-google-onboarding-pending");setNotice(t("googleFailed"));return;}setGooglePending(true);setMode("signup");setStage("signupAll");setNotice("اتصال موقتاً در دسترس نیست؛ اطلاعات ورود حفظ شده است. دوباره تلاش کن."); });
     } else if (googleError) {
       window.history.replaceState({}, "", window.location.pathname + window.location.search);
       setNotice(googleError);
     }
   }, [onComplete]);
 
+  const googleResumeAttempted=useRef(false);
+  useEffect(()=>{
+    const hash=new URLSearchParams(window.location.hash.replace(/^#/,""));
+    if(hash.get("google_token")||hash.get("google_error")||googleResumeAttempted.current||localStorage.getItem("projectx-google-onboarding-pending")!=="1"||!localStorage.getItem("projectx-token"))return;
+    googleResumeAttempted.current=true;
+    apiRequest<{user:User}>("/auth/me").then(data=>{
+      setUser(data.user);setEmail(data.user.email);
+      const names=(data.user.displayName||"").trim().split(/\\s+/);
+      setFirstName(data.user.profile?.firstName||names[0]||"");setLastName(data.user.profile?.lastName||names.slice(1).join(" "));
+      const savedCountry=localStorage.getItem("projectx-country")||data.user.profile?.country||detectCountry()||"US";
+      const prefs=readRegionalPreferences(profilePreferences(savedCountry));
+      setCountryCode(savedCountry);setLanguage(prefs.language as Language);
+      setRegional({currency:prefs.currency,calendar:prefs.calendar,digits:prefs.numberSystem,dateFormat:prefs.dateFormat,weekStart:prefs.firstDay});
+      setAccountType(data.user.profile?.accountType||"personal");setGooglePending(true);setMode("signup");setStage("signupAll");
+    }).catch(error=>{
+      if(error instanceof ApiRequestError&&(error.status===401||error.status===403)){localStorage.removeItem("projectx-token");localStorage.removeItem("projectx-google-onboarding-pending");setNotice(t("googleFailed"));setStage("welcome");}
+      else{setGooglePending(true);setMode("signup");setStage("signupAll");setNotice("اتصال موقتاً در دسترس نیست؛ اطلاعات ورود حفظ شده است.");}
+    });
+  },[]);
   useEffect(() => {
     const storedLanguage = localStorage.getItem("projectx-language");
     const saved = (storedLanguage === "ku" ? "ckb" : storedLanguage) as Language | null;
@@ -384,6 +405,7 @@ export default function Onboarding({ onComplete, initialNotice }: Props) {
       localStorage.setItem("projectx-app-lock-delay",localStorage.getItem("projectx-app-lock-delay")||"30s");
       const refreshed=await apiRequest<{user:User}>("/auth/me");
       localStorage.setItem("projectx-first-run-complete","1");
+      localStorage.removeItem("projectx-google-onboarding-pending");
       localStorage.setItem("projectx-onboarding-complete:"+user.id,"1");
       localStorage.setItem("projectx-user-id",user.id);
       localStorage.setItem("projectx-account",JSON.stringify({name:refreshed.user.displayName,email:refreshed.user.email}));
