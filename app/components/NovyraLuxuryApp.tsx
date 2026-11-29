@@ -136,7 +136,7 @@ function SpendingDailyChart({dailyValues,cumulativeValues,monthDays,todayDay,dig
  const lastExpenseDay=dailyValues.reduceRight((found,value,index)=>found===0&&value>0?index+1:found,0);
  const [selectedDay,setSelectedDay]=useState<number|null>(null);
  const maxValue=Math.max(...cumulativeValues,0),niceMax=chxNiceMax(maxValue);
- const ticks=[0,niceMax/4,niceMax/2,niceMax*3/4,niceMax];
+ const ticks=[...new Set(Array.from({length:5},(_,index)=>Math.round(niceMax*index/4)))];
  const path=maxValue>0?chxMonotonePath(cumulativeValues,niceMax,monthDays):"M 8 168 L 296 168";
  const area=path+" L "+chxX(todayDay,monthDays)+" 168 L 8 168 Z";
  const day=selectedDay===null?(lastExpenseDay||todayDay):Math.max(1,Math.min(todayDay,selectedDay));
