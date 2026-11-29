@@ -23,6 +23,20 @@ for (const width of [360,412]) {
   });
 }
 
+test("saved localStorage session restores in a fresh browser context after tab discard",async({browser,page})=>{
+  await page.addInitScript(({token,user})=>{localStorage.setItem("projectx-token",token);localStorage.setItem("projectx-account",JSON.stringify({name:user.displayName,email:user.email}));localStorage.setItem("projectx-user-id",user.id);},{token:savedToken,user:account});
+  await page.route("**/auth/me",route=>route.abort("internetdisconnected"));
+  await page.goto("/");
+  await expect(page.locator("main.nv-finance")).toBeVisible();
+  const storageState=await page.context().storageState();
+  const discarded=await browser.newContext({storageState});
+  const restored=await discarded.newPage();
+  await restored.route("**/auth/me",route=>route.abort("internetdisconnected"));
+  await restored.goto("/");
+  await expect(restored.locator("main.nv-finance")).toBeVisible();
+  await discarded.close();
+});
+
 test("only an authoritative 401 clears the saved session",async({page})=>{
   await page.addInitScript(({token,user})=>{
     localStorage.setItem("projectx-token",token);
@@ -69,4 +83,34 @@ test("returning Google callback enters the app without onboarding",async({page})
   await page.goto("/#google_token="+savedToken);
   await expect(page.locator("main.nv-finance")).toBeVisible();
   await expect(page.locator(".px-signup-one-page")).toHaveCount(0);
+});
+
+test("31-second background interval returns to the local lock instead of login",async({page})=>{
+  await page.addInitScript(({token,user})=>{
+    localStorage.setItem("projectx-token",token);
+    localStorage.setItem("projectx-account",JSON.stringify({name:user.displayName,email:user.email}));
+    localStorage.setItem("projectx-user-id",user.id);
+    localStorage.setItem("projectx-app-lock-type","pin");
+    localStorage.setItem("projectx-app-lock-user",user.id);
+    localStorage.setItem("projectx-app-lock-configured","1");
+    localStorage.setItem("projectx-last-background-at",String(Date.now()-31000));
+  },{token:savedToken,user:account});
+  await page.route("**/auth/me",route=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({user:account})}));
+  await page.goto("/");
+  await expect(page.locator(".nv-lock-screen")).toBeVisible();
+  await expect(page.getByText(/Enter your PIN|رمز خود را وارد کن/)).toBeVisible();
+});
+
+test("email signup country selection applies editable Iran defaults immediately",async({page})=>{
+  await page.goto("/");
+  await page.getByRole("button",{name:/Create account|ساخت حساب/}).click();
+  await page.getByRole("combobox",{name:/Country|کشور/}).click();
+  await page.getByRole("searchbox").fill("Iran");
+  await page.getByRole("option").filter({hasText:"IR"}).getByRole("button").click();
+  await expect.poll(()=>page.locator("html").getAttribute("lang")).toBe("fa");
+  await expect(page.locator(".nv-country-preferences select").nth(0)).toHaveValue("fa");
+  await expect(page.locator(".nv-country-preferences select").nth(1)).toHaveValue("IRT");
+  await expect(page.locator(".nv-country-preferences select").nth(2)).toHaveValue("persian");
+  await expect(page.locator(".nv-country-preferences select").nth(3)).toHaveValue("fa");
+  await expect(page.locator(".nv-country-preferences select").nth(4)).toHaveValue("saturday");
 });
