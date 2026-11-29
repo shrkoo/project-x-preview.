@@ -52,7 +52,7 @@ export default function GoogleAccountSetup({user,onComplete}:Props){
    localStorage.setItem("novyra-finance-currency",currency);
    localStorage.setItem("projectx-first-run-complete","1");
    localStorage.setItem("projectx-account",JSON.stringify({name:user.displayName,email:user.email}));
-   localStorage.setItem("novyra-preferences-v1",JSON.stringify({country,language,currency,calendar:selected.defaultCalendar,digits:selected.defaultNumberSystem,firstDay:weekStart,weekend:profile.weekend||[0,6],dateFormat,currencyManual:false,calendarManual:false,digitsManual:false,firstDayManual:false,dateFormatManual:false,languageManual:false,weekendManual:false}));
+   localStorage.setItem("novyra-preferences-v1",JSON.stringify({country,language,currency,calendar:selected.defaultCalendar,digits:selected.defaultNumberSystem,firstDay:weekStart,weekend:profile.weekend||[0,6],dateFormat,currencyManual:currency!==(selected.defaultCurrency||currency),calendarManual:false,digitsManual:false,firstDayManual:false,dateFormatManual:false,languageManual:language!==selected.defaultLanguage,weekendManual:false}));
    const refreshed=await apiRequest<{user:any}>("/auth/me");
    onComplete(language,refreshed.user);
   }catch(e){setError(e instanceof Error?e.message:(text?"ذخیره تنظیمات انجام نشد.":"Could not save your setup."));}
