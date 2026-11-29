@@ -1,7 +1,7 @@
 "use client";
-import {formatMoney} from "../lib/regional-preferences";
+import {formatMoney,monthRange,calendarYear} from "../lib/regional-preferences";
 import {localeForPreferences,type RegionalPreferences} from "../lib/regional-preferences";
-import {localDateKey} from "../lib/personal-finance";
+import {localDateKey,localDateOffset} from "../lib/personal-finance";
 import {useEffect,useMemo,useState} from "react";
 import {apiRequest} from "../lib/api";
 import {ArrowDownLeft,ArrowUpRight,Download,FileText,Wallet} from "lucide-react";
@@ -11,8 +11,8 @@ type Props={workspaceId:string;currency:string;language:string;region:RegionalPr
 export default function NovyraBusinessReports({workspaceId,currency,language,region}:Props){
  const fa=language==="fa";const [period,setPeriod]=useState("month");const [rows,setRows]=useState<Row[]>([]);const [invoices,setInvoices]=useState<Row[]>([]);const [loaded,setLoaded]=useState(false);
  useEffect(()=>{let active=true;(async()=>{try{const r=await apiRequest<any>("/business/records?workspaceId="+encodeURIComponent(workspaceId));if(active){setRows(Array.isArray(r.records?.transactions)?r.records.transactions:[]);setInvoices(Array.isArray(r.records?.invoices)?r.records.invoices:[])}}catch{if(active){setRows([]);setInvoices([])}}finally{if(active)setLoaded(true)}})();return()=>{active=false}},[workspaceId]);
- const now=new Date(),month=localDateKey().slice(0,7),last=localDateKey(new Date(now.getFullYear(),now.getMonth()-1,1,12)).slice(0,7),year=String(now.getFullYear());
- const selected=useMemo(()=>rows.filter(r=>{const d=String(r.date||"");return period==="month"?d.slice(0,7)===month:period==="last"?d.slice(0,7)===last:period==="year"?d.slice(0,4)===year:true}),[rows,period,month,last,year]);
+ const todayKey=localDateKey(),currentMonth=monthRange(todayKey,region),previousMonth=monthRange(localDateOffset(-1,new Date(currentMonth.start+"T12:00:00")),region),currentYear=calendarYear(todayKey,region);
+ const selected=useMemo(()=>rows.filter(r=>{const d=String(r.date||"").slice(0,10);return period==="month"?d>=currentMonth.start&&d<=currentMonth.end:period==="last"?d>=previousMonth.start&&d<=previousMonth.end:period==="year"?calendarYear(d,region)===currentYear:true}),[rows,period,currentMonth.start,currentMonth.end,previousMonth.start,previousMonth.end,currentYear,region]);
  const income=selected.filter(r=>r.kind==="income").reduce((n,r)=>n+Number(r.amount||0),0),expense=selected.filter(r=>r.kind==="expense").reduce((n,r)=>n+Number(r.amount||0),0),net=income-expense;
  const receivables=invoices.filter(r=>r.status!=="paid").reduce((n,r)=>n+Math.max(0,Number(r.amount||0)-Number(r.paid||0)),0);
  const categories=Object.entries(selected.filter(r=>r.kind==="expense").reduce((a:any,r)=>{const k=r.category||"Other";a[k]=(a[k]||0)+Number(r.amount||0);return a},{})).sort((a:any,b:any)=>b[1]-a[1]);
