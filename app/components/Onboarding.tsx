@@ -283,8 +283,7 @@ export default function Onboarding({ onComplete, initialNotice }: Props) {
         const salt = createPasswordSalt();
         const passwordHash = await derivePasswordHash(password, salt);
         lockHash = lockType === "none" ? null : await derivePasswordHash(lockSecret, cleanEmail);
-        const country = countries.find(item => item.code === countryCode);
-        credentials = { email: cleanEmail, name: [firstName.trim(),lastName.trim()].join(" "), firstName:firstName.trim(), lastName:lastName.trim(), country:countryCode, currency:regional.currency, calendar:regional.calendar, numberFormat:country?.defaultNumberFormat || "1,234.56", numberSystem:regional.digits, digits:regional.digits, dateFormat:regional.dateFormat, direction:dir, weekStart:regional.weekStart, language, accountType, appLockType:lockType, appLockHash:lockHash, salt, passwordHash };
+        credentials = { email: cleanEmail, name: [firstName.trim(),lastName.trim()].join(" "), firstName:firstName.trim(), lastName:lastName.trim(), country:countryCode, currency:regional.currency, calendar:regional.calendar, numberFormat:new Intl.NumberFormat(localeForPreferences({...profilePreferences(countryCode),language,calendar:regional.calendar,numberSystem:regional.digits})).format(1234.56), numberSystem:regional.digits, digits:regional.digits, dateFormat:regional.dateFormat, direction:dir, weekStart:regional.weekStart, language, accountType, appLockType:lockType, appLockHash:lockHash, salt, passwordHash };
       } else {
         const challenge = await apiRequest<{salt:string}>(`/auth/password-salt?email=${encodeURIComponent(cleanEmail)}`);
         if (challenge.salt === "AAAAAAAAAAAAAAAAAAAAAA") {
@@ -359,7 +358,7 @@ export default function Onboarding({ onComplete, initialNotice }: Props) {
       const lockHash=lockType==="none"?null:await derivePasswordHash(lockSecret,email.trim().toLowerCase());
       const profilePatch:Record<string,unknown>={
         firstName:firstName.trim(),lastName:lastName.trim(),country:countryCode,currency:regional.currency,
-        calendar:regional.calendar,numberFormat:countries.find(item=>item.code===countryCode)?.defaultNumberFormat||"1,234.56",
+        calendar:regional.calendar,numberFormat:new Intl.NumberFormat(localeForPreferences({...profilePreferences(countryCode),language,calendar:regional.calendar,numberSystem:regional.digits})).format(1234.56),
         numberSystem:regional.digits,digits:regional.digits,dateFormat:regional.dateFormat,direction:dir,
         weekStart:regional.weekStart,language,accountType
       };
