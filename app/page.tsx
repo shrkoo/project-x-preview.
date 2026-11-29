@@ -8,6 +8,7 @@ import AppLockScreen from "./components/AppLockScreen";
 import { apiRequest, clearSession, ApiRequestError } from "./lib/api";
 import { languages, languageByCode } from "./data/languages";
 import {removeDeviceLock} from "./lib/device-lock";
+import { resolveDeviceLayout, type LayoutPreference } from "./lib/device-layout";
 
 type Language = (typeof languages)[number]["code"];
 type Account = { id: string; email: string; displayName: string; xp?: number; gamesPlayed?: number; role?: string; profile?: { accountType?: "personal" | "business"; appLockType?: "none"|"pin"|"pattern"|"biometric" } };
@@ -22,6 +23,22 @@ export default function Home() {
   const [notice, setNotice] = useState("");
   const [locked, setLocked] = useState(false);
   const [googleOnboarding, setGoogleOnboarding] = useState(false);
+  const [desktopSiteHint,setDesktopSiteHint]=useState(false);
+
+  useEffect(() => {
+    const applyLayout=()=>{
+      const stored=(localStorage.getItem("projectx-layout-preference")||"auto") as LayoutPreference;
+      const result=resolveDeviceLayout({preference:stored,coarsePointer:window.matchMedia("(pointer: coarse)").matches,maxTouchPoints:navigator.maxTouchPoints||0,screenWidth:window.screen.width||window.innerWidth,innerWidth:window.innerWidth,visualViewportWidth:window.visualViewport?.width||window.innerWidth});
+      document.documentElement.classList.toggle("novyra-layout-phone",result.layout==="phone");
+      document.documentElement.classList.toggle("novyra-layout-desktop",result.layout==="desktop");
+      setDesktopSiteHint(result.desktopSiteHint && localStorage.getItem("novyra-desktop-hint-dismissed")!=="1");
+    };
+    applyLayout();
+    window.addEventListener("resize",applyLayout);
+    window.addEventListener("orientationchange",applyLayout);
+    window.addEventListener("novyra:layout-change",applyLayout);
+    return ()=>{window.removeEventListener("resize",applyLayout);window.removeEventListener("orientationchange",applyLayout);window.removeEventListener("novyra:layout-change",applyLayout);};
+  }, []);
 
   function handleSessionFailure(error: unknown) {
     if (error instanceof ApiRequestError && (error.status === 401 || error.status === 403)) {
@@ -212,7 +229,9 @@ export default function Home() {
   if (googleOnboarding) return <Onboarding onComplete={completeOnboarding} initialNotice={notice} />;
   if (!account) return <NovyraSignupFlow onComplete={completeOnboarding} initialNotice={notice} />;
 
-  return <NovyraLuxuryApp
+  return <>
+  {desktopSiteHint&&<aside className="novyra-desktop-site-hint" role="status"><span>در حال مشاهده نسخه رایانه‌ای هستید؛ از منوی مرورگر «نسخه موبایل» را انتخاب کنید.</span><button type="button" aria-label="بستن" onClick={()=>{localStorage.setItem("novyra-desktop-hint-dismissed","1");setDesktopSiteHint(false);}}>×</button></aside>}
+  <NovyraLuxuryApp
     account={account}
     language={language}
     notice={notice}
@@ -222,5 +241,6 @@ export default function Home() {
     accountType={account?.profile?.accountType || (typeof window !== "undefined" ? localStorage.getItem("projectx-account-type") as "personal"|"business" : null) || "personal"}
     onAccountTypeChange={async (nextType) => { try { if(nextType==="business") { await apiRequest("/workspaces",{method:"POST",body:JSON.stringify({type:"business",companyName:localStorage.getItem("novyra-business-name")||"Business",currency:localStorage.getItem("novyra-finance-currency")||"USD"})}); } else { await apiRequest("/workspaces",{method:"POST",body:JSON.stringify({type:"personal",name:"Personal",currency:localStorage.getItem("novyra-finance-currency")||"USD"})}); } await apiRequest("/auth/profile",{method:"PATCH",body:JSON.stringify({accountType:nextType})}); localStorage.setItem("projectx-account-type",nextType); setAccount(current => current ? {...current,profile:{...current.profile,accountType:nextType}} : current); } catch(error) { setNotice(error instanceof Error?error.message:"Could not update account type."); } }}
     onLogout={logoutComplete}
-  />;
+  />
+  </>;
 }
