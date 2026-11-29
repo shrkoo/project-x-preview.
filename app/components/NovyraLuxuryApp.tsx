@@ -174,7 +174,7 @@ function SpendingDailyChart({expenses,todayKey,digits,region,language,currency,c
     {maxValue>0&&<div className="chx-point" style={{left:`${xPct}%`,top:`${yPct}%`}}/>}
     {maxValue>0&&<div dir={region.direction} className={`chx-tooltip${tooltipBelow?" chx-tooltip-below":""}`} title={tooltipDate} aria-label={`${tooltipDate}. ${moneyFmt(daily)}. ${text("untilThatDay")}: ${moneyFmt(cumulative)}`} style={{left:`clamp(64px, ${xPct}%, calc(100% - 64px))`,top:`${tooltipTop}px`}}><b>{moneyFmt(daily)}</b><small>{text("untilThatDay")}: {moneyFmt(cumulative)}</small></div>}
    </div>
-   <div className="chx-x-axis" dir="ltr">{axisIndexes.map(index=><span key={index} style={{left:`${((region.direction==="rtl"?(range-index-1)/range:(index+1)/range)*100}%`}}>{new Intl.DateTimeFormat(loc,{day:"numeric",month:"short",calendar:region.calendar,numberingSystem:digits}).format(new Date(dates[index]+"T12:00:00"))}</span>)}</div>
+   <div className="chx-x-axis" dir="ltr">{axisIndexes.map(index=><span key={index} style={{left:`${((region.direction==="rtl"?(range-index-1)/range:(index+1)/range)*100}%`}}>{new Intl.DateTimeFormat(region.locale||language,{day:"numeric",month:"short",calendar:region.calendar,numberingSystem:digits}).format(new Date(dates[index]+"T12:00:00"))}</span>)}</div>
   </div>
   <div className="chx-y-labels">{ticks.map((tick,index)=><span key={"chx-y-"+index} style={{top:`${(chxY(tick,niceMax)/200)*100}%`}}>{axisMoneyFmt(tick)}</span>)}</div>
   {maxValue===0&&<div className="chx-empty">{text("thisWeekEmpty")}</div>}
