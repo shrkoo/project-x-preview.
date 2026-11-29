@@ -1,6 +1,6 @@
 "use client";
 import {useEffect,useMemo,useRef,useState,type FormEvent} from "react";
-import {Activity,ArrowDownLeft,ArrowUpRight,ArrowLeftRight,Home,CalendarClock,Bell,Receipt,ChartNoAxesCombined,ChartLine,Download,LayoutDashboard,LogOut,Plus,Search,Settings,ShieldCheck,Sparkles,Wallet,X,Sun,Moon,Eye,EyeOff,Target,ShoppingCart,ChevronRight,ArrowRight,TrendingUp,TrendingDown,User,ArrowLeft,Edit3} from "lucide-react";
+import {Activity,ArrowDownLeft,ArrowUpRight,ArrowLeftRight,Home,CalendarClock,Bell,Receipt,ChartNoAxesCombined,ChartLine,Download,LayoutDashboard,LogOut,Plus,Search,Settings,ShieldCheck,Sparkles,Wallet,X,Sun,Moon,Eye,EyeOff,Target,ShoppingCart,ChevronLeft,ChevronRight,ArrowRight,TrendingUp,TrendingDown,User,ArrowLeft,Edit3} from "lucide-react";
 import {apiRequest,clearSession,derivePasswordHash} from "../lib/api";
 import {mergeFinanceTransactions,enqueueFinanceUpserts,enqueueFinanceDelete,readFinanceOutbox,acknowledgeFinanceOutbox,financeOutboxStorageKey} from "../lib/finance-sync";
 import {discardFinanceOutboxTombstones} from "../lib/finance-sync";
