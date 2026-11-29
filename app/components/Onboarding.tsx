@@ -17,6 +17,19 @@ type User = { id: string; email: string; displayName: string; xp: number; gamesP
 type Props = { onComplete: (user: User | null, language: Language) => void; initialNotice?: string };
 type Stage = "welcome" | "signupAll" | "firstName" | "lastName" | "email" | "country" | "password" | "confirmPassword" | "appLock" | "accountType" | "login" | "profile" | "passwordSetup";
 type Mode = "login" | "signup";
+function onboardingDefaults(countryCode:string) {
+  const base=profilePreferences(countryCode);
+  const country=countryByCode.get(countryCode);
+  if(!country)return base;
+  const language=languageByCode.has(country.defaultLanguage)?country.defaultLanguage:base.language;
+  const calendar=country.defaultCalendar==="jalali"?"persian":country.defaultCalendar==="islamic"?"islamic-umalqura":country.defaultCalendar||base.calendar;
+  const numberSystem=country.defaultNumberSystem||base.numberSystem;
+  const currency=country.defaultCurrency&&country.defaultCurrency!=="XXX"?country.defaultCurrency:base.currency;
+  const firstDay=country.weekStart||base.firstDay;
+  const direction=languageByCode.get(language as Language)?.rtl?"rtl":"ltr";
+  return {...base,language,currency,calendar,numberSystem,digits:numberSystem,firstDay,direction};
+}
+
 
 const copy: Partial<Record<Language, Record<string, string>>> = {
   en: {
@@ -179,7 +192,7 @@ export default function Onboarding({ onComplete, initialNotice }: Props) {
           setFirstName(data.user.profile?.firstName || names[0] || "");
           setLastName(data.user.profile?.lastName || names.slice(1).join(" "));
           const savedCountry=localStorage.getItem("projectx-country") || data.user.profile?.country || detectCountry() || "US";
-          const regionalPrefs=readRegionalPreferences(profilePreferences(savedCountry));
+          const regionalPrefs=readRegionalPreferences(onboardingDefaults(savedCountry));
           setCountryCode(savedCountry);setLanguageManual(!!regionalPrefs.overrides?.language);
           setRegionalOverrides({currency:!!regionalPrefs.overrides?.currency,calendar:!!regionalPrefs.overrides?.calendar,digits:!!regionalPrefs.overrides?.digits,dateFormat:!!regionalPrefs.overrides?.dateFormat,firstDay:!!regionalPrefs.overrides?.firstDay});
           setRegional({currency:regionalPrefs.currency,calendar:regionalPrefs.calendar,digits:regionalPrefs.numberSystem,dateFormat:regionalPrefs.dateFormat,weekStart:regionalPrefs.firstDay});
@@ -203,7 +216,7 @@ export default function Onboarding({ onComplete, initialNotice }: Props) {
     const saved = (storedLanguage === "ku" ? "ckb" : storedLanguage) as Language | null;
     if (storedLanguage === "ku") { localStorage.setItem("projectx-language-legacy", "ku"); localStorage.setItem("projectx-language", "ckb"); }
     const savedCountry = localStorage.getItem("projectx-country") || detectCountry() || "US";
-    const regionalPrefs=readRegionalPreferences(profilePreferences(savedCountry));
+    const regionalPrefs=readRegionalPreferences(onboardingDefaults(savedCountry));
     if (saved && languageByCode.has(saved)) setLanguage(saved);
     localStorage.removeItem("novyra-text-direction");
     setCountryCode(savedCountry);setLanguageManual(!!regionalPrefs.overrides?.language);
@@ -252,7 +265,7 @@ export default function Onboarding({ onComplete, initialNotice }: Props) {
   function applyCountry(nextCode: string) {
     const selected = countryByCode.get(nextCode);
     if (!selected) return;
-    const profile=profilePreferences(nextCode);
+    const profile=onboardingDefaults(nextCode);
     const countryLanguage=languageByCode.has(selected.defaultLanguage)?selected.defaultLanguage as Language:(languageByCode.has(profile.language)?profile.language as Language:"en");
     const nextLanguage=languageManual?language:countryLanguage;
     const nextCalendar=selected.defaultCalendar==="jalali"?"persian":selected.defaultCalendar==="islamic"?"islamic-umalqura":selected.defaultCalendar||profile.calendar;
