@@ -52,6 +52,8 @@ assert.equal(defaultDateFormat("en","US"),"MM/DD/YYYY");
 assert.equal(defaultDateFormat("de","DE"),"DD.MM.YYYY");
 assert.equal(applyRegionOverrides(ir,{country:"US",currency:"EUR",currencyManual:true}).currency,"EUR");
 assert.equal(applyRegionOverrides(ir,{country:"US",currency:"EUR",currencyManual:false}).currency,"IRT");
+assert.equal(applyRegionOverrides(ir,{digits:"en",numberSystem:"latn",overrides:{digits:false}}).numberSystem,"arabext");
+assert.equal(applyRegionOverrides(ir,{digits:"en",numberSystem:"latn",overrides:{digits:true}}).numberSystem,"latn");
 
 const activeCodes = new Set(currencies.map(item => item.code));
 for (const retired of ["BGN","CUC","HRK","SLL","SVC","ZWL"]) assert.equal(activeCodes.has(retired), false, retired + " must not appear in the active currency chooser");
