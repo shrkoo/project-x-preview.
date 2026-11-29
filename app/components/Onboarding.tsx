@@ -10,14 +10,14 @@ import { calendars } from "../data/calendars";
 import { currencyDisplayLabel } from "../lib/money.ts";
 import { numberSystems } from "../data/number-systems";
 import { weekdays,type WeekStartCode } from "../data/weekdays";
-import { saveRegionalPreferences, detectCountry, profilePreferences, readRegionalPreferences, localeForPreferences, weekdayName } from "../lib/regional-preferences";
+import { saveRegionalPreferences, detectCountry, profilePreferences, readRegionalPreferences, localeForPreferences, weekdayName, type RegionalPreferences } from "../lib/regional-preferences";
 
 type Language = (typeof languages)[number]["code"];
 type User = { id: string; email: string; displayName: string; xp: number; gamesPlayed: number; role?: string; profile?: { firstName?:string; lastName?:string; country?:string; currency?:string; calendar?:string; numberFormat?:string; weekStart?:"saturday"|"sunday"|"monday"; language?:Language; accountType?:"personal"|"business"; appLockType?:"none"|"pin"|"pattern"|"biometric"; onboardingCompleted?:boolean } };
 type Props = { onComplete: (user: User | null, language: Language) => void; initialNotice?: string };
 type Stage = "welcome" | "signupAll" | "firstName" | "lastName" | "email" | "country" | "password" | "confirmPassword" | "appLock" | "accountType" | "login" | "profile" | "passwordSetup";
 type Mode = "login" | "signup";
-function onboardingDefaults(countryCode:string) {
+function onboardingDefaults(countryCode:string):RegionalPreferences {
   const base=profilePreferences(countryCode);
   const country=countryByCode.get(countryCode);
   if(!country)return base;
@@ -26,8 +26,9 @@ function onboardingDefaults(countryCode:string) {
   const numberSystem=country.defaultNumberSystem||base.numberSystem;
   const currency=country.defaultCurrency&&country.defaultCurrency!=="XXX"?country.defaultCurrency:base.currency;
   const firstDay=country.weekStart||base.firstDay;
-  const direction=languageByCode.get(language as Language)?.rtl?"rtl":"ltr";
-  return {...base,language,currency,calendar,numberSystem,digits:numberSystem,firstDay,direction};
+  const direction:"rtl"|"ltr"=languageByCode.get(language as Language)?.rtl?"rtl":"ltr";
+  const digits=numberSystem==="arabext"?"fa":numberSystem==="arab"?"ar":"en";
+  return {...base,language,currency,calendar,numberSystem,digits,firstDay,direction};
 }
 
 
@@ -186,12 +187,12 @@ export default function Onboarding({ onComplete, initialNotice }: Props) {
         setUser(data.user);
         setEmail(data.user.email);
         if (googleNew === "1") {
+          const savedCountry=localStorage.getItem("projectx-country") || (googleNew==="1"?detectCountry():"") || data.user.profile?.country || detectCountry() || "US";
           const savedLanguage=(localStorage.getItem("projectx-language") || (googleNew==="1"?onboardingDefaults(savedCountry).language:data.user.profile?.language) || "en") as Language;
           if(languageByCode.has(savedLanguage)){setLanguage(savedLanguage);document.documentElement.lang=savedLanguage;document.documentElement.dir=languageByCode.get(savedLanguage)?.rtl?"rtl":"ltr";}
           const names=(data.user.displayName||"").trim().split(/\s+/);
           setFirstName(data.user.profile?.firstName || names[0] || "");
           setLastName(data.user.profile?.lastName || names.slice(1).join(" "));
-          const savedCountry=localStorage.getItem("projectx-country") || (googleNew==="1"?detectCountry():"") || data.user.profile?.country || detectCountry() || "US";
           const regionalPrefs=readRegionalPreferences(onboardingDefaults(savedCountry));
           setCountryCode(savedCountry);setLanguageManual(!!regionalPrefs.overrides?.language);
           setRegionalOverrides({currency:!!regionalPrefs.overrides?.currency,calendar:!!regionalPrefs.overrides?.calendar,digits:!!regionalPrefs.overrides?.digits,dateFormat:!!regionalPrefs.overrides?.dateFormat,firstDay:!!regionalPrefs.overrides?.firstDay});
