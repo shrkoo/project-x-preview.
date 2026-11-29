@@ -3,6 +3,7 @@ export const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "https://project-x-a
 
 export function setSession(token: string) {
   localStorage.setItem("projectx-token", token);
+  try { void navigator.storage?.persist?.().catch(() => false); } catch { /* best-effort browser storage protection */ }
 }
 
 export function clearSession() {
