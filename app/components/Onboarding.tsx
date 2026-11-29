@@ -379,7 +379,7 @@ export default function Onboarding({ onComplete, initialNotice }: Props) {
     if(!firstName.trim()||!lastName.trim()){setNotice(t("missingName"));return;}
     setBusy(true);setNotice("");
     try {
-      const lockHash=lockType==="pin"||lockType==="pattern"?await derivePasswordHash(lockSecret,email.trim().toLowerCase()):null;
+      const lockHash=null;
       const selectedCountry=countries.find(item=>item.code===countryCode);
       const profile=profilePreferences(countryCode);
       const profilePatch:Record<string,unknown>={
@@ -388,7 +388,7 @@ export default function Onboarding({ onComplete, initialNotice }: Props) {
         numberSystem:regional.digits,digits:regional.digits,dateFormat:regional.dateFormat,direction:dir,
         weekStart:regional.weekStart,language,accountType
       };
-      if(lockTouched){profilePatch.appLockType=lockType;profilePatch.appLockHash=lockHash;}
+      profilePatch.appLockType="none";profilePatch.appLockHash=null;
       await apiRequest("/auth/profile",{method:"PATCH",body:JSON.stringify(profilePatch)});
       persistRegionalPreferences();
       localStorage.setItem("projectx-account-type",accountType);
