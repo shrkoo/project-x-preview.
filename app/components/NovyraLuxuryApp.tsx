@@ -361,15 +361,15 @@ function SpendingPage({items,currency,loc,language,digits,setTab,categoryFilter,
  const high=weekExpenses.reduce<Tx|null>((best,item)=>!best||item.amount>best.amount||(item.amount===best.amount&&item.date>best.date)?item:best,null);
  const low=weekExpenses.reduce<Tx|null>((best,item)=>item.amount>0&&(!best||item.amount<best.amount||(item.amount===best.amount&&item.date>best.date))?item:best,null);
  const weeklyChange=previousWeekExpenses.length>0&&previousWeekTotal>0?((weekTotal-previousWeekTotal)/previousWeekTotal)*100:null;
- const spendFmt=(value:number)=>formatMoney(Math.round(value),{...region,language:loc,currency,numberSystem:digits});
- const spendDate=(value:string)=>formatDate(value+"T12:00:00",{...readRegionalPreferences(regionalFallback),language:loc,calendar,numberSystem:digits});
+ const spendFmt=(value:number)=>formatMoney(Math.round(value),{...region,language,currency,numberSystem:digits});
+ const spendDate=(value:string)=>formatDate(value+"T12:00:00",{...region,language,calendar,numberSystem:digits,currency});
  const pct=(value:number)=>regionPct(value,region);
  return <div className="nv-ref-spending-page an-screen">
  {categoryFilter&&<div className="nv-spend-filter"><span>{text("categoryFilter")}: {categoryFilter}</span><button onClick={clearCategory}>{text("clearFilter")}</button></div>}
  <section className="nf-panel nv-spend-total chx-card">
   <div className="nv-spend-total-head an-spend-total-head"><div><small>{text("monthlyTotal")}</small><h2 className="an-spend-total-amount"><bdi dir="ltr">{spendFmt(currentTotal)}</bdi></h2></div><button className="an-spend-arrow" onClick={()=>setTab("reports")} aria-label={text("fullReport")}>{region.direction==="rtl"?<ArrowLeft size={16}/>:<ArrowRight size={16}/>}</button></div>
   <SpendingDailyChart dailyValues={dailyValues} cumulativeValues={cumulativeValues} monthDays={monthDays} todayDay={todayDay} digits={digits} region={region} language={language}/>
-  {monthlyBudget&&<div className="nv-spend-budget">{text("budget")}: <bdi dir="ltr">{spendFmt(Number(monthlyBudget)||0)}</bdi> · {Number(monthlyBudget)>0?formatNumber(currentTotal/Number(monthlyBudget),{...region,language:loc,currency,numberSystem:digits},{style:"percent",maximumFractionDigits:0})+" "+text("consumed"):"—"}</div>}
+  {monthlyBudget&&<div className="nv-spend-budget">{text("budget")}: <bdi dir="ltr">{spendFmt(Number(monthlyBudget)||0)}</bdi> · {Number(monthlyBudget)>0?formatNumber(currentTotal/Number(monthlyBudget),{...region,language,currency,numberSystem:digits},{style:"percent",maximumFractionDigits:0})+" "+text("consumed"):"—"}</div>}
  </section>
  <h2 className="nv-spend-heading">{text("weeklyHighlights")}</h2>
  <div className="nv-spend-highlights an-highlights">
