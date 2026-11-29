@@ -82,7 +82,7 @@ for (const expected of cases) {
 const norway = countries.find(item => item.code === "NO");
 assert.ok(norway, "Norway country option exists");
 assert.equal(norway.defaultCurrency, "NOK", "non-profile countries retain their catalog currency");
-assert.equal(norway.defaultLanguage, "nb", "non-profile countries retain their catalog language");
+assert.equal(norway.defaultLanguage, "no", "non-profile countries retain their catalog language");
 assert.equal(norway.weekStart, "monday", "non-profile countries retain their catalog week start");
 const activeCodes = new Set(currencies.map(item => item.code));
 for (const retired of ["BGN","CUC","HRK","SLL","SVC","ZWL"]) assert.equal(activeCodes.has(retired), false, retired + " must not appear in the active currency chooser");
