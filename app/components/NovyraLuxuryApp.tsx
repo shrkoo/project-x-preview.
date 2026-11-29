@@ -162,6 +162,7 @@ function SpendingDailyChart({expenses,todayKey,digits,region,language,currency,c
    <div className="chx-mode" role="group" aria-label={language==="en"?"Chart type":"نوع نمودار"}><button type="button" className={mode==="cumulative"?"active":""} aria-pressed={mode==="cumulative"} onClick={()=>setMode("cumulative")}>{language==="en"?"Total":"تجمعی"}</button><button type="button" className={mode==="daily"?"active":""} aria-pressed={mode==="daily"} onClick={()=>setMode("daily")}>{language==="en"?"Daily":"روزانه"}</button></div>
   </div>
   <div className="chx-chart-summary" dir={region.direction}><span>{language==="en"?(mode==="daily"?"Daily spending":"Cumulative spending"):(mode==="daily"?"هزینه روزانه":"مجموع هزینه تا روز انتخابی")}</span><bdi dir="ltr">{moneyFmt(plotted)}</bdi></div>
+  <div className="chx-chart-layout" dir={region.direction}>
   <div className="chx-plot" dir="ltr">
    <svg className="chx-svg" viewBox="0 0 340 200" width="100%" preserveAspectRatio="none" style={{display:"block",height:"200px"}} role="img" aria-label={language==="en"?"Interactive spending chart":"نمودار تعاملی هزینه‌ها"}>
     <defs><linearGradient id="chx-area-fill" x1="0" y1="16" x2="0" y2="168" gradientUnits="userSpaceOnUse"><stop offset="0%" stopColor={mode==="daily"?"rgba(59,130,246,.28)":"rgba(34,197,94,.28)"}/><stop offset="100%" stopColor="rgba(34,197,94,0)"/></linearGradient></defs>
@@ -177,6 +178,7 @@ function SpendingDailyChart({expenses,todayKey,digits,region,language,currency,c
    <div className="chx-x-axis" dir="ltr">{axisIndexes.map(index=><span key={index} style={{left:`${(region.direction==="rtl"?(range-index-1)/range:(index+1)/range)*100}%`}}>{new Intl.DateTimeFormat(region.locale||language,{day:"numeric",month:"short",calendar:region.calendar,numberingSystem:digits}).format(new Date(dates[index]+"T12:00:00"))}</span>)}</div>
   </div>
   <div className="chx-y-labels">{ticks.map((tick,index)=><span key={"chx-y-"+index} style={{top:`${(chxY(tick,niceMax)/200)*100}%`}}>{axisMoneyFmt(tick)}</span>)}</div>
+  </div>
   {maxValue===0&&<div className="chx-empty">{text("thisWeekEmpty")}</div>}
   <div className="chx-selected-date" dir={region.direction}><span>{language==="en"?"Selected day":"روز انتخاب‌شده"} · {tooltipDate}</span><bdi dir="ltr">{moneyFmt(daily)}</bdi></div>
  </div>;
@@ -554,6 +556,18 @@ main#analytics-screen.nv-finance.an-screen-active .nv-spend-budget-meter>div str
 main#analytics-screen.nv-finance.an-screen-active .nv-spend-budget-meter>i{display:block!important;height:7px!important;margin-top:9px!important;overflow:hidden!important;border-radius:99px!important;background:#e7eff5!important}
 main#analytics-screen.nv-finance.an-screen-active .nv-spend-budget-meter>i>b{display:block!important;height:100%!important;border-radius:99px!important;background:linear-gradient(90deg,#37b98c,#58a7e8)!important}
 main#analytics-screen.nv-finance.an-screen-active .nv-spend-budget-meter>small{display:block!important;margin-top:6px!important;color:#d15c59!important;font-size:10px!important}
+/* Chart layout is a two-column sub-grid; controls and summary stay in normal flow. */
+main#analytics-screen.nv-finance.an-screen-active .chx-wrap{display:flex!important;flex-direction:column!important;gap:0!important;min-width:0!important}
+main#analytics-screen.nv-finance.an-screen-active .chx-toolbar,main#analytics-screen.nv-finance.an-screen-active .chx-chart-summary{position:static!important;flex:none!important;width:100%!important}
+main#analytics-screen.nv-finance.an-screen-active .chx-chart-layout{display:grid!important;grid-template-columns:78px minmax(0,1fr)!important;align-items:start!important;gap:8px!important;width:100%!important;min-width:0!important;direction:rtl!important;margin-block:0!important}
+main#analytics-screen.nv-finance.an-screen-active .chx-chart-layout[dir="ltr"]{grid-template-columns:minmax(0,1fr) 78px!important;direction:ltr!important}
+main#analytics-screen.nv-finance.an-screen-active .chx-chart-layout .chx-plot{grid-column:2!important;grid-row:1!important;min-width:0!important;width:100%!important;height:228px!important;margin:0!important;padding:0!important}
+main#analytics-screen.nv-finance.an-screen-active .chx-chart-layout[dir="ltr"] .chx-plot{grid-column:1!important}
+main#analytics-screen.nv-finance.an-screen-active .chx-chart-layout .chx-y-labels{grid-column:1!important;grid-row:1!important;position:relative!important;display:block!important;width:100%!important;height:200px!important;min-width:0!important;padding:0!important}
+main#analytics-screen.nv-finance.an-screen-active .chx-chart-layout[dir="ltr"] .chx-y-labels{grid-column:2!important}
+main#analytics-screen.nv-finance.an-screen-active .chx-chart-layout .chx-y-labels>span{position:absolute!important;inset-inline:0!important;display:block!important;transform:translateY(-50%)!important;text-align:end!important;white-space:normal!important;overflow-wrap:anywhere!important}
+@media(max-width:380px){main#analytics-screen.nv-finance.an-screen-active .chx-chart-layout{grid-template-columns:72px minmax(0,1fr)!important}main#analytics-screen.nv-finance.an-screen-active .chx-chart-layout[dir="ltr"]{grid-template-columns:minmax(0,1fr) 72px!important}}
+
 @media(max-width:360px){main#analytics-screen.nv-finance.an-screen-active .nv-spend-month-summary{gap:5px!important}main#analytics-screen.nv-finance.an-screen-active .nv-spend-month-summary article{padding:10px 6px!important}}
 `}</style>
  </div>
