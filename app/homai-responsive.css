@@ -36,7 +36,7 @@
     max-width:100%!important;
     min-width:0!important;
     margin:0!important;
-    padding:0 16px calc(136px + env(safe-area-inset-bottom))!important;
+    padding:0 16px calc(160px + env(safe-area-inset-bottom))!important;
     overflow:visible!important;
   }
   .nv-finance .nf-main > *,
@@ -57,21 +57,21 @@
   .nv-finance .nf-mobile-dock.nv-ref-dock {
     position:fixed!important;
     z-index:1000!important;
-    inset-inline:max(12px,calc((100vw - 480px)/2 + 12px))!important;
-    inset-block-end:calc(10px + env(safe-area-inset-bottom))!important;
+    inset-inline:0!important;
+    inset-block-end:0!important;
     display:grid!important;
     grid-template-columns:repeat(5,minmax(0,1fr))!important;
     align-items:center!important;
     gap:0!important;
     width:auto!important;
-    max-width:456px!important;
+    max-width:none!important;
     min-width:0!important;
-    height:68px!important;
-    min-height:68px!important;
-    margin:0 auto!important;
-    padding:6px 8px!important;
+    height:calc(76px + env(safe-area-inset-bottom))!important;
+    min-height:76px!important;
+    margin:0!important;
+    padding:6px 8px calc(6px + env(safe-area-inset-bottom))!important;
     box-sizing:border-box!important;
-    border-radius:22px!important;
+    border-radius:18px 18px 0 0!important;
   }
   .nv-finance .nf-mobile-dock.nv-ref-dock > button {
     display:flex!important;
@@ -173,5 +173,5 @@
 @media (max-width: 380px) {
   .nv-finance .nf-main { padding-inline:12px!important; }
   .nv-finance .nf-metrics { gap:6px!important; }
-  .nv-finance .nf-mobile-dock.nv-ref-dock { inset-inline:8px!important; padding-inline:5px!important; }
+  .nv-finance .nf-mobile-dock.nv-ref-dock { inset-inline:0!important; padding-inline:5px!important; }
 }
