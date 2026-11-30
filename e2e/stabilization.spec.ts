@@ -468,7 +468,7 @@ for (const viewport of [{ width: 360, height: 760 }, { width: 390, height: 844 }
       const settingsButton=page.getByRole("button",{name:"تنظیمات"});
       await settingsButton.click({force:true});
       await expect(settingsButton).toHaveAttribute("aria-current","page");
-      await expect(page.locator(".nf-settings")).toBeVisible();
+      await expect(page.locator(".nvsh-root")).toBeVisible();
       const settingsWidth=await page.evaluate(()=>document.documentElement.scrollWidth);
       expect(settingsWidth).toBeLessThanOrEqual(viewport.width+1);
     });
