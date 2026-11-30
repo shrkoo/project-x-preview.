@@ -1,5 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700;800&display=swap');
-.nv-root{--blue:#2f80ed;--blue-deep:#1769d2;--ink:#172b45;--muted:#71839a;min-height:100svh;padding:22px clamp(16px,4vw,56px) max(20px,env(safe-area-inset-bottom));color:var(--ink);font-family:Inter,Vazirmatn,Arial,sans-serif;background:linear-gradient(180deg,#a9d6f7 0%,#eaf4fd 43%,#fff 100%);display:flex;flex-direction:column;overflow-x:hidden}
+.nv-root{--blue:#2f80ed;--blue-deep:#1769d2;--ink:#172b45;--muted:#71839a;min-height:100svh;padding:22px clamp(16px,4vw,56px) max(20px,env(safe-area-inset-bottom));color:var(--ink);font-family:Inter,Vazirmatn,Arial,sans-serif;background:linear-gradient(180deg,#a9d6f7 0%,#eaf4fd 43%,#fff 100%);display:flex;flex-direction:column;overflow-inline:hidden}
 .nv-root[dir=rtl]{font-family:Vazirmatn,Inter,Arial,sans-serif}
 .nv-topbar{width:min(1180px,100%);margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:18px}
 .nv-brand{display:flex;align-items:center;gap:11px;font-size:20px;font-weight:800;letter-spacing:.17em;color:#18395f;direction:ltr}
