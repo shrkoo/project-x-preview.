@@ -36,20 +36,25 @@ export function nextRecurringDate(lastGenerated:string,frequency:RecurrenceFrequ
 
 export function summarizeTransactions(events: FinanceEvent[]) {
   return events.reduce((totals, event) => {
-    if (event.kind === "transfer" || event.category === "Transfer") return totals;
-    if (event.kind === "income") totals.income += event.amount;
-    if (event.kind === "expense") totals.expense += event.amount;
+    const amount=Number(event.amount);
+    if (!Number.isFinite(amount) || amount <= 0 || event.kind === "transfer" || event.category === "Transfer") return totals;
+    if (event.kind === "income") totals.income += amount;
+    if (event.kind === "expense") totals.expense += amount;
     return totals;
   }, { income: 0, expense: 0 });
 }
 
 export function calculateAccountBalances(events: FinanceEvent[], openingBalances: Record<string, number> = {}) {
   return events.reduce<Record<string, number>>((balances, event) => {
+    const amount=Number(event.amount);
+    if(!Number.isFinite(amount)||amount<=0)return balances;
     if (event.kind === "transfer") {
-      if (event.fromAccount) balances[event.fromAccount] = (balances[event.fromAccount] || 0) - event.amount;
-      if (event.toAccount) balances[event.toAccount] = (balances[event.toAccount] || 0) + event.amount;
-    } else if (event.account) {
-      balances[event.account] = (balances[event.account] || 0) + (event.kind === "income" ? event.amount : -event.amount);
+      if(!event.fromAccount||!event.toAccount||event.fromAccount===event.toAccount)return balances;
+      balances[event.fromAccount] = (balances[event.fromAccount] || 0) - amount;
+      balances[event.toAccount] = (balances[event.toAccount] || 0) + amount;
+    } else {
+      const account=event.account||"نقدی";
+      balances[account] = (balances[account] || 0) + (event.kind === "income" ? amount : -amount);
     }
     return balances;
   }, Object.fromEntries(Object.entries(openingBalances).map(([name, amount]) => [name, Number.isFinite(amount) ? amount : 0])));
