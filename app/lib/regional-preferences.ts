@@ -9,6 +9,7 @@ export type RegionalPreferences = {
   weekend?: number[]; locale?: string; digits?: DigitKind; overrides?: Partial<Record<"language"|"currency"|"calendar"|"digits"|"firstDay"|"dateFormat"|"weekend",boolean>>;
   tomanDisplay?: boolean;
 };
+export type UserLocale = RegionalPreferences & { currencyInfo: { code: string; symbol: string; fractionDigits: number; symbolPosition: "before" | "after" }; separators: { group: string; decimal: string }; firstDayOfWeek: RegionalPreferences["firstDay"] };
 export type RegionProfile = { code:string; nameFa:string; nameEn:string; nameNative:string; language:string; currency:string; calendar:CalendarKind; digits:DigitKind; firstDay:number; weekend:number[]; dir:"rtl"|"ltr"; locale:string };
 const profile=(code:string,nameFa:string,nameEn:string,nameNative:string,language:string,currency:string,calendar:CalendarKind,digits:DigitKind,firstDay:number,weekend:number[],dir:"rtl"|"ltr",locale:string):RegionProfile=>({code,nameFa,nameEn,nameNative,language,currency,calendar,digits,firstDay,weekend,dir,locale});
 export const REGION_PROFILES:Record<string,RegionProfile>={
@@ -111,6 +112,16 @@ export function localeForPreferences(prefs:Pick<RegionalPreferences,"language"|"
   const base=prefs.locale||({fa:"fa-IR",ar:"ar-SA",ckb:"ckb-IQ",en:"en-US",de:"de-DE",ja:"ja-JP",hi:"hi-IN",tr:"tr-TR",ps:"ps-AF",tg:"tg-TJ",fr:"fr-FR"} as Record<string,string>)[prefs.language]||prefs.language||"en-US";
   try{const parsed=new Intl.Locale(base);const parts=[prefs.language||parsed.language,parsed.script,parsed.region].filter(Boolean);return new Intl.Locale(parts.join("-")||"en-US",{calendar:calendarIntl(prefs.calendar||"gregory"),numberingSystem:digitIntl(prefs.numberSystem||"latn")}).toString()}catch{return base}
 }
+export function createUserLocale(prefs:RegionalPreferences):UserLocale {
+  const locale=localeForPreferences(prefs);
+  const currencyFormatter=new Intl.NumberFormat(locale,{style:"currency",currency:prefs.currency});
+  const currencyParts=currencyFormatter.formatToParts(1234.5);
+  const symbol=currencyParts.find(part=>part.type==="currency")?.value||prefs.currency;
+  const currencyIndex=currencyParts.findIndex(part=>part.type==="currency");
+  const numberIndex=currencyParts.findIndex(part=>part.type==="integer");
+  const numberParts=new Intl.NumberFormat(locale,{useGrouping:true,minimumFractionDigits:1,maximumFractionDigits:1}).formatToParts(1234.5);
+  return {...prefs,locale,currencyInfo:{code:prefs.currency,symbol,fractionDigits:currencyFormatter.resolvedOptions().maximumFractionDigits,symbolPosition:currencyIndex<numberIndex?"before":"after"},separators:{group:numberParts.find(part=>part.type==="group")?.value||",",decimal:numberParts.find(part=>part.type==="decimal")?.value||"."},firstDayOfWeek:prefs.firstDay};
+}
 export function readRegionalPreferences(fallback:RegionalPreferences):RegionalPreferences {
   if(typeof window==="undefined")return fallback;
   try{const saved=JSON.parse(window.localStorage.getItem(STORAGE_KEY)||"{}");const merged={...saved};if(!merged.country)merged.country=window.localStorage.getItem("projectx-country")||detectCountry()||fallback.country||"US";if(!merged.language)merged.language=window.localStorage.getItem("projectx-language")||undefined;if(!merged.currency)merged.currency=window.localStorage.getItem("novyra-finance-currency")||undefined;if(!merged.dateFormat)merged.dateFormat=window.localStorage.getItem("novyra-date-format")||undefined;const base=profilePreferences(merged.country);return applyRegionOverrides(base,{...merged,numberSystem:merged.numberSystem||merged.digits})}catch{return fallback}
@@ -195,14 +206,20 @@ export function calendarYear(value:Date|string|number,prefs:RegionalPreferences)
 export function compact(value:number,prefs:RegionalPreferences):string {
   const abs=Math.abs(value),language=prefs.language;
   if(abs<1000)return formatNumber(value,prefs,{maximumFractionDigits:0});
-  if(abs<1_000_000){
-    const n=formatNumber(value/1000,prefs,{maximumFractionDigits:1});
-    const suffix:Record<string,string>={fa:" هزار",ps:" زره",ar:" ألف",tr:" B",de:" Tsd",fr:" k",hi:" हज़ार",tg:" ҳазор"};
-    return n+(suffix[language]||"K");
-  }
-  const n=formatNumber(value/1_000_000,prefs,{maximumFractionDigits:1});
-  const suffix:Record<string,string>={fa:"م",ps:"م",ar:"م",tr:"Mn",de:"Mio",fr:"M",hi:"म",tg:"м"};
-  return n+(suffix[language]||"M");
+  const scales=[{divisor:1_000_000_000_000,suffix:"T"},{divisor:1_000_000_000,suffix:"B"},{divisor:1_000_000,suffix:"M"},{divisor:1_000,suffix:"K"}];
+  const scale=scales.find(item=>abs>=item.divisor)!;
+  const n=formatNumber(value/scale.divisor,prefs,{maximumFractionDigits:1});
+  const suffixes:Record<string,Record<string,string>>={
+    fa:{"1000":" هزار","1000000":" م","1000000000":" میلیارد","1000000000000":" تریلیون"},
+    ps:{"1000":" زره","1000000":" م","1000000000":" میلیارد","1000000000000":" ټریلیون"},
+    ar:{"1000":" ألف","1000000":" مليون","1000000000":" مليار","1000000000000":" تريليون"},
+    tr:{"1000":" B","1000000":" Mn","1000000000":" Mr","1000000000000":" Tn"},
+    de:{"1000":" Tsd","1000000":" Mio","1000000000":" Mrd","1000000000000":" Bio"},
+    fr:{"1000":" k","1000000":" M","1000000000":" Md","1000000000000":" Bn"},
+    hi:{"1000":" हज़ार","1000000":" मि.","1000000000":" अरब","1000000000000":" खरब"},
+    tg:{"1000":" ҳазор","1000000":" млн","1000000000":" млрд","1000000000000":" трлн"}
+  };
+  return n+(suffixes[language]?.[String(scale.divisor)]||scale.suffix);
 }
 export function defaultDateFormat(language:string,country:string):string {
   const profile=regionalProfileForCountry(country);if(profile)return dateFormatFor(profile.locale);
