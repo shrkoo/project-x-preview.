@@ -444,31 +444,6 @@
   main.nv-finance .homai-bottom-nav>button.homai-ai-button .homai-nav-label{
     color:#4d85ce!important;font-size:11px!important;line-height:1.1!important;
   }
-  main.nv-finance .homai-bottom-nav>button{
-    position:relative!important;display:grid!important;place-items:center!important;
-    align-self:center!important;justify-self:stretch!important;min-inline-size:0!important;
-    inline-size:100%!important;block-size:52px!important;min-block-size:52px!important;
-    margin:0!important;padding:0!important;border:0!important;border-radius:16px!important;
-    background:transparent!important;color:#8195a8!important;box-shadow:none!important;
-    transform:none!important;
-  }
-  main.nv-finance .homai-bottom-nav>button.active{color:#2e78d0!important}
-  main.nv-finance .homai-bottom-nav>button>svg{display:block!important;inline-size:21px!important;block-size:21px!important}
-  main.nv-finance .homai-bottom-nav>button.homai-ai-button{
-    display:grid!important;place-items:center!important;align-self:start!important;justify-self:center!important;
-    inline-size:56px!important;min-inline-size:56px!important;block-size:56px!important;min-block-size:56px!important;
-    margin-block-start:-22px!important;padding:0!important;border:0!important;border-radius:50%!important;
-    background:conic-gradient(from 180deg,#ff5f6d 0deg,#ff9f43 90deg,#69c98c 180deg,#4b9de8 270deg,#ff5f6d 360deg)!important;
-    color:#fff!important;box-shadow:0 7px 18px rgba(70,135,170,.22)!important;z-index:3!important;
-  }
-  main.nv-finance .homai-bottom-nav>button.homai-ai-button>span{
-    display:grid!important;place-items:center!important;inline-size:100%!important;block-size:100%!important;
-    margin:0!important;padding:0!important;border:0!important;border-radius:50%!important;
-    background:transparent!important;color:#fff!important;
-  }
-  main.nv-finance .homai-bottom-nav>button.homai-ai-button svg{
-    inline-size:24px!important;block-size:24px!important;stroke:#fff!important;color:#fff!important;
-  }
   main.nv-finance .nf-main>*{min-inline-size:0!important;max-inline-size:100%!important}
   main.nv-finance .nvd-shell,main.nv-finance .nvd-card,main.nv-finance .nvd-stats{min-inline-size:0!important;max-inline-size:100%!important}
   main.nv-finance .nvd-chart-layout{
