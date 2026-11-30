@@ -367,7 +367,8 @@
   overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
   font-size:10px!important;line-height:1.4!important;
 }
-.nv-finance .homai-header-bell{
+.nv-finance .homai-header-bell,
+.nv-finance .homai-header-back{
   display:grid!important;place-items:center!important;flex:0 0 38px!important;
   inline-size:38px!important;min-inline-size:38px!important;block-size:38px!important;min-block-size:38px!important;
   margin:0!important;padding:0!important;border:1px solid #ffffffb8!important;
