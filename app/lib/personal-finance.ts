@@ -34,6 +34,20 @@ export function nextRecurringDate(lastGenerated:string,frequency:RecurrenceFrequ
   return localDateKey(new Date(year,month,day,12));
 }
 
+export function buildCumulativeExpenseSeries(dates: string[], transactions: Array<{ date: string; amount: number }>) {
+  const dailyMap = new Map<string, number>();
+  for (const item of transactions) {
+    const amount = Number(item.amount);
+    const date = String(item.date || "").slice(0, 10);
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || !Number.isFinite(amount) || amount <= 0) continue;
+    dailyMap.set(date, (dailyMap.get(date) || 0) + amount);
+  }
+  const dailyValues = dates.map(date => dailyMap.get(date) || 0);
+  let total = 0;
+  const cumulativeValues = dailyValues.map(value => (total += value));
+  return { dailyValues, cumulativeValues, total };
+}
+
 export function summarizeTransactions(events: FinanceEvent[]) {
   return events.reduce((totals, event) => {
     const amount=Number(event.amount);
