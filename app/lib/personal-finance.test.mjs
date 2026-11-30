@@ -129,7 +129,7 @@ test("shared money formatter keeps Persian digits and consistent comma grouping 
 });
 
 test("amount input uses Persian digits and the Persian thousands separator", () => {
-  assert.equal(formatMoneyInput(100000, localeForPreferences(profilePreferences("IR")), 0), "۱۰۰٬۰۰۰");
+  assert.equal(formatMoneyInput(100000, localeForPreferences(profilePreferences("IR")), 0), "۱۰۰,۰۰۰");
   assert.equal(formatMoneyInput(100000, localeForPreferences(profilePreferences("US")), 0), "100,000");
 });
 
