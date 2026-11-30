@@ -338,29 +338,6 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 1440, height: 900
       return { appWidth: rect.width, appLeft: rect.left, viewportCenter: window.innerWidth / 2,
         background: getComputedStyle(document.body).backgroundImage, navDisplay: nav ? getComputedStyle(nav).display : "none" };
     });
-        node = node.parentElement;
-      }
-      const matchedRules: string[] = [];
-      const walkRules = (rules: CSSRuleList, prefix = "") => {
-        for (const rule of Array.from(rules)) {
-          if (rule instanceof CSSStyleRule) {
-            try { if (dock.matches(rule.selectorText)) matchedRules.push(prefix + rule.cssText); } catch {}
-          } else if (rule instanceof CSSMediaRule && matchMedia(rule.conditionText).matches) {
-            walkRules(rule.cssRules, prefix + "@media " + rule.conditionText + " ");
-          }
-        }
-      };
-      for (const sheet of Array.from(document.styleSheets)) {
-        try { if (sheet.cssRules) walkRules(sheet.cssRules); } catch {}
-      }
-      return {
-        appBox: {x:appRect.x,y:appRect.y,width:appRect.width,height:appRect.height,left:appRect.left,right:appRect.right},
-        dockBox: {x:dockRect.x,y:dockRect.y,width:dockRect.width,height:dockRect.height,left:dockRect.left,right:dockRect.right},
-        appWidth: appRect.width, appLeft: appRect.left, dockWidth: dockRect.width,
-        dockCenter: dockRect.left + dockRect.width / 2, viewportCenter: window.innerWidth / 2,
-        background: getComputedStyle(document.body).backgroundImage, ancestors, matchedRules
-      };
-    });
     console.log("DESKTOP_DOCK_LAYOUT", JSON.stringify(measurements));
     await page.screenshot({ path: testInfo.outputPath(`personal-home-${viewport.width}x${viewport.height}.png`), fullPage: false });
     expect(measurements.appWidth).toBeLessThanOrEqual(480);
