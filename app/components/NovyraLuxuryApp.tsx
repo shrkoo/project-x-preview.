@@ -53,7 +53,7 @@ function smoothWavePath(values:number[]){if(!values.length)return "";const sourc
 const categoryDisplayLabel=(c:string,en:boolean)=>en?({"عمومی":"General","خوراک":"Food","حمل‌ونقل":"Transport","خانه":"Housing","سلامت":"Health","آموزش":"Education","حقوق":"Salary","سرمایه‌گذاری":"Investments","پس‌انداز":"Savings","فروش":"Sales","قبض":"Bills","سایر":"Other"} as Record<string,string>)[c]||c:c;
 
 
-const chxX=(day:number,monthDays:number,direction:"rtl"|"ltr"="ltr")=>monthDays<=0?8:8+((direction==="rtl"?(monthDays-day)/monthDays:day/monthDays))*288;
+const chxX=(day:number,monthDays:number,direction:"rtl"|"ltr"="ltr")=>monthDays<=0?20:20+((direction==="rtl"?(monthDays-day)/monthDays:day/monthDays))*272;
 const chxY=(value:number,niceMax:number)=>Math.max(16,Math.min(168,168-(value/niceMax)*152));
 const chxNiceMax=(maxValue:number)=>{
  const choices=[100_000,200_000,250_000,500_000,1_000_000,1_500_000,2_000_000,2_500_000,5_000_000,10_000_000,20_000_000,50_000_000];
@@ -75,8 +75,8 @@ const chxNiceMax=(maxValue:number)=>{
  return Math.ceil(target/1e15)*1e15;
 };
 const chxMonotonePath=(cumulative:number[],niceMax:number,monthDays:number,direction:"rtl"|"ltr"="ltr",initialValue=0)=>{
- const startX=direction==="rtl"?296:8;
- if(!cumulative.length)return `M ${startX} 168 L ${direction==="rtl"?8:296} 168`;
+ const startX=direction==="rtl"?292:20;
+ if(!cumulative.length)return `M ${startX} 168 L ${direction==="rtl"?20:292} 168`;
  const points=[{x:startX,y:chxY(initialValue,niceMax)},...cumulative.map((value,index)=>({x:chxX(index+1,monthDays,direction),y:chxY(value,niceMax)}))];
  if(points.length===1)return "M 8 168";
  let path="M "+points[0].x+" "+points[0].y;
@@ -126,7 +126,7 @@ const chxExpenseTotal=(transactions:Tx[])=>transactions.reduce((total,item)=>tot
 const chxBuildExpenseSeries=(monthDates:string[],todayDay:number,transactions:Tx[])=>{
  const dailyMap=new Map<string,number>();
  for(const item of transactions)dailyMap.set(item.date,(dailyMap.get(item.date)||0)+item.amount);
- const dailyValues=monthDates.slice(0,todayDay).map(date=>dailyMap.get(date)||0);
+ const dailyValues=monthDates.slice(0,todayDay).map(date=>Math.max(0,dailyMap.get(date)||0));
  let total=0;
  const cumulativeValues=dailyValues.map(value=>(total+=value));
  return {dailyValues,cumulativeValues,total};
@@ -134,47 +134,48 @@ const chxBuildExpenseSeries=(monthDates:string[],todayDay:number,transactions:Tx
 
 function SpendingDailyChart({monthDates,dailyValues,cumulativeValues,digits,region,language,currency,country,currentTotal,monthlyBudget,setTab}:{monthDates:string[];dailyValues:number[];cumulativeValues:number[];digits:NumberSystemCode;region:RegionalPreferences;language:string;currency:string;country:string;currentTotal:number;monthlyBudget:string;setTab:(v:Tab)=>void}){
  const [range,setRange]=useState<7|30>(30),[mode,setMode]=useState<"daily"|"cumulative">("cumulative"),[selectedIndex,setSelectedIndex]=useState<number|null>(null);
+ useEffect(()=>setSelectedIndex(null),[region.country,region.currency,region.calendar,region.language,region.direction]);
  const start=Math.max(0,monthDates.length-range),dates=monthDates.slice(start),daily=dailyValues.slice(start),cumulative=cumulativeValues.slice(start);
  const values=mode==="daily"?daily:cumulative,maxValue=Math.max(0,...values);
- const niceMax=mode==="cumulative"&&maxValue<=2_000_000?2_000_000:chxNiceMax(maxValue);
+ const niceMax=chxNiceMax(maxValue);
  const ticks=Array.from({length:5},(_,index)=>niceMax*index/4);
  const selected=Math.max(0,Math.min(dates.length-1,selectedIndex===null?dates.length-1:selectedIndex));
  const selectedDate=dates[selected]||monthDates[monthDates.length-1],selectedDaily=daily[selected]||0,selectedCumulative=cumulative[selected]||0,plotted=values[selected]||0;
  const text=(key:Parameters<typeof spendingText>[1])=>spendingText(language,key);
  const money=(value:number)=>formatMoney(Math.round(value),{...region,language,currency,numberSystem:digits});
- const axisMoney=(value:number)=>{const divisor=value>=1_000_000?1_000_000:value>=1_000?1_000:1;const unit=value>=1_000_000?(language==="en"?"million":"میلیون"):value>=1_000?(language==="en"?"thousand":"هزار"):"";const number=formatNumber(value/divisor,{...region,language,currency,numberSystem:digits},{maximumFractionDigits:1});return [number,unit,currencyDisplayLabel(currency,language)||currency].filter(Boolean).join(" ")};
+ const axisMoney=(value:number)=>Math.abs(value)<1000?money(value):[regionCompact(value,{...region,language,currency,numberSystem:digits}),currencyDisplayLabel(currency,language)||currency].filter(Boolean).join(" ");
  const flag=countries.find(item=>item.code===country)?.flag||"🌐",currencyLabel=currencyDisplayLabel(currency,language)||currency;
  const path=chxMonotonePath(values,niceMax,Math.max(1,dates.length),region.direction,mode==="cumulative"?(cumulativeValues[start-1]||0):0);
  const area=path+" L "+chxX(Math.max(1,dates.length),Math.max(1,dates.length),region.direction)+" 168 L "+(region.direction==="rtl"?296:8)+" 168 Z";
  const axisIndexes=[0,Math.round((dates.length-1)/4),Math.round((dates.length-1)/2),Math.round((dates.length-1)*3/4),dates.length-1].filter((value,index,array)=>array.indexOf(value)===index);
  const pointX=chxX(selected+1,Math.max(1,dates.length),region.direction),pointY=chxY(plotted,niceMax);
  const selectFromPointer=(clientX:number,element:HTMLDivElement)=>{const bounds=element.getBoundingClientRect();let ratio=Math.max(0,Math.min(1,(clientX-bounds.left)/Math.max(1,bounds.width)));if(region.direction==="rtl")ratio=1-ratio;setSelectedIndex(Math.round(ratio*Math.max(0,dates.length-1)))};
- const dateLabel=(value:string)=>new Intl.DateTimeFormat(region.locale||language,{day:"numeric",month:"short",calendar:region.calendar,numberingSystem:digits}).format(new Date(value+"T12:00:00"));
+ const dateLabel=(value:string)=>new Intl.DateTimeFormat(localeForPreferences({...region,language,numberSystem:digits}),{day:"numeric",month:"short",calendar:region.calendar,numberingSystem:digits}).format(new Date(value+"T12:00:00"));
  return <>
   <section className="nvd-card nvd-chart-card">
    <header className="nvd-chart-heading"><div><small>{text("monthlyTotal")}</small><h2><bdi dir="ltr">{money(currentTotal)}</bdi></h2></div><button type="button" onClick={()=>setTab("reports")} aria-label={text("fullReport")}>{region.direction==="rtl"?<ArrowLeft size={17}/>:<ArrowRight size={17}/>}</button></header>
    <div className="nvd-chart-layout" dir={region.direction}>
     <div className="nvd-plot-column">
-     <div className="nvd-plot" role="slider" tabIndex={0} aria-label={language==="en"?"Select chart day":"انتخاب روز نمودار"} aria-valuemin={1} aria-valuemax={dates.length} aria-valuenow={selected+1} onPointerDown={event=>{event.currentTarget.setPointerCapture?.(event.pointerId);selectFromPointer(event.clientX,event.currentTarget)}} onPointerMove={event=>{if(event.pointerType==="mouse"||event.buttons>0)selectFromPointer(event.clientX,event.currentTarget)}} onKeyDown={event=>{if(event.key==="ArrowLeft"||event.key==="ArrowDown"){event.preventDefault();setSelectedIndex(Math.max(0,selected-1))}if(event.key==="ArrowRight"||event.key==="ArrowUp"){event.preventDefault();setSelectedIndex(Math.min(dates.length-1,selected+1))}}}>
-      <svg className="nvd-svg" viewBox="0 0 340 200" preserveAspectRatio="none" role="img" aria-label={language==="en"?"Daily spending chart":"نمودار هزینه روزانه"}>
+     <div className="nvd-plot" role="slider" tabIndex={0} aria-label={text("selectChartDay")} aria-valuemin={1} aria-valuemax={dates.length} aria-valuenow={selected+1} onPointerDown={event=>{event.currentTarget.setPointerCapture?.(event.pointerId);selectFromPointer(event.clientX,event.currentTarget)}} onPointerMove={event=>{if(event.pointerType==="mouse"||event.buttons>0)selectFromPointer(event.clientX,event.currentTarget)}} onKeyDown={event=>{if(event.key==="ArrowLeft"||event.key==="ArrowDown"){event.preventDefault();setSelectedIndex(Math.max(0,selected-1))}if(event.key==="ArrowRight"||event.key==="ArrowUp"){event.preventDefault();setSelectedIndex(Math.min(dates.length-1,selected+1))}}}>
+      <svg className="nvd-svg" viewBox="0 0 340 200" preserveAspectRatio="none" role="img" aria-label={text("dailyChartLabel")}>
        <defs><linearGradient id="nvd-area-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#16A36A" stopOpacity=".22"/><stop offset="100%" stopColor="#16A36A" stopOpacity="0"/></linearGradient></defs>
-       {ticks.map((tick,index)=><line key={index} x1="8" x2="296" y1={chxY(tick,niceMax)} y2={chxY(tick,niceMax)} stroke="currentColor" opacity={index === 0 ? 0.24 : 0.12} strokeDasharray={index===0?"none":"4 4"}/>)}
+       {ticks.map((tick,index)=><line key={index} x1="20" x2="292" y1={chxY(tick,niceMax)} y2={chxY(tick,niceMax)} stroke="currentColor" opacity={index === 0 ? 0.24 : 0.12} strokeDasharray={index===0?"none":"4 4"}/>)}
        {maxValue>0&&<path d={area} fill="url(#nvd-area-fill)"/>}
        <path d={path} fill="none" stroke={mode==="cumulative"?"#15966a":"#3B82F6"} strokeWidth="2.8" strokeLinecap="round" vectorEffect="non-scaling-stroke"/>
-       {maxValue>0&&<circle cx={pointX} cy={pointY} r="5" fill={mode==="cumulative"?"#15966a":"#3B82F6"} stroke="white" strokeWidth="2"/>}
+       <circle cx={pointX} cy={pointY} r="5.5" fill={mode==="cumulative"?"#15966a":"#3B82F6"} stroke="white" strokeWidth="2.5"/>
       </svg>
      </div>
      <div className="nvd-x-axis" dir={region.direction}>{axisIndexes.map(index=><span key={index}>{dateLabel(dates[index])}</span>)}</div>
     </div>
     <div className="nvd-y-axis">{ticks.slice().reverse().map((tick,index)=><span key={index}>{axisMoney(tick)}</span>)}</div>
    </div>
-   <div className="nvd-selection" dir={region.direction}><span>{mode==="cumulative"?(language==="en"?"Cumulative through selected day":"مجموع هزینه تا روز انتخابی"):(language==="en"?"Spending on selected day":"هزینه روز انتخابی")} · {formatDate(selectedDate,{...region,language,currency,numberSystem:digits})}</span><bdi dir="ltr">{money(mode==="cumulative"?selectedCumulative:selectedDaily)}</bdi></div>
-   {monthlyBudget&&<div className="nvd-budget"><div><span>{text("budget")}</span><bdi dir="ltr">{money(Number(monthlyBudget)||0)}</bdi><strong>{Number(monthlyBudget)>0?formatNumber(currentTotal/Number(monthlyBudget),{...region,language,currency,numberSystem:digits},{style:"percent",maximumFractionDigits:0}):"—"}</strong></div><i><b style={{width:Math.min(100,Number(monthlyBudget)>0?currentTotal/Number(monthlyBudget)*100:0)+"%"}}/></i>{Number(monthlyBudget)>0&&currentTotal>Number(monthlyBudget)&&<small>{language==="en"?"You are over your monthly budget.":"هزینه‌ها از بودجهٔ ماهانه عبور کرده‌اند."}</small>}</div>}
+   <div className="nvd-selection" dir={region.direction} role="status" aria-live="polite"><span>{mode==="cumulative"?text("cumulativeThroughSelectedDay"):text("spendingOnSelectedDay")} · {formatDate(selectedDate,{...region,language,currency,numberSystem:digits})}</span><bdi dir="ltr">{money(mode==="cumulative"?selectedCumulative:selectedDaily)}</bdi></div>
+   {monthlyBudget&&<div className="nvd-budget"><div><span>{text("budget")}</span><bdi dir="ltr">{money(Number(monthlyBudget)||0)}</bdi><strong>{Number(monthlyBudget)>0?formatNumber(currentTotal/Number(monthlyBudget),{...region,language,currency,numberSystem:digits},{style:"percent",maximumFractionDigits:0}):"—"}</strong></div><i><b style={{width:Math.min(100,Number(monthlyBudget)>0?currentTotal/Number(monthlyBudget)*100:0)+"%"}}/></i>{Number(monthlyBudget)>0&&currentTotal>Number(monthlyBudget)&&<small>{text("budgetOver")}</small>}</div>}
   </section>
   <div className="nvd-controls" dir={region.direction}>
    <div className="nvd-currency"><span aria-hidden="true">{flag}</span><bdi dir="ltr">{currency}</bdi><small>{currencyLabel}</small></div>
-   <div className="nvd-control-group nvd-range" role="group" aria-label={language==="en"?"Chart range":"بازه نمودار"}>{([7,30] as const).map(value=><button type="button" key={value} className={range===value?"active":""} aria-pressed={range===value} onClick={()=>{setRange(value);setSelectedIndex(null)}}>{language==="en"?value+" days":value===7?"۷ روز":"۳۰ روز"}</button>)}</div>
-   <div className="nvd-control-group nvd-mode" role="group" aria-label={language==="en"?"Chart mode":"نوع نمودار"}><button type="button" className={mode==="cumulative"?"active":""} aria-pressed={mode==="cumulative"} onClick={()=>setMode("cumulative")}>{language==="en"?"Cumulative":"تجمعی"}</button><button type="button" className={mode==="daily"?"active":""} aria-pressed={mode==="daily"} onClick={()=>setMode("daily")}>{language==="en"?"Daily":"روزانه"}</button></div>
+   <div className="nvd-control-group nvd-range" role="group" aria-label={text("chartRange")}>{([7,30] as const).map(value=><button type="button" key={value} className={range===value?"active":""} aria-pressed={range===value} onClick={()=>{setRange(value);setSelectedIndex(null)}}>{value===7?text("days7"):text("days30")}</button>)}</div>
+   <div className="nvd-control-group nvd-mode" role="group" aria-label={text("chartMode")}><button type="button" className={mode==="cumulative"?"active":""} aria-pressed={mode==="cumulative"} onClick={()=>setMode("cumulative")}>{text("cumulativeMode")}</button><button type="button" className={mode==="daily"?"active":""} aria-pressed={mode==="daily"} onClick={()=>setMode("daily")}>{text("dailyMode")}</button></div>
   </div>
  </>;
 }
@@ -216,7 +217,7 @@ useEffect(()=>{if(!ready||!workspaceId||!repeatItems.length)return;queueFinanceC
 useEffect(()=>{try{const raw=JSON.parse(localStorage.getItem("novyra-custom-goals")||"[]");const target=Array.isArray(raw)&&raw.length?Number(raw[0]?.target)||0:Number(localStorage.getItem("novyra-saving-target"))||0;setSavingGoalTarget(target)}catch{setSavingGoalTarget(Number(localStorage.getItem("novyra-saving-target"))||0)}},[ready]);
 useEffect(()=>{setMsg("")},[tab]);
 useEffect(()=>{if(!msg)return;const id=window.setTimeout(()=>{setMsg("");onClearNotice()},3000);return()=>window.clearTimeout(id)},[msg,onClearNotice]);
-const activeRegion:RegionalPreferences={...activeProfile,...readRegionalPreferences(activeProfile),...prefs,digits:activeProfile.digits,country:prefs.country,language,currency,calendar:prefs.calendar,numberSystem:prefs.digits,firstDay:prefs.firstDay,weekend:prefs.weekend||activeProfile.weekend,direction:activeProfile.direction,locale:activeProfile.locale,dateFormat:prefs.dateFormat},activeMonth=monthRange(today(),activeRegion),previousMonth=monthRange(localDateOffset(-1,new Date(activeMonth.start+"T12:00:00")),activeRegion);
+const userLocale:RegionalPreferences={...activeProfile,...readRegionalPreferences(activeProfile),...prefs,digits:activeProfile.digits,country:prefs.country,language,currency,calendar:prefs.calendar,numberSystem:prefs.digits,firstDay:prefs.firstDay,weekend:prefs.weekend||activeProfile.weekend,direction:dir,locale:loc,dateFormat:prefs.dateFormat};const activeRegion=userLocale,activeMonth=monthRange(today(),activeRegion),previousMonth=monthRange(localDateOffset(-1,new Date(activeMonth.start+"T12:00:00")),activeRegion);
 const sorted=useMemo(()=>[...viewItems].sort((a,b)=>b.date.localeCompare(a.date)),[viewItems]),homeAccounts=useMemo(()=>{if(typeof window==="undefined"||accountType==="business")return [];const key=viewCurrency;let names:string[]=[];let details:Record<string,any>={};try{const raw=JSON.parse(localStorage.getItem("nv-personal-accounts:"+key)||"[]");if(Array.isArray(raw))names=raw.filter((name):name is string=>typeof name==="string"&&!!name)}catch{}try{details=JSON.parse(localStorage.getItem("nv-personal-account-details:"+key)||"{}")||{}}catch{}const opening=Object.fromEntries(names.map(name=>{const value=Number(details[name]?.initialBalance??0);return [name,Number.isFinite(value)?value:0]}));const balances=calculateAccountBalances(viewItems,opening);return names.map(name=>({name,balance:balances[name]??opening[name]??0}));},[viewItems,viewCurrency,accountRevision,ready,accountType]),filteredTransactions=sorted.filter(x=>(kindFilter==="all"||x.kind===kindFilter)&&(transactionCategory==="all"||personalCategoryKey(x.category)===transactionCategory)&&(!accountFilter||x.account===accountFilter||(x.kind==="transfer"&&(x.fromAccount===accountFilter||x.toAccount===accountFilter)))&&(!dateFrom||x.date>=dateFrom)&&(!dateTo||x.date<=dateTo)&&(x.title+" "+x.category).toLowerCase().includes(query.toLowerCase())),monthItems=viewItems.filter(x=>String(x.date||"").slice(0,10)>=activeMonth.start&&String(x.date||"").slice(0,10)<=activeMonth.end);
 const sum=(arr:Tx[],k:"income"|"expense")=>summarizeTransactions(arr)[k];const renderTransactionRow=(x:Tx)=><TxRow key={x.id} x={x} currency={viewCurrency} locale={loc} digits={prefs.digits} region={activeRegion} del={del} edit={item=>{if(item.kind==="transfer")return;setForm({title:item.title,amount:String(item.amount),kind:item.kind,category:item.category,date:item.date,note:item.note||"",account:item.account||"",recurring:false,frequency:"monthly"});setEditingId(item.id);setShow(true)}} t={t}/>;const groupedTransactions=useMemo(()=>{const groups=new Map<string,Tx[]>();for(const item of filteredTransactions){const key=item.category||"Other";groups.set(key,[...(groups.get(key)||[]),item])}return Array.from(groups.entries())},[filteredTransactions]);
 const income=sum(viewItems,"income"),expense=sum(viewItems,"expense"),balance=income-expense,mi=sum(monthItems.filter(x=>x.category!=="Transfer"),"income"),me=sum(monthItems.filter(x=>x.category!=="Transfer"),"expense");const digits=prefs.digits;const prevMonthItems=viewItems.filter(x=>String(x.date||"").slice(0,10)>=previousMonth.start&&String(x.date||"").slice(0,10)<=previousMonth.end);const prevMonthExpense=sum(prevMonthItems.filter(x=>x.category!=="Transfer"),"expense");const monthCategoryTotals=Object.entries(monthItems.filter(x=>x.kind==="expense"&&x.category!=="Transfer").reduce<Record<string,number>>((acc,x)=>{acc[x.category]=(acc[x.category]||0)+x.amount;return acc},{})).sort((a,b)=>b[1]-a[1]);
@@ -382,9 +383,9 @@ function SpendingPage({items,currency,loc,language,digits,setTab,categoryFilter,
   {categoryFilter&&<div className="nvd-filter"><span>{text("categoryFilter")}: {categoryFilter}</span><button type="button" onClick={clearCategory}>{text("clearFilter")}</button></div>}
   <SpendingDailyChart monthDates={monthDates} dailyValues={dailyValues} cumulativeValues={cumulativeValues} digits={digits} region={calendarRegion} language={language} currency={currency} country={region.country} currentTotal={currentTotal} monthlyBudget={monthlyBudget} setTab={setTab}/>
   <div className="nvd-stats" dir={region.direction}>
-   <article className="nvd-card nvd-stat"><small>{language==="en"?"Expense records":"تعداد هزینه‌ها"}</small><b>{formatNumber(monthExpenses.length,{...region,language,numberSystem:digits})}</b></article>
-   <article className="nvd-card nvd-stat"><small>{language==="en"?"Daily average":"میانگین روزانه"}</small><bdi dir="ltr">{spendFmt(averageDaily)}</bdi></article>
-   <article className="nvd-card nvd-stat"><small>{language==="en"?"Days with spending":"روزهای دارای هزینه"}</small><b>{formatNumber(dailyValues.filter(value=>value>0).length,{...region,language,numberSystem:digits})}</b></article>
+   <article className="nvd-card nvd-stat"><small>{text("expenseRecords")}</small><b>{formatNumber(monthExpenses.length,{...region,language,numberSystem:digits})}</b></article>
+   <article className="nvd-card nvd-stat"><small>{text("dailyAverage")}</small><bdi dir="ltr">{spendFmt(averageDaily)}</bdi></article>
+   <article className="nvd-card nvd-stat"><small>{text("daysWithSpending")}</small><b>{formatNumber(dailyValues.filter(value=>value>0).length,{...region,language,numberSystem:digits})}</b></article>
   </div>
   <h2 className="nvd-section-title">{text("weeklyHighlights")}</h2>
   <div className="nvd-carousel" dir={region.direction}>
@@ -398,8 +399,8 @@ function SpendingPage({items,currency,loc,language,digits,setTab,categoryFilter,
    </article>
   </div>
   <section className="nvd-card nvd-category" dir={region.direction}>
-   <header><div><small>{language==="en"?"MONTHLY BREAKDOWN":"تحلیل این ماه"}</small><h2>{language==="en"?"Spending by category":"هزینه بر اساس دسته‌بندی"}</h2></div><bdi dir="ltr">{spendFmt(currentTotal)}</bdi></header>
-   {categoryRows.length?categoryRows.slice(0,6).map(([name,value])=><div className="nvd-category-row" key={name}><div><span>{regionalSystemLabel(name,language)}</span><bdi dir="ltr">{spendFmt(value)}</bdi></div><div className="nvd-category-track"><i style={{width:Math.max(3,value/categoryMax*100)+"%"}}/></div></div>):<p>{language==="en"?"No spending categories yet.":"هنوز هزینه‌ای برای دسته‌بندی ثبت نشده است."}</p>}
+   <header><div><small>{text("monthlyBreakdown")}</small><h2>{text("spendingByCategory")}</h2></div><bdi dir="ltr">{spendFmt(currentTotal)}</bdi></header>
+   {categoryRows.length?categoryRows.slice(0,6).map(([name,value])=><div className="nvd-category-row" key={name}><div><span>{regionalSystemLabel(name,language)}</span><bdi dir="ltr">{spendFmt(value)}</bdi></div><div className="nvd-category-track"><i style={{width:Math.max(3,value/categoryMax*100)+"%"}}/></div></div>):<p>{text("noCategories")}</p>}
   </section>
   <h2 className="nvd-section-title">{text("quickActions")}</h2>
   <div className="nvd-quick">
