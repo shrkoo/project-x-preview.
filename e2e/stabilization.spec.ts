@@ -257,7 +257,6 @@ for (const viewport of [{ width: 360, height: 640 }, { width: 390, height: 844 }
     const geometry = await link.evaluate(element => {
       const label = element.querySelector("span")!.getBoundingClientRect();
       const amount = element.querySelector("strong")!.getBoundingClientRect();
-      const icon = element.querySelector("svg")!.getBoundingClientRect();
       return { labelBottom: label.bottom, amountTop: amount.top, amountBottom: amount.bottom, linkBottom: element.getBoundingClientRect().bottom, width: element.getBoundingClientRect().width, scrollWidth: element.scrollWidth, clientWidth: element.clientWidth };
     });
     expect(geometry.amountTop).toBeGreaterThanOrEqual(geometry.labelBottom);
@@ -334,20 +333,11 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 1440, height: 900
     await expect(page.locator(".nv-finance.nv-personal-v1.nv-home-active")).toBeVisible({ timeout: 30_000 });
     const measurements = await page.evaluate(() => {
       const app = document.querySelector<HTMLElement>(".nv-finance.nv-personal-v1.nv-home-active")!;
-      const dock = document.querySelector<HTMLElement>(".nv-finance.nv-personal-v1.nv-home-active .nv-p-dock")!;
-      const appRect = app.getBoundingClientRect();
-      const dockRect = dock.getBoundingClientRect();
-      const properties = ["position","left","right","inset","width","maxWidth","transform","filter","backdropFilter","contain","willChange"];
-      const ancestors = [];
-      let node: HTMLElement | null = dock;
-      while (node) {
-        const style = getComputedStyle(node);
-        const rect = node.getBoundingClientRect();
-        ancestors.push({
-          tag: node.tagName, id: node.id, className: String(node.className || ""),
-          box: {x: rect.x, y: rect.y, width: rect.width, height: rect.height, top: rect.top, right: rect.right, bottom: rect.bottom, left: rect.left},
-          computed: Object.fromEntries(properties.map(key => [key, (style as any)[key] || style.getPropertyValue(key.replace(/[A-Z]/g, m => "-" + m.toLowerCase()))]))
-        });
+      const rect = app.getBoundingClientRect();
+      const nav = document.querySelector<HTMLElement>(".homai-bottom-nav");
+      return { appWidth: rect.width, appLeft: rect.left, viewportCenter: window.innerWidth / 2,
+        background: getComputedStyle(document.body).backgroundImage, navDisplay: nav ? getComputedStyle(nav).display : "none" };
+    });
         node = node.parentElement;
       }
       const matchedRules: string[] = [];
@@ -375,8 +365,8 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 1440, height: 900
     await page.screenshot({ path: testInfo.outputPath(`personal-home-${viewport.width}x${viewport.height}.png`), fullPage: false });
     expect(measurements.appWidth).toBeLessThanOrEqual(480);
     expect(Math.abs(measurements.appLeft + measurements.appWidth / 2 - viewport.width / 2)).toBeLessThanOrEqual(1);
-    expect(measurements.dockWidth).toBeLessThanOrEqual(480);
-    expect(Math.abs(measurements.dockCenter - measurements.viewportCenter)).toBeLessThanOrEqual(1);
+    expect(measurements.navDisplay).toBe("none");
+
     expect(measurements.background).toContain("gradient");
   });
 }
@@ -389,13 +379,19 @@ for (const viewport of [{ width: 768, height: 900 }, { width: 390, height: 844 }
     await expect(page.locator(".nv-finance.nv-personal-v1.nv-home-active")).toBeVisible({ timeout: 30_000 });
     const result = await page.evaluate(() => {
       const app = document.querySelector<HTMLElement>(".nv-finance.nv-personal-v1.nv-home-active")!;
-      const dock = app.querySelector<HTMLElement>(".nv-p-dock")!;
-      const a = app.getBoundingClientRect(), d = dock.getBoundingClientRect();
-      return { appCenter: a.left + a.width / 2, dockCenter: d.left + d.width / 2, dockWidth: d.width, position: getComputedStyle(dock).position };
+      const nav = app.querySelector<HTMLElement>(".homai-bottom-nav");
+      const a = app.getBoundingClientRect(), d = nav?.getBoundingClientRect();
+      return { appCenter: a.left + a.width / 2, navDisplay: nav ? getComputedStyle(nav).display : "none",
+        navCenter: d ? d.left + d.width / 2 : 0, navWidth: d?.width || 0, position: nav ? getComputedStyle(nav).position : "none" };
     });
-    expect(result.position).toBe("fixed");
-    expect(result.dockWidth).toBeLessThanOrEqual(480);
-    expect(Math.abs(result.dockCenter - result.appCenter)).toBeLessThanOrEqual(1);
+    if (viewport.width <= 760) {
+      expect(result.navDisplay).not.toBe("none");
+      expect(result.position).toBe("fixed");
+      expect(result.navWidth).toBeLessThanOrEqual(480);
+      expect(Math.abs(result.navCenter - result.appCenter)).toBeLessThanOrEqual(1);
+    } else {
+      expect(result.navDisplay).toBe("none");
+    }
   });
 }
 
