@@ -21,6 +21,19 @@ test("recurring dates support daily, weekly, monthly and yearly schedules withou
   assert.equal(nextRecurringDate("not-a-date","monthly"), null);
 });
 
+test("cumulative expense series sorts calendar dates before building the running total", () => {
+  const result = buildCumulativeExpenseSeries(
+    ["2026-12-09", "2026-12-01", "2026-12-07", "2026-12-08"],
+    [
+      { date: "2026-12-09", amount: 0 },
+      { date: "2026-12-07", amount: 1270010 },
+      { date: "2026-12-08", amount: 50000 },
+    ],
+  );
+  assert.deepEqual(result.dates, ["2026-12-01", "2026-12-07", "2026-12-08", "2026-12-09"]);
+  assert.deepEqual(result.cumulativeValues, [0, 1270010, 1320010, 1320010]);
+});
+
 test("cumulative expense series is monotonic and stays flat on zero-spend days", () => {
   const result = buildCumulativeExpenseSeries(
     ["2026-11-01", "2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05"],
