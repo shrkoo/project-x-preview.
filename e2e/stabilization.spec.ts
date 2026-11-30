@@ -591,3 +591,29 @@ for (const width of [360, 412]) {
     }
   });
 }
+
+test("transaction edit and confirmed delete work from the full transaction list", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await prepare(page, "fa", "personal");
+  await page.addInitScript(() => {
+    localStorage.setItem("novyra-finance-transactions-v1:pw-user:personal", JSON.stringify([
+      { id: "edit-delete-e2e", title: "Original expense", amount: 1000, kind: "expense", category: "خوراک", date: "2026-12-01", note: "" }
+    ]));
+  });
+  await page.goto("/");
+  await expect(page.locator(".nv-p-home")).toBeVisible({ timeout: 30000 });
+  await page.getByRole("button", { name: /مشاهده همه/ }).click();
+  const row = page.locator(".nf-transaction").filter({ hasText: "Original expense" });
+  await expect(row).toBeVisible();
+  await row.getByRole("button", { name: "ویرایش تراکنش" }).click();
+  const sheet = page.locator(".nv-tx-sheet");
+  await expect(sheet).toBeVisible();
+  await sheet.locator(".nv-tx-field input").first().fill("Edited expense");
+  await sheet.locator("#nv-tx-amount").fill("2000");
+  await sheet.locator(".nv-tx-save").click();
+  await expect(page.locator(".nf-transaction").filter({ hasText: "Edited expense" })).toBeVisible();
+  const edited = page.locator(".nf-transaction").filter({ hasText: "Edited expense" });
+  page.once("dialog", dialog => dialog.accept());
+  await edited.locator('button[title="حذف"]').click();
+  await expect(edited).toHaveCount(0);
+});
