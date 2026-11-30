@@ -200,11 +200,11 @@ export default function Home() {
     setNotice("");
   }
 
-  if (sessionRecovery) return <main className="social-startup" dir="rtl"><span className="social-startup-mark notranslate" translate="no" lang="en">H</span><span className="notranslate" translate="no" lang="en">Homa AI</span><p>{notice || "اتصال با سرور برقرار نشد."}</p><button type="button" onClick={() => window.location.reload()}>تلاش دوباره</button></main>;
+  if (sessionRecovery) return <main className="social-startup" dir="rtl"><span className="social-startup-mark notranslate" translate="no" lang="en">H</span><span className="notranslate" translate="no" lang="en">HomaAi</span><p>{notice || "اتصال با سرور برقرار نشد."}</p><button type="button" onClick={() => window.location.reload()}>تلاش دوباره</button></main>;
 
   if (locked) return <AppLockScreen email={account?.email||""} name={account?.displayName||""} language={language} onUnlock={()=>{setLocked(false);document.documentElement.classList.remove("novyra-app-obscured");}} onLogout={logoutComplete}/>;
 
-  if (!startupReady) return <main className="social-startup" aria-label="Homa AI"><span className="social-startup-mark notranslate" translate="no" lang="en">H</span><span className="notranslate" translate="no" lang="en">Homa AI</span></main>;
+  if (!startupReady) return <main className="social-startup" aria-label="HomaAi"><span className="social-startup-mark notranslate" translate="no" lang="en">H</span><span className="notranslate" translate="no" lang="en">HomaAi</span></main>;
 
   if (!account && googleOnboarding) return <Onboarding onComplete={completeOnboarding} initialNotice={notice} />;
 
