@@ -2192,7 +2192,7 @@ body{position:relative!important}
   main#analytics-screen.nv-finance.an-screen-active .nf-main{
     display:flex!important;flex-direction:column!important;align-items:stretch!important;
     gap:16px!important;width:100%!important;max-width:480px!important;min-width:0!important;
-    margin-inline:auto!important;padding:8px 16px calc(120px + env(safe-area-inset-bottom))!important;
+    margin-inline:auto!important;padding:8px 16px calc(150px + env(safe-area-inset-bottom))!important;
     box-sizing:border-box!important;
     transform:none!important;filter:none!important;perspective:none!important;
   }
@@ -2341,7 +2341,7 @@ body{position:relative!important}
   main#analytics-screen.nv-finance.an-screen-active .nvd-carousel{
     display:flex!important;flex-flow:row nowrap!important;align-items:stretch!important;
     gap:12px!important;width:100%!important;min-width:0!important;max-width:100%!important;
-    margin:0!important;padding:0!important;box-sizing:border-box!important;
+    margin:0!important;padding-block:0!important;padding-inline:16px!important;box-sizing:border-box!important;
     overflow-inline:auto!important;overflow-block:hidden!important;scroll-snap-type:inline mandatory!important;
     scroll-padding-inline:16px!important;scrollbar-width:none!important;overscroll-behavior-inline:contain!important;
     -webkit-overflow-scrolling:touch!important;
@@ -2521,7 +2521,7 @@ body{position:relative!important}
   .nv-finance 
   .nv-finance 
   main.nv-finance.nv-personal-v1 .nf-main{
-    padding-block-end:calc(120px + env(safe-area-inset-bottom))!important;
+    padding-block-end:calc(150px + env(safe-area-inset-bottom))!important;
   }
   main.nv-finance.nv-personal-v1 .nv-p-transactions{
     display:flex!important;flex-direction:column!important;align-items:stretch!important;
