@@ -112,7 +112,7 @@ test("LIVE Preview Worker/D1 tombstones survive cross-device sync for 61 seconds
   await first.locator(".nv-tx-confirm").getByRole("button", { name: /حذف/ }).click();
 
   // Delete the migrated account through the real transaction sheet.
-  await first.locator("nav.nv-ref-dock button[aria-label='خانه']").click();
+  await first.locator(".homai-bottom-nav button[aria-label='خانه']").click();
   await first.locator(".nv-p-quick button").first().click();
   await first.locator(".nv-tx-account-toggle").click();
   await first.getByRole("button", { name: "حذف حساب " + ids.account }).click();
@@ -122,7 +122,7 @@ test("LIVE Preview Worker/D1 tombstones survive cross-device sync for 61 seconds
   await expect(first.locator(".nv-tx-backdrop")).toHaveCount(0);
 
   // Delete the custom category through Settings.
-  await first.locator("nav.nv-ref-dock button[aria-label='تنظیمات']").click();
+  await first.locator(".homai-bottom-nav button[aria-label='تنظیمات']").click();
   await first.getByRole("button", { name: /دسته‌بندی‌ها/ }).click();
   await first.locator(".nvsh-chips span").filter({ hasText: ids.category }).getByRole("button").click();
   await first.getByRole("button", { name: /^ذخیره$/ }).click();
