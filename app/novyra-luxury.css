@@ -2673,3 +2673,9 @@ body{position:relative!important}
   .nv-finance.nv-personal-v1 .nf-main{padding-bottom:calc(180px + env(safe-area-inset-bottom))!important;scroll-padding-bottom:calc(180px + env(safe-area-inset-bottom))!important}
 }
 .nv-finance .nv-p-hero-amount{white-space:nowrap;max-width:100%;overflow-wrap:normal;word-break:keep-all;font-variant-numeric:tabular-nums}
+
+/* Weekly highlight pagination: visible, touch-sized controls below the horizontal cards. */
+.nv-finance .nvd-carousel-dots{display:flex;align-items:center;justify-content:center;gap:8px;min-height:24px;margin:-4px 0 8px}
+.nv-finance .nvd-carousel-dots button{width:9px;height:9px;min-width:9px;min-height:9px;padding:0;border:0;border-radius:999px;background:#cbd5e1;cursor:pointer;transition:width .18s ease,background .18s ease}
+.nv-finance .nvd-carousel-dots button.active{width:24px;background:#3b82f6}
+.nv-finance .nvd-highlight{min-height:176px}
