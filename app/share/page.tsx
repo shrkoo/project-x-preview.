@@ -20,9 +20,9 @@ export default function SharedLinkPage(){
  async function share(){const link=window.location.href;try{if(navigator.share)await navigator.share({title:"محتوای HomaAi",url:link});else{await navigator.clipboard.writeText(link);setCopied(true);}}catch{}}
  async function copy(){try{await navigator.clipboard.writeText(window.location.href);setCopied(true);}catch{setCopied(false);}}
  if(loading)return <main className="nv-shared-page" dir="rtl"><div className="nv-shared-status">در حال بارگذاری محتوا…</div></main>;
- if(missing||!data)return <main className="nv-shared-page" dir="rtl"><div className="nv-shared-missing"><div className="nv-shared-brand">N</div><h1>این محتوا وجود ندارد</h1><p>ممکن است صاحب محتوا آن را حذف کرده باشد یا لینک معتبر نباشد.</p><a href="/">باز کردن HomaAi <ExternalLink size={16}/></a></div></main>;
+ if(missing||!data)return <main className="nv-shared-page" dir="rtl"><div className="nv-shared-missing"><div className="nv-shared-brand">H</div><h1>این محتوا وجود ندارد</h1><p>ممکن است صاحب محتوا آن را حذف کرده باشد یا لینک معتبر نباشد.</p><a href="/">باز کردن HomaAi <ExternalLink size={16}/></a></div></main>;
  return <main className="nv-shared-page" dir="rtl">
-  <header className="nv-shared-top"><a href="/" className="nv-shared-wordmark"><span>N</span> HomaAi</a><button type="button" onClick={()=>void share()}>اشتراک‌گذاری</button></header>
+  <header className="nv-shared-top"><a href="/" className="nv-shared-wordmark"><span>H</span> HomaAi</a><button type="button" onClick={()=>void share()}>اشتراک‌گذاری</button></header>
   <article className="nv-shared-content">
    {data.kind==="video"?<div className="nv-shared-player" ref={playerRef}>
     <video ref={videoRef} src={mediaSrc} playsInline preload="metadata" onLoadedMetadata={e=>setDuration(e.currentTarget.duration||0)} onTimeUpdate={e=>setTime(e.currentTarget.currentTime)} onPlay={()=>setPlaying(true)} onPause={()=>setPlaying(false)} onEnded={()=>setPlaying(false)} onVolumeChange={e=>{setMuted(e.currentTarget.muted);setVolume(e.currentTarget.volume);}}/>
