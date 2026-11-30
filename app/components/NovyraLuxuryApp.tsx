@@ -168,7 +168,8 @@ const chxBuildExpenseSeries=(monthDates:string[],todayDay:number,transactions:Tx
 };
 
 function SpendingDailyChart({monthDates,dailyValues,cumulativeValues,digits,region,language,currency,country,currentTotal,monthlyBudget,setTab}:{monthDates:string[];dailyValues:number[];cumulativeValues:number[];digits:NumberSystemCode;region:RegionalPreferences;language:string;currency:string;country:string;currentTotal:number;monthlyBudget:string;setTab:(v:Tab)=>void}){
- const [range,setRange]=useState<7|30>(30),[mode,setMode]=useState<"daily"|"cumulative">("cumulative"),[selectedIndex,setSelectedIndex]=useState<number|null>(null);
+ const [range,setRange]=useState<7|30>(()=>typeof window!=="undefined"&&localStorage.getItem("nv-chart-range")==="7"?7:30),[mode,setMode]=useState<"daily"|"cumulative">(()=>typeof window!=="undefined"&&localStorage.getItem("nv-chart-mode")==="daily"?"daily":"cumulative"),[selectedIndex,setSelectedIndex]=useState<number|null>(null);
+ useEffect(()=>{try{localStorage.setItem("nv-chart-range",String(range));localStorage.setItem("nv-chart-mode",mode)}catch{}},[range,mode]);
  useEffect(()=>setSelectedIndex(null),[region.country,region.currency,region.calendar,region.language,region.direction]);
  const start=Math.max(0,monthDates.length-range),dates=monthDates.slice(start),daily=dailyValues.slice(start),cumulative=cumulativeValues.slice(start);
  const values=mode==="daily"?daily:cumulative,maxValue=Math.max(0,...values);
