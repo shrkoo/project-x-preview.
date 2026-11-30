@@ -325,9 +325,10 @@
 
 /* Homa AI shared shell: one responsive header and one five-slot dock. */
 .nv-finance .homai-header{
-  display:flex!important;align-items:center!important;justify-content:space-between!important;
-  gap:12px!important;inline-size:100%!important;max-inline-size:100%!important;min-inline-size:0!important;
-  min-block-size:64px!important;block-size:64px!important;margin:0!important;padding-inline:16px!important;
+  display:flex!important;flex-direction:row!important;direction:inherit!important;
+  align-items:center!important;justify-content:space-between!important;
+  gap:8px!important;inline-size:auto!important;max-inline-size:none!important;min-inline-size:0!important;
+  min-block-size:64px!important;block-size:64px!important;margin-inline:16px!important;padding-inline:16px!important;
   box-sizing:border-box!important;border-block-end:1px solid var(--line,#e6e9ed)!important;
   background:#fbfaf6!important;overflow:visible!important;
 }
