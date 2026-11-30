@@ -1026,3 +1026,12 @@ main.nv-finance select:focus-visible{
     word-break:keep-all!important;overflow-wrap:normal!important;
   }
 }
+
+/* Header actions meet the same 48px touch target as the main navigation. */
+main.nv-finance .homai-header-bell,
+main.nv-finance .homai-header-back{
+  display:grid!important;place-items:center!important;
+  inline-size:48px!important;block-size:48px!important;
+  min-inline-size:48px!important;min-block-size:48px!important;
+  flex:0 0 48px!important;
+}
