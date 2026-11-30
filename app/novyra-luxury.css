@@ -2500,3 +2500,70 @@ body{position:relative!important}
   main#analytics-screen.nv-finance.an-screen-active .nvd-stat small{font-size:8px!important}
   main#analytics-screen.nv-finance.an-screen-active .nvd-highlight{flex-basis:82%!important;width:82%!important;max-width:82%!important}
 }
+
+
+/* Shared fixed five-column dock and transaction flow on every mobile screen. */
+@media(max-width:760px){
+  .nv-finance .nf-mobile-dock.nv-ref-dock{
+    position:fixed!important;inset-inline:16px!important;inset-block-end:8px!important;
+    left:auto!important;right:auto!important;width:auto!important;max-width:480px!important;
+    min-width:0!important;height:68px!important;min-height:68px!important;margin-inline:auto!important;
+    padding:4px 8px env(safe-area-inset-bottom)!important;display:grid!important;
+    grid-template-columns:repeat(5,minmax(0,1fr))!important;align-items:center!important;
+    gap:0!important;border-radius:22px!important;background:rgba(255,255,255,.96)!important;
+    border:1px solid #e5edf4!important;box-shadow:0 8px 28px rgba(31,59,82,.16)!important;
+    transform:none!important;translate:none!important;animation:none!important;
+    transition:none!important;z-index:1000!important;box-sizing:border-box!important;
+  }
+  .nv-finance .nf-mobile-dock.nv-ref-dock>button{
+    position:static!important;inset:auto!important;grid-column:auto!important;
+    display:flex!important;align-items:center!important;justify-content:center!important;
+    justify-self:stretch!important;align-self:center!important;width:100%!important;
+    min-width:0!important;height:52px!important;min-height:44px!important;margin:0!important;
+    padding:0!important;transform:none!important;translate:none!important;
+    animation:none!important;transition:none!important;
+  }
+  .nv-finance .nf-mobile-dock.nv-ref-dock>button.nv-ref-dock-center{
+    grid-column:3!important;justify-self:center!important;align-self:start!important;
+    width:48px!important;min-width:48px!important;height:48px!important;min-height:48px!important;
+    margin:0!important;transform:none!important;translate:none!important;
+  }
+  main.nv-finance.nv-personal-v1 .nf-main{
+    padding-block-end:calc(120px + env(safe-area-inset-bottom))!important;
+  }
+  main.nv-finance.nv-personal-v1 .nv-p-transactions{
+    display:flex!important;flex-direction:column!important;align-items:stretch!important;
+    gap:12px!important;width:100%!important;max-width:100%!important;min-width:0!important;
+    height:auto!important;min-height:0!important;max-height:none!important;
+    margin:0!important;padding:16px!important;overflow:visible!important;
+  }
+  main.nv-finance.nv-personal-v1 .nv-p-date-filters{
+    display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:8px!important;width:100%!important;min-width:0!important;max-width:100%!important;
+  }
+  main.nv-finance.nv-personal-v1 .nv-p-date-filters>*{min-width:0!important;max-width:100%!important}
+  main.nv-finance.nv-personal-v1 .nv-p-clear-date{grid-column:1/-1!important;justify-self:start!important}
+  main.nv-finance.nv-personal-v1 .nv-p-transactions .nf-transaction{
+    display:flex!important;flex-flow:row nowrap!important;align-items:center!important;
+    gap:8px!important;width:100%!important;min-width:0!important;max-width:100%!important;
+    height:auto!important;min-height:60px!important;max-height:none!important;
+    padding:12px 0!important;overflow:visible!important;
+  }
+  main.nv-finance.nv-personal-v1 .nv-p-transactions .nf-tx-icon{flex:0 0 36px!important;width:36px!important;height:36px!important}
+  main.nv-finance.nv-personal-v1 .nv-p-transactions .nf-tx-title{flex:1 1 0!important;min-width:0!important;max-width:none!important}
+  main.nv-finance.nv-personal-v1 .nv-p-transactions .nf-transaction>strong{
+    flex:0 1 auto!important;min-width:0!important;max-width:105px!important;
+    direction:ltr!important;unicode-bidi:isolate!important;white-space:nowrap!important;
+    font-size:11px!important;text-align:end!important;
+  }
+  main.nv-finance.nv-personal-v1 .nv-p-transactions .nf-transaction>button{
+    display:grid!important;place-items:center!important;flex:0 0 40px!important;
+    width:40px!important;height:40px!important;min-height:40px!important;padding:0!important;
+  }
+  main.nv-finance.nv-personal-v1 .nv-p-transactions .nv-p-date-filters{order:3!important}
+  main.nv-finance.nv-personal-v1 .nv-p-transactions .nv-p-filter-search{order:1!important}
+  main.nv-finance.nv-personal-v1 .nv-p-transactions .nv-p-filter-row{order:2!important}
+}
+@media(max-width:380px){
+  main.nv-finance.nv-personal-v1 .nv-p-transactions{padding-inline:12px!important}
+}

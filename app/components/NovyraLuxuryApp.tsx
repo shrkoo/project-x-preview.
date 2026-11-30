@@ -132,7 +132,7 @@ const chxBuildExpenseSeries=(monthDates:string[],todayDay:number,transactions:Tx
  return {dailyValues,cumulativeValues,total};
 };
 
-function SpendingDailyChart({monthDates,dailyValues,cumulativeValues,digits,region,language,currency,country,currentTotal,setTab}:{monthDates:string[];dailyValues:number[];cumulativeValues:number[];digits:NumberSystemCode;region:RegionalPreferences;language:string;currency:string;country:string;currentTotal:number;setTab:(v:Tab)=>void}){
+function SpendingDailyChart({monthDates,dailyValues,cumulativeValues,digits,region,language,currency,country,currentTotal,monthlyBudget,setTab}:{monthDates:string[];dailyValues:number[];cumulativeValues:number[];digits:NumberSystemCode;region:RegionalPreferences;language:string;currency:string;country:string;currentTotal:number;monthlyBudget:string;setTab:(v:Tab)=>void}){
  const [range,setRange]=useState<7|30>(30),[mode,setMode]=useState<"daily"|"cumulative">("cumulative"),[selectedIndex,setSelectedIndex]=useState<number|null>(null);
  const start=Math.max(0,monthDates.length-range),dates=monthDates.slice(start),daily=dailyValues.slice(start),cumulative=cumulativeValues.slice(start);
  const values=mode==="daily"?daily:cumulative,maxValue=Math.max(0,...values);
@@ -158,7 +158,7 @@ function SpendingDailyChart({monthDates,dailyValues,cumulativeValues,digits,regi
      <div className="nvd-plot" role="slider" tabIndex={0} aria-label={language==="en"?"Select chart day":"انتخاب روز نمودار"} aria-valuemin={1} aria-valuemax={dates.length} aria-valuenow={selected+1} onPointerDown={event=>{event.currentTarget.setPointerCapture?.(event.pointerId);selectFromPointer(event.clientX,event.currentTarget)}} onPointerMove={event=>{if(event.pointerType==="mouse"||event.buttons>0)selectFromPointer(event.clientX,event.currentTarget)}} onKeyDown={event=>{if(event.key==="ArrowLeft"||event.key==="ArrowDown"){event.preventDefault();setSelectedIndex(Math.max(0,selected-1))}if(event.key==="ArrowRight"||event.key==="ArrowUp"){event.preventDefault();setSelectedIndex(Math.min(dates.length-1,selected+1))}}}>
       <svg className="nvd-svg" viewBox="0 0 340 200" preserveAspectRatio="none" role="img" aria-label={language==="en"?"Daily spending chart":"نمودار هزینه روزانه"}>
        <defs><linearGradient id="nvd-area-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#16A36A" stopOpacity=".22"/><stop offset="100%" stopColor="#16A36A" stopOpacity="0"/></linearGradient></defs>
-       {ticks.map((tick,index)=><line key={index} x1="8" x2="296" y1={chxY(tick,niceMax)} y2={chxY(tick,niceMax)} stroke="currentColor" opacity={index===0?.24:.12} strokeDasharray={index===0?"none":"4 4"}/>)}
+       {ticks.map((tick,index)=><line key={index} x1="8" x2="296" y1={chxY(tick,niceMax)} y2={chxY(tick,niceMax)} stroke="currentColor" opacity={index === 0 ? 0.24 : 0.12} strokeDasharray={index===0?"none":"4 4"}/>)}
        {maxValue>0&&<path d={area} fill="url(#nvd-area-fill)"/>}
        <path d={path} fill="none" stroke={mode==="cumulative"?"#15966a":"#3B82F6"} strokeWidth="2.8" strokeLinecap="round" vectorEffect="non-scaling-stroke"/>
        {maxValue>0&&<circle cx={pointX} cy={pointY} r="5" fill={mode==="cumulative"?"#15966a":"#3B82F6"} stroke="white" strokeWidth="2"/>}
@@ -169,6 +169,7 @@ function SpendingDailyChart({monthDates,dailyValues,cumulativeValues,digits,regi
     <div className="nvd-y-axis">{ticks.slice().reverse().map((tick,index)=><span key={index}>{axisMoney(tick)}</span>)}</div>
    </div>
    <div className="nvd-selection" dir={region.direction}><span>{mode==="cumulative"?(language==="en"?"Cumulative through selected day":"مجموع هزینه تا روز انتخابی"):(language==="en"?"Spending on selected day":"هزینه روز انتخابی")} · {formatDate(selectedDate,{...region,language,currency,numberSystem:digits})}</span><bdi dir="ltr">{money(mode==="cumulative"?selectedCumulative:selectedDaily)}</bdi></div>
+   {monthlyBudget&&<div className="nvd-budget"><div><span>{text("budget")}</span><bdi dir="ltr">{money(Number(monthlyBudget)||0)}</bdi><strong>{Number(monthlyBudget)>0?formatNumber(currentTotal/Number(monthlyBudget),{...region,language,currency,numberSystem:digits},{style:"percent",maximumFractionDigits:0}):"—"}</strong></div><i><b style={{width:Math.min(100,Number(monthlyBudget)>0?currentTotal/Number(monthlyBudget)*100:0)+"%"}}/></i>{Number(monthlyBudget)>0&&currentTotal>Number(monthlyBudget)&&<small>{language==="en"?"You are over your monthly budget.":"هزینه‌ها از بودجهٔ ماهانه عبور کرده‌اند."}</small>}</div>}
   </section>
   <div className="nvd-controls" dir={region.direction}>
    <div className="nvd-currency"><span aria-hidden="true">{flag}</span><bdi dir="ltr">{currency}</bdi><small>{currencyLabel}</small></div>
@@ -379,7 +380,7 @@ function SpendingPage({items,currency,loc,language,digits,setTab,categoryFilter,
  const pct=(value:number)=>regionPct(value,region);
  return <div className="nvd-shell" dir={region.direction}>
   {categoryFilter&&<div className="nvd-filter"><span>{text("categoryFilter")}: {categoryFilter}</span><button type="button" onClick={clearCategory}>{text("clearFilter")}</button></div>}
-  <SpendingDailyChart monthDates={monthDates} dailyValues={dailyValues} cumulativeValues={cumulativeValues} digits={digits} region={calendarRegion} language={language} currency={currency} country={region.country} currentTotal={currentTotal} setTab={setTab}/>
+  <SpendingDailyChart monthDates={monthDates} dailyValues={dailyValues} cumulativeValues={cumulativeValues} digits={digits} region={calendarRegion} language={language} currency={currency} country={region.country} currentTotal={currentTotal} monthlyBudget={monthlyBudget} setTab={setTab}/>
   <div className="nvd-stats" dir={region.direction}>
    <article className="nvd-card nvd-stat"><small>{language==="en"?"Expense records":"تعداد هزینه‌ها"}</small><b>{formatNumber(monthExpenses.length,{...region,language,numberSystem:digits})}</b></article>
    <article className="nvd-card nvd-stat"><small>{language==="en"?"Daily average":"میانگین روزانه"}</small><bdi dir="ltr">{spendFmt(averageDaily)}</bdi></article>
