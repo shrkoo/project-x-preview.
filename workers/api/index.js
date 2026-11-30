@@ -67,20 +67,20 @@ function renderNovyraEmail({eyebrow,title,intro,actionLabel,actionUrl,notice,foo
   const safeIntro=escapeEmailHtml(intro);
   const safeAction=escapeEmailHtml(actionLabel);
   const safeNotice=escapeEmailHtml(notice);
-  const safeFooter=escapeEmailHtml(footerNote || "این پیام به‌صورت خودکار از طرف تیم NOVYRA ارسال شده است.");
-  const safeEyebrow=escapeEmailHtml(eyebrow || "NOVYRA ACCOUNT");
+  const safeFooter=escapeEmailHtml(footerNote || "این پیام به‌صورت خودکار از طرف تیم HomaAi ارسال شده است.");
+  const safeEyebrow=escapeEmailHtml(eyebrow || "HomaAi ACCOUNT");
   return `<!doctype html>
 <html lang="fa" dir="rtl">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${safeTitle} | NOVYRA</title></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${safeTitle} | HomaAi</title></head>
 <body style="margin:0;padding:0;background:#f3f5f9;font-family:Tahoma,Arial,sans-serif;color:#172033;">
-  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${safeTitle} — NOVYRA</div>
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${safeTitle} — HomaAi</div>
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#f3f5f9;padding:36px 12px;">
     <tr><td align="center">
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;background:#ffffff;border:1px solid #e7eaf0;border-radius:18px;overflow:hidden;">
         <tr><td style="background:#111c31;padding:27px 32px;text-align:left;direction:ltr;">
           <table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr>
             <td style="width:38px;height:38px;border:1px solid #7186a8;border-radius:11px;text-align:center;vertical-align:middle;color:#ffffff;font-size:20px;font-weight:700;">N</td>
-            <td style="padding-left:12px;color:#ffffff;font-size:19px;font-weight:700;letter-spacing:3px;">NOVYRA</td>
+            <td style="padding-left:12px;color:#ffffff;font-size:19px;font-weight:700;letter-spacing:3px;">HomaAi</td>
           </tr></table>
           <div style="margin-top:15px;color:#aebbd0;font-size:10px;letter-spacing:2px;">BUILT FOR YOUR MOMENTS</div>
         </td></tr>
@@ -97,7 +97,7 @@ function renderNovyraEmail({eyebrow,title,intro,actionLabel,actionUrl,notice,foo
           <p style="margin:23px 0 0;color:#7b8495;font-size:12px;line-height:2;">اگر دکمه بالا باز نشد، این نشانی را در مرورگر خود کپی کنید:<br><a href="${safeUrl}" style="color:#345b91;word-break:break-all;text-decoration:underline;">${safeUrl}</a></p>
         </td></tr>
         <tr><td style="padding:26px 24px;background:#fafbfc;border-top:1px solid #edf0f4;text-align:center;">
-          <div style="color:#25334b;font-size:13px;font-weight:700;letter-spacing:1px;">The NOVYRA Team</div>
+          <div style="color:#25334b;font-size:13px;font-weight:700;letter-spacing:1px;">The HomaAi Team</div>
           <div style="margin-top:9px;color:#8992a2;font-size:11px;line-height:1.9;">${safeFooter}</div>
           <table role="presentation" align="center" cellspacing="0" cellpadding="0" border="0" style="margin:20px auto 0;">
             <tr>
@@ -112,12 +112,12 @@ function renderNovyraEmail({eyebrow,title,intro,actionLabel,actionUrl,notice,foo
             <tr>
               <td width="36" height="36" align="center" valign="middle" bgcolor="#172b4d" style="border-radius:9px;color:#ffffff;font-family:Arial,sans-serif;font-size:23px;font-weight:700;letter-spacing:-2px;">N</td>
               <td style="padding-left:10px;text-align:left;vertical-align:middle;">
-                <div style="color:#172b4d;font-family:Arial,sans-serif;font-size:17px;font-weight:700;letter-spacing:2px;">NOVYRA</div>
+                <div style="color:#172b4d;font-family:Arial,sans-serif;font-size:17px;font-weight:700;letter-spacing:2px;">HomaAi</div>
                 <div style="margin-top:2px;color:#9aa4b2;font-size:8px;letter-spacing:2px;">SMARTER DIGITAL EXPERIENCES</div>
               </td>
             </tr>
           </table>
-          <div style="margin-top:17px;color:#667085;font-size:11px;line-height:2;">NOVYRA با تمرکز بر تجربه‌ای هوشمند، ساده و قابل‌اعتماد طراحی شده است.</div>
+          <div style="margin-top:17px;color:#667085;font-size:11px;line-height:2;">HomaAi با تمرکز بر تجربه‌ای هوشمند، ساده و قابل‌اعتماد طراحی شده است.</div>
           <div style="margin-top:10px;color:#a0a8b5;font-size:10px;letter-spacing:1px;">BUILT FOR YOUR MOMENTS</div>
         </td></tr>
       </table>
@@ -236,7 +236,7 @@ async function deliverBusinessReminders(env,db) {
    if(hasMailProvider(env)) {
     try {
      const owner=await db.prepare("SELECT email FROM users WHERE id=?").bind(row.ownerId).first();
-     if(owner?.email) await sendMail(env,owner.email,"یادآوری سررسید کسب‌وکار NOVYRA",renderNovyraEmail({eyebrow:"BUSINESS REMINDER",title:row.title,intro:"یک موعد مالی در فضای کسب‌وکار شما نزدیک یا سررسید شده است.",actionLabel:"ورود به فضای کسب‌وکار",actionUrl:(env.APP_URL||"https://novyra.pages.dev")+"/business",notice:body,footerNote:"این یادآوری بر اساس اطلاعات ثبت‌شده در فضای کسب‌وکار ارسال شده است."}));
+     if(owner?.email) await sendMail(env,owner.email,"یادآوری سررسید کسب‌وکار HomaAi",renderNovyraEmail({eyebrow:"BUSINESS REMINDER",title:row.title,intro:"یک موعد مالی در فضای کسب‌وکار شما نزدیک یا سررسید شده است.",actionLabel:"ورود به فضای کسب‌وکار",actionUrl:(env.APP_URL||"https://novyra.pages.dev")+"/business",notice:body,footerNote:"این یادآوری بر اساس اطلاعات ثبت‌شده در فضای کسب‌وکار ارسال شده است."}));
     } catch(error) { console.error("business-reminder-email",row.id,error); }
    }
    await db.prepare("UPDATE business_reminders SET status='sent',notified_at=? WHERE id=? AND status='pending'").bind(Date.now(),row.id).run();
@@ -354,7 +354,7 @@ const isoDate = value => {
 function shapeSocialPost(row) {
   return {
     id:row.id, body:row.body||"", mediaUrl:row.mediaUrl||null, mediaType:row.mediaType||null, thumbnailUrl:row.thumbnailUrl||null,
-    createdAt:isoDate(row.createdAt), authorId:row.authorId, authorName:row.authorName||"NOVYRA",
+    createdAt:isoDate(row.createdAt), authorId:row.authorId, authorName:row.authorName||"HomaAi",
     likeCount:Number(row.likeCount||0), commentCount:Number(row.commentCount||0),
     likedByMe:Boolean(row.likedByMe),
     likedByNames:(()=>{try{return Array.isArray(row.likedByNames)?row.likedByNames:JSON.parse(row.likedByNames||"[]");}catch{return [];}})(),
@@ -462,7 +462,7 @@ export default {
     if(previous&&Date.now()-Number(previous.sent_at)<60000)return fail("Wait before requesting another code.",429);
     if(!hasMailProvider(env))return json({code:"EMAIL_SEND_FAILED",message:"Email delivery is not configured in this environment.",requestId},503);
     const code=await createSignupCode(db,user.id);
-    await sendMail(env,email,"Your NOVYRA verification code",renderNovyraEmail({eyebrow:"ACCOUNT VERIFICATION",title:"Your verification code",intro:"Enter this 6-digit code in Novyra to activate your account.",actionLabel:code,actionUrl:env.APP_URL||"https://novyra.pages.dev",notice:"This code expires in 10 minutes. Maximum 5 attempts.",footerNote:"If you did not create this account, ignore this email."}));
+    await sendMail(env,email,"Your HomaAi verification code",renderNovyraEmail({eyebrow:"ACCOUNT VERIFICATION",title:"Your verification code",intro:"Enter this 6-digit code in Novyra to activate your account.",actionLabel:code,actionUrl:env.APP_URL||"https://novyra.pages.dev",notice:"This code expires in 10 minutes. Maximum 5 attempts.",footerNote:"If you did not create this account, ignore this email."}));
     return json({ok:true,cooldownSeconds:60});
    }
 
@@ -544,7 +544,7 @@ export default {
     if(!appOrigin) return fail("تنظیمات دامنه احراز هویت زیستی کامل نیست.",503);
     const rpID=new URL(appOrigin).hostname;
     const options=await generateRegistrationOptions({
-      rpName:"NOVYRA",
+      rpName:"HomaAi",
       rpID,
       userName:email,
       userDisplayName:email,
@@ -848,7 +848,7 @@ export default {
       if((pending?.total||0)>=3) return fail("برای ارسال دوباره کمی صبر کن.",429);
       const token=await issueEmailToken(db,user.id,"verify",24*60*60*1000);
       const link=(env.APP_URL || "https://novyra.pages.dev") + "/?verify=" + encodeURIComponent(token);
-      await sendMail(env,target.email,"تأیید ایمیل NOVYRA",renderNovyraEmail({eyebrow:"EMAIL VERIFICATION",title:"تأیید نشانی ایمیل",intro:"برای تکمیل تأیید حساب NOVYRA خود، دکمه زیر را انتخاب کنید.",actionLabel:"تأیید ایمیل",actionUrl:link,notice:"این لینک تا ۲۴ ساعت معتبر است.",footerNote:"اگر این درخواست را ثبت نکرده‌اید، می‌توانید این پیام را نادیده بگیرید."}));
+      await sendMail(env,target.email,"تأیید ایمیل HomaAi",renderNovyraEmail({eyebrow:"EMAIL VERIFICATION",title:"تأیید نشانی ایمیل",intro:"برای تکمیل تأیید حساب HomaAi خود، دکمه زیر را انتخاب کنید.",actionLabel:"تأیید ایمیل",actionUrl:link,notice:"این لینک تا ۲۴ ساعت معتبر است.",footerNote:"اگر این درخواست را ثبت نکرده‌اید، می‌توانید این پیام را نادیده بگیرید."}));
       return json({ok:true,message:"لینک تأیید دوباره ارسال شد."});
     }
     if (path === "/auth/profile" && request.method === "PATCH") {
@@ -964,7 +964,7 @@ export default {
       let emailSent=false;
       if(hasMailProvider(env)) {
         try {
-          await sendMail(env,email,"دعوت به فضای کسب‌وکار NOVYRA",renderNovyraEmail({eyebrow:"BUSINESS WORKSPACE INVITATION",title:"دعوت به همکاری در NOVYRA",intro:"شما برای همکاری در فضای کسب‌وکار "+access.name+" دعوت شده‌اید. نقش شما: "+role,actionLabel:"پذیرش دعوت",actionUrl:inviteUrl,notice:"این دعوت‌نامه تا ۷ روز معتبر است و فقط با حساب همین نشانی ایمیل پذیرفته می‌شود.",footerNote:"اگر این دعوت را انتظار نداشتید، پیام را نادیده بگیرید."}));
+          await sendMail(env,email,"دعوت به فضای کسب‌وکار HomaAi",renderNovyraEmail({eyebrow:"BUSINESS WORKSPACE INVITATION",title:"دعوت به همکاری در HomaAi",intro:"شما برای همکاری در فضای کسب‌وکار "+access.name+" دعوت شده‌اید. نقش شما: "+role,actionLabel:"پذیرش دعوت",actionUrl:inviteUrl,notice:"این دعوت‌نامه تا ۷ روز معتبر است و فقط با حساب همین نشانی ایمیل پذیرفته می‌شود.",footerNote:"اگر این دعوت را انتظار نداشتید، پیام را نادیده بگیرید."}));
           emailSent=true;
         } catch(error) { console.error("business-invite-email",id,error); }
       }
@@ -1296,7 +1296,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
     return json({ok:true,deletedPosts:Number(postCount?.total||0),deletedUsers:Number(userCount?.total||0)});
    }
 
-   // NOVYRA social core — additive routes; existing account and legacy API routes stay intact.
+   // HomaAi social core — additive routes; existing account and legacy API routes stay intact.
    if ((path === "/social/feed" || path === "/social/reels") && request.method === "GET") {
     const reelsOnly = path === "/social/reels";
     const friendsOnly = reelsOnly && url.searchParams.get("friends") === "1";
@@ -1690,7 +1690,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
     try {
       const result=await env.AI.run("@cf/google/gemma-4-26b-a4b-it",{
         messages:[
-          {role:"system",content:"You are NOVYRA AI, a careful and useful multilingual assistant. Reply in the language of the user's latest message. For Persian use clear natural Persian; for Kurdish, respond in Sorani when appropriate. Be accurate, distinguish facts from uncertainty, never invent live web research or actions, and keep answers structured and practical."},
+          {role:"system",content:"You are HomaAi AI, a careful and useful multilingual assistant. Reply in the language of the user's latest message. For Persian use clear natural Persian; for Kurdish, respond in Sorani when appropriate. Be accurate, distinguish facts from uncertainty, never invent live web research or actions, and keep answers structured and practical."},
           ...safeMessages
         ],
         max_tokens:1200
