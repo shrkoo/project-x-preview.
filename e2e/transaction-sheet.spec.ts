@@ -62,7 +62,7 @@ for(const scenario of cases){
   if(scenario.language==="fa"){await sheet.getByRole("button",{name:/انتخاب تاریخ/}).click();await expect(sheet.locator(".nv-tx-calendar")).toBeVisible();await sheet.locator(".nv-tx-calendar-grid:not(.nv-tx-weekdays) button:not(.outside):not(:disabled)").first().click();await expect(sheet.locator(".nv-tx-date-label")).toContainText(/۱۴۰[۰-۹]\/[۰-۹]{2}\/[۰-۹]{2}/);}
   const amount=sheet.locator("#nv-tx-amount");
   await amount.fill("1250000");
-  await expect(amount).toHaveValue(scenario.language==="fa"?"۱,۲۵۰,۰۰۰":"1,250,000");
+  await expect(amount).toHaveValue(scenario.language==="fa"?"۱٬۲۵۰٬۰۰۰":"1,250,000");
   await expect(sheet.locator(".nv-tx-quick button")).toHaveText(scenario.language==="fa"?["+۱۰٬۰۰۰","+۵۰٬۰۰۰","+۱۰۰٬۰۰۰","+۵۰۰٬۰۰۰","+۱٬۰۰۰٬۰۰۰"]:["+10,000","+50,000","+100,000","+500,000","+1,000,000"]);
   if(scenario.language==="fa") await expect(sheet.locator(".nv-tx-amount-words")).toHaveText("یک میلیون و دویست و پنجاه هزار تومان");
   await expect(sheet.locator(".nv-tx-account-toggle")).toContainText(scenario.language==="fa"?"بدون حساب":"No account");
@@ -117,7 +117,7 @@ for(const scenario of cases){
   await page.locator(".nv-p-section-head button").first().click();
   await expect(page.getByText("E2E expense")).toBeVisible();
   await expect(page.getByText("E2E income")).toBeVisible();
-  await expect(page.locator(".nf-transaction").filter({hasText:"E2E expense"})).toContainText(scenario.language==="fa"?"۱٬۲۵۰٬۰۰۰":"1,250,000");
+  await expect(page.locator(".nf-transaction").filter({hasText:"E2E expense"})).toContainText(scenario.language==="fa"?"۱,۲۵۰,۰۰۰":"1,250,000");
   await expect(page.locator(".nf-transaction").filter({hasText:"E2E income"})).toContainText(scenario.language==="fa"?"۵,۰۰۰,۰۰۰":"5,000,000");
   await page.screenshot({path:testInfo.outputPath(`finance-all-transactions-${scenario.width}.png`)});
   await page.locator("nav.homai-bottom-nav button").nth(2).click();
