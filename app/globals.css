@@ -877,7 +877,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #8fc1ff;outline-offse
  .px-footnote{margin-top:12px}
 }
 
-.px-onboarding{overflow-inline:clip;overflow-block:auto;overscroll-behavior-block:contain;-webkit-overflow-scrolling:touch}
+ .px-onboarding{overflow-block:auto;overscroll-behavior-block:contain;-webkit-overflow-scrolling:touch}
 
 
 /* Final identity pass: use the same Project X monogram as the app itself. */
@@ -2028,7 +2028,6 @@ html,body{background:#120c0a!important}
     background:
       radial-gradient(ellipse at 50% 0%,rgba(107,74,53,.34),transparent 39%),
       linear-gradient(180deg,#1a110d 0%,#120c0a 44%,#0d0908 100%)!important;
-    overflow-inline:hidden;
   }
   .social-app-frame{width:100%;max-width:none;min-height:100dvh;margin:0}
   .social-topbar,.social-sidebar,.social-page-heading{display:none!important}
