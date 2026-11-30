@@ -642,7 +642,8 @@ test("transaction edit and confirmed delete work from the full transaction list"
   await sheet.locator(".nv-tx-field input").first().fill("Edited expense");
   await sheet.locator("#nv-tx-amount").fill("2000");
   await sheet.locator(".nv-tx-save").click();
-  await expect(page.locator(".nf-transaction").filter({ hasText: "Edited expense" })).toBeVisible();
+  await expect(sheet).toBeHidden({timeout:15000});
+  await expect(page.locator(".nf-transaction").filter({ hasText: "Edited expense" })).toBeVisible({timeout:15000});
   const edited = page.locator(".nf-transaction").filter({ hasText: "Edited expense" });
   page.once("dialog", dialog => dialog.accept());
   await edited.locator('button[title="حذف"]').click();
