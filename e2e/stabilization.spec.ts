@@ -405,6 +405,7 @@ for (const viewport of [{ width: 360, height: 760 }, { width: 390, height: 844 }
         const moneyStyle=getComputedStyle(money),railStyle=getComputedStyle(rail);
         return{pageWidth:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth,header:rect(header),hero:rect(hero),brand:rect(brand),logo:rect(logo),actions:rect(actions),account:rect(account),scrollPadding:railStyle.scrollPaddingInlineStart,railPadding:railStyle.paddingInlineStart,cardBasis:getComputedStyle(account).flexBasis,money:{letterSpacing:moneyStyle.letterSpacing,wordSpacing:moneyStyle.wordSpacing,direction:moneyStyle.direction,unicodeBidi:moneyStyle.unicodeBidi,text:money.textContent}};
       });
+      console.log("HOMA_HOME_GEOMETRY",JSON.stringify(homeGeometry));
       expect(homeGeometry.pageWidth).toBeLessThanOrEqual(homeGeometry.viewport+1);
       expect(Math.abs(homeGeometry.header.left-homeGeometry.hero.left)).toBeLessThanOrEqual(1);
       expect(Math.abs(homeGeometry.header.right-homeGeometry.hero.right)).toBeLessThanOrEqual(1);
