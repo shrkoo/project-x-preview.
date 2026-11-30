@@ -50,19 +50,20 @@ function HomaHeader({dir,profileLabel,syncLabel,syncStatus,notificationsLabel,on
 }
 function HomaBottomNav({accountType,activeTab,language,onNavigate,onQuickAdd}:{accountType:"personal"|"business";activeTab:Tab;language:string;onNavigate:(tab:Tab)=>void;onQuickAdd:()=>void}){
  const en=language==="en";
+ const label=(fa:string,english:string)=><small className="homai-nav-label">{en?english:fa}</small>;
  return <nav className="homai-bottom-nav" aria-label={en?"Main navigation":"ناوبری اصلی"}>
   {accountType==="business"?<>
-   <button type="button" className={activeTab==="overview"?"active":""} aria-label={en?"Home":"خانه"} aria-current={activeTab==="overview"?"page":undefined} onClick={()=>onNavigate("overview")}><small className="homai-nav-label">{en?"Home":"خانه"}</small><Home size={21}/></button>
-   <button type="button" className={activeTab==="transactions"?"active":""} aria-label={en?"Sales":"فروش"} aria-current={activeTab==="transactions"?"page":undefined} onClick={()=>onNavigate("transactions")}><small className="homai-nav-label">{en?"Sales":"فروش"}</small><ShoppingCart size={21}/></button>
-   <button type="button" className="homai-ai-button" aria-label={en?"AI assistant":"دستیار هوشمند"} onClick={onQuickAdd}><small className="homai-nav-label">{en?"AI":"هوش مصنوعی"}</small><span><Sparkles size={23}/></span></button>
-   <button type="button" className={activeTab==="reports"?"active":""} aria-label={en?"Reports":"گزارش‌ها"} aria-current={activeTab==="reports"?"page":undefined} onClick={()=>onNavigate("reports")}><small className="homai-nav-label">{en?"Reports":"گزارش‌ها"}</small><ChartNoAxesCombined size={21}/></button>
-   <button type="button" className={activeTab==="more"?"active":""} aria-label={en?"Management":"مدیریت"} aria-current={activeTab==="more"?"page":undefined} onClick={()=>onNavigate("more")}><small className="homai-nav-label">{en?"More":"بیشتر"}</small><small className="homai-nav-label">{en?"Settings":"تنظیمات"}</small><Settings size={21}/></button>
+   <button type="button" className={activeTab==="overview"?"active":""} aria-label={en?"Home":"خانه"} aria-current={activeTab==="overview"?"page":undefined} onClick={()=>onNavigate("overview")}>{label("خانه","Home")}<Home size={21}/></button>
+   <button type="button" className={activeTab==="transactions"?"active":""} aria-label={en?"Sales":"فروش"} aria-current={activeTab==="transactions"?"page":undefined} onClick={()=>onNavigate("transactions")}>{label("فروش","Sales")}<ShoppingCart size={21}/></button>
+   <button type="button" className="homai-ai-button" aria-label={en?"AI assistant":"دستیار هوشمند"} onClick={onQuickAdd}>{label("هوش مصنوعی","AI")}<span><Sparkles size={23}/></span></button>
+   <button type="button" className={activeTab==="reports"?"active":""} aria-label={en?"Reports":"گزارش‌ها"} aria-current={activeTab==="reports"?"page":undefined} onClick={()=>onNavigate("reports")}>{label("گزارش‌ها","Reports")}<ChartNoAxesCombined size={21}/></button>
+   <button type="button" className={activeTab==="more"?"active":""} aria-label={en?"Management":"مدیریت"} aria-current={activeTab==="more"?"page":undefined} onClick={()=>onNavigate("more")}>{label("مدیریت","Manage")}<Settings size={21}/></button>
   </>:<>
-   <button type="button" className={activeTab==="overview"||activeTab==="transactions"||activeTab==="manage"?"active":""} aria-label={en?"Home":"خانه"} aria-current={activeTab==="overview"?"page":undefined} onClick={()=>onNavigate("overview")}><Home size={21}/></button>
-   <button type="button" className={activeTab==="spending"?"active":""} aria-label={en?"Stats":"آمار"} aria-current={activeTab==="spending"?"page":undefined} onClick={()=>onNavigate("spending")}><ChartNoAxesCombined size={21}/></button>
-   <button type="button" className="homai-ai-button" aria-label={en?"Quick add":"افزودن سریع"} onClick={onQuickAdd}><span><Sparkles size={23}/></span></button>
-   <button type="button" className={activeTab==="income"?"active":""} aria-label={en?"Goals":"اهداف"} aria-current={activeTab==="income"?"page":undefined} onClick={()=>onNavigate("income")}><small className="homai-nav-label">{en?"Goals":"اهداف"}</small><Target size={21}/></button>
-   <button type="button" className={activeTab==="settings"?"active":""} aria-label={en?"Settings":"تنظیمات"} aria-current={activeTab==="settings"?"page":undefined} onClick={()=>onNavigate("settings")}><Settings size={21}/></button>
+   <button type="button" className={activeTab==="overview"||activeTab==="transactions"||activeTab==="manage"?"active":""} aria-label={en?"Home":"خانه"} aria-current={activeTab==="overview"?"page":undefined} onClick={()=>onNavigate("overview")}>{label("خانه","Home")}<Home size={21}/></button>
+   <button type="button" className={activeTab==="spending"?"active":""} aria-label={en?"Stats":"آمار"} aria-current={activeTab==="spending"?"page":undefined} onClick={()=>onNavigate("spending")}>{label("آمار","Stats")}<ChartNoAxesCombined size={21}/></button>
+   <button type="button" className="homai-ai-button" aria-label={en?"Quick add":"افزودن سریع"} onClick={onQuickAdd}>{label("افزودن","Add")}<span><Sparkles size={23}/></span></button>
+   <button type="button" className={activeTab==="income"?"active":""} aria-label={en?"Goals":"اهداف"} aria-current={activeTab==="income"?"page":undefined} onClick={()=>onNavigate("income")}>{label("اهداف","Goals")}<Target size={21}/></button>
+   <button type="button" className={activeTab==="settings"?"active":""} aria-label={en?"Settings":"تنظیمات"} aria-current={activeTab==="settings"?"page":undefined} onClick={()=>onNavigate("settings")}>{label("تنظیمات","Settings")}<Settings size={21}/></button>
   </>}
  </nav>;
 }
