@@ -967,7 +967,7 @@
     overflow:hidden!important;
     text-overflow:ellipsis!important;
     white-space:nowrap!important;
-    font-family:inherit!important;font-size:10px!important;font-weight:600!important;line-height:1.1!important;
+    font-family:inherit!important;font-size:12px!important;font-weight:600!important;line-height:1.1!important;
     letter-spacing:0!important;
   }
   main.nv-finance .homai-bottom-nav>button.active .homai-nav-label{color:inherit!important}
@@ -1009,4 +1009,8 @@ main.nv-finance select:focus-visible{
 .nv-tx-sheet .nv-tx-footer{position:sticky!important;inset-block-end:0!important;z-index:5!important;background:inherit}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+
+@media (max-width:760px){
+  .nv-finance.nv-personal-v1 .nf-main{padding-block-end:calc(140px + env(safe-area-inset-bottom))!important}
 }
