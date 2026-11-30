@@ -1,4 +1,4 @@
-/* NOVYRA local-first completion pass */
+/* HomaAi local-first completion pass */
 .nv-finance{padding-bottom:calc(180px + env(safe-area-inset-bottom))!important}
 .nv-finance .nf-main,.nv-finance .nf-shell,.nv-finance .nf-settings{padding-bottom:calc(180px + env(safe-area-inset-bottom))!important}
 .nv-finance button,.nv-finance [role="button"],.nv-finance label.nf-file-label{cursor:pointer!important;-webkit-tap-highlight-color:transparent}
@@ -41,7 +41,7 @@
 }
 
 
-/* NOVYRA stabilization pass */
+/* HomaAi stabilization pass */
 .nv-brand-mark{width:36px;height:36px;min-width:36px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.95);border-radius:12px;background:rgba(255,255,255,.78);box-shadow:0 5px 16px rgba(47,128,237,.12);color:#2F80ED;font:800 23px Inter,Vazirmatn,Arial,sans-serif;letter-spacing:0}
 .nvbd-metric{appearance:none!important;-webkit-appearance:none!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:space-between!important;gap:12px!important;width:100%!important;min-width:0!important;min-height:92px!important;padding:14px!important;border:1px solid rgba(255,255,255,.86)!important;border-radius:18px!important;background:rgba(255,255,255,.78)!important;color:#29465f!important;text-align:start!important;font:inherit!important;cursor:pointer!important}
 .nvbd-metric:focus-visible,.nbo-search-result:focus-visible{outline:2px solid #2F80ED!important;outline-offset:3px!important}
