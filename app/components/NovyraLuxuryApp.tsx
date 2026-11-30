@@ -22,7 +22,7 @@ import {languages,languageByCode} from "../data/languages";
 import {calendars,type CalendarCode} from "../data/calendars";
 import {numberSystems,type NumberSystemCode} from "../data/number-systems";
 import {weekdays,type WeekStartCode} from "../data/weekdays";
-import {defaultDateFormat,formatDate,formatMoney,formatNumber,localeForPreferences,readRegionalPreferences,saveRegionalPreferences,weekStart as getWeekStart,detectCountry,profilePreferences,createUserLocale,type UserLocale,compact as regionCompact,pct as regionPct,weekRange,monthLength,monthRange,monthName,weekdayName,type RegionalPreferences} from "../lib/regional-preferences";
+import {defaultDateFormat,formatDate,formatMoney,formatNumber,localeForPreferences,readRegionalPreferences,saveRegionalPreferences,weekStart as getWeekStart,detectCountry,profilePreferences,createUserLocale,type UserLocale,pct as regionPct,weekRange,monthLength,monthRange,monthName,weekdayName,type RegionalPreferences} from "../lib/regional-preferences";
 import {spendingText,regionalSettingsText,regionalSystemLabel,regionalTransferText} from "../lib/i18n-strings";
 const regionalFallback:RegionalPreferences=profilePreferences(detectCountry());
 const fmt=(n:number,digits?:NumberSystemCode)=>{const p=readRegionalPreferences(regionalFallback);return formatNumber(Math.round(n),{...p,...(digits?{numberSystem:digits}:{})},{maximumFractionDigits:0})};
