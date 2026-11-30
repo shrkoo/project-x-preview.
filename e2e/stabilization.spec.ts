@@ -201,7 +201,7 @@ for (const language of ["fa", "en"] as const) {
           await expect(nav.nth(4)).toHaveClass(/active/);
         }
 
-        const quick = page.locator(".nv-ref-dock-center");
+        const quick = page.locator(".homai-ai-button");
         await quick.click();
         if (accountType === "business") {
           await expect(page.getByText(language === "fa" ? "افزودن سریع" : "Quick add")).toBeVisible();
