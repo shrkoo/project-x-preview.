@@ -39,7 +39,7 @@ export function buildCumulativeExpenseSeries(dates: string[], transactions: Arra
   for (const item of transactions) {
     const amount = Number(item.amount);
     const date = String(item.date || "").slice(0, 10);
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || !Number.isFinite(amount) || amount <= 0) continue;
+    if (!/^\d{4}-\d{2}-\\d{2}$/.test(date) || !Number.isFinite(amount) || amount <= 0) continue;
     dailyMap.set(date, (dailyMap.get(date) || 0) + amount);
   }
   const dailyValues = dates.map(date => dailyMap.get(date) || 0);
