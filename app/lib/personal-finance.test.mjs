@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { calculateAccountBalances, buildCumulativeExpenseSeries, localDateKey, localDateOffset, isValidTransfer, parseBankSms, summarizeTransactions, validatePersonalTransaction, resolvePersonalTransactionTitle, transferValidationMessage, nextRecurringDate } from "./personal-finance.ts";
-import { parseMoney, formatMoneyInput } from "./money.ts";
+import { parseMoney, formatMoney as formatSharedMoney, formatMoneyInput } from "./money.ts";
 import { profilePreferences, localeForPreferences, formatDate } from "./regional-preferences.ts";
 
 test("date keys and offsets use the device local calendar day", () => {
@@ -32,6 +32,18 @@ test("cumulative expense series sorts calendar dates before building the running
   );
   assert.deepEqual(result.dates, ["2026-12-01", "2026-12-07", "2026-12-08", "2026-12-09"]);
   assert.deepEqual(result.cumulativeValues, [0, 1270010, 1320010, 1320010]);
+});
+
+test("ten-day Azar series aligns ascending dates with daily and cumulative values", () => {
+  const dates = Array.from({ length: 10 }, (_, index) => `2026-11-${String(22 + index).padStart(2, "0")}`);
+  const result = buildCumulativeExpenseSeries(dates.slice().reverse(), [
+    { date: dates[6], amount: 1270010 },
+    { date: dates[7], amount: 5000 },
+  ]);
+  assert.deepEqual(result.dates, dates);
+  assert.deepEqual(result.dailyValues, [0, 0, 0, 0, 0, 0, 1270010, 5000, 0, 0]);
+  assert.deepEqual(result.cumulativeValues, [0, 0, 0, 0, 0, 0, 1270010, 1275010, 1275010, 1275010]);
+  assert.ok(result.cumulativeValues.every((value, index, values) => index === 0 || value >= values[index - 1]));
 });
 
 test("cumulative expense series is monotonic and stays flat on zero-spend days", () => {
@@ -107,6 +119,13 @@ test("grouped Latin and Persian amounts parse in the selected Toman currency", (
   assert.equal(parseMoney("100,000", "IRT"), 100000);
   assert.equal(parseMoney("۱۰۰٬۰۰۰", "IRT"), 100000);
   assert.equal(parseMoney("۱۰۰٬۰۰۰", "IRR"), 100000);
+});
+
+test("shared money formatter keeps Persian digits and consistent comma grouping across signed and zero values", () => {
+  const locale = "fa-IR-u-ca-persian-nu-arabext";
+  assert.equal(formatSharedMoney(-10, "IRT", locale), "−۱۰ تومان");
+  assert.equal(formatSharedMoney(1000, "IRT", locale), "۱,۰۰۰ تومان");
+  assert.equal(formatSharedMoney(0, "IRT", locale), "۰ تومان");
 });
 
 test("amount input uses Persian digits and the Persian thousands separator", () => {
