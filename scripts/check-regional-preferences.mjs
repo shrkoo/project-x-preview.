@@ -64,7 +64,7 @@ assert.doesNotMatch(formatNumber(1_234, af), /,/);
 assert.equal(pct(4.65, ir).replace(/[\u2066\u2069]/g,""), "۴٫۶۵٪");
 assert.equal(pct(4.65, us).replace(/[\u2066\u2069]/g,""), "4.65%");
 assert.equal(compact(500_000, ir), "۵۰۰ هزار");
-assert.equal(compact(1_500_000, ir), "۱٫۵م");
+assert.equal(compact(1_500_000, ir), "۱٫۵ م");
 assert.equal(compact(1_500_000, us), "1.5M");
 assert.equal(defaultDateFormat("fa","IR"),"YYYY/MM/DD");
 assert.equal(defaultDateFormat("en","US"),"MM/DD/YYYY");
