@@ -1192,3 +1192,27 @@ main.nv-finance .homai-header-back{
   .nv-finance .homai-header-brand{max-inline-size:calc(100% - 150px)!important}
   .nv-finance .homai-header-brand .nf-brand-wordmark{font-size:13px!important}
 }
+
+
+/* Reserve only the dock's real footprint; keep the last home section reachable without a blank tail. */
+@media(max-width:760px){
+  main.nv-finance .nf-main,
+  main.nv-finance.nv-personal-v1 .nf-main,
+  main.nv-finance.nv-business-workspace .nf-main,
+  .nv-finance.nv-personal-v1 .nf-main{
+    padding-block-end:calc(100px + 2 * env(safe-area-inset-bottom))!important;
+  }
+  .nv-finance.nv-personal-v1 .nv-p-account-cards{
+    padding-inline:6px!important;
+    scroll-padding-inline:6px!important;
+    scroll-snap-type:x mandatory!important;
+  }
+  .nv-finance.nv-personal-v1 .nv-p-account-card{scroll-snap-align:start!important}
+  .nv-finance.nv-personal-v1 .nv-p-category-strip{
+    padding-inline:6px!important;
+    scroll-padding-inline:6px!important;
+    scroll-snap-type:x mandatory!important;
+    overscroll-behavior-inline:contain!important;
+  }
+  .nv-finance.nv-personal-v1 .nv-p-category-strip>button{scroll-snap-align:start!important}
+}
