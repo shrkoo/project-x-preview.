@@ -3960,7 +3960,7 @@
 }
 
 /* HomaAi Analytics screen — precise glass/RTL layout overrides */
-.nv-finance[dir] .nv-ref-spending-page{direction:inherit!important;text-align:start!important;padding:0 16px calc(110px + env(safe-area-inset-bottom))!important;background:transparent!important;display:flex!important;flex-direction:column!important}
+.nv-finance[dir] .nv-ref-spending-page{direction:inherit!important;text-align:start!important;padding:0 16px calc(150px + env(safe-area-inset-bottom))!important;background:transparent!important;display:flex!important;flex-direction:column!important}
 .nv-finance[dir] .nv-ref-spending-page .nv-spend-total{margin:0!important;padding:18px!important;border-radius:28px!important;background:rgba(255,255,255,.6)!important;backdrop-filter:blur(14px)!important;border:1px solid rgba(255,255,255,.75)!important;box-shadow:0 8px 24px rgba(59,130,246,.08)!important}
 .nv-finance[dir] .nv-spend-total-head small{font-size:13px!important;color:#64748B!important}.nv-finance[dir] .nv-spend-total-head h2{font-size:28px!important;font-weight:800!important;color:#0F172A!important;margin:4px 0 0!important}.nv-finance[dir] .nv-spend-change-inline{font-size:11px!important;color:#EF4444!important;margin-inline-start:6px!important}.nv-finance[dir] .nv-spend-total-head>button{width:36px!important;height:36px!important;min-width:36px!important;border-radius:50%!important;background:#fff!important;color:#3B82F6!important;display:grid!important;place-items:center!important}
 .nv-finance[dir] .nv-spend-chart{grid-template-columns:minmax(0,1fr) 42px!important;grid-template-rows:190px auto!important;direction:inherit!important;gap:0 8px!important;margin-top:14px!important}.nv-finance[dir] .nv-spend-y{grid-column:2!important;grid-row:1!important;align-items:flex-start!important;color:#94A3B8!important;font-size:11px!important}.nv-finance[dir] .nv-spend-plot{grid-column:1!important;grid-row:1!important;position:relative!important;min-width:0!important;overflow:visible!important}.nv-finance[dir] .nv-spend-plot svg{transform:scaleX(-1)!important;touch-action:pan-y!important}.nv-finance[dir] .nv-spend-axis{direction:inherit!important;grid-column:1!important;grid-row:2!important;margin-top:6px!important;color:#94A3B8!important;font-size:11px!important}.nv-finance[dir] .nv-spend-dot{transform:translate(50%,-50%)!important;width:10px!important;height:10px!important;border:2px solid #22A06B!important;background:#fff!important;z-index:4!important}.nv-finance[dir] .nv-spend-bubble{transform:translate(50%,-115%)!important;border:1px solid #22A06B!important;border-radius:999px!important;background:#fff!important;color:#16A34A!important;font-size:12px!important;font-weight:700!important;padding:4px 9px!important;white-space:nowrap!important;z-index:5!important}.nv-finance[dir] .nv-spend-tooltip{display:none!important}.nv-finance[dir] .nv-spend-demo-flag{position:absolute!important;top:7px!important;inset-inline-start:8px!important;z-index:5!important;font:700 9px/1 Vazirmatn,sans-serif!important;color:#64748B!important;background:rgba(255,255,255,.8)!important;border-radius:999px!important;padding:4px 6px!important}
@@ -4012,7 +4012,7 @@
 .nv-finance.nv-home-active.home-screen[dir] .profile-btn .nv-profile-initial,.nv-finance.an-screen-active[dir] .profile-btn .nv-profile-initial{display:none!important}
 .nv-finance.nv-home-active.home-screen[dir] .profile-btn svg,.nv-finance.an-screen-active[dir] .profile-btn svg{display:block!important;flex:0 0 18px!important;width:18px!important;height:18px!important}
 .nv-finance.nv-home-active.home-screen[dir] .profile-btn span,.nv-finance.an-screen-active[dir] .profile-btn span{display:inline!important;color:#0F172A!important;font-size:14px!important}
-.nv-finance.nv-home-active.home-screen[dir] .nf-main{max-width:430px!important;margin:0 auto!important;padding:8px 16px calc(110px + env(safe-area-inset-bottom))!important}
+.nv-finance.nv-home-active.home-screen[dir] .nf-main{max-width:430px!important;margin:0 auto!important;padding:8px 16px calc(150px + env(safe-area-inset-bottom))!important}
 .nv-finance.nv-home-active.home-screen[dir] .nv-ref-balance{
   margin:6px 0 0!important;padding:0!important;background:transparent!important;border:0!important;border-radius:0!important;
   box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
@@ -4120,8 +4120,8 @@
   box-shadow:0 7px 18px rgba(59,130,246,.2)!important;
 }
 .nv-finance.nv-home-active.home-screen[dir] .nv-ref-dock>button:active,.nv-finance.an-screen-active[dir] .nv-ref-dock>button:active{transform:scale(.97)!important;transition:transform .2s ease!important}
-.nv-finance.an-screen-active[dir] .nf-main{max-width:430px!important;margin:0 auto!important;padding:8px 0 calc(110px + env(safe-area-inset-bottom))!important}
-.nv-finance.an-screen-active[dir] .an-screen{max-width:430px!important;margin:0 auto!important;padding:0 16px calc(110px + env(safe-area-inset-bottom))!important}
+.nv-finance.an-screen-active[dir] .nf-main{max-width:430px!important;margin:0 auto!important;padding:8px 0 calc(150px + env(safe-area-inset-bottom))!important}
+.nv-finance.an-screen-active[dir] .an-screen{max-width:430px!important;margin:0 auto!important;padding:0 16px calc(150px + env(safe-area-inset-bottom))!important}
 .nv-finance.an-screen-active[dir] .an-screen .nv-spend-chart{grid-template-columns:42px minmax(0,1fr)!important;grid-template-rows:190px auto!important;direction:inherit!important;gap:0 8px!important}
 .nv-finance.an-screen-active[dir] .an-screen .nv-spend-y{grid-column:1!important;grid-row:1!important;align-items:flex-start!important}
 .nv-finance.an-screen-active[dir] .an-screen .nv-spend-plot{grid-column:2!important;grid-row:1!important;position:relative!important;min-width:0!important;overflow:visible!important}
@@ -4164,7 +4164,7 @@
   width:auto!important;min-width:112px!important;max-width:none!important;flex:0 0 auto!important;
 }
 .nv-finance.an-screen-active[dir] .nf-main{
-  padding-top:0!important;padding-bottom:calc(110px + env(safe-area-inset-bottom))!important;
+  padding-top:0!important;padding-bottom:calc(150px + env(safe-area-inset-bottom))!important;
 }
 .nv-finance.an-screen-active[dir] .an-screen{
   margin-top:0!important;padding-top:0!important;
@@ -5377,7 +5377,7 @@ main#analytics-screen.nv-finance.an-screen-active .nv-spend-quick{scroll-padding
 /* Root mobile layout corrections: shared sizing, chart coordinates, and stable dock. */
 .nv-finance,.nv-finance *{box-sizing:border-box}
 .nv-finance{max-width:100%;overflow-inline:clip}
-main#analytics-screen.nv-finance.an-screen-active .nf-main{padding-block-end:calc(112px + env(safe-area-inset-bottom))!important;overflow-inline:clip!important}
+main#analytics-screen.nv-finance.an-screen-active .nf-main{padding-block-end:calc(150px + env(safe-area-inset-bottom))!important;overflow-inline:clip!important}
 main#analytics-screen.nv-finance.an-screen-active .nv-ref-spending-page{width:100%!important;max-width:430px!important;min-width:0!important;padding-inline:16px!important;margin-inline:auto!important;overflow-inline:clip!important}
 main#analytics-screen.nv-finance.an-screen-active .chx-wrap{display:grid!important;grid-template-columns:78px minmax(0,1fr)!important;column-gap:8px!important;align-items:start!important;width:100%!important;min-width:0!important;overflow:visible!important}
 main#analytics-screen.nv-finance.an-screen-active[dir="ltr"] .chx-wrap{grid-template-columns:minmax(0,1fr) 78px!important}
@@ -5411,7 +5411,7 @@ main#analytics-screen.nv-finance.an-screen-active .nv-spend-quick>.an-quick-card
 main#analytics-screen.nv-finance.an-screen-active nav.nf-mobile-dock.nv-ref-dock{position:fixed!important;z-index:11000!important;inset-inline:12px!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;width:auto!important;max-width:520px!important;height:68px!important;min-height:68px!important;margin-inline:auto!important;padding:6px 8px calc(6px + env(safe-area-inset-bottom))!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;align-items:center!important;gap:0!important;transform:none!important;contain:layout paint!important}
 main#analytics-screen.nv-finance.an-screen-active nav.nf-mobile-dock.nv-ref-dock>button{grid-column:auto!important;position:relative!important;inset:auto!important;transform:none!important;width:100%!important;min-width:0!important;height:52px!important;min-height:52px!important;margin:0!important}
 main#analytics-screen.nv-finance.an-screen-active nav.nf-mobile-dock.nv-ref-dock>button.nv-ref-dock-center{grid-column:3!important;justify-self:center!important;align-self:center!important;width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important;transform:none!important}
-.nv-finance.nv-personal-v1 .nf-main{padding-block-end:calc(112px + env(safe-area-inset-bottom))!important;scroll-padding-block-end:calc(112px + env(safe-area-inset-bottom))!important}
+.nv-finance.nv-personal-v1 .nf-main{padding-block-end:calc(150px + env(safe-area-inset-bottom))!important;scroll-padding-block-end:calc(150px + env(safe-area-inset-bottom))!important}
 .nv-finance.nv-personal-v1 .nv-p-transactions{height:auto!important;min-height:0!important;max-height:none!important;padding-block-end:0!important;margin-block:0 12px!important;align-content:start!important;gap:12px!important;overflow:visible!important}
 .nv-finance.nv-personal-v1 nav.nf-mobile-dock.nv-ref-dock.nv-p-dock{position:fixed!important;inset-inline:12px!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;width:auto!important;max-width:520px!important;transform:none!important}
 .nv-finance.nv-personal-v1 .nv-p-date-filters{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;width:100%!important;min-width:0!important}
