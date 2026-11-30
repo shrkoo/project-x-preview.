@@ -434,9 +434,9 @@ for (const viewport of [{ width: 360, height: 760 }, { width: 390, height: 844 }
       expect(homeGeometry.logo.left).toBeGreaterThanOrEqual(homeGeometry.header.left);
       expect(homeGeometry.logo.right).toBeLessThanOrEqual(homeGeometry.header.right);
       expect(homeGeometry.brand.right).toBeGreaterThan(homeGeometry.actions.right);
-      expect(homeGeometry.scrollPadding).toBe("0px");
-      expect(homeGeometry.railPadding).toBe("0px");
-      expect(homeGeometry.cardBasis).toBe("80%");
+      expect(homeGeometry.scrollPadding).toBe("16px");
+      expect(homeGeometry.railPadding).toBe("16px");
+      expect(homeGeometry.cardBasis).toBe("85%");
       expect(["normal","0px"]).toContain(homeGeometry.money.letterSpacing);
       expect(homeGeometry.money.wordSpacing).toBe("0px");
       expect(homeGeometry.money.direction).toBe("ltr");
