@@ -2077,10 +2077,10 @@ body{position:relative!important}
 /* HomaAi mobile layout contract — single source of truth for 360–412px screens.
    These rules intentionally replace conflicting legacy dimensions in the cascade. */
 .nv-finance,.nv-finance *{box-sizing:border-box}
-.nv-finance{width:100%;max-width:100%;min-width:0;overflow-inline:clip}
+ .nv-finance{width:100%;max-width:100%;min-width:0}
 .nv-finance .nf-shell,.nv-finance .nf-main,.nv-finance .nv-ref-spending-page,
 .nv-finance .nv-p-transactions,.nv-finance .nv-spend-total{min-width:0;max-width:100%}
-.nv-finance .nf-main{width:100%;overflow-inline:clip}
+ .nv-finance .nf-main{width:100%}
 .nv-finance .nv-spend-total{height:auto;min-height:0;overflow:visible}
 .nv-finance .chx-wrap{display:grid;grid-template-columns:minmax(0,1fr) 78px;grid-template-rows:auto auto 228px auto auto;gap:8px;width:100%;min-width:0;max-width:100%;padding:0;overflow:visible}
 .nv-finance .chx-toolbar{grid-column:1/-1;grid-row:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:8px;width:100%;min-width:0;margin:0;padding:0}
