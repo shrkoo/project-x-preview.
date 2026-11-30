@@ -36,6 +36,7 @@ for (const expected of cases) {
   assert.equal(userLocale.currencyInfo.code, expected.currency, expected.country + " locale currency code");
   assert.equal(userLocale.firstDayOfWeek, expected.firstDay, expected.country + " first day of week");
   assert.ok(userLocale.currencyInfo.symbol.length > 0, expected.country + " currency symbol");
+  if (expected.currency === "IRT") assert.equal(userLocale.currencyInfo.fractionDigits, 0, "Toman has no decimal digits");
   assert.ok(userLocale.separators.group.length > 0 && userLocale.separators.decimal.length > 0, expected.country + " number separators");
   assert.ok(formatMoney(1_234, prefs).length > 0, expected.country + " money");
   assert.ok(formatNumber(1_234, prefs).length > 0, expected.country + " number");
