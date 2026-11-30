@@ -444,6 +444,18 @@ for (const viewport of [{ width: 360, height: 760 }, { width: 390, height: 844 }
       expect(geometry.highlightRatio).toBeLessThanOrEqual(0.86);
       expect(geometry.carouselBackground).toBe("rgba(0, 0, 0, 0)");
       expect(geometry.selectedDay).toBe(geometry.selectedDayMax);
+      const chartSeries = await page.locator(".nvd-svg").evaluate(svg => ({
+        dates: (svg.getAttribute("data-chart-dates") || "").split(",").filter(Boolean),
+        daily: (svg.getAttribute("data-daily-values") || "").split(",").map(Number),
+        cumulative: (svg.getAttribute("data-cumulative-values") || "").split(",").map(Number),
+        direction: getComputedStyle(svg).direction,
+        mode: svg.getAttribute("data-chart-mode"),
+      }));
+      expect(chartSeries.direction).toBe("ltr");
+      expect(chartSeries.dates).toEqual([...chartSeries.dates].sort());
+      expect(chartSeries.cumulative.every((value,index,values)=>index===0||value>=values[index-1])).toBeTruthy();
+      expect(await page.locator(".nvd-point-tooltip bdi").innerText()).toBe(await page.locator(".nvd-selection bdi").innerText());
+      expect(chartSeries.mode).toBe("cumulative");
       expect(geometry.centerOffset).toBeLessThanOrEqual(2);
       expect(geometry.heading!.bottom).toBeLessThanOrEqual(geometry.chart!.top+2);
       expect(geometry.chart!.bottom).toBeLessThanOrEqual(geometry.controls!.top+2);
@@ -453,9 +465,16 @@ for (const viewport of [{ width: 360, height: 760 }, { width: 390, height: 844 }
       expect(geometry.changeCount).toBeLessThanOrEqual(1);
       await page.screenshot({path:`test-results/homai-analytics-${viewport.width}.png`,fullPage:true});
       await page.locator(".nvd-range button").nth(0).click();
+      await expect.poll(async()=> (await page.locator(".nvd-svg").getAttribute("data-chart-dates")||"").split(",").filter(Boolean).length).toBe(Math.min(7,chartSeries.dates.length));
       await page.locator(".nvd-range button").nth(1).click();
+      await expect.poll(async()=> (await page.locator(".nvd-svg").getAttribute("data-chart-dates")||"").split(",").filter(Boolean).length).toBe(chartSeries.dates.length);
       await page.locator(".nvd-mode button").nth(1).click();
       await expect(page.locator(".nvd-mode button").nth(1)).toHaveAttribute("aria-pressed","true");
+      await expect(page.locator(".nvd-svg")).toHaveAttribute("data-chart-mode","daily");
+      const dailySeries = (await page.locator(".nvd-svg").getAttribute("data-daily-values")||"").split(",").map(Number);
+      expect(dailySeries.some(value=>value>0)).toBeTruthy();
+      await page.locator(".nvd-mode button").nth(0).click();
+      await expect(page.locator(".nvd-svg")).toHaveAttribute("data-chart-mode","cumulative");
       await page.locator(".homai-bottom-nav button").nth(0).click();
       await expect(page.locator(".nv-p-home")).toBeVisible();
       await page.locator(".nv-p-home .nv-p-section").last().locator(".nv-p-section-head button").click();
