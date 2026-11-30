@@ -28,7 +28,9 @@ export function formatMoney(amount:number,currency:string,locale:string,options:
  if(!labels)return "\u2066"+new Intl.NumberFormat(locale,{style:"currency",currency:code,minimumFractionDigits:digits,maximumFractionDigits:digits}).format(value)+"\u2069";
  const label=labels[language]||labels.en||code,absolute=Math.abs(value),symbolOnly=/^(\$|CA\$|A\$|£|€|₺|₹)$/.test(label);
  const minimumFractionDigits=digits;
- const number=new Intl.NumberFormat(locale,{minimumFractionDigits,maximumFractionDigits:digits,useGrouping:true}).format(absolute);
+ const numberingSystem=(()=>{try{return new Intl.Locale(locale).numberingSystem||"latn"}catch{return "latn"}})();
+ const numberLocale=language==="fa"?"en-US-u-nu-"+numberingSystem:locale;
+ const number=new Intl.NumberFormat(numberLocale,{minimumFractionDigits,maximumFractionDigits:digits,useGrouping:true}).format(absolute);
  const negative=value<0?"−":"";
  const placeBefore=currencySymbolBefore(code,language,locale);
  const rendered=placeBefore?negative+label+(symbolOnly?"":" ")+number:negative+number+" "+label;
