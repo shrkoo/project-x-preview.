@@ -1,6 +1,6 @@
 /* HomaAi responsive dashboard consolidation — scoped to the app, no auth/storage changes. */
 @media (max-width: 600px) {
-  html, body { width:100%; max-width:100%; overflow-x:hidden; }
+  html, body { width:100%; max-width:100%; overflow-inline:clip; }
   body { margin:0; }
   .nv-finance {
     box-sizing:border-box!important;
@@ -10,7 +10,7 @@
     min-width:0!important;
     min-height:100svh!important;
     margin-inline:auto!important;
-    overflow-x:clip!important;
+    overflow-inline:clip!important;
   }
   .nv-finance .nf-topbar {
     box-sizing:border-box!important;
@@ -752,4 +752,10 @@
     pointer-events:none!important;
     background:linear-gradient(180deg,transparent 0%,var(--paper,#fbfaf6) 32%,var(--paper,#fbfaf6) 100%)!important;
   }
+}
+
+/* Explicitly preserve RTL flex start: brand on the right, actions on the left. */
+@media (max-width:760px){
+  main.nv-finance .homai-header[dir="rtl"]{flex-direction:row!important}
+  main.nv-finance .homai-header[dir="ltr"]{flex-direction:row!important}
 }
