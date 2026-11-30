@@ -20,9 +20,13 @@ export const CURRENCY_DISPLAY_LABELS:Record<string,Record<string,string>>={
  CAD:{fa:"دلار کانادا",en:"CA$",ar:"دولار كندي",tr:"CA$",de:"CA$",fr:"CA$",hi:"CA$",tg:"CA$",ps:"CA$"},AUD:{fa:"دلار استرالیا",en:"A$",ar:"دولار أسترالي",tr:"A$",de:"A$",fr:"A$",hi:"A$",tg:"A$",ps:"A$"},
  IQD:{fa:"دینار",en:"IQD",ar:"دينار",tr:"IQD",de:"Irakischer Dinar",fr:"dinar irakien",hi:"इराकी दीनार",tg:"динори Ироқ",ps:"عراقي دینار"},TJS:{fa:"سامانی",en:"TJS",ar:"ساموني",tr:"TJS",de:"Somoni",fr:"somoni",hi:"सोमोनी",tg:"сомонӣ",ps:"ساماني"},INR:{fa:"روپیه",en:"₹",ar:"روبية",tr:"₹",de:"₹",fr:"₹",hi:"₹",tg:"₹",ps:"₹"}
 };
-function moneyNumberLocale(locale:string,language:string):string {
- if(language!=="fa")return locale;
- try{return "en-US-u-nu-"+(new Intl.Locale(locale).numberingSystem||"arabext")}catch{return "en-US-u-nu-arabext"}
+function formatMoneyNumber(value:number,locale:string,language:string,options:Intl.NumberFormatOptions):string {
+ const formatted=new Intl.NumberFormat(language==="fa"?"en-US":locale,options).format(value);
+ if(language!=="fa")return formatted;
+ let system="arabext";
+ try{system=new Intl.Locale(locale).numberingSystem||"arabext"}catch{}
+ const digits=numberSystems.find(item=>item.code===system)?.digits||"۰۱۲۳۴۵۶۷۸۹";
+ return formatted.replace(/[0-9]/g,digit=>digits[Number(digit)]);
 }
 export function formatMoney(amount:number,currency:string,locale:string,options:MoneyOptions={}):string {
  if(options.hidden)return MONEY_HIDDEN_TEXT;
@@ -32,7 +36,7 @@ export function formatMoney(amount:number,currency:string,locale:string,options:
  if(!labels)return "\u2066"+new Intl.NumberFormat(locale,{style:"currency",currency:code,minimumFractionDigits:digits,maximumFractionDigits:digits}).format(value)+"\u2069";
  const label=labels[language]||labels.en||code,absolute=Math.abs(value),symbolOnly=/^(\$|CA\$|A\$|£|€|₺|₹)$/.test(label);
  const minimumFractionDigits=digits;
- const number=new Intl.NumberFormat(moneyNumberLocale(locale,language),{minimumFractionDigits,maximumFractionDigits:digits,useGrouping:true}).format(absolute);
+ const number=formatMoneyNumber(absolute,locale,language,{minimumFractionDigits,maximumFractionDigits:digits,useGrouping:true});
  const negative=value<0?"−":"";
  const placeBefore=currencySymbolBefore(code,language,locale);
  const rendered=placeBefore?negative+label+(symbolOnly?"":" ")+number:negative+number+" "+label;
@@ -86,5 +90,5 @@ export const formatLegacyMoney = formatMoney;
 export function formatMoneyInput(amount:number,locale:string,maximumFractionDigits=2):string {
   if(!Number.isFinite(amount))return "";
   const language=String(locale||"en").split("-")[0].toLowerCase();
-  return new Intl.NumberFormat(moneyNumberLocale(locale,language),{maximumFractionDigits,useGrouping:true}).format(amount);
+  return formatMoneyNumber(amount,locale,language,{maximumFractionDigits,useGrouping:true});
 }
