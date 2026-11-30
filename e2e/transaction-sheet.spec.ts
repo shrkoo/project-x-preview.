@@ -52,7 +52,7 @@ for(const scenario of cases){
   const sheet=page.getByRole("dialog",{name:/New expense|هزینه جدید/});
   await expect(sheet).toBeVisible();
   await page.screenshot({path:testInfo.outputPath(`finance-expense-${scenario.width}.png`)});
-  await expect(page.locator("nav.nv-ref-dock")).toBeHidden();
+  await expect(page.locator("nav.homai-bottom-nav")).toBeHidden();
   await expect(sheet.locator(".nv-tx-save")).toBeVisible();
   await expect(sheet.locator(".nv-tx-date-chips button").nth(0)).toHaveClass(/selected/);
   await sheet.locator(".nv-tx-date-chips button").nth(0).click();
@@ -99,9 +99,9 @@ for(const scenario of cases){
   await addAmountCase("Pasted Persian 500000","paste");
   await addAmountCase("Preset 500000","chip");
   await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem("novyra-recurring:tx-e2e-user")||"[]").length)).toBe(1);
-  await expect(page.locator("nav.nv-ref-dock")).toBeVisible();
+  await expect(page.locator("nav.homai-bottom-nav")).toBeVisible();
 
-  await page.locator("nav.nv-ref-dock button").nth(2).click();
+  await page.locator("nav.homai-bottom-nav button").nth(2).click();
   await page.getByRole("button",{name:scenario.language==="en"?/^Income$/:/^درآمد$/}).click();
   const incomeSheet=page.getByRole("dialog",{name:/New income|درآمد جدید/});
   await expect(incomeSheet).toBeVisible();
@@ -120,7 +120,7 @@ for(const scenario of cases){
   await expect(page.locator(".nf-transaction").filter({hasText:"E2E expense"})).toContainText(scenario.language==="fa"?"۱٬۲۵۰٬۰۰۰":"1,250,000");
   await expect(page.locator(".nf-transaction").filter({hasText:"E2E income"})).toContainText(scenario.language==="fa"?"۵٬۰۰۰٬۰۰۰":"5,000,000");
   await page.screenshot({path:testInfo.outputPath(`finance-all-transactions-${scenario.width}.png`)});
-  await page.locator("nav.nv-ref-dock button").nth(2).click();
+  await page.locator("nav.homai-bottom-nav button").nth(2).click();
   await page.getByRole("button",{name:scenario.language==="en"?/^Expense$/:/^هزینه$/}).click();
   const transferSheet=page.getByRole("dialog");
   await expect(transferSheet).toBeVisible();
@@ -156,7 +156,7 @@ for(const scenario of cases){
   await expect(transferRow).toHaveCount(0);
   await expect.poll(()=>remoteItems.some(item=>item.kind==="transfer")).toBe(false);
 
-  await page.locator("nav.nv-ref-dock button").nth(2).click();
+  await page.locator("nav.homai-bottom-nav button").nth(2).click();
   await page.getByRole("button",{name:scenario.language==="en"?/Expense/:/هزینه/}).click();
   const smsSheet=page.getByRole("dialog");
   await expect(smsSheet.locator("#nv-tx-amount")).toHaveValue("");
