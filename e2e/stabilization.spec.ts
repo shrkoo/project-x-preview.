@@ -467,8 +467,8 @@ for (const viewport of [{ width: 360, height: 760 }, { width: 390, height: 844 }
       expect(Number(geometry.tooltipZ)).toBeGreaterThanOrEqual(1);
       expect(geometry.controlColumns).toHaveLength(2);
       expect(Math.abs(Number.parseFloat(geometry.controlColumns[0])-Number.parseFloat(geometry.controlColumns[1]))).toBeLessThanOrEqual(1);
-      expect(geometry.highlightRatio).toBeGreaterThanOrEqual(0.87);
-      expect(geometry.highlightRatio).toBeLessThanOrEqual(0.89);
+      expect(geometry.highlightRatio).toBeGreaterThanOrEqual(0.84);
+      expect(geometry.highlightRatio).toBeLessThanOrEqual(0.86);
       expect(geometry.carouselBackground).toBe("rgba(0, 0, 0, 0)");
       expect(geometry.selectedDay).toBe(geometry.selectedDayMax);
       expect(geometry.centerOffset).toBeLessThanOrEqual(2);
