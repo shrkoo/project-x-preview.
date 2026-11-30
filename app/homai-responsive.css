@@ -1218,6 +1218,15 @@ main.nv-finance .homai-header-back{
 }
 
 
+/* Beat the older main.nv-finance mobile rules that previously reintroduced a 18vw clamp. */
+main.nv-finance .homai-header-brand{
+  min-inline-size:max-content!important;max-inline-size:none!important;overflow:visible!important;
+}
+main.nv-finance .homai-header-brand .nf-brand-wordmark{
+  flex:0 0 auto!important;inline-size:max-content!important;min-inline-size:max-content!important;
+  max-inline-size:none!important;overflow:visible!important;text-overflow:clip!important;
+  white-space:nowrap!important;direction:ltr!important;unicode-bidi:isolate!important;
+}
 /* Final shared header contract: stable RTL/LTR columns and an untruncated isolated Latin wordmark. */
 .nv-finance .homai-header{
   display:grid!important;grid-template-columns:minmax(max-content,auto) minmax(0,1fr) auto!important;
