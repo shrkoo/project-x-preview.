@@ -26,6 +26,18 @@ test("opening balances are included before income, expense and transfers", () =>
   assert.deepEqual(calculateAccountBalances(events, { Cash: 1000, Bank: 50 }), { Cash: 650, Bank: 150 });
 });
 
+test("account balances preserve unassigned transactions and ignore malformed amounts or partial transfers", () => {
+  const events = [
+    { id: "legacy-expense", kind: "expense", amount: 100 },
+    { id: "income", kind: "income", amount: 200, account: "Bank" },
+    { id: "transfer", kind: "transfer", amount: 50, fromAccount: "Bank", toAccount: "Cash" },
+    { id: "partial-transfer", kind: "transfer", amount: 900, fromAccount: "Bank" },
+    { id: "negative-expense", kind: "expense", amount: -20, account: "Cash" },
+  ];
+  assert.deepEqual(calculateAccountBalances(events, { Cash: 100, Bank: 200 }), { Cash: 50, Bank: 350, "نقدی": -100 });
+  assert.deepEqual(summarizeTransactions(events), { income: 200, expense: 100 });
+});
+
 test("transfer changes account balances but not income or expense totals", () => {
   const events = [
     { id: "i", kind: "income", amount: 1000, account: "Cash" },
