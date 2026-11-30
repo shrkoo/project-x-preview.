@@ -967,7 +967,7 @@
     overflow:hidden!important;
     text-overflow:ellipsis!important;
     white-space:nowrap!important;
-    font:600 10px/1.1 inherit!important;
+    font-family:inherit!important;font-size:10px!important;font-weight:600!important;line-height:1.1!important;
     letter-spacing:0!important;
   }
   main.nv-finance .homai-bottom-nav>button.active .homai-nav-label{color:inherit!important}
