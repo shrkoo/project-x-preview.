@@ -4324,7 +4324,7 @@ main.nv-finance button.nf-brand{width:48px!important;min-width:48px!important;mi
 .nv-finance.nv-personal-v1{background:linear-gradient(180deg,#b9e1f8 0%,#dcefff 38%,#f7fbff 100%)!important;color:#18334e!important;min-height:100dvh}
 .nv-personal-v1 .nf-shell,.nv-personal-v1 .nf-main{background:transparent!important}
 .nv-personal-v1 .nf-topbar{background:rgba(255,255,255,.76)!important;border:1px solid rgba(255,255,255,.92)!important;backdrop-filter:blur(18px)!important;box-shadow:0 8px 26px rgba(45,108,160,.08)!important}
-.nv-p-home,.nv-p-transactions{width:100%;max-width:760px;margin:0 auto;padding:8px 16px calc(122px + env(safe-area-inset-bottom));box-sizing:border-box;display:flex;flex-direction:column;gap:15px}
+.nv-p-home,.nv-p-transactions{width:100%;max-width:760px;margin:0 auto;padding:8px 16px calc(150px + env(safe-area-inset-bottom));box-sizing:border-box;display:flex;flex-direction:column;gap:15px}
 .nv-p-hero{border-radius:25px;padding:18px;background:linear-gradient(135deg,#2f80ed,#58a9ef 62%,#8bcdf4);box-shadow:0 14px 30px #2f80ed25;color:#fff;min-height:205px;display:flex;flex-direction:column;gap:9px;overflow:hidden}
 .nv-p-hero-top{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:700;gap:10px}
 .nv-p-eye{width:44px;height:44px;min-width:44px;min-height:44px;border:1px solid #ffffff55;border-radius:14px;background:#ffffff22;color:white;display:grid;place-items:center}
