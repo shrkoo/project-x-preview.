@@ -49,7 +49,7 @@ for (const language of ["fa", "en"] as const) {
         await prepare(page, language, accountType);
         await page.goto("/");
         await expect(page.locator(".nv-finance[data-account-type]")).toBeVisible({ timeout: 30_000 });
-        await expect(page.locator(".nf-mobile-dock")).toBeVisible();
+        await expect(page.locator(".homai-bottom-nav")).toBeVisible();
 
         if (accountType === "business") {
           const home = page.locator(".nvbd-root");
@@ -77,13 +77,35 @@ for (const language of ["fa", "en"] as const) {
           expect(toastStyles.every(color => !/rgb\(1[0-9], ?[0-9], ?[0-9]/.test(color))).toBeTruthy();
         }
 
-        const nav = page.locator(".nf-mobile-dock button");
+        const dock = page.locator(".homai-bottom-nav");
+        await expect(dock).toBeVisible();
+        const brand = page.locator(".homai-header-brand .nf-brand-wordmark");
+        await expect(brand).toHaveText("HomaAi");
+        if (viewport.width === 360) await expect(page.locator(".homai-sync-indicator")).toBeHidden();
+        const assistant = dock.locator("button").nth(2);
+        await expect(assistant).toHaveAttribute("aria-label", language === "fa" ? "دستیار" : "Assistant");
+        await expect(assistant.locator(".homai-nav-label")).toHaveText(language === "fa" ? "دستیار" : "Assistant");
+        const assistantPaint = await assistant.evaluate(node => ({
+          buttonBackground: getComputedStyle(node).backgroundImage,
+          orbBackground: getComputedStyle(node.querySelector("span")!).backgroundImage,
+          children: Array.from(node.children).map(child => child.tagName)
+        }));
+        expect(assistantPaint.buttonBackground).toBe("none");
+        expect(assistantPaint.orbBackground).toContain("conic-gradient");
+        expect(assistantPaint.children).toEqual(["SPAN", "SMALL"]);
+        const firstItemChildren = await dock.locator("button").first().evaluate(node => Array.from(node.children).map(child => child.tagName));
+        expect(firstItemChildren).toEqual(["svg", "SMALL"]);
+        const noHorizontalOverflow = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth && document.body.scrollWidth <= window.innerWidth);
+        expect(noHorizontalOverflow).toBeTruthy();
+        const pageBottomPadding = await page.locator(".nf-main").evaluate(node => parseFloat(getComputedStyle(node).paddingBottom));
+        expect(pageBottomPadding).toBeGreaterThanOrEqual(150);
+        const nav = page.locator(".homai-bottom-nav button");
         const navCount = await nav.count();
         expect(navCount).toBe(5);
         for (let i = 0; i < navCount; i++) {
           if (i === 2) continue; // the center orb is tested separately below
           await nav.nth(i).click({ force: true });
-          await expect(page.locator(".nf-mobile-dock")).toBeVisible();
+          await expect(page.locator(".homai-bottom-nav")).toBeVisible();
         }
 
         if (accountType === "business") {
@@ -179,7 +201,7 @@ for (const language of ["fa", "en"] as const) {
           await expect(nav.nth(4)).toHaveClass(/active/);
         }
 
-        const quick = page.locator(".nv-ref-dock-center");
+        const quick = page.locator(".homai-ai-button");
         await quick.click();
         if (accountType === "business") {
           await expect(page.getByText(language === "fa" ? "افزودن سریع" : "Quick add")).toBeVisible();
@@ -406,15 +428,16 @@ for (const viewport of [{ width: 360, height: 760 }, { width: 390, height: 844 }
         return{pageWidth:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth,header:rect(header),hero:rect(hero),brand:rect(brand),logo:rect(logo),actions:rect(actions),account:rect(account),scrollPadding:railStyle.scrollPaddingInlineStart,railPadding:railStyle.paddingInlineStart,cardBasis:getComputedStyle(account).flexBasis,money:{letterSpacing:moneyStyle.letterSpacing,wordSpacing:moneyStyle.wordSpacing,direction:moneyStyle.direction,unicodeBidi:moneyStyle.unicodeBidi,text:money.textContent}};
       });
       console.log("HOMA_HOME_GEOMETRY",JSON.stringify(homeGeometry));
+      await page.screenshot({path:`test-results/homai-home-${viewport.width}.png`,fullPage:true});
       expect(homeGeometry.pageWidth).toBeLessThanOrEqual(homeGeometry.viewport+1);
       expect(Math.abs(homeGeometry.header.left-homeGeometry.hero.left)).toBeLessThanOrEqual(1);
       expect(Math.abs(homeGeometry.header.right-homeGeometry.hero.right)).toBeLessThanOrEqual(1);
       expect(homeGeometry.logo.left).toBeGreaterThanOrEqual(homeGeometry.header.left);
       expect(homeGeometry.logo.right).toBeLessThanOrEqual(homeGeometry.header.right);
       expect(homeGeometry.brand.right).toBeGreaterThan(homeGeometry.actions.right);
-      expect(homeGeometry.scrollPadding).toBe("0px");
-      expect(homeGeometry.railPadding).toBe("0px");
-      expect(homeGeometry.cardBasis).toBe("80%");
+      expect(homeGeometry.scrollPadding).toBe("16px");
+      expect(homeGeometry.railPadding).toBe("16px");
+      expect(homeGeometry.cardBasis).toBe("85%");
       expect(["normal","0px"]).toContain(homeGeometry.money.letterSpacing);
       expect(homeGeometry.money.wordSpacing).toBe("0px");
       expect(homeGeometry.money.direction).toBe("ltr");
@@ -444,8 +467,8 @@ for (const viewport of [{ width: 360, height: 760 }, { width: 390, height: 844 }
       expect(Number(geometry.tooltipZ)).toBeGreaterThanOrEqual(1);
       expect(geometry.controlColumns).toHaveLength(2);
       expect(Math.abs(Number.parseFloat(geometry.controlColumns[0])-Number.parseFloat(geometry.controlColumns[1]))).toBeLessThanOrEqual(1);
-      expect(geometry.highlightRatio).toBeGreaterThanOrEqual(0.87);
-      expect(geometry.highlightRatio).toBeLessThanOrEqual(0.89);
+      expect(geometry.highlightRatio).toBeGreaterThanOrEqual(0.84);
+      expect(geometry.highlightRatio).toBeLessThanOrEqual(0.86);
       expect(geometry.carouselBackground).toBe("rgba(0, 0, 0, 0)");
       expect(geometry.selectedDay).toBe(geometry.selectedDayMax);
       expect(geometry.centerOffset).toBeLessThanOrEqual(2);
@@ -455,6 +478,7 @@ for (const viewport of [{ width: 360, height: 760 }, { width: 390, height: 844 }
       expect(Math.max(...geometry.cardWidths)-Math.min(...geometry.cardWidths)).toBeLessThanOrEqual(1);
       expect(geometry.quick!.width).toBeLessThanOrEqual(geometry.shell!.width+1);
       expect(geometry.changeCount).toBeLessThanOrEqual(1);
+      await page.screenshot({path:`test-results/homai-analytics-${viewport.width}.png`,fullPage:true});
       await page.locator(".nvd-range button").nth(0).click();
       await page.locator(".nvd-range button").nth(1).click();
       await page.locator(".nvd-mode button").nth(1).click();
@@ -518,7 +542,7 @@ test("country changes rebuild the shared HomaAi locale without stale chart forma
       await page.reload();
       await expect(page.locator(".nv-finance[data-account-type]")).toBeVisible({ timeout: 30_000 });
     }
-    await page.locator(".nf-mobile-dock button").nth(1).click();
+    await page.locator(".homai-bottom-nav button").nth(1).click();
     const root = page.locator("main.nv-finance");
     await expect(root).toHaveAttribute("lang", profile.language);
     await expect(root).toHaveAttribute("dir", profile.direction);

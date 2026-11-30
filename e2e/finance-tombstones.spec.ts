@@ -128,7 +128,7 @@ test("pre-sync migration, cross-context tombstones and 60-second no-resurrection
   await expect(travelAccountModal).toHaveCount(0);
   await first.locator(".nv-tx-close").click();
   await first.getByRole("button", { name: "خروج" }).click();
-  await first.locator("nav.nv-ref-dock button[aria-label='تنظیمات']").click();
+  await first.locator("nav.homai-bottom-nav button[aria-label='تنظیمات']").click();
   await first.getByRole("button", { name: /دسته‌بندی‌ها/ }).click();
   await first.locator(".nvsh-add input").fill("Side hustle");
   await first.locator(".nvsh-add button").click();
@@ -137,7 +137,7 @@ test("pre-sync migration, cross-context tombstones and 60-second no-resurrection
   await first.getByRole("button", { name: /داده و پشتیبان/ }).click();
   const [backupDownload] = await Promise.all([first.waitForEvent("download"), first.getByRole("button", { name: /دریافت پشتیبان JSON/ }).click()]);
   expect(backupDownload.suggestedFilename()).toBe("novyra-local-backup.json");
-  await first.locator('nav.nv-ref-dock button[aria-label="خانه"]').click();
+  await first.locator('nav.homai-bottom-nav button[aria-label="خانه"]').click();
   await first.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await expect.poll(() => server.accounts.some(item => item.name === "Travel"), { timeout: 35_000 }).toBe(true);
   await expect.poll(() => server.categories.some(item => item.name === "Side hustle"), { timeout: 35_000 }).toBe(true);
@@ -146,7 +146,7 @@ test("pre-sync migration, cross-context tombstones and 60-second no-resurrection
   await expect.poll(() => second.evaluate(() => JSON.parse(localStorage.getItem("novyra-preferences-v1") || "{}").categories?.includes("Side hustle"))).toBe(true);
 
   // Delete the transaction, account and custom category on context A.
-  await first.locator("nav.nv-ref-dock button[aria-label='خانه']").click();
+  await first.locator("nav.homai-bottom-nav button[aria-label='خانه']").click();
   // The home dashboard renders compact .nv-p-tx cards; open the full transaction list before using the edit control.
   await first.getByRole("button", { name: /مشاهده همه/ }).click();
   const txRow = first.locator(".nf-transaction").filter({ hasText: "Old local transaction" });
@@ -158,7 +158,7 @@ test("pre-sync migration, cross-context tombstones and 60-second no-resurrection
   await first.locator(".nv-tx-confirm").getByRole("button", { name: "حذف" }).click();
 
   // Closing the transaction editor returns to the full list; navigate back to Home before using dashboard quick actions.
-  await first.locator("nav.nv-ref-dock button[aria-label='خانه']").click();
+  await first.locator("nav.homai-bottom-nav button[aria-label='خانه']").click();
   await first.locator(".nv-p-quick button").first().click();
   await first.locator(".nv-tx-account-toggle").click();
   await first.getByRole("button", { name: "حذف حساب Cash" }).click();
@@ -170,7 +170,7 @@ test("pre-sync migration, cross-context tombstones and 60-second no-resurrection
   await discardDialog.getByRole("button", { name: "خروج", exact: true }).click();
   await expect(first.locator(".nv-tx-backdrop")).toHaveCount(0);
 
-  await first.locator("nav.nv-ref-dock button[aria-label='تنظیمات']").click();
+  await first.locator("nav.homai-bottom-nav button[aria-label='تنظیمات']").click();
   await first.getByRole("button", { name: /دسته‌بندی‌ها/ }).click();
   await first.locator(".nvsh-chips span").filter({ hasText: "Freelance" }).getByRole("button").click();
   await first.getByRole("button", { name: /^ذخیره$/ }).click();

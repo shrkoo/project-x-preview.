@@ -11,22 +11,50 @@ export function localDateOffset(offset:number,now:Date=new Date()):string {
   return localDateKey(shifted);
 }
 
+export type RecurrenceFrequency = "daily" | "weekly" | "monthly" | "yearly";
+
+/** Calculate the next local calendar date without month-end drift (e.g. Jan 31 -> Feb 28 -> Mar 31). */
+export function nextRecurringDate(lastGenerated:string,frequency:RecurrenceFrequency,anchorDate:string=lastGenerated):string|null {
+  const parse=(value:string)=>{
+    const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value||"").slice(0,10));
+    if(!match)return null;
+    const year=Number(match[1]),month=Number(match[2])-1,day=Number(match[3]);
+    const date=new Date(year,month,day,12);
+    return date.getFullYear()===year&&date.getMonth()===month&&date.getDate()===day?date:null;
+  };
+  const current=parse(lastGenerated),anchor=parse(anchorDate);
+  if(!current||!anchor)return null;
+  if(frequency==="daily"){current.setDate(current.getDate()+1);return localDateKey(current)}
+  if(frequency==="weekly"){current.setDate(current.getDate()+7);return localDateKey(current)}
+  let year=current.getFullYear(),month=current.getMonth();
+  if(frequency==="monthly"){month+=1;if(month>11){year+=1;month=0}}
+  else if(frequency==="yearly"){year+=1;month=anchor.getMonth()}
+  else return null;
+  const day=Math.min(anchor.getDate(),new Date(year,month+1,0).getDate());
+  return localDateKey(new Date(year,month,day,12));
+}
+
 export function summarizeTransactions(events: FinanceEvent[]) {
   return events.reduce((totals, event) => {
-    if (event.kind === "transfer" || event.category === "Transfer") return totals;
-    if (event.kind === "income") totals.income += event.amount;
-    if (event.kind === "expense") totals.expense += event.amount;
+    const amount=Number(event.amount);
+    if (!Number.isFinite(amount) || amount <= 0 || event.kind === "transfer" || event.category === "Transfer") return totals;
+    if (event.kind === "income") totals.income += amount;
+    if (event.kind === "expense") totals.expense += amount;
     return totals;
   }, { income: 0, expense: 0 });
 }
 
 export function calculateAccountBalances(events: FinanceEvent[], openingBalances: Record<string, number> = {}) {
   return events.reduce<Record<string, number>>((balances, event) => {
+    const amount=Number(event.amount);
+    if(!Number.isFinite(amount)||amount<=0)return balances;
     if (event.kind === "transfer") {
-      if (event.fromAccount) balances[event.fromAccount] = (balances[event.fromAccount] || 0) - event.amount;
-      if (event.toAccount) balances[event.toAccount] = (balances[event.toAccount] || 0) + event.amount;
-    } else if (event.account) {
-      balances[event.account] = (balances[event.account] || 0) + (event.kind === "income" ? event.amount : -event.amount);
+      if(!event.fromAccount||!event.toAccount||event.fromAccount===event.toAccount)return balances;
+      balances[event.fromAccount] = (balances[event.fromAccount] || 0) - amount;
+      balances[event.toAccount] = (balances[event.toAccount] || 0) + amount;
+    } else {
+      const account=event.account||"نقدی";
+      balances[account] = (balances[account] || 0) + (event.kind === "income" ? amount : -amount);
     }
     return balances;
   }, Object.fromEntries(Object.entries(openingBalances).map(([name, amount]) => [name, Number.isFinite(amount) ? amount : 0])));

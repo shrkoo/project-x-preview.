@@ -1,6 +1,6 @@
 /* HomaAi responsive dashboard consolidation — scoped to the app, no auth/storage changes. */
 @media (max-width: 600px) {
-  html, body { width:100%; max-width:100%; overflow-inline:clip; }
+  html, body { width:100%; max-width:100%; }
   body { margin:0; }
   .nv-finance {
     box-sizing:border-box!important;
@@ -10,7 +10,7 @@
     min-width:0!important;
     min-height:100svh!important;
     margin-inline:auto!important;
-    overflow-inline:clip!important;
+    
   }
   .nv-finance .nf-topbar {
     box-sizing:border-box!important;
@@ -324,7 +324,7 @@
 
 
 /* Homa AI shared shell: one responsive header and one five-slot dock. */
-.nv-finance .homai-header{
+ .nv-finance .homai-header{inline-size:100%;max-inline-size:1200px;margin-inline:auto;padding-inline:clamp(17px,4vw,55px);
   display:flex!important;flex-direction:row!important;direction:inherit!important;
   align-items:center!important;justify-content:space-between!important;
   gap:8px!important;inline-size:auto!important;max-inline-size:none!important;min-inline-size:0!important;
@@ -376,10 +376,10 @@
 }
 .nv-finance .homai-bottom-nav{display:none}
 @media(max-width:760px){
-  html,body{max-inline-size:100%;overflow-inline:clip}
+  html,body{max-inline-size:100%}
   main.nv-finance{
     display:block!important;inline-size:100%!important;max-inline-size:480px!important;min-inline-size:0!important;
-    margin-inline:auto!important;box-sizing:border-box!important;overflow-inline:clip!important;overflow-block:visible!important;
+    margin-inline:auto!important;box-sizing:border-box!important;overflow-block:visible!important;
   }
   main.nv-finance .nf-shell,main.nv-finance .nf-main{
     min-inline-size:0!important;max-inline-size:100%!important;transform:none!important;overflow-block:visible!important;
@@ -387,48 +387,62 @@
   main.nv-finance .homai-header{padding-inline:16px!important;gap:10px!important}
   main.nv-finance .nf-main{
     box-sizing:border-box!important;
-    padding-block-end:calc(140px + env(safe-area-inset-bottom))!important;
+    padding-block-end:calc(150px + env(safe-area-inset-bottom))!important;
   }
   main.nv-finance.nv-personal-v1 .nf-main,
   main.nv-finance.nv-business-workspace .nf-main{
-    padding-block-end:calc(140px + env(safe-area-inset-bottom))!important;
+    padding-block-end:calc(150px + env(safe-area-inset-bottom))!important;
   }
   main.nv-finance .homai-bottom-nav{
     position:fixed!important;z-index:1000!important;
-    inset-inline:12px!important;inset-block-end:calc(12px + env(safe-area-inset-bottom))!important;
-    display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;
-    align-items:center!important;justify-items:stretch!important;gap:4px!important;
-    inline-size:auto!important;max-inline-size:none!important;min-inline-size:0!important;block-size:76px!important;
-    min-block-size:76px!important;margin:0!important;padding:8px 10px!important;
+    inset-inline:12px!important;inset-block-end:calc(8px + env(safe-area-inset-bottom))!important;
+    display:grid!important;grid-template-columns:repeat(5,1fr)!important;
+    align-items:end!important;justify-items:stretch!important;gap:4px!important;
+    inline-size:auto!important;max-inline-size:none!important;min-inline-size:0!important;
+    block-size:calc(84px + env(safe-area-inset-bottom))!important;min-block-size:84px!important;
+    margin:0!important;padding:8px 10px!important;
     box-sizing:border-box!important;border:1px solid rgba(220,229,237,.96)!important;
     border-radius:28px!important;background:#fff!important;
     box-shadow:0 9px 28px rgba(32,62,83,.18)!important;
     overflow:visible!important;isolation:isolate!important;transform:none!important;
   }
   main.nv-finance .homai-bottom-nav>button{
-    position:relative!important;display:grid!important;place-items:center!important;
-    align-self:center!important;justify-self:stretch!important;min-inline-size:0!important;
-    inline-size:100%!important;block-size:52px!important;min-block-size:52px!important;
-    margin:0!important;padding:0!important;border:0!important;border-radius:16px!important;
-    background:transparent!important;color:#8195a8!important;box-shadow:none!important;
-    transform:none!important;
+    position:relative!important;display:flex!important;flex-direction:column!important;
+    align-items:center!important;justify-content:flex-end!important;align-self:end!important;
+    gap:4px!important;justify-self:stretch!important;min-inline-size:0!important;
+    inline-size:100%!important;block-size:64px!important;min-block-size:48px!important;
+    margin:0!important;padding:0 2px 2px!important;border:0!important;border-radius:16px!important;
+    background:transparent!important;color:#64748b!important;box-shadow:none!important;
+    transform:none!important;touch-action:manipulation!important;
   }
-  main.nv-finance .homai-bottom-nav>button.active{color:#2e78d0!important}
-  main.nv-finance .homai-bottom-nav>button>svg{display:block!important;inline-size:21px!important;block-size:21px!important}
+  main.nv-finance .homai-bottom-nav>button.active{color:#2769b5!important}
+  main.nv-finance .homai-bottom-nav>button>svg{display:block!important;flex:0 0 21px!important;inline-size:21px!important;block-size:21px!important}
+  main.nv-finance .homai-bottom-nav>button .homai-nav-label{
+    display:block!important;max-inline-size:100%!important;overflow:hidden!important;
+    text-overflow:ellipsis!important;white-space:nowrap!important;
+    font-family:inherit!important;font-size:12px!important;font-weight:600!important;
+    line-height:1.1!important;letter-spacing:0!important;
+  }
   main.nv-finance .homai-bottom-nav>button.homai-ai-button{
-    display:grid!important;place-items:center!important;align-self:start!important;justify-self:center!important;
-    inline-size:56px!important;min-inline-size:56px!important;block-size:56px!important;min-block-size:56px!important;
-    margin-block-start:-22px!important;padding:0!important;border:0!important;border-radius:50%!important;
-    background:conic-gradient(from 180deg,#ff5f6d 0deg,#ff9f43 90deg,#69c98c 180deg,#4b9de8 270deg,#ff5f6d 360deg)!important;
-    color:#fff!important;box-shadow:0 7px 18px rgba(70,135,170,.22)!important;z-index:3!important;
+    display:flex!important;flex-direction:column!important;align-items:center!important;
+    justify-content:flex-end!important;align-self:end!important;justify-self:stretch!important;
+    inline-size:100%!important;min-inline-size:0!important;block-size:76px!important;
+    min-block-size:48px!important;margin-block-start:-18px!important;padding:0 0 2px!important;
+    gap:4px!important;border:0!important;border-radius:16px!important;
+    background:transparent!important;color:#2769b5!important;box-shadow:none!important;z-index:3!important;
   }
   main.nv-finance .homai-bottom-nav>button.homai-ai-button>span{
-    display:grid!important;place-items:center!important;inline-size:100%!important;block-size:100%!important;
-    margin:0!important;padding:0!important;border:0!important;border-radius:50%!important;
-    background:transparent!important;color:#fff!important;
+    display:grid!important;place-items:center!important;flex:0 0 52px!important;
+    inline-size:52px!important;block-size:52px!important;margin:0!important;padding:0!important;
+    border:0!important;border-radius:50%!important;
+    background:conic-gradient(from 180deg,#ff5f6d 0deg,#ff9f43 90deg,#69c98c 180deg,#4b9de8 270deg,#ff5f6d 360deg)!important;
+    color:#fff!important;box-shadow:0 7px 18px rgba(70,135,170,.22)!important;
   }
   main.nv-finance .homai-bottom-nav>button.homai-ai-button svg{
     inline-size:24px!important;block-size:24px!important;stroke:#fff!important;color:#fff!important;
+  }
+  main.nv-finance .homai-bottom-nav>button.homai-ai-button .homai-nav-label{
+    color:#4d85ce!important;font-size:11px!important;line-height:1.1!important;
   }
   main.nv-finance .nf-main>*{min-inline-size:0!important;max-inline-size:100%!important}
   main.nv-finance .nvd-shell,main.nv-finance .nvd-card,main.nv-finance .nvd-stats{min-inline-size:0!important;max-inline-size:100%!important}
@@ -525,7 +539,7 @@
   }
   main.nv-finance.nv-personal-v1 .nf-main .nv-p-account-cards::-webkit-scrollbar{display:none!important}
   main.nv-finance.nv-personal-v1 .nf-main .nv-p-account-card{
-    display:flex!important;flex:0 0 80%!important;inline-size:80%!important;max-inline-size:80%!important;
+    display:flex!important;flex:0 0 85%!important;inline-size:85%!important;max-inline-size:85%!important;
     min-inline-size:0!important;min-block-size:104px!important;box-sizing:border-box!important;
     flex-direction:column!important;align-items:flex-start!important;justify-content:space-between!important;
     gap:8px!important;padding:13px!important;text-align:start!important;scroll-snap-align:start!important;
@@ -548,8 +562,7 @@
 @media (max-width:760px){
   /* Match the header's outer edge to the content cards; keep RTL order natural. */
   main.nv-finance .homai-header{
-    display:flex!important;
-    flex-direction:row!important;
+    display:flex!important;flex-direction:row!important;inline-size:auto!important;max-inline-size:480px!important;margin-inline:16px!important;
     direction:inherit!important;
     align-items:center!important;
     justify-content:space-between!important;
@@ -578,13 +591,9 @@
     overflow:visible!important;
   }
   main.nv-finance .homai-header-brand .nf-brand-wordmark{
-    flex:0 1 auto!important;
-    min-inline-size:0!important;
-    max-inline-size:100%!important;
-    overflow:hidden!important;
-    text-overflow:ellipsis!important;
-    white-space:nowrap!important;
-    letter-spacing:0!important;
+    flex:0 0 auto!important;min-inline-size:max-content!important;max-inline-size:none!important;
+    overflow:visible!important;text-overflow:clip!important;white-space:nowrap!important;letter-spacing:0!important;
+    font-family:Vazirmatn,Arial,sans-serif!important;
   }
   main.nv-finance .homai-header-actions{
     display:flex!important;
@@ -630,15 +639,15 @@
 
   /* Accounts rail starts at the card edge with no hidden 16px leading offset. */
   main.nv-finance.nv-personal-v1 .nf-main .nv-p-account-cards{
-    padding-inline:0!important;
-    scroll-padding-inline:0!important;
+    padding-inline:16px!important;
+    scroll-padding-inline:16px!important;
     scroll-snap-type:inline mandatory!important;
     scrollbar-width:none!important;
   }
   main.nv-finance.nv-personal-v1 .nf-main .nv-p-account-card{
-    flex:0 0 80%!important;
-    inline-size:80%!important;
-    max-inline-size:80%!important;
+    flex:0 0 85%!important;
+    inline-size:85%!important;
+    max-inline-size:85%!important;
     min-inline-size:0!important;
     scroll-snap-align:start!important;
   }
@@ -732,28 +741,19 @@
     scroll-snap-type:inline mandatory!important;
   }
   main#analytics-screen.nv-finance.an-screen-active .nvd-highlight{
-    flex:0 0 88%!important;
-    inline-size:88%!important;
-    max-inline-size:88%!important;
+    flex:0 0 85%!important;
+    inline-size:85%!important;
+    max-inline-size:85%!important;
     min-inline-size:0!important;
     scroll-snap-align:start!important;
   }
 
   /* Opaque nav plus a page-colour safety mask below it, behind the nav and AI button. */
-  main.nv-finance .homai-bottom-nav{
-    background:rgba(255,255,255,.99)!important;
-    -webkit-backdrop-filter:blur(18px) saturate(150%)!important;
-    backdrop-filter:blur(18px) saturate(150%)!important;
-  }
+  main.nv-finance .homai-bottom-nav{background:#fff!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}
   body::after{
-    content:""!important;
-    position:fixed!important;
-    inset-inline:0!important;
-    inset-block-end:0!important;
-    block-size:calc(112px + env(safe-area-inset-bottom))!important;
-    z-index:999!important;
-    pointer-events:none!important;
-    background:linear-gradient(180deg,transparent 0%,var(--paper,#fbfaf6) 32%,var(--paper,#fbfaf6) 100%)!important;
+    content:""!important;position:fixed!important;inset-inline:0!important;inset-block-end:0!important;
+    block-size:calc(8px + env(safe-area-inset-bottom))!important;
+    background:var(--paper,#edf7fc)!important;z-index:999!important;pointer-events:none!important;
   }
 }
 
@@ -804,16 +804,10 @@
     overflow:visible!important;
   }
   main.nv-finance .homai-header-brand .nf-brand-wordmark{
-    display:block!important;
-    flex:1 1 auto!important;
-    min-inline-size:0!important;
-    inline-size:auto!important;
-    max-inline-size:none!important;
-    overflow:visible!important;
-    text-overflow:clip!important;
-    white-space:nowrap!important;
-    letter-spacing:0!important;
-    font-family:inherit!important;
+    display:block!important;flex:0 0 auto!important;min-inline-size:max-content!important;
+    inline-size:auto!important;max-inline-size:none!important;overflow:visible!important;
+    text-overflow:clip!important;white-space:nowrap!important;letter-spacing:0!important;
+    font-family:Vazirmatn,Arial,sans-serif!important;
   }
   main.nv-finance .homai-header-actions{
     display:flex!important;
@@ -832,9 +826,9 @@
   }
   /* Use the same content gutter on home, analytics and the other screens. */
   main.nv-finance .nf-main{
-    box-sizing:border-box!important;
+    box-sizing:border-box!important;max-inline-size:480px!important;margin-inline:auto!important;
     padding-inline:16px!important;
-    padding-block-end:calc(140px + env(safe-area-inset-bottom))!important;
+    padding-block-end:calc(150px + env(safe-area-inset-bottom))!important;
   }
   main.nv-finance .nv-p-home,
   main.nv-finance .nv-p-transactions,
@@ -845,7 +839,7 @@
   main.nv-finance .nv-ref-spending-page,
   main.nv-finance .nv-p-home,
   main.nv-finance .nv-p-transactions{
-    padding-block-end:calc(140px + env(safe-area-inset-bottom))!important;
+    padding-block-end:calc(150px + env(safe-area-inset-bottom))!important;
   }
 
   /* Remove numeric tracking/features that make Persian digits look spaced apart. */
@@ -857,20 +851,34 @@
   main.nv-finance .nv-p-flow b,
   main.nv-finance .nv-p-account-card>strong,
   main.nv-finance .nv-p-account-total,
+  main.nv-finance .nv-p-section-head span>b,
+  main.nv-finance .nf-balance-card strong,
+  main.nv-finance .nf-metrics article b,
+  main.nv-finance .nvd-highlight-value>bdi,
+  main.nv-finance .nvd-selection bdi,
+  main.nv-finance .nvd-y-ticks>span,
   main.nv-finance .nvd-point-tooltip bdi{
     letter-spacing:0!important;
     word-spacing:0!important;
-    font-family:inherit!important;
-    font-variant-numeric:normal!important;
+    font-family:Vazirmatn,Arial,sans-serif!important;
+    font-variant-numeric:tabular-nums!important;
     font-feature-settings:normal!important;
     font-stretch:normal!important;
   }
   main.nv-finance .nv-p-money{
-    display:inline-flex!important;
-    align-items:baseline!important;
+    display:inline-block!important;
+    white-space:nowrap!important;
+    word-break:keep-all!important;
+    overflow-wrap:normal!important;
     direction:ltr!important;
     unicode-bidi:isolate!important;
+  }
+  main.nv-finance .nv-p-money bdi{
+    display:inline!important;
     white-space:nowrap!important;
+    word-break:keep-all!important;
+    overflow-wrap:normal!important;
+    unicode-bidi:isolate!important;
   }
 
   /* Keep the first account card fully readable and let only a small peek of the next show. */
@@ -878,18 +886,18 @@
     display:flex!important;
     flex-flow:row nowrap!important;
     gap:10px!important;
-    padding-inline:0!important;
-    scroll-padding-inline:0!important;
+    padding-inline:16px!important;
+    scroll-padding-inline:16px!important;
     scroll-snap-type:inline mandatory!important;
     scrollbar-width:none!important;
-    overflow-x:auto!important;
-    overflow-y:hidden!important;
+    overflow-inline:auto!important;
+    overflow-block:hidden!important;
   }
   main.nv-finance.nv-personal-v1 .nv-p-account-card{
     box-sizing:border-box!important;
-    flex:0 0 78%!important;
-    inline-size:78%!important;
-    max-inline-size:78%!important;
+    flex:0 0 85%!important;
+    inline-size:85%!important;
+    max-inline-size:85%!important;
     min-inline-size:0!important;
     scroll-snap-align:start!important;
   }
@@ -904,28 +912,12 @@
   }
 
   /* The page-colour pseudo-element was painting over the dock; remove it entirely. */
-  body::after{content:none!important;display:none!important}
-  main.nv-finance .homai-bottom-nav{
-    position:fixed!important;
-    z-index:2147483647!important;
-    opacity:1!important;
-    filter:none!important;
-    -webkit-backdrop-filter:none!important;
-    backdrop-filter:none!important;
-    background:#fff!important;
-    box-shadow:0 9px 28px rgba(32,62,83,.18)!important;
-    isolation:isolate!important;
-    transform:none!important;
-  }
+  
+  main.nv-finance .homai-bottom-nav{z-index:1000!important;background:#fff!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}
 }
 @media (max-width:380px){
   main.nv-finance .homai-sync-indicator{
-    flex:0 0 12px!important;
-    inline-size:12px!important;
-    max-inline-size:12px!important;
-    font-size:0!important;
-    color:transparent!important;
-    overflow:visible!important;
+    display:none!important;
   }
   main.nv-finance .homai-sync-indicator::before{
     content:"●";
@@ -940,7 +932,7 @@
   main#analytics-screen.nv-finance.an-screen-active .nvd-point-tooltip{
     inset-inline:auto!important;
     max-inline-size:calc(100% - 24px)!important;
-    white-space:nowrap!important;
+    white-space:normal!important;
     z-index:20!important;
   }
   main#analytics-screen.nv-finance.an-screen-active .nvd-point-tooltip-below{
@@ -957,8 +949,8 @@
     display:flex!important;
     flex-direction:column!important;
     align-items:center!important;
-    justify-content:center!important;
-    gap:2px!important;
+    justify-content:flex-end!important;
+    gap:4px!important;
     touch-action:manipulation;
     -webkit-tap-highlight-color:transparent;
   }
@@ -972,9 +964,9 @@
     letter-spacing:0!important;
   }
   main.nv-finance .homai-bottom-nav>button.active .homai-nav-label{color:inherit!important}
-  main.nv-finance .homai-bottom-nav>button.homai-ai-button{gap:1px!important}
+  main.nv-finance .homai-bottom-nav>button.homai-ai-button{gap:4px!important}
   main.nv-finance .homai-bottom-nav>button.homai-ai-button .homai-nav-label{color:#4d85ce!important}
-  main.nv-finance .nf-main{padding-block-end:calc(140px + env(safe-area-inset-bottom))!important}
+  main.nv-finance .nf-main{padding-block-end:calc(150px + env(safe-area-inset-bottom))!important}
   main.nv-finance .nv-p-quick button,
   main.nv-finance .nv-p-tx,
   main.nv-finance .nv-p-account-card,
@@ -1013,7 +1005,7 @@ main.nv-finance select:focus-visible{
 }
 
 @media (max-width:760px){
-  .nv-finance.nv-personal-v1 .nf-main{padding-block-end:calc(140px + env(safe-area-inset-bottom))!important}
+  .nv-finance.nv-personal-v1 .nf-main{padding-block-end:calc(150px + env(safe-area-inset-bottom))!important}
 }
 
 .nv-finance-loading{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:22px!important;padding:24px!important}
@@ -1022,3 +1014,24 @@ main.nv-finance select:focus-visible{
 .nv-loading-skeleton i:nth-child(2){width:82%!important}.nv-loading-skeleton i:nth-child(3){width:58%!important}
 @keyframes nv-skeleton-shimmer{from{background-position:100% 0}to{background-position:-100% 0}}
 @media(prefers-reduced-motion:reduce){.nv-loading-skeleton i{animation:none!important;background:rgba(130,150,170,.16)!important}}
+
+/* Keep the minus sign and amount in one inline text run on the personal dashboard. */
+@media(max-width:760px){
+  main.nv-finance.nv-personal-v1 .nf-main .nv-p-money{
+    display:inline-block!important;white-space:nowrap!important;
+    word-break:keep-all!important;overflow-wrap:normal!important;
+  }
+  main.nv-finance.nv-personal-v1 .nf-main .nv-p-money bdi{
+    display:inline!important;white-space:nowrap!important;
+    word-break:keep-all!important;overflow-wrap:normal!important;
+  }
+}
+
+/* Header actions meet the same 48px touch target as the main navigation. */
+main.nv-finance .homai-header-bell,
+main.nv-finance .homai-header-back{
+  display:grid!important;place-items:center!important;
+  inline-size:48px!important;block-size:48px!important;
+  min-inline-size:48px!important;min-block-size:48px!important;
+  flex:0 0 48px!important;
+}

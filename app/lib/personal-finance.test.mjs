@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { calculateAccountBalances, localDateKey, localDateOffset, isValidTransfer, parseBankSms, summarizeTransactions, validatePersonalTransaction, resolvePersonalTransactionTitle, transferValidationMessage } from "./personal-finance.ts";
+import { calculateAccountBalances, localDateKey, localDateOffset, isValidTransfer, parseBankSms, summarizeTransactions, validatePersonalTransaction, resolvePersonalTransactionTitle, transferValidationMessage, nextRecurringDate } from "./personal-finance.ts";
 import { parseMoney, formatMoneyInput } from "./money.ts";
 import { profilePreferences, localeForPreferences, formatDate } from "./regional-preferences.ts";
 
@@ -11,9 +11,31 @@ test("date keys and offsets use the device local calendar day", () => {
   assert.equal(formatDate("2026-11-27", profilePreferences("US")), "11/27/2026");
 });
 
+test("recurring dates support daily, weekly, monthly and yearly schedules without month-end drift", () => {
+  assert.equal(nextRecurringDate("2026-11-27","daily"), "2026-11-28");
+  assert.equal(nextRecurringDate("2026-11-27","weekly"), "2026-12-04");
+  assert.equal(nextRecurringDate("2026-01-31","monthly","2026-01-31"), "2026-02-28");
+  assert.equal(nextRecurringDate("2026-02-28","monthly","2026-01-31"), "2026-03-31");
+  assert.equal(nextRecurringDate("2024-02-29","yearly","2024-02-29"), "2025-02-28");
+  assert.equal(nextRecurringDate("2027-02-28","yearly","2024-02-29"), "2028-02-29");
+  assert.equal(nextRecurringDate("not-a-date","monthly"), null);
+});
+
 test("opening balances are included before income, expense and transfers", () => {
   const events = [{ id: "expense", kind: "expense", amount: 250, account: "Cash" }, { id: "transfer", kind: "transfer", amount: 100, fromAccount: "Cash", toAccount: "Bank" }];
   assert.deepEqual(calculateAccountBalances(events, { Cash: 1000, Bank: 50 }), { Cash: 650, Bank: 150 });
+});
+
+test("account balances preserve unassigned transactions and ignore malformed amounts or partial transfers", () => {
+  const events = [
+    { id: "legacy-expense", kind: "expense", amount: 100 },
+    { id: "income", kind: "income", amount: 200, account: "Bank" },
+    { id: "transfer", kind: "transfer", amount: 50, fromAccount: "Bank", toAccount: "Cash" },
+    { id: "partial-transfer", kind: "transfer", amount: 900, fromAccount: "Bank" },
+    { id: "negative-expense", kind: "expense", amount: -20, account: "Cash" },
+  ];
+  assert.deepEqual(calculateAccountBalances(events, { Cash: 100, Bank: 200 }), { Cash: 150, Bank: 350, "نقدی": -100 });
+  assert.deepEqual(summarizeTransactions(events), { income: 200, expense: 100 });
 });
 
 test("transfer changes account balances but not income or expense totals", () => {
@@ -63,6 +85,9 @@ test("amount input uses Persian digits and the Persian thousands separator", () 
 test("shared validation accepts a positive amount and rejects zero", () => {
   assert.equal(validatePersonalTransaction(100), null);
   assert.equal(validatePersonalTransaction(0), "مبلغ باید بیشتر از صفر باشد");
+  assert.equal(validatePersonalTransaction(-100), "مبلغ باید بیشتر از صفر باشد");
+  assert.equal(validatePersonalTransaction(Number.NaN), "مبلغ باید بیشتر از صفر باشد");
+  assert.equal(validatePersonalTransaction(Number.POSITIVE_INFINITY), "مبلغ باید بیشتر از صفر باشد");
 });
 
 test("a missing title falls back to category, then transaction kind", () => {
