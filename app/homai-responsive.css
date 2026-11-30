@@ -324,7 +324,7 @@
 
 
 /* Homa AI shared shell: one responsive header and one five-slot dock. */
-.nv-finance .homai-header{
+ .nv-finance .homai-header{inline-size:100%;max-inline-size:1200px;margin-inline:auto;padding-inline:clamp(17px,4vw,55px);
   display:flex!important;flex-direction:row!important;direction:inherit!important;
   align-items:center!important;justify-content:space-between!important;
   gap:8px!important;inline-size:auto!important;max-inline-size:none!important;min-inline-size:0!important;
@@ -412,10 +412,10 @@
     gap:4px!important;justify-self:stretch!important;min-inline-size:0!important;
     inline-size:100%!important;block-size:64px!important;min-block-size:48px!important;
     margin:0!important;padding:0 2px 2px!important;border:0!important;border-radius:16px!important;
-    background:transparent!important;color:#8195a8!important;box-shadow:none!important;
+    background:transparent!important;color:#64748b!important;box-shadow:none!important;
     transform:none!important;touch-action:manipulation!important;
   }
-  main.nv-finance .homai-bottom-nav>button.active{color:#2e78d0!important}
+  main.nv-finance .homai-bottom-nav>button.active{color:#2769b5!important}
   main.nv-finance .homai-bottom-nav>button>svg{display:block!important;flex:0 0 21px!important;inline-size:21px!important;block-size:21px!important}
   main.nv-finance .homai-bottom-nav>button .homai-nav-label{
     display:block!important;max-inline-size:100%!important;overflow:hidden!important;
@@ -429,7 +429,7 @@
     inline-size:100%!important;min-inline-size:0!important;block-size:76px!important;
     min-block-size:48px!important;margin-block-start:-18px!important;padding:0 0 2px!important;
     gap:4px!important;border:0!important;border-radius:16px!important;
-    background:transparent!important;color:#4d85ce!important;box-shadow:none!important;z-index:3!important;
+    background:transparent!important;color:#2769b5!important;box-shadow:none!important;z-index:3!important;
   }
   main.nv-finance .homai-bottom-nav>button.homai-ai-button>span{
     display:grid!important;place-items:center!important;flex:0 0 52px!important;
@@ -851,6 +851,7 @@
   main.nv-finance .nv-p-flow b,
   main.nv-finance .nv-p-account-card>strong,
   main.nv-finance .nv-p-account-total,
+  main.nv-finance .nv-p-section-head span>b,
   main.nv-finance .nf-balance-card strong,
   main.nv-finance .nf-metrics article b,
   main.nv-finance .nvd-highlight-value>bdi,
