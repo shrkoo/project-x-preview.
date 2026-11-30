@@ -1,6 +1,6 @@
 /* HomaAi responsive dashboard consolidation — scoped to the app, no auth/storage changes. */
 @media (max-width: 600px) {
-  html, body { width:100%; max-width:100%; overflow-inline:clip; }
+  html, body { width:100%; max-width:100%; }
   body { margin:0; }
   .nv-finance {
     box-sizing:border-box!important;
@@ -376,10 +376,10 @@
 }
 .nv-finance .homai-bottom-nav{display:none}
 @media(max-width:760px){
-  html,body{max-inline-size:100%;overflow-inline:clip}
+  html,body{max-inline-size:100%}
   main.nv-finance{
     display:block!important;inline-size:100%!important;max-inline-size:480px!important;min-inline-size:0!important;
-    margin-inline:auto!important;box-sizing:border-box!important;overflow-inline:clip!important;overflow-block:visible!important;
+    margin-inline:auto!important;box-sizing:border-box!important;overflow-block:visible!important;
   }
   main.nv-finance .nf-shell,main.nv-finance .nf-main{
     min-inline-size:0!important;max-inline-size:100%!important;transform:none!important;overflow-block:visible!important;
@@ -766,19 +766,15 @@
     scroll-snap-type:inline mandatory!important;
   }
   main#analytics-screen.nv-finance.an-screen-active .nvd-highlight{
-    flex:0 0 88%!important;
-    inline-size:88%!important;
-    max-inline-size:88%!important;
+    flex:0 0 85%!important;
+    inline-size:85%!important;
+    max-inline-size:85%!important;
     min-inline-size:0!important;
     scroll-snap-align:start!important;
   }
 
   /* Opaque nav plus a page-colour safety mask below it, behind the nav and AI button. */
-  main.nv-finance .homai-bottom-nav{
-    background:rgba(255,255,255,.99)!important;
-    -webkit-backdrop-filter:blur(18px) saturate(150%)!important;
-    backdrop-filter:blur(18px) saturate(150%)!important;
-  }
+  main.nv-finance .homai-bottom-nav{background:#fff!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}
   body::after{
     content:""!important;position:fixed!important;inset-inline:0!important;inset-block-end:0!important;
     block-size:calc(8px + env(safe-area-inset-bottom))!important;
@@ -932,19 +928,8 @@
   }
 
   /* The page-colour pseudo-element was painting over the dock; remove it entirely. */
-  body::after{content:"";display:block;position:fixed;inset-inline:0;inset-block-end:0;block-size:calc(8px + env(safe-area-inset-bottom));background:var(--paper,#edf7fc);z-index:999;pointer-events:none}
-  main.nv-finance .homai-bottom-nav{
-    position:fixed!important;
-    z-index:2147483647!important;
-    opacity:1!important;
-    filter:none!important;
-    -webkit-backdrop-filter:none!important;
-    backdrop-filter:none!important;
-    background:#fff!important;
-    box-shadow:0 9px 28px rgba(32,62,83,.18)!important;
-    isolation:isolate!important;
-    transform:none!important;
-  }
+  
+  main.nv-finance .homai-bottom-nav{z-index:1000!important;background:#fff!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}
 }
 @media (max-width:380px){
   main.nv-finance .homai-sync-indicator{
