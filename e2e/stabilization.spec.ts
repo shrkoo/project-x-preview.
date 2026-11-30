@@ -465,7 +465,9 @@ for (const viewport of [{ width: 360, height: 760 }, { width: 390, height: 844 }
       await expect(page.locator(".nv-p-transactions")).toBeVisible();
       const transactionsWidth=await page.evaluate(()=>document.documentElement.scrollWidth);
       expect(transactionsWidth).toBeLessThanOrEqual(viewport.width+1);
-      await page.locator(".homai-bottom-nav button").nth(4).click();
+      const settingsButton=page.getByRole("button",{name:"تنظیمات"});
+      await settingsButton.click({force:true});
+      await expect(settingsButton).toHaveAttribute("aria-current","page");
       await expect(page.locator(".nf-settings")).toBeVisible();
       const settingsWidth=await page.evaluate(()=>document.documentElement.scrollWidth);
       expect(settingsWidth).toBeLessThanOrEqual(viewport.width+1);
