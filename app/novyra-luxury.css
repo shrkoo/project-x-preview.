@@ -1847,7 +1847,7 @@ body{position:relative!important}
 .nv-finance .nf-shell,.nv-finance .nf-main,.nv-finance .nf-page,
 .nv-finance .nv-ref-section,.nv-finance .nv-ref-home,
 .nv-finance .nv-ref-category-grid{min-width:0!important;max-width:100%!important}
-.nv-finance .nf-shell,.nv-finance .nf-main{overflow-inline:hidden!important}
+
 .nv-finance .nv-ref-category-grid{
   display:flex!important;flex-direction:row!important;direction:var(--nv-region-direction,inherit)!important;flex-wrap:nowrap!important;
   width:100%!important;max-width:100%!important;min-width:0!important;
