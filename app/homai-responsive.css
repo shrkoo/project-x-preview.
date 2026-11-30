@@ -1099,7 +1099,6 @@ main.nv-finance .homai-header-back{
     font-variant-numeric: tabular-nums !important;
   }
   main.nv-finance .nvd-point-tooltip {
-    transform: translate(-50%, -50%) !important;
     max-width: min(190px, 58vw) !important;
     white-space: nowrap !important;
     z-index: 4 !important;
@@ -1119,9 +1118,9 @@ main.nv-finance .homai-header-back{
     width: 22px !important;
     z-index: 2 !important;
     pointer-events: none !important;
-    background: linear-gradient(270deg, rgba(198, 230, 250, .98), rgba(198, 230, 250, 0)) !important;
+    background: linear-gradient(90deg, rgba(198, 230, 250, .98), rgba(198, 230, 250, 0)) !important;
   }
   main.nv-finance .nv-p-category-strip:dir(ltr)::after {
-    background: linear-gradient(90deg, rgba(198, 230, 250, .98), rgba(198, 230, 250, 0)) !important;
+    background: linear-gradient(270deg, rgba(198, 230, 250, .98), rgba(198, 230, 250, 0)) !important;
   }
 }
