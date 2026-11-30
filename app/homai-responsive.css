@@ -1035,3 +1035,93 @@ main.nv-finance .homai-header-back{
   min-inline-size:48px!important;min-block-size:48px!important;
   flex:0 0 48px!important;
 }
+
+
+/* Finance UX hardening: sticky headers stay opaque; inline insight rows remain readable in RTL. */
+@media (max-width: 760px) {
+  main.nv-finance > header.homai-header,
+  main.nv-finance > header.nf-topbar {
+    position: sticky !important;
+    inset-block-start: 0 !important;
+    z-index: 1100 !important;
+    background: rgba(251, 250, 246, .97) !important;
+    -webkit-backdrop-filter: blur(16px) saturate(145%) !important;
+    backdrop-filter: blur(16px) saturate(145%) !important;
+    border-block-end: 1px solid rgba(160, 160, 160, .18) !important;
+    box-shadow: 0 5px 18px rgba(24, 42, 60, .07) !important;
+  }
+  main.nv-finance .nf-main {
+    padding-block-end: calc(156px + env(safe-area-inset-bottom)) !important;
+    scroll-padding-block-end: calc(156px + env(safe-area-inset-bottom)) !important;
+  }
+  main.nv-finance .nv-p-insight-action {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-height: 36px !important;
+    margin-block-start: 7px !important;
+    padding: 0 11px !important;
+    border-radius: 10px !important;
+    background: rgba(47, 111, 237, .10) !important;
+    color: #2864c7 !important;
+    font-size: 10px !important;
+    font-style: normal !important;
+    font-weight: 700 !important;
+    white-space: nowrap !important;
+  }
+  main.nv-finance .nvd-week-comparison {
+    display: grid !important;
+    gap: 7px !important;
+    width: 100% !important;
+    margin-block-start: 10px !important;
+  }
+  main.nv-finance .nvd-week-comparison > div {
+    display: flex !important;
+    align-items: baseline !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+    min-width: 0 !important;
+    padding-block: 5px !important;
+    border-block-end: 1px solid rgba(100, 116, 139, .13) !important;
+    line-height: 1.55 !important;
+  }
+  main.nv-finance .nvd-week-comparison > div > span {
+    min-width: 0 !important;
+    overflow-wrap: anywhere !important;
+  }
+  main.nv-finance .nvd-week-comparison > div > bdi,
+  main.nv-finance .nvd-week-comparison > div > strong {
+    flex: 0 0 auto !important;
+    direction: ltr !important;
+    unicode-bidi: isolate !important;
+    text-align: end !important;
+    white-space: nowrap !important;
+    font-variant-numeric: tabular-nums !important;
+  }
+  main.nv-finance .nvd-point-tooltip {
+    transform: translate(-50%, -50%) !important;
+    max-width: min(190px, 58vw) !important;
+    white-space: nowrap !important;
+    z-index: 4 !important;
+    pointer-events: none !important;
+  }
+  main.nv-finance .nv-p-category-strip {
+    position: relative !important;
+    isolation: isolate !important;
+    padding-inline-end: 13px !important;
+    scroll-padding-inline-end: 13px !important;
+  }
+  main.nv-finance .nv-p-category-strip::after {
+    content: "" !important;
+    position: absolute !important;
+    inset-block: 0 !important;
+    inset-inline-end: 0 !important;
+    width: 22px !important;
+    z-index: 2 !important;
+    pointer-events: none !important;
+    background: linear-gradient(270deg, rgba(198, 230, 250, .98), rgba(198, 230, 250, 0)) !important;
+  }
+  main.nv-finance .nv-p-category-strip:dir(ltr)::after {
+    background: linear-gradient(90deg, rgba(198, 230, 250, .98), rgba(198, 230, 250, 0)) !important;
+  }
+}
