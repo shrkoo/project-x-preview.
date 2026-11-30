@@ -74,10 +74,10 @@ const chxNiceMax=(maxValue:number)=>{
  }
  return Math.ceil(target/1e15)*1e15;
 };
-const chxMonotonePath=(cumulative:number[],niceMax:number,monthDays:number,direction:"rtl"|"ltr"="ltr")=>{
+const chxMonotonePath=(cumulative:number[],niceMax:number,monthDays:number,direction:"rtl"|"ltr"="ltr",initialValue=0)=>{
  const startX=direction==="rtl"?296:8;
  if(!cumulative.length)return `M ${startX} 168 L ${direction==="rtl"?8:296} 168`;
- const points=[{x:startX,y:168},...cumulative.map((value,index)=>({x:chxX(index+1,monthDays,direction),y:chxY(value,niceMax)}))];
+ const points=[{x:startX,y:chxY(initialValue,niceMax)},...cumulative.map((value,index)=>({x:chxX(index+1,monthDays,direction),y:chxY(value,niceMax)}))];
  if(points.length===1)return "M 8 168";
  let path="M "+points[0].x+" "+points[0].y;
  const slopes=points.slice(0,-1).map((point,index)=>(points[index+1].y-point.y)/(points[index+1].x-point.x));
