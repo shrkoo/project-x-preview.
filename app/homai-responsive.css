@@ -1216,3 +1216,35 @@ main.nv-finance .homai-header-back{
   }
   .nv-finance.nv-personal-v1 .nv-p-category-strip>button{scroll-snap-align:start!important}
 }
+
+
+/* Final shared header contract: stable RTL/LTR columns and an untruncated isolated Latin wordmark. */
+.nv-finance .homai-header{
+  display:grid!important;grid-template-columns:minmax(max-content,1fr) auto!important;
+  align-items:center!important;justify-content:stretch!important;column-gap:8px!important;
+  direction:inherit!important;overflow:visible!important;
+}
+.nv-finance .homai-header-brand{
+  grid-column:1!important;justify-self:start!important;display:flex!important;
+  flex:0 0 auto!important;min-inline-size:max-content!important;max-inline-size:none!important;
+  overflow:visible!important;white-space:nowrap!important;
+}
+.nv-finance .homai-header-brand .nf-brand-wordmark{
+  display:inline-block!important;direction:ltr!important;unicode-bidi:isolate!important;
+  flex:0 0 auto!important;inline-size:max-content!important;min-inline-size:max-content!important;
+  max-inline-size:none!important;overflow:visible!important;text-overflow:clip!important;
+  white-space:nowrap!important;letter-spacing:0!important;
+}
+.nv-finance .homai-header-actions{
+  grid-column:2!important;justify-self:end!important;display:flex!important;
+  flex:0 0 auto!important;min-inline-size:max-content!important;max-inline-size:none!important;
+  white-space:nowrap!important;overflow:visible!important;
+}
+.nv-finance .homai-header-actions .homai-sync-indicator{max-inline-size:40px!important}
+@media(max-width:760px){
+  .nv-finance .homai-header{min-block-size:64px!important;block-size:64px!important;padding-inline:12px!important;margin-inline:8px!important;column-gap:6px!important}
+  .nv-finance .homai-header-brand{gap:6px!important}
+  .nv-finance .homai-header-brand .nv-brand-mark{flex-basis:34px!important;inline-size:34px!important;min-inline-size:34px!important;block-size:34px!important;min-block-size:34px!important}
+  .nv-finance .homai-header-brand .nf-brand-wordmark{font-size:13px!important}
+  .nv-finance .homai-header-actions{gap:6px!important}
+}
