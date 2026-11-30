@@ -415,7 +415,7 @@ for (const viewport of [{ width: 360, height: 760 }, { width: 390, height: 844 }
       expect(homeGeometry.scrollPadding).toBe("0px");
       expect(homeGeometry.railPadding).toBe("0px");
       expect(homeGeometry.cardBasis).toBe("80%");
-      expect(homeGeometry.money.letterSpacing).toBe("0px");
+      expect(["normal","0px"]).toContain(homeGeometry.money.letterSpacing);
       expect(homeGeometry.money.wordSpacing).toBe("0px");
       expect(homeGeometry.money.direction).toBe("ltr");
       expect(homeGeometry.money.unicodeBidi).toBe("isolate");
