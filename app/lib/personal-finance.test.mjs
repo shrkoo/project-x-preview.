@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { calculateAccountBalances, localDateKey, localDateOffset, isValidTransfer, parseBankSms, summarizeTransactions, validatePersonalTransaction, resolvePersonalTransactionTitle, transferValidationMessage, nextRecurringDate } from "./personal-finance.ts";
+import { calculateAccountBalances, buildCumulativeExpenseSeries, localDateKey, localDateOffset, isValidTransfer, parseBankSms, summarizeTransactions, validatePersonalTransaction, resolvePersonalTransactionTitle, transferValidationMessage, nextRecurringDate } from "./personal-finance.ts";
 import { parseMoney, formatMoneyInput } from "./money.ts";
 import { profilePreferences, localeForPreferences, formatDate } from "./regional-preferences.ts";
 
@@ -19,6 +19,23 @@ test("recurring dates support daily, weekly, monthly and yearly schedules withou
   assert.equal(nextRecurringDate("2024-02-29","yearly","2024-02-29"), "2025-02-28");
   assert.equal(nextRecurringDate("2027-02-28","yearly","2024-02-29"), "2028-02-29");
   assert.equal(nextRecurringDate("not-a-date","monthly"), null);
+});
+
+test("cumulative expense series is monotonic and stays flat on zero-spend days", () => {
+  const result = buildCumulativeExpenseSeries(
+    ["2026-11-01", "2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05"],
+    [
+      { date: "2026-11-01", amount: 50000 },
+      { date: "2026-11-03", amount: 120000 },
+      { date: "2026-11-03", amount: 30000 },
+      { date: "2026-11-06", amount: 90000 },
+      { date: "2026-11-04", amount: -10 },
+    ],
+  );
+  assert.deepEqual(result.dailyValues, [50000, 0, 150000, 0, 0]);
+  assert.deepEqual(result.cumulativeValues, [50000, 50000, 200000, 200000, 200000]);
+  assert.equal(result.total, 200000);
+  assert.ok(result.cumulativeValues.every((value, index, values) => index === 0 || value >= values[index - 1]));
 });
 
 test("opening balances are included before income, expense and transfers", () => {
@@ -46,6 +63,8 @@ test("transfer changes account balances but not income or expense totals", () =>
   ];
   assert.deepEqual(summarizeTransactions(events), { income: 1000, expense: 200 });
   assert.deepEqual(calculateAccountBalances(events), { Cash: 500, Bank: 300 });
+  const accountBalances = calculateAccountBalances(events, { Cash: 1000, Bank: 250 });
+  assert.equal(Object.values(accountBalances).reduce((sum, value) => sum + value, 0), 1000 + 250 + 1000 - 200);
   assert.equal(isValidTransfer(300, "Cash", "Bank"), true);
   assert.equal(isValidTransfer(300, "Cash", "Cash"), false);
   assert.equal(isValidTransfer(0, "Cash", "Bank"), false);
