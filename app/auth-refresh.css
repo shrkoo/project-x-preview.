@@ -1,5 +1,5 @@
 /* Authentication refresh — blue glass system */
-.px-onboarding{--auth-navy:#1b3a6b;--auth-slate:#536579;--auth-line:#d7e8f4;position:relative;min-height:100dvh;min-height:100svh;overflow-x:hidden;overflow-y:auto;padding-bottom:calc(24px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#bfe3f7 0%,#eaf6fd 52%,#fff 100%)!important;color:#334155!important;font-family:Vazirmatn,Arial,sans-serif!important}
+.px-onboarding{--auth-navy:#1b3a6b;--auth-slate:#536579;--auth-line:#d7e8f4;position:relative;min-height:100dvh;min-height:100svh;overflow-block:auto;padding-bottom:calc(24px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#bfe3f7 0%,#eaf6fd 52%,#fff 100%)!important;color:#334155!important;font-family:Vazirmatn,Arial,sans-serif!important}
 .px-onboarding *{box-sizing:border-box}.px-ambient,.px-glass-orbit{display:none!important}
 .px-onboarding-brand{position:relative;z-index:2;display:flex;align-items:center;gap:11px;padding:18px clamp(18px,5vw,34px)!important;color:var(--auth-navy)!important}
 .px-logo,.px-auth-emblem{display:grid!important;place-items:center!important;width:44px!important;height:44px!important;border:1px solid #cfe7f7!important;border-radius:15px!important;background:#ffffffd9!important;color:#2878b9!important;box-shadow:0 7px 22px #2f78a51a!important}
@@ -70,6 +70,6 @@
 .px-signup-one-page .px-signup-preferences label{display:grid;gap:6px}
 .px-signup-one-page .px-signup-preferences select{width:100%;min-height:44px}
 .px-signup-one-page .px-country-list-inline{max-height:none;overflow:visible;overscroll-behavior:auto}
-.px-onboarding:has(.px-signup-one-page){min-height:100dvh;height:auto;overflow-y:auto;overflow-x:hidden}
+.px-onboarding:has(.px-signup-one-page){min-height:100dvh;height:auto;overflow-block:auto;overflow-inline:hidden}
 .px-onboarding:has(.px-signup-one-page) .px-onboarding-stage{min-height:0;overflow:visible;align-items:start;padding-bottom:28px}
 .px-onboarding:has(.px-signup-one-page) .px-signup-one-page>.px-primary-action{position:sticky;bottom:max(12px,env(safe-area-inset-bottom));z-index:5;box-shadow:0 8px 28px rgba(20,55,100,.2)}
