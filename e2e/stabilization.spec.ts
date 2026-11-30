@@ -380,7 +380,7 @@ for (const viewport of [{ width: 768, height: 900 }, { width: 390, height: 844 }
 
 for (const viewport of [{ width: 360, height: 760 }, { width: 390, height: 844 }, { width: 412, height: 844 }]) {
   for (const dataSize of ["one", "many"] as const) {
-    test("spending dashboard rebuild / "+viewport.width+"px / "+dataSize+" transactions", async ({ page }) => {
+    test("spending chart responsive dashboard rebuild / "+viewport.width+"px / "+dataSize+" transactions", async ({ page }) => {
       await page.setViewportSize(viewport);
       await prepare(page, "fa", "personal");
       await page.addInitScript(({ dataSize }) => {
