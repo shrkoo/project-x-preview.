@@ -2899,15 +2899,7 @@
     radial-gradient(circle at 92% 18%,rgba(255,255,255,.9) 0 1px,transparent 1.7px),
     linear-gradient(180deg,#f7fbfd 0%,#f2f7fa 310px,#f5f8fa 100%)!important;
 }
-.nv-finance.nv-home-active[dir]::before{
-  content:""!important;position:absolute!important;inset:0 0 auto!important;
-  height:300px!important;pointer-events:none!important;z-index:0!important;
-  background:
-    radial-gradient(circle at 13% 28%,rgba(255,255,255,.9) 0 1px,transparent 1.8px),
-    radial-gradient(circle at 39% 17%,rgba(111,153,177,.14) 0 1px,transparent 1.7px),
-    radial-gradient(circle at 66% 31%,rgba(255,255,255,.95) 0 1px,transparent 1.8px),
-    radial-gradient(circle at 87% 43%,rgba(111,153,177,.13) 0 1px,transparent 1.7px);
-}
+.nv-finance.nv-home-active[dir]::before{content:none!important;display:none!important;background:none!important;}
 .nv-finance.nv-home-active[dir] .nf-topbar,
 .nv-finance.nv-home-active[dir] .nf-shell{position:relative!important;z-index:2!important}
 
