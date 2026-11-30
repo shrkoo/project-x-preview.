@@ -1152,3 +1152,43 @@ main.nv-finance .homai-header-back{
     letter-spacing: 0 !important;
   }
 }
+
+
+/* Shared header: keep the full brand readable and isolate page content while scrolling. */
+.nv-finance .homai-header{
+  position:sticky!important;
+  inset-block-start:0!important;
+  z-index:1100!important;
+  isolation:isolate!important;
+  background:rgba(251,250,246,.96)!important;
+  -webkit-backdrop-filter:blur(16px) saturate(1.12)!important;
+  backdrop-filter:blur(16px) saturate(1.12)!important;
+  border-block-end:1px solid rgba(214,224,232,.82)!important;
+}
+.nv-finance .homai-header-brand{
+  flex:0 1 auto!important;
+  min-inline-size:0!important;
+  max-inline-size:calc(100% - 150px)!important;
+}
+.nv-finance .homai-header-brand .nf-brand-wordmark{
+  display:inline-block!important;
+  flex:0 0 auto!important;
+  inline-size:auto!important;
+  min-inline-size:max-content!important;
+  max-inline-size:none!important;
+  overflow:visible!important;
+  text-overflow:clip!important;
+  white-space:nowrap!important;
+  font-size:14px!important;
+  line-height:1.2!important;
+  letter-spacing:0!important;
+  opacity:1!important;
+  visibility:visible!important;
+  position:relative!important;
+  z-index:1!important;
+}
+@media(max-width:760px){
+  .nv-finance .homai-header{min-block-size:64px!important}
+  .nv-finance .homai-header-brand{max-inline-size:calc(100% - 150px)!important}
+  .nv-finance .homai-header-brand .nf-brand-wordmark{font-size:13px!important}
+}
