@@ -79,7 +79,7 @@ function renderNovyraEmail({eyebrow,title,intro,actionLabel,actionUrl,notice,foo
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;background:#ffffff;border:1px solid #e7eaf0;border-radius:18px;overflow:hidden;">
         <tr><td style="background:#111c31;padding:27px 32px;text-align:left;direction:ltr;">
           <table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr>
-            <td style="width:38px;height:38px;border:1px solid #7186a8;border-radius:11px;text-align:center;vertical-align:middle;color:#ffffff;font-size:20px;font-weight:700;">N</td>
+            <td style="width:38px;height:38px;border:1px solid #7186a8;border-radius:11px;text-align:center;vertical-align:middle;color:#ffffff;font-size:20px;font-weight:700;">H</td>
             <td style="padding-left:12px;color:#ffffff;font-size:19px;font-weight:700;letter-spacing:3px;">HomaAi</td>
           </tr></table>
           <div style="margin-top:15px;color:#aebbd0;font-size:10px;letter-spacing:2px;">BUILT FOR YOUR MOMENTS</div>
