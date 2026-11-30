@@ -540,3 +540,216 @@
     font-variant-numeric:tabular-nums!important;direction:ltr!important;unicode-bidi:isolate!important;
   }
 }
+
+
+/* Homa AI final responsive corrections: header alignment, money, chart tooltip and safe dock backdrop. */
+@media (max-width:760px){
+  /* Match the header's outer edge to the content cards; keep RTL order natural. */
+  main.nv-finance .homai-header{
+    display:flex!important;
+    flex-direction:row!important;
+    align-items:center!important;
+    justify-content:space-between!important;
+    gap:8px!important;
+    inline-size:auto!important;
+    max-inline-size:none!important;
+    min-inline-size:0!important;
+    margin-inline:16px!important;
+    padding-inline:16px!important;
+    box-sizing:border-box!important;
+    overflow:visible!important;
+  }
+  main.nv-finance .homai-header-brand{
+    display:flex!important;
+    flex:0 1 auto!important;
+    align-items:center!important;
+    gap:8px!important;
+    min-inline-size:0!important;
+    max-inline-size:calc(100% - 150px)!important;
+    white-space:nowrap!important;
+  }
+  main.nv-finance .homai-header-brand .nv-brand-mark{
+    flex:0 0 36px!important;
+    inline-size:36px!important;
+    min-inline-size:36px!important;
+    overflow:visible!important;
+  }
+  main.nv-finance .homai-header-brand .nf-brand-wordmark{
+    flex:0 1 auto!important;
+    min-inline-size:0!important;
+    max-inline-size:100%!important;
+    overflow:hidden!important;
+    text-overflow:ellipsis!important;
+    white-space:nowrap!important;
+    letter-spacing:0!important;
+  }
+  main.nv-finance .homai-header-actions{
+    display:flex!important;
+    flex:0 0 auto!important;
+    align-items:center!important;
+    gap:8px!important;
+    min-inline-size:0!important;
+    max-inline-size:none!important;
+  }
+  main.nv-finance .homai-sync-indicator{
+    flex:0 1 auto!important;
+    min-inline-size:0!important;
+    max-inline-size:58px!important;
+    overflow:hidden!important;
+    text-overflow:ellipsis!important;
+    white-space:nowrap!important;
+  }
+
+  /* Keep the home cards and the header aligned to the same 16px content edge. */
+  main.nv-finance.nv-personal-v1 .nf-main .nv-p-home{
+    padding-inline:0!important;
+  }
+
+  /* Number glyphs use one inherited font, tabular figures and zero tracking. */
+  main.nv-finance.nv-personal-v1 .nf-main .nv-p-money,
+  main.nv-finance.nv-personal-v1 .nf-main .nv-p-money *,
+  main.nv-finance.nv-personal-v1 .nf-main .nv-p-hero-amount,
+  main.nv-finance.nv-personal-v1 .nf-main .nv-p-account-link>strong,
+  main.nv-finance.nv-personal-v1 .nf-main .nv-p-account-card>strong{
+    letter-spacing:0!important;
+    word-spacing:0!important;
+    font-family:inherit!important;
+    font-variant-numeric:tabular-nums!important;
+    font-feature-settings:"tnum" 1!important;
+  }
+  main.nv-finance.nv-personal-v1 .nf-main .nv-p-money{
+    display:inline-flex!important;
+    align-items:baseline!important;
+    direction:ltr!important;
+    unicode-bidi:isolate!important;
+    white-space:nowrap!important;
+  }
+
+  /* Accounts rail starts at the card edge with no hidden 16px leading offset. */
+  main.nv-finance.nv-personal-v1 .nf-main .nv-p-account-cards{
+    padding-inline:0!important;
+    scroll-padding-inline:0!important;
+    scroll-snap-type:inline mandatory!important;
+    scrollbar-width:none!important;
+  }
+  main.nv-finance.nv-personal-v1 .nf-main .nv-p-account-card{
+    flex:0 0 80%!important;
+    inline-size:80%!important;
+    max-inline-size:80%!important;
+    min-inline-size:0!important;
+    scroll-snap-align:start!important;
+  }
+
+  /* Selected chart point tooltip stays visible inside the chart card. */
+  main#analytics-screen.nv-finance.an-screen-active .nvd-chart-card,
+  main#analytics-screen.nv-finance.an-screen-active .nvd-chart-layout,
+  main#analytics-screen.nv-finance.an-screen-active .nvd-plot-column{
+    overflow:visible!important;
+  }
+  main#analytics-screen.nv-finance.an-screen-active .nvd-plot{
+    position:relative!important;
+    box-sizing:border-box!important;
+    padding:12px!important;
+    overflow:visible!important;
+  }
+  main#analytics-screen.nv-finance.an-screen-active .nvd-plot>.nvd-svg{
+    overflow:visible!important;
+  }
+  main#analytics-screen.nv-finance.an-screen-active .nvd-point-tooltip{
+    position:absolute!important;
+    z-index:12!important;
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:center!important;
+    gap:2px!important;
+    max-inline-size:calc(100% - 24px)!important;
+    padding:5px 8px!important;
+    border:1px solid rgba(22,150,106,.22)!important;
+    border-radius:10px!important;
+    background:rgba(255,255,255,.98)!important;
+    color:#214d3d!important;
+    box-shadow:0 5px 16px rgba(20,65,48,.14)!important;
+    transform:translate(-50%,-112%)!important;
+    pointer-events:none!important;
+    white-space:nowrap!important;
+  }
+  main#analytics-screen.nv-finance.an-screen-active .nvd-point-tooltip>small{
+    color:#668174!important;
+    font-size:9px!important;
+    line-height:1.25!important;
+  }
+  main#analytics-screen.nv-finance.an-screen-active .nvd-point-tooltip>bdi{
+    color:#174c37!important;
+    font-size:11px!important;
+    font-weight:800!important;
+    letter-spacing:0!important;
+    font-variant-numeric:tabular-nums!important;
+  }
+
+  /* Two equal chart control groups; currency chip occupies its own content-sized row. */
+  main#analytics-screen.nv-finance.an-screen-active .nvd-controls{
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:8px!important;
+    inline-size:100%!important;
+  }
+  main#analytics-screen.nv-finance.an-screen-active .nvd-controls .nvd-currency{
+    grid-column:1/-1!important;
+    justify-self:start!important;
+    inline-size:max-content!important;
+    max-inline-size:100%!important;
+  }
+  main#analytics-screen.nv-finance.an-screen-active .nvd-controls .nvd-control-group{
+    inline-size:100%!important;
+    min-inline-size:0!important;
+    gap:4px!important;
+  }
+
+  /* Compact statistics without forced height or space-between distribution. */
+  main#analytics-screen.nv-finance.an-screen-active .nvd-stat{
+    display:flex!important;
+    flex-direction:column!important;
+    justify-content:flex-start!important;
+    align-items:stretch!important;
+    gap:8px!important;
+    min-block-size:0!important;
+    block-size:auto!important;
+  }
+
+  /* Weekly highlights bleed to the page edge; only a small part of the next card peeks in. */
+  main#analytics-screen.nv-finance.an-screen-active .nvd-carousel{
+    inline-size:auto!important;
+    max-inline-size:none!important;
+    margin-inline:-16px!important;
+    padding-inline:16px!important;
+    scroll-padding-inline:16px!important;
+    background:transparent!important;
+    overflow-inline:auto!important;
+    overflow-block:hidden!important;
+    scroll-snap-type:inline mandatory!important;
+  }
+  main#analytics-screen.nv-finance.an-screen-active .nvd-highlight{
+    flex:0 0 88%!important;
+    inline-size:88%!important;
+    max-inline-size:88%!important;
+    min-inline-size:0!important;
+    scroll-snap-align:start!important;
+  }
+
+  /* Opaque nav plus a page-colour safety mask below it, behind the nav and AI button. */
+  main.nv-finance .homai-bottom-nav{
+    background:rgba(255,255,255,.99)!important;
+    -webkit-backdrop-filter:blur(18px) saturate(150%)!important;
+    backdrop-filter:blur(18px) saturate(150%)!important;
+  }
+  body::after{
+    content:""!important;
+    position:fixed!important;
+    inset-inline:0!important;
+    inset-block-end:0!important;
+    block-size:calc(112px + env(safe-area-inset-bottom))!important;
+    z-index:999!important;
+    pointer-events:none!important;
+    background:linear-gradient(180deg,transparent 0%,var(--paper,#fbfaf6) 32%,var(--paper,#fbfaf6) 100%)!important;
+  }
+}
