@@ -57,7 +57,7 @@ type Props = {
 const copy: Record<Language, Record<string, string>> = {
   fa: {
     home: "خانه", search: "اکسپلور", create: "ساخت پست", reels: "ویدئوها", profile: "پروفایل", friends: "دوستان", inbox: "پیام‌ها", ai: "هوش مصنوعی", games: "بازی‌ها",
-    hello: "فضای تو، صدای تو", feed: "تازه‌های NOVYRA", feedHint: "چیزهایی که افراد منتشر کرده‌اند",
+    hello: "فضای تو، صدای تو", feed: "تازه‌های HomaAi", feedHint: "چیزهایی که افراد منتشر کرده‌اند",
     shareThought: "چه چیزی در ذهنت می‌گذرد؟", writePost: "چیزی بنویس…", publish: "انتشار", publishing: "در حال انتشار…",
     mediaLink: "لینک مستقیم تصویر یا ویدئو (اختیاری)", mediaHint: "فقط نشانی HTTPS فایل رسانه؛ بارگذاری مستقیم فایل هنوز فعال نیست.",
     image: "تصویر", video: "ویدئو", textOnly: "فقط متن", discover: "کشف آدم‌ها و محتوا", searchPlaceholder: "نام افراد یا موضوع را جست‌وجو کن",
@@ -67,7 +67,7 @@ const copy: Record<Language, Record<string, string>> = {
     comments: "نظر", writeComment: "نظر خود را بنویس…", send: "ارسال", likes: "پسند", emptyComments: "هنوز نظری ثبت نشده است.",
     yourProfile: "پروفایل تو", editProfile: "ویرایش نام", save: "ذخیره", email: "ایمیل", followers: "دنبال‌کننده", followingCount: "دنبال‌شونده", postCount: "پست",
     settings: "تنظیمات حساب", language: "زبان برنامه", logout: "خروج از حساب", languageSaved: "زبان برنامه تغییر کرد.",
-    aiWelcome: "سلام! من دستیار هوشمند NOVYRA هستم.", aiHint: "سؤالت را بنویس؛ می‌توانی برای فکرکردن، نوشتن، برنامه‌ریزی و یادگیری از من کمک بگیری.",
+    aiWelcome: "سلام! من دستیار هوشمند HomaAi هستم.", aiHint: "سؤالت را بنویس؛ می‌توانی برای فکرکردن، نوشتن، برنامه‌ریزی و یادگیری از من کمک بگیری.",
     aiPlaceholder: "پیامت را بنویس…", aiDisclaimer: "پاسخ‌ها ممکن است خطا داشته باشند؛ اطلاعات مهم را بررسی کن.", aiBusy: "در حال فکرکردن…",
     aiError: "پاسخ هوش مصنوعی دریافت نشد. دوباره تلاش کن.", loading: "در حال بارگذاری…", retry: "تلاش دوباره",
     notifications: "اعلان‌ها", noNotifications: "اعلان تازه‌ای نداری.", close: "بستن", postCreated: "پست منتشر شد.", saved: "ذخیره شد.", genericError: "خطایی رخ داد. دوباره تلاش کن.",
@@ -75,7 +75,7 @@ const copy: Record<Language, Record<string, string>> = {
   },
   en: {
     home: "Home", search: "Explore", create: "Create post", reels: "Videos", profile: "Profile", friends: "Friends", inbox: "Inbox", ai: "AI assistant", games: "Games",
-    hello: "Your space. Your voice.", feed: "What’s happening", feedHint: "Recent posts from the NOVYRA community",
+    hello: "Your space. Your voice.", feed: "What’s happening", feedHint: "Recent posts from the HomaAi community",
     shareThought: "What’s on your mind?", writePost: "Write something…", publish: "Publish", publishing: "Publishing…",
     mediaLink: "Direct image or video link (optional)", mediaHint: "HTTPS media file URL only. Direct file uploads are not enabled yet.",
     image: "Image", video: "Video", textOnly: "Text only", discover: "Discover people and ideas", searchPlaceholder: "Search people or topics",
@@ -85,7 +85,7 @@ const copy: Record<Language, Record<string, string>> = {
     comments: "Comments", writeComment: "Write a comment…", send: "Send", likes: "Likes", emptyComments: "No comments yet.",
     yourProfile: "Your profile", editProfile: "Edit name", save: "Save", email: "Email", followers: "Followers", followingCount: "Following", postCount: "Posts",
     settings: "Account settings", language: "App language", logout: "Sign out", languageSaved: "App language updated.",
-    aiWelcome: "Hello! I’m NOVYRA’s AI assistant.", aiHint: "Ask me anything. I can help you think, write, plan, and learn.",
+    aiWelcome: "Hello! I’m HomaAi’s AI assistant.", aiHint: "Ask me anything. I can help you think, write, plan, and learn.",
     aiPlaceholder: "Write your message…", aiDisclaimer: "AI responses can be wrong. Verify important information.", aiBusy: "Thinking…",
     aiError: "The AI assistant could not respond. Please try again.", loading: "Loading…", retry: "Try again",
     notifications: "Notifications", noNotifications: "You’re all caught up.", close: "Close", postCreated: "Your post is live.", saved: "Saved.", genericError: "Something went wrong. Please try again.",
@@ -93,7 +93,7 @@ const copy: Record<Language, Record<string, string>> = {
   },
   ar: {
     home: "الرئيسية", search: "استكشاف", create: "إنشاء منشور", reels: "فيديوهات", profile: "الملف الشخصي", friends: "الأصدقاء", inbox: "الرسائل", ai: "مساعد الذكاء الاصطناعي", games: "الألعاب",
-    hello: "مساحتك. صوتك.", feed: "أحدث المنشورات", feedHint: "ما يشاركه مجتمع NOVYRA",
+    hello: "مساحتك. صوتك.", feed: "أحدث المنشورات", feedHint: "ما يشاركه مجتمع HomaAi",
     shareThought: "بماذا تفكر؟", writePost: "اكتب شيئاً…", publish: "نشر", publishing: "جارٍ النشر…",
     mediaLink: "رابط صورة أو فيديو مباشر (اختياري)", mediaHint: "رابط HTTPS لملف الوسائط فقط. رفع الملفات غير متاح بعد.",
     image: "صورة", video: "فيديو", textOnly: "نص فقط", discover: "اكتشف الأشخاص والمحتوى", searchPlaceholder: "ابحث عن أشخاص أو مواضيع",
@@ -103,7 +103,7 @@ const copy: Record<Language, Record<string, string>> = {
     comments: "تعليقات", writeComment: "اكتب تعليقاً…", send: "إرسال", likes: "إعجابات", emptyComments: "لا توجد تعليقات بعد.",
     yourProfile: "ملفك الشخصي", editProfile: "تعديل الاسم", save: "حفظ", email: "البريد الإلكتروني", followers: "المتابعون", followingCount: "يتابع", postCount: "منشورات",
     settings: "إعدادات الحساب", language: "لغة التطبيق", logout: "تسجيل الخروج", languageSaved: "تم تحديث لغة التطبيق.",
-    aiWelcome: "مرحباً! أنا مساعد NOVYRA الذكي.", aiHint: "اكتب سؤالك؛ يمكنني مساعدتك في التفكير والكتابة والتخطيط والتعلم.",
+    aiWelcome: "مرحباً! أنا مساعد HomaAi الذكي.", aiHint: "اكتب سؤالك؛ يمكنني مساعدتك في التفكير والكتابة والتخطيط والتعلم.",
     aiPlaceholder: "اكتب رسالتك…", aiDisclaimer: "قد تخطئ إجابات الذكاء الاصطناعي؛ تحقق من المعلومات المهمة.", aiBusy: "جارٍ التفكير…",
     aiError: "تعذر الحصول على إجابة. حاول مرة أخرى.", loading: "جارٍ التحميل…", retry: "إعادة المحاولة",
     notifications: "الإشعارات", noNotifications: "ليس لديك إشعارات جديدة.", close: "إغلاق", postCreated: "تم نشر المنشور.", saved: "تم الحفظ.", genericError: "حدث خطأ. حاول مرة أخرى.",
@@ -111,7 +111,7 @@ const copy: Record<Language, Record<string, string>> = {
   },
   ku: {
     home: "سەرەکی", search: "گەڕان", create: "بڵاوکردنەوە", reels: "ڤیدیۆ", profile: "پرۆفایل", friends: "هاوڕێکان", inbox: "نامەکان", ai: "یاریدەدەری زیرەک", games: "یارییەکان",
-    hello: "شوێنی تۆ. دەنگی تۆ.", feed: "نوێترین بڵاوکراوەکان", feedHint: "ئەوەی ئەندامانی NOVYRA بڵاوی دەکەنەوە",
+    hello: "شوێنی تۆ. دەنگی تۆ.", feed: "نوێترین بڵاوکراوەکان", feedHint: "ئەوەی ئەندامانی HomaAi بڵاوی دەکەنەوە",
     shareThought: "لە مێشکتدا چییە؟", writePost: "شتێک بنووسە…", publish: "بڵاوکردنەوە", publishing: "لە بڵاوکردنەوەدایە…",
     mediaLink: "بەستەری ڕاستەوخۆی وێنە یان ڤیدیۆ (ئارەزوومەندانە)", mediaHint: "تەنها بەستەری HTTPS ـی فایل. بارکردنی ڕاستەوخۆی فایل هێشتا چالاک نییە.",
     image: "وێنە", video: "ڤیدیۆ", textOnly: "تەنها دەق", discover: "دۆزینەوەی کەس و ناوەڕۆک", searchPlaceholder: "بەدوای کەس یان بابەتدا بگەڕێ",
@@ -121,7 +121,7 @@ const copy: Record<Language, Record<string, string>> = {
     comments: "کۆمێنت", writeComment: "کۆمێنتێک بنووسە…", send: "ناردن", likes: "پەسەند", emptyComments: "هێشتا کۆمێنت نییە.",
     yourProfile: "پرۆفایلی تۆ", editProfile: "دەستکاریکردنی ناو", save: "پاشەکەوتکردن", email: "ئیمەیڵ", followers: "شوێنکەوتووان", followingCount: "شوێنکەوتن", postCount: "بڵاوکراوە",
     settings: "ڕێکخستنی هەژمار", language: "زمانی ئەپ", logout: "چوونەدەرەوە", languageSaved: "زمانی ئەپ نوێکرایەوە.",
-    aiWelcome: "سڵاو! من یاریدەدەری زیرەکی NOVYRA ـم.", aiHint: "پرسیارەکەت بنووسە؛ لە بیرکردنەوە، نووسین، پلان و فێربوون یارمەتیت دەدەم.",
+    aiWelcome: "سڵاو! من یاریدەدەری زیرەکی HomaAi ـم.", aiHint: "پرسیارەکەت بنووسە؛ لە بیرکردنەوە، نووسین، پلان و فێربوون یارمەتیت دەدەم.",
     aiPlaceholder: "نامەکەت بنووسە…", aiDisclaimer: "وەڵامی AI هەندێک جار هەڵە دەبێت؛ زانیاری گرنگ بپشکنە.", aiBusy: "بیر دەکەمەوە…",
     aiError: "وەڵامی یاریدەدەری زیرەک وەرنەگیرا. دووبارە هەوڵ بدەوە.", loading: "بارکردن…", retry: "هەوڵدانەوە",
     notifications: "ئاگادارکردنەوەکان", noNotifications: "ئاگادارکردنەوەی نوێت نییە.", close: "داخستن", postCreated: "بڵاوکراوەکەت بڵاوکرایەوە.", saved: "پاشەکەوت کرا.", genericError: "هەڵەیەک ڕوویدا. دووبارە هەوڵ بدەوە.",
@@ -738,8 +738,8 @@ export default function SocialApp({ account, language, notice, onClearNotice, on
   return <main className="social-app" dir={dir}>
     <div className="social-app-frame">
       <header className="social-topbar">
-        <button type="button" className="social-wordmark" onClick={() => navigate("home")} aria-label="NOVYRA home">
-          <span className="social-brand-mark">N</span><span>NOVYRA</span>
+        <button type="button" className="social-wordmark" onClick={() => navigate("home")} aria-label="HomaAi home">
+          <span className="social-brand-mark">N</span><span>HomaAi</span>
         </button>
         <div className="social-topbar-right">
           <span className="social-online-label">YOUR SOCIAL SPACE</span>
@@ -759,7 +759,7 @@ export default function SocialApp({ account, language, notice, onClearNotice, on
 
       <div className="social-layout">
         <aside className="social-sidebar">
-          <div className="social-sidebar-kicker">NOVYRA / COMMUNITY</div>
+          <div className="social-sidebar-kicker">HomaAi / COMMUNITY</div>
           <nav className="social-sidebar-nav" aria-label="Main navigation">
             {([
               { key: "home", label: t.home, icon: ImageIcon },
@@ -777,19 +777,19 @@ export default function SocialApp({ account, language, notice, onClearNotice, on
 
         <section className="social-main-column">
           <div className="social-page-heading">
-            <div><span className="social-eyebrow">{aiOpen ? "NOVYRA / AI" : gamesOpen ? "NOVYRA / GAMES" : "NOVYRA / COMMUNITY"}</span><h1>{pageTitle}</h1></div>
+            <div><span className="social-eyebrow">{aiOpen ? "HomaAi / AI" : gamesOpen ? "HomaAi / GAMES" : "HomaAi / COMMUNITY"}</span><h1>{pageTitle}</h1></div>
             <span className="social-page-glyph">{aiOpen ? <AppIcon icon={Sparkles} /> : gamesOpen ? <AppIcon icon={Gamepad2} /> : active === "reels" ? <AppIcon icon={Film} /> : active === "search" ? <AppIcon icon={Search} /> : active === "profile" ? <AppIcon icon={ImageIcon} /> : active === "create" ? "+" : "N"}</span>
           </div>
 
           {pageError && <div className="social-alert" role="status"><span>{pageError}</span><button type="button" onClick={() => { setPageError(""); onClearNotice(); }}>×</button></div>}
 
-          {gamesOpen && <section className="nv-placeholder" dir={dir}><div className="nv-placeholder-icon"><AppIcon icon={Gamepad2}/></div><h2>{t.games}</h2><p>{language==="fa" ? "یک بازی کوتاه انتخاب کن و سرگرم شو." : "Choose a quick game and have fun."}</p><div className="nv-game-card"><strong>{language==="fa" ? "سنگ، کاغذ، قیچی" : "Rock, Paper, Scissors"}</strong><div className="nv-game-choices">{(language==="fa" ? ["سنگ","کاغذ","قیچی"] : ["Rock","Paper","Scissors"]).map((choice,index)=><button type="button" key={choice} onClick={()=>{const choices=language==="fa"?["سنگ","کاغذ","قیچی"]:["Rock","Paper","Scissors"];const ai= Math.floor(Math.random()*3);const win=(index-ai+3)%3===1;setGameResult(`${language==="fa"?"انتخاب تو":"You"}: ${choice} · ${language==="fa"?"انتخاب NOVYRA":"NOVYRA"}: ${choices[ai]} · ${index===ai?(language==="fa"?"مساوی!":"Draw!") : win?(language==="fa"?"بردی!":"You win!"):(language==="fa"?"این بار باختی!":"You lose!")}`);}}>{choice}</button>)}</div>{gameResult&&<p className="nv-game-result" role="status">{gameResult}</p>}</div></section>}
+          {gamesOpen && <section className="nv-placeholder" dir={dir}><div className="nv-placeholder-icon"><AppIcon icon={Gamepad2}/></div><h2>{t.games}</h2><p>{language==="fa" ? "یک بازی کوتاه انتخاب کن و سرگرم شو." : "Choose a quick game and have fun."}</p><div className="nv-game-card"><strong>{language==="fa" ? "سنگ، کاغذ، قیچی" : "Rock, Paper, Scissors"}</strong><div className="nv-game-choices">{(language==="fa" ? ["سنگ","کاغذ","قیچی"] : ["Rock","Paper","Scissors"]).map((choice,index)=><button type="button" key={choice} onClick={()=>{const choices=language==="fa"?["سنگ","کاغذ","قیچی"]:["Rock","Paper","Scissors"];const ai= Math.floor(Math.random()*3);const win=(index-ai+3)%3===1;setGameResult(`${language==="fa"?"انتخاب تو":"You"}: ${choice} · ${language==="fa"?"انتخاب HomaAi":"HomaAi"}: ${choices[ai]} · ${index===ai?(language==="fa"?"مساوی!":"Draw!") : win?(language==="fa"?"بردی!":"You win!"):(language==="fa"?"این بار باختی!":"You lose!")}`);}}>{choice}</button>)}</div>{gameResult&&<p className="nv-game-result" role="status">{gameResult}</p>}</div></section>}
 
           {aiOpen && <section className="social-ai-screen">
             <div className="social-ai-intro"><div className="social-ai-orb"><AppIcon icon={Sparkles} /></div><h2>{t.aiWelcome}</h2><p>{t.aiHint}</p></div>
             <div className="social-ai-chat" aria-live="polite">
-              {aiMessages.map((message, index) => <div className={`social-ai-message ${message.role === "user" ? "from-user" : "from-ai"}`} key={index}><div className="social-ai-message-label">{message.role === "user" ? account.displayName : "NOVYRA AI"}</div><p>{message.content}</p></div>)}
-              {aiBusy && <div className="social-ai-message from-ai"><div className="social-ai-message-label">NOVYRA AI</div><p className="social-ai-thinking">{t.aiBusy}</p></div>}
+              {aiMessages.map((message, index) => <div className={`social-ai-message ${message.role === "user" ? "from-user" : "from-ai"}`} key={index}><div className="social-ai-message-label">{message.role === "user" ? account.displayName : "HomaAi AI"}</div><p>{message.content}</p></div>)}
+              {aiBusy && <div className="social-ai-message from-ai"><div className="social-ai-message-label">HomaAi AI</div><p className="social-ai-thinking">{t.aiBusy}</p></div>}
             </div>
             <form className="social-ai-composer" onSubmit={sendAI}>
               <textarea value={aiDraft} onChange={event => setAiDraft(event.target.value)} placeholder={t.aiPlaceholder} rows={2} maxLength={8000} />
@@ -843,7 +843,7 @@ export default function SocialApp({ account, language, notice, onClearNotice, on
               </> : <div className="nv-live-results">{searchLoading?<p className="social-muted">در حال جستجو…</p>:searchResults.length?searchResults.map(person=><button type="button" className="nv-recent-row" key={person.id} onClick={()=>void openPersonProfile(person)}><span className="nv-recent-avatar"><AppIcon icon={UserRound}/></span><span className="nv-recent-copy"><strong>{person.username||person.displayName}</strong><small>{person.displayName}</small></span></button>):<p className="social-muted social-center">کاربری پیدا نشد.</p>}</div>}
             </div>}
           </section>}
-          {!aiOpen && active === "friends" && <section className="nv-placeholder"><div className="nv-placeholder-icon"><AppIcon icon={UsersRound}/></div><h2>{t.friends}</h2><p>Find and connect with people on NOVYRA.</p></section>}
+          {!aiOpen && active === "friends" && <section className="nv-placeholder"><div className="nv-placeholder-icon"><AppIcon icon={UsersRound}/></div><h2>{t.friends}</h2><p>Find and connect with people on HomaAi.</p></section>}
           {!aiOpen && active === "inbox" && <section className="nv-shared-inbox" dir="rtl">
             <header><MessageSquare/><strong>{t.inbox}</strong></header>
             {loading?<p className="social-muted social-center">{t.loading}</p>:sharedMessages.length?sharedMessages.map(message=><article className="nv-shared-message" key={message.id}>
@@ -940,7 +940,7 @@ export default function SocialApp({ account, language, notice, onClearNotice, on
       {sharingPost && <section className="nv-share-sheet-backdrop" role="dialog" aria-modal="true" onClick={()=>setSharingPost(null)}>
         <div className="nv-share-sheet" dir="rtl" onClick={event=>event.stopPropagation()}>
           <div className="nv-share-sheet-head"><strong>ارسال برای دوستان</strong><button type="button" onClick={()=>setSharingPost(null)} aria-label="بستن"><AppIcon icon={X}/></button></div>
-          {shareTargets.length ? shareTargets.map(person=><button type="button" className="nv-share-target" key={person.id} onClick={()=>void sendPostToUser(person)} disabled={Boolean(shareSending)}><Avatar name={person.displayName}/><span><strong>{person.displayName}</strong><small>@{person.username||person.displayName.toLowerCase().replace(/\s+/g,"")}</small></span><span className="nv-share-send">{shareSending===person.id?"…":"ارسال"}</span></button>) : <p className="social-muted social-center">هنوز کاربر دیگری در NOVYRA ثبت‌نام نکرده است.</p>}
+          {shareTargets.length ? shareTargets.map(person=><button type="button" className="nv-share-target" key={person.id} onClick={()=>void sendPostToUser(person)} disabled={Boolean(shareSending)}><Avatar name={person.displayName}/><span><strong>{person.displayName}</strong><small>@{person.username||person.displayName.toLowerCase().replace(/\s+/g,"")}</small></span><span className="nv-share-send">{shareSending===person.id?"…":"ارسال"}</span></button>) : <p className="social-muted social-center">هنوز کاربر دیگری در HomaAi ثبت‌نام نکرده است.</p>}
         </div>
       </section>}
       <nav className="social-mobile-nav-wrap">
