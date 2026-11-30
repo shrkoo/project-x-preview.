@@ -121,7 +121,7 @@
 @media(max-width:380px){.nv-finance[dir] .nv-ref-category{flex-basis:calc((100% - 27px)/3.5)!important;padding:8px 7px!important}.nv-finance[dir] .nv-ref-actions{gap:7px!important}}
 
 
-/* NOVYRA reference polish for Persian dashboard */
+/* HomaAi reference polish for Persian dashboard */
 .nv-finance[dir] .nv-ref-topbar{direction:ltr!important;display:flex!important;flex-direction:row!important;justify-content:space-between!important;align-items:center!important}
 .nv-finance[dir] .nv-ref-topbar .nf-brand{order:0!important;margin-inline:0 auto!important}
 .nv-finance[dir] .nv-ref-topbar .nf-top-right{order:1!important;display:flex!important;flex-direction:row!important;align-items:center!important;gap:12px!important;margin-inline:auto 0!important}
@@ -181,7 +181,7 @@
 .nv-finance[dir] .nv-ref-category{direction:inherit!important;text-align:start!important}
 
 
-/* NOVYRA Persian reference reconstruction — clean sky header and native dashboard surfaces */
+/* HomaAi Persian reference reconstruction — clean sky header and native dashboard surfaces */
 .nv-finance[dir]{
   background:linear-gradient(180deg,#dff2fc 0,#eaf7fd 245px,#f4f9fc 470px,#f7fafc 100%)!important;
   min-height:100vh!important;
@@ -395,7 +395,7 @@
 .nv-finance[dir] .nv-ref-category .nv-ref-area-fill{opacity:.27!important}
 
 
-/* NOVYRA — reference-led visual system pass (Persian mobile + desktop) */
+/* HomaAi — reference-led visual system pass (Persian mobile + desktop) */
 .nv-finance[dir]{
   --nv-ink:#17394f;
   --nv-muted:#718797;
@@ -543,7 +543,7 @@
 }
 
 
-/* NOVYRA: replace monthly category amount/status tiles with clear mini charts */
+/* HomaAi: replace monthly category amount/status tiles with clear mini charts */
 .nv-finance[dir] .nv-ref-category-grid{
  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
  gap:10px!important;overflow:visible!important;direction:inherit!important;padding:2px 0 8px!important;
@@ -587,7 +587,7 @@
 }
 
 
-/* NOVYRA home screen — refined Persian fintech mockup */
+/* HomaAi home screen — refined Persian fintech mockup */
 .nv-finance[dir]{background:linear-gradient(180deg,#eaf2f7 0%,#f2f6f9 55%,#f7f9fb 100%)!important}
 .nv-finance[dir] .nv-ref-balance{background:transparent!important;border:0!important;box-shadow:none!important;color:#172d3c!important;padding:20px 22px 12px!important;margin:0 18px!important}
 .nv-finance[dir] .nv-ref-balance:before{display:none!important}
@@ -616,7 +616,7 @@
 @media(max-width:380px){.nv-finance[dir] .nv-ref-chart-amount{font-size:10px!important}.nv-finance[dir] .nv-ref-category.nv-ref-chart-card{height:155px!important;min-height:155px!important}}
 
 
-/* NOVYRA Persian reference parity — final precision pass */
+/* HomaAi Persian reference parity — final precision pass */
 .nv-finance[dir] .nv-ref-balance-head{direction:ltr!important;align-items:flex-start!important;justify-content:flex-start!important}
 .nv-finance[dir] .nv-ref-balance-head>div{direction:inherit!important;text-align:start!important;width:100%!important}
 .nv-finance[dir] .nv-ref-balance-value-row{display:flex!important;direction:ltr!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;width:100%!important}
@@ -651,7 +651,7 @@
 }
 
 
-/* NOVYRA home-only correction: prevent narrow cards and keep the fourth card peeking */
+/* HomaAi home-only correction: prevent narrow cards and keep the fourth card peeking */
 .nv-finance[dir] .nv-ref-category-grid{
   display:flex!important;flex-wrap:nowrap!important;flex-direction:row!important;
   width:100%!important;max-width:100%!important;min-width:0!important;
@@ -710,7 +710,7 @@
 .nv-finance[dir] .nv-ref-topbar .nv-ref-bell{min-height:40px!important}
 
 
-/* NOVYRA home-only final fixes */
+/* HomaAi home-only final fixes */
 .nv-finance.nv-home-active[dir] .nf-main{
   padding-bottom:calc(180px + env(safe-area-inset-bottom))!important;
 }
@@ -762,7 +762,7 @@
 }
 
 
-/* NOVYRA home-only: final category rail alignment, fourth-card peek and glass finish */
+/* HomaAi home-only: final category rail alignment, fourth-card peek and glass finish */
 .nv-finance.nv-home-active[dir] .nf-main{
   padding-bottom:calc(180px + env(safe-area-inset-bottom))!important;
   scroll-padding-bottom:calc(180px + env(safe-area-inset-bottom))!important;
@@ -800,13 +800,13 @@
 }
 
 
-/* NOVYRA home-only: reveal about 30% of the fourth category card */
+/* HomaAi home-only: reveal about 30% of the fourth category card */
 .nv-finance.nv-home-active[dir] .nv-ref-category-grid{gap:8px!important;padding:4px!important}
 .nv-finance.nv-home-active[dir] .nv-ref-category-grid>.nv-ref-category{flex:0 0 28.3%!important;width:28.3%!important;min-width:0!important}
 @media(max-width:380px){.nv-finance.nv-home-active[dir] .nv-ref-category-grid{gap:8px!important;padding-inline-start:4px!important;padding-inline-end:4px!important}.nv-finance.nv-home-active[dir] .nv-ref-category-grid>.nv-ref-category{flex-basis:28.3%!important;width:28.3%!important}}
 
 
-/* NOVYRA monthly category cards — centered 45-column bars only */
+/* HomaAi monthly category cards — centered 45-column bars only */
 .nv-finance.nv-home-active[dir] .nv-ref-category-grid{
   display:flex!important;flex-flow:row nowrap!important;direction:inherit!important;
   justify-content:flex-start!important;align-items:stretch!important;
@@ -871,7 +871,7 @@
 }
 
 
-/* NOVYRA Persian finance home — English-reference parity with vivid wave charts */
+/* HomaAi Persian finance home — English-reference parity with vivid wave charts */
 .nv-finance.nv-home-active[dir]{
   background:#f4f8fb!important;
   color:#243746!important;
@@ -1008,7 +1008,7 @@
 }
 
 
-/* NOVYRA Persian dashboard — final override: keep empty-state waves vivid */
+/* HomaAi Persian dashboard — final override: keep empty-state waves vivid */
 .nv-finance.nv-home-active[dir] .nv-ref-chart-card.is-empty .nv-category-wave{
   opacity:1!important;
 }
@@ -1032,7 +1032,7 @@
 }
 
 
-/* NOVYRA Persian dashboard — final reference polish */
+/* HomaAi Persian dashboard — final reference polish */
 .nv-finance.nv-home-active[dir]{
   background:linear-gradient(180deg,#eaf4fc 0%,#f4f8fb 220px,#f4f8fb 100%)!important;
 }
@@ -1111,7 +1111,7 @@
 }
 
 
-/* NOVYRA final mobile polish: centered notification, full-height wave bars, safe fixed dock */
+/* HomaAi final mobile polish: centered notification, full-height wave bars, safe fixed dock */
 .nv-finance.nv-home-active[dir] .nv-ref-topbar button.nv-ref-bell{
   width:56px!important;height:56px!important;min-width:56px!important;min-height:56px!important;
   padding:0!important;display:flex!important;align-items:center!important;justify-content:center!important;
@@ -1151,7 +1151,7 @@
 }
 
 
-/* NOVYRA follow-up: stronger bell centering, opaque dock and taller category charts */
+/* HomaAi follow-up: stronger bell centering, opaque dock and taller category charts */
 .nv-finance.nv-home-active[dir] .nf-topbar .nf-top-right{
   display:flex!important;align-items:center!important;
 }
@@ -1208,7 +1208,7 @@
 }
 
 
-/* NOVYRA dashboard: final reference-matched mobile pass */
+/* HomaAi dashboard: final reference-matched mobile pass */
 .nv-finance.nv-home-active[dir]{
   min-height:100dvh!important;
   background:linear-gradient(145deg,#e8f3ff 0%,#f2f8ff 48%,#eaf4fb 100%)!important;
@@ -1403,7 +1403,7 @@
 }
 
 
-/* NOVYRA final corrective pass — compact charts, vivid seeded bars and safe dock */
+/* HomaAi final corrective pass — compact charts, vivid seeded bars and safe dock */
 .nv-finance.nv-home-active[dir] .nv-ref-chart-card .nv-category-bars{
   opacity:1!important;
   filter:saturate(1.35) contrast(1.12)!important;
@@ -1463,7 +1463,7 @@
 }
 
 
-/* NOVYRA final spacing and dock refinement */
+/* HomaAi final spacing and dock refinement */
 .nv-finance.nv-home-active[dir] .nf-main{
   padding-bottom:calc(150px + env(safe-area-inset-bottom))!important;
 }
@@ -1542,7 +1542,7 @@
 }
 
 
-/* NOVYRA corrective override — prevent dock overlap and restore chart fade */
+/* HomaAi corrective override — prevent dock overlap and restore chart fade */
 .nv-finance.nv-home-active[dir] .nf-main{
   padding-bottom:calc(150px + env(safe-area-inset-bottom))!important;
   overflow-x:clip!important;
@@ -1602,7 +1602,7 @@
 }
 
 
-/* NOVYRA dock fade — soften the card edge behind the floating navigation */
+/* HomaAi dock fade — soften the card edge behind the floating navigation */
 .nv-finance.nv-home-active[dir] nav.nf-mobile-dock.nv-ref-dock{
   overflow:visible!important;
   isolation:isolate!important;
@@ -1620,7 +1620,7 @@
 }
 
 
-/* NOVYRA finishing pass — softer insight typography, glass balance and cooler page gradient */
+/* HomaAi finishing pass — softer insight typography, glass balance and cooler page gradient */
 .nv-finance.nv-home-active[dir] .nv-ref-insight p.nv-insight-rtl{
   font-size:15px!important;
   font-weight:500!important;
@@ -1639,7 +1639,7 @@
 }
 
 
-/* NOVYRA spending analytics — Persian RTL, reference chart and shared navigation finish */
+/* HomaAi spending analytics — Persian RTL, reference chart and shared navigation finish */
 .nv-finance .nv-ref-spending-page{
   direction:inherit!important;text-align:start!important;font-family:inherit!important;
   padding-bottom:calc(150px + env(safe-area-inset-bottom))!important;
@@ -1731,7 +1731,7 @@
 }
 
 
-/* NOVYRA spending analytics — final deterministic empty state, axis, RTL and shared dock */
+/* HomaAi spending analytics — final deterministic empty state, axis, RTL and shared dock */
 .nv-finance .nv-ref-spending-page{
   direction:inherit!important;
   text-align:start!important;
@@ -1846,7 +1846,7 @@
 }
 
 
-/* NOVYRA polish pass — single circular action, balanced highlights and page-matched fade */
+/* HomaAi polish pass — single circular action, balanced highlights and page-matched fade */
 .nv-finance[dir] nav.nf-mobile-dock.nv-ref-dock>button.nv-ref-dock-center{
   width:56px!important;height:56px!important;min-width:56px!important;min-height:56px!important;
   flex:0 0 56px!important;flex-basis:56px!important;
@@ -1890,7 +1890,7 @@
 }
 
 
-/* NOVYRA analytics reference-alignment — chart, cards, header and shared dock */
+/* HomaAi analytics reference-alignment — chart, cards, header and shared dock */
 .nv-finance .nv-ref-spending-page .nv-spend-total{
   margin:0 14px!important;padding:13px 15px 15px!important;
   border:1px solid rgba(255,255,255,.86)!important;
@@ -1974,7 +1974,7 @@
 }
 
 
-/* NOVYRA hotfix — restore readable fixed dock and correct spending mobile proportions */
+/* HomaAi hotfix — restore readable fixed dock and correct spending mobile proportions */
 .nv-finance nav.nf-mobile-dock.nv-ref-dock{
   position:fixed!important;
   inset-inline-start:0!important;inset-inline-end:0!important;bottom:0!important;
@@ -2097,7 +2097,7 @@
 .nv-finance .nv-ref-spending-page .nv-spend-highlight-value i{font-size:11px!important;font-weight:600!important}
 
 
-/* NOVYRA corrective layout pass — stable plot overlay and floating home dock */
+/* HomaAi corrective layout pass — stable plot overlay and floating home dock */
 .nv-finance .nv-ref-spending-page .nv-spend-chart>.nv-spend-plot{
   grid-column:2!important;grid-row:1!important;position:relative!important;
   width:100%!important;height:250px!important;min-width:0!important;
@@ -2733,7 +2733,7 @@
 }
 
 
-/* NOVYRA refinement: Persian goals and highlights layout */
+/* HomaAi refinement: Persian goals and highlights layout */
 .nv-finance .nv-income-page .nv-goal-card{
   padding:15px 16px 13px!important;
   margin:0 0 10px!important;
@@ -2888,7 +2888,7 @@
 }
 
 
-/* NOVYRA home dashboard — precise reference alignment pass */
+/* HomaAi home dashboard — precise reference alignment pass */
 .nv-finance.nv-home-active[dir]{
   position:relative!important;
   background:
@@ -3241,7 +3241,7 @@
 }
 
 
-/* NOVYRA follow-up: RTL progress, chart fidelity, typography and page-edge rails */
+/* HomaAi follow-up: RTL progress, chart fidelity, typography and page-edge rails */
 .nv-finance[dir] .nv-home-active,
 .nv-finance[dir] .nf-main,
 .nv-finance[dir] .nv-ref-spending-page,
@@ -3447,7 +3447,7 @@
 }
 
 
-/* NOVYRA design-reference pass: consistent RTL geometry and refined visual system */
+/* HomaAi design-reference pass: consistent RTL geometry and refined visual system */
 .nv-finance.nv-home-active[dir] {
   --nv-page-gutter:18px;
   --nv-ink:#111111;
@@ -3781,7 +3781,7 @@
 }
 
 
-/* NOVYRA home v2 — requested blue glass dashboard */
+/* HomaAi home v2 — requested blue glass dashboard */
 .nv-finance.nv-home-active[dir]{
   --nv-ink:#0F172A;--nv-muted:#64748B;--nv-blue:#3B82F6;
   position:relative!important;isolation:isolate!important;
@@ -3959,7 +3959,7 @@
  .nv-finance.nv-home-active[dir] .nv-ref-balance-value-row>strong{font-size:31px!important}
 }
 
-/* NOVYRA Analytics screen — precise glass/RTL layout overrides */
+/* HomaAi Analytics screen — precise glass/RTL layout overrides */
 .nv-finance[dir] .nv-ref-spending-page{direction:inherit!important;text-align:start!important;padding:0 16px calc(110px + env(safe-area-inset-bottom))!important;background:transparent!important;display:flex!important;flex-direction:column!important}
 .nv-finance[dir] .nv-ref-spending-page .nv-spend-total{margin:0!important;padding:18px!important;border-radius:28px!important;background:rgba(255,255,255,.6)!important;backdrop-filter:blur(14px)!important;border:1px solid rgba(255,255,255,.75)!important;box-shadow:0 8px 24px rgba(59,130,246,.08)!important}
 .nv-finance[dir] .nv-spend-total-head small{font-size:13px!important;color:#64748B!important}.nv-finance[dir] .nv-spend-total-head h2{font-size:28px!important;font-weight:800!important;color:#0F172A!important;margin:4px 0 0!important}.nv-finance[dir] .nv-spend-change-inline{font-size:11px!important;color:#EF4444!important;margin-inline-start:6px!important}.nv-finance[dir] .nv-spend-total-head>button{width:36px!important;height:36px!important;min-width:36px!important;border-radius:50%!important;background:#fff!important;color:#3B82F6!important;display:grid!important;place-items:center!important}
@@ -3972,7 +3972,7 @@
 .nv-finance[dir]{font-family:Vazirmatn,system-ui,sans-serif!important;background:linear-gradient(180deg,#A8D5F7 0%,#DCEEFC 48%,#FFFFFF 100%)!important;color:#0F172A!important;min-height:100dvh!important}.nv-finance[dir] .nf-shell,.nv-finance[dir] .nf-main{background:transparent!important}.nv-finance[dir] .nv-ref-spending-page{position:relative!important}.nv-finance[dir] .nv-ref-spending-page:before{content:"";position:fixed;inset:0 0 auto;height:150px;pointer-events:none;z-index:0;background-image:radial-gradient(circle at 12% 20%,rgba(255,255,255,.8) 1px,transparent 2px),radial-gradient(circle at 36% 12%,rgba(255,255,255,.75) 1px,transparent 2px),radial-gradient(circle at 68% 24%,rgba(255,255,255,.8) 1px,transparent 2px),radial-gradient(circle at 88% 15%,rgba(255,255,255,.7) 1px,transparent 2px)}.nv-finance[dir] .nv-ref-spending-page>*{position:relative;z-index:1}
 
 
-/* Shared NOVYRA glass system: scoped Home and Analytics screen refinements */
+/* Shared HomaAi glass system: scoped Home and Analytics screen refinements */
 .nv-finance.nv-home-active.home-screen[dir],.nv-finance.an-screen-active[dir]{
   width:100%!important;max-width:430px!important;min-height:100dvh!important;margin:0 auto!important;
   color:#0F172A!important;font-family:Vazirmatn,system-ui,sans-serif!important;
@@ -5374,7 +5374,7 @@ main#analytics-screen.nv-finance.an-screen-active .nv-spend-quick{scroll-padding
 }
 
 
-/* NOVYRA mobile responsive layout: global so dock and transaction fixes persist across tabs. */
+/* HomaAi mobile responsive layout: global so dock and transaction fixes persist across tabs. */
 /* Root mobile layout corrections: shared sizing, chart coordinates, and stable dock. */
 .nv-finance,.nv-finance *{box-sizing:border-box}
 .nv-finance{max-width:100%;overflow-x:clip}
