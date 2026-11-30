@@ -1,4 +1,4 @@
-import { formatMoney as formatMoneyValue } from "./money.ts";
+import { formatMoney as formatMoneyValue, currencyDigits, currencyDisplayLabel, currencySymbolBefore } from "./money.ts";
 import { countryCatalog } from "../data/country-catalog.ts";
 
 export type CalendarKind = "jalali" | "gregorian" | "hijri";
@@ -116,11 +116,9 @@ export function createUserLocale(prefs:RegionalPreferences):UserLocale {
   const locale=localeForPreferences(prefs);
   const currencyFormatter=new Intl.NumberFormat(locale,{style:"currency",currency:prefs.currency});
   const currencyParts=currencyFormatter.formatToParts(1234.5);
-  const symbol=currencyParts.find(part=>part.type==="currency")?.value||prefs.currency;
-  const currencyIndex=currencyParts.findIndex(part=>part.type==="currency");
-  const numberIndex=currencyParts.findIndex(part=>part.type==="integer");
+  const intlSymbol=currencyParts.find(part=>part.type==="currency")?.value||prefs.currency;
   const numberParts=new Intl.NumberFormat(locale,{useGrouping:true,minimumFractionDigits:1,maximumFractionDigits:1}).formatToParts(1234.5);
-  return {...prefs,locale,currencyInfo:{code:prefs.currency,symbol,fractionDigits:currencyFormatter.resolvedOptions().maximumFractionDigits,symbolPosition:currencyIndex<numberIndex?"before":"after"},separators:{group:numberParts.find(part=>part.type==="group")?.value||",",decimal:numberParts.find(part=>part.type==="decimal")?.value||"."},firstDayOfWeek:prefs.firstDay};
+  return {...prefs,locale,currencyInfo:{code:prefs.currency,symbol:currencyDisplayLabel(prefs.currency,prefs.language)||intlSymbol,fractionDigits:currencyDigits(prefs.currency),symbolPosition:currencySymbolBefore(prefs.currency,prefs.language,locale)?"before":"after"},separators:{group:numberParts.find(part=>part.type==="group")?.value||",",decimal:numberParts.find(part=>part.type==="decimal")?.value||"."},firstDayOfWeek:prefs.firstDay};
 }
 export function readRegionalPreferences(fallback:RegionalPreferences):RegionalPreferences {
   if(typeof window==="undefined")return fallback;
