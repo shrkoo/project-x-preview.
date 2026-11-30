@@ -761,3 +761,176 @@
   main.nv-finance .homai-header[dir="rtl"]{flex-direction:row!important}
   main.nv-finance .homai-header[dir="ltr"]{flex-direction:row!important}
 }
+
+
+/* Final screenshot-driven fixes: shared header sizing, opaque dock, consistent content rails and money typography. */
+@media (max-width:760px){
+  /* Header shares the same 16px page edge as cards. Brand keeps its full name. */
+  main.nv-finance .homai-header{
+    display:flex!important;
+    flex-direction:row!important;
+    align-items:center!important;
+    justify-content:space-between!important;
+    gap:8px!important;
+    inline-size:auto!important;
+    max-inline-size:none!important;
+    min-inline-size:0!important;
+    margin-inline:16px!important;
+    padding-inline:0!important;
+    box-sizing:border-box!important;
+    overflow:visible!important;
+    border:0!important;
+    border-block-end:0!important;
+    border-radius:0!important;
+    box-shadow:none!important;
+    background:transparent!important;
+    backdrop-filter:none!important;
+    -webkit-backdrop-filter:none!important;
+  }
+  main.nv-finance .homai-header-brand{
+    display:flex!important;
+    flex:1 1 auto!important;
+    min-inline-size:0!important;
+    max-inline-size:none!important;
+    overflow:visible!important;
+    white-space:nowrap!important;
+    gap:8px!important;
+  }
+  main.nv-finance .homai-header-brand .nv-brand-mark{
+    flex:0 0 36px!important;
+    inline-size:36px!important;
+    min-inline-size:36px!important;
+    overflow:visible!important;
+  }
+  main.nv-finance .homai-header-brand .nf-brand-wordmark{
+    display:block!important;
+    flex:1 1 auto!important;
+    min-inline-size:0!important;
+    inline-size:auto!important;
+    max-inline-size:none!important;
+    overflow:visible!important;
+    text-overflow:clip!important;
+    white-space:nowrap!important;
+    letter-spacing:0!important;
+    font-family:inherit!important;
+  }
+  main.nv-finance .homai-header-actions{
+    display:flex!important;
+    flex:0 0 auto!important;
+    min-inline-size:0!important;
+    max-inline-size:none!important;
+    gap:8px!important;
+  }
+  main.nv-finance .homai-sync-indicator{
+    flex:0 1 auto!important;
+    min-inline-size:0!important;
+    max-inline-size:58px!important;
+    overflow:hidden!important;
+    text-overflow:ellipsis!important;
+    white-space:nowrap!important;
+  }
+  /* Use the same content gutter on home, analytics and the other screens. */
+  main.nv-finance .nf-main{
+    box-sizing:border-box!important;
+    padding-inline:16px!important;
+    padding-block-end:calc(140px + env(safe-area-inset-bottom))!important;
+  }
+  main.nv-finance .nv-p-home,
+  main.nv-finance .nv-p-transactions,
+  main.nv-finance .nv-ref-spending-page{
+    padding-inline:0!important;
+  }
+  main.nv-finance .nf-settings,
+  main.nv-finance .nv-ref-spending-page,
+  main.nv-finance .nv-p-home,
+  main.nv-finance .nv-p-transactions{
+    padding-block-end:calc(140px + env(safe-area-inset-bottom))!important;
+  }
+
+  /* Remove numeric tracking/features that make Persian digits look spaced apart. */
+  main.nv-finance .nv-p-money,
+  main.nv-finance .nv-p-money *,
+  main.nv-finance .nv-p-hero-amount,
+  main.nv-finance .nv-p-hero-amount *,
+  main.nv-finance .nv-p-account-link>strong,
+  main.nv-finance .nv-p-flow b,
+  main.nv-finance .nv-p-account-card>strong,
+  main.nv-finance .nv-p-account-total,
+  main.nv-finance .nvd-point-tooltip bdi{
+    letter-spacing:0!important;
+    word-spacing:0!important;
+    font-family:inherit!important;
+    font-variant-numeric:normal!important;
+    font-feature-settings:normal!important;
+    font-stretch:normal!important;
+  }
+  main.nv-finance .nv-p-money{
+    display:inline-flex!important;
+    align-items:baseline!important;
+    direction:ltr!important;
+    unicode-bidi:isolate!important;
+    white-space:nowrap!important;
+  }
+
+  /* Keep the first account card fully readable and let only a small peek of the next show. */
+  main.nv-finance.nv-personal-v1 .nv-p-account-cards{
+    display:flex!important;
+    flex-flow:row nowrap!important;
+    gap:10px!important;
+    padding-inline:0!important;
+    scroll-padding-inline:0!important;
+    scroll-snap-type:inline mandatory!important;
+    scrollbar-width:none!important;
+    overflow-x:auto!important;
+    overflow-y:hidden!important;
+  }
+  main.nv-finance.nv-personal-v1 .nv-p-account-card{
+    box-sizing:border-box!important;
+    flex:0 0 78%!important;
+    inline-size:78%!important;
+    max-inline-size:78%!important;
+    min-inline-size:0!important;
+    scroll-snap-align:start!important;
+  }
+  main.nv-finance.nv-personal-v1 .nv-p-account-card>b,
+  main.nv-finance.nv-personal-v1 .nv-p-account-card>strong{
+    display:block!important;
+    max-inline-size:100%!important;
+    min-inline-size:0!important;
+    overflow:hidden!important;
+    text-overflow:ellipsis!important;
+    white-space:nowrap!important;
+  }
+
+  /* The page-colour pseudo-element was painting over the dock; remove it entirely. */
+  body::after{content:none!important;display:none!important}
+  main.nv-finance .homai-bottom-nav{
+    position:fixed!important;
+    z-index:2147483647!important;
+    opacity:1!important;
+    filter:none!important;
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+    background:#fff!important;
+    box-shadow:0 9px 28px rgba(32,62,83,.18)!important;
+    isolation:isolate!important;
+    transform:none!important;
+  }
+}
+@media (max-width:380px){
+  main.nv-finance .homai-sync-indicator{
+    flex:0 0 12px!important;
+    inline-size:12px!important;
+    max-inline-size:12px!important;
+    font-size:0!important;
+    color:transparent!important;
+    overflow:visible!important;
+  }
+  main.nv-finance .homai-sync-indicator::before{
+    content:"●";
+    display:inline-block;
+    color:#2eaa79;
+    font-size:11px;
+    line-height:1;
+  }
+}
