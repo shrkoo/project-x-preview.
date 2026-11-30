@@ -739,7 +739,7 @@ export default function SocialApp({ account, language, notice, onClearNotice, on
     <div className="social-app-frame">
       <header className="social-topbar">
         <button type="button" className="social-wordmark" onClick={() => navigate("home")} aria-label="HomaAi home">
-          <span className="social-brand-mark">N</span><span>HomaAi</span>
+          <span className="social-brand-mark">H</span><span>HomaAi</span>
         </button>
         <div className="social-topbar-right">
           <span className="social-online-label">YOUR SOCIAL SPACE</span>
