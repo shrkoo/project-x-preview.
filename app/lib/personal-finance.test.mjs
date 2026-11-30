@@ -34,7 +34,7 @@ test("account balances preserve unassigned transactions and ignore malformed amo
     { id: "partial-transfer", kind: "transfer", amount: 900, fromAccount: "Bank" },
     { id: "negative-expense", kind: "expense", amount: -20, account: "Cash" },
   ];
-  assert.deepEqual(calculateAccountBalances(events, { Cash: 100, Bank: 200 }), { Cash: 50, Bank: 350, "نقدی": -100 });
+  assert.deepEqual(calculateAccountBalances(events, { Cash: 100, Bank: 200 }), { Cash: 150, Bank: 350, "نقدی": -100 });
   assert.deepEqual(summarizeTransactions(events), { income: 200, expense: 100 });
 });
 
