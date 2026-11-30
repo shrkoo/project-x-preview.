@@ -866,11 +866,19 @@
     font-stretch:normal!important;
   }
   main.nv-finance .nv-p-money{
-    display:inline-flex!important;
-    align-items:baseline!important;
+    display:inline-block!important;
+    white-space:nowrap!important;
+    word-break:keep-all!important;
+    overflow-wrap:normal!important;
     direction:ltr!important;
     unicode-bidi:isolate!important;
+  }
+  main.nv-finance .nv-p-money bdi{
+    display:inline!important;
     white-space:nowrap!important;
+    word-break:keep-all!important;
+    overflow-wrap:normal!important;
+    unicode-bidi:isolate!important;
   }
 
   /* Keep the first account card fully readable and let only a small peek of the next show. */
