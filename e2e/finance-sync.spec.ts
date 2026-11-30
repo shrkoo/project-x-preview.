@@ -85,7 +85,7 @@ test("two independent browser contexts see the same account transactions from th
   await sheet.locator(".nv-tx-save").click();
   await expect.poll(() => server.items.some(item => item.title === "Sync income")).toBe(true);
 
-  await first.locator("nav.nv-ref-dock button").nth(2).click();
+  await first.locator("nav.homai-bottom-nav button").nth(2).click();
   await first.getByRole("button", { name: /^هزینه$/ }).click();
   sheet = first.locator(".nv-tx-sheet");
   await sheet.locator(".nv-tx-seg").nth(2).click();
@@ -147,7 +147,7 @@ test("two independent browser contexts see the same account transactions from th
   await expect(first.locator(".nf-transaction").filter({ hasText: "Sync expense" })).toContainText("۱٬۴۰۰٬۰۰۰");
 
   // Saved accounts on a second device must preselect distinct transfer endpoints.
-  await second.locator("nav.nv-ref-dock button").nth(2).click();
+  await second.locator("nav.homai-bottom-nav button").nth(2).click();
   await second.getByRole("button", { name: /^هزینه$/ }).click();
   const accountSheet = second.locator(".nv-tx-sheet");
   await accountSheet.locator(".nv-tx-seg").nth(2).click();
