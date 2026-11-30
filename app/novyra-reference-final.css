@@ -1435,7 +1435,7 @@
 }
 .nv-finance.nv-home-active[dir] .nf-main{
   padding-bottom:calc(150px + env(safe-area-inset-bottom))!important;
-  overflow-inline:clip!important;
+  
 }
 .nv-finance.nv-home-active[dir] nav.nf-mobile-dock.nv-ref-dock{
   inset-inline-start:0!important;inset-inline-end:0!important;bottom:0!important;
