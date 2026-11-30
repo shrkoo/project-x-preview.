@@ -14,9 +14,9 @@
   }
   .nv-finance .nf-topbar {
     box-sizing:border-box!important;
-    width:100%!important;
-    max-width:100%!important;
-    min-width:0!important;
+    inline-size:auto!important;
+    max-inline-size:none!important;
+    min-inline-size:0!important;
     padding-inline:16px!important;
   }
   .nv-finance .nf-shell {
@@ -483,7 +483,7 @@
   main.nv-finance .nvd-stat small{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
   main.nv-finance .nvd-stat b,main.nv-finance .nvd-stat bdi{
     white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
-    letter-spacing:0!important;font-variant-numeric:tabular-nums!important;
+    letter-spacing:0px!important;font-variant-numeric:tabular-nums!important;
   }
   main.nv-finance.nv-personal-v1 .nf-main .nv-p-home{
     min-inline-size:0!important;max-inline-size:100%!important;text-align:start!important;
@@ -548,6 +548,7 @@
   main.nv-finance .homai-header{
     display:flex!important;
     flex-direction:row!important;
+    direction:inherit!important;
     align-items:center!important;
     justify-content:space-between!important;
     gap:8px!important;
