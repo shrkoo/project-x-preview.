@@ -527,3 +527,44 @@ test("country changes rebuild the shared HomaAi locale without stale chart forma
     expect(width.page).toBeLessThanOrEqual(width.viewport + 1);
   }
 });
+
+test("financial calendar stores monthly installments and restores them after reload", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await prepare(page, "fa", "personal");
+  await page.goto("/");
+  await expect(page.locator(".nv-finance[data-account-type]")).toBeVisible({ timeout: 30_000 });
+  await page.locator(".homai-bottom-nav button").nth(1).click();
+  await page.getByRole("button", { name: /تقویم مالی/ }).click();
+  await expect(page.locator(".cal-screen")).toBeVisible();
+
+  const dueDate = await page.evaluate(() => {
+    const date = new Date();
+    date.setDate(date.getDate() + 2);
+    return [date.getFullYear(), String(date.getMonth()+1).padStart(2,"0"), String(date.getDate()).padStart(2,"0")].join("-");
+  });
+  await page.locator(".cal-events-head button").click();
+  const modal = page.locator(".cal-commitment-modal");
+  await expect(modal).toBeVisible();
+  await modal.locator("input").nth(0).fill("قسط آزمایشی");
+  await modal.locator("input").nth(1).fill("125000");
+  await modal.locator('input[type="date"]').fill(dueDate);
+  await modal.locator("input").nth(3).fill("وام");
+  await modal.locator("input").nth(4).fill("3");
+  await modal.locator("select").selectOption("3");
+  await modal.getByRole("button", { name: "ذخیره سررسید" }).click();
+
+  await expect.poll(() => page.evaluate(() => {
+    const rows = JSON.parse(localStorage.getItem("novyra-finance-commitments-v1:pw-user:personal") || "[]");
+    return rows.length;
+  })).toBe(3);
+  await expect(page.locator(".cal-upcoming-reminders")).toContainText("قسط آزمایشی");
+  await page.reload();
+  await expect(page.locator(".nv-finance[data-account-type]")).toBeVisible({ timeout: 30_000 });
+  await page.locator(".homai-bottom-nav button").nth(1).click();
+  await page.getByRole("button", { name: /تقویم مالی/ }).click();
+  await expect(page.locator(".cal-upcoming-reminders")).toContainText("قسط آزمایشی");
+  await page.locator(".cal-upcoming-reminders button").first().click();
+  await expect(page.locator(".cal-commitment-event")).toHaveCount(1);
+  await page.locator(".cal-commitment-toggle").click();
+  await expect(page.locator(".cal-commitment-event")).toHaveClass(/is-paid/);
+});
