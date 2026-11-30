@@ -253,7 +253,7 @@ for (const viewport of [{ width: 360, height: 640 }, { width: 390, height: 844 }
     const link = page.locator(".nv-p-account-link");
     await expect(link).toBeVisible({ timeout: 30_000 });
     const text = (await link.locator("strong").innerText()).replace(/[\u2066-\u2069]/g, "");
-    expect(text).toContain("−۱۰۰٬۰۰۰\u00A0تومان");
+    expect(text).toContain("−۱۰۰,۰۰۰\u00A0تومان");
     const geometry = await link.evaluate(element => {
       const label = element.querySelector("span")!.getBoundingClientRect();
       const amount = element.querySelector("strong")!.getBoundingClientRect();
