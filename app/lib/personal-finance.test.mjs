@@ -38,11 +38,11 @@ test("ten-day Azar series aligns ascending dates with daily and cumulative value
   const dates = Array.from({ length: 10 }, (_, index) => `2026-11-${String(22 + index).padStart(2, "0")}`);
   const result = buildCumulativeExpenseSeries(dates.slice().reverse(), [
     { date: dates[6], amount: 1270010 },
-    { date: dates[7], amount: 5000 },
+    { date: dates[7], amount: 50000 },
   ]);
   assert.deepEqual(result.dates, dates);
-  assert.deepEqual(result.dailyValues, [0, 0, 0, 0, 0, 0, 1270010, 5000, 0, 0]);
-  assert.deepEqual(result.cumulativeValues, [0, 0, 0, 0, 0, 0, 1270010, 1275010, 1275010, 1275010]);
+  assert.deepEqual(result.dailyValues, [0, 0, 0, 0, 0, 0, 1270010, 50000, 0, 0]);
+  assert.deepEqual(result.cumulativeValues, [0, 0, 0, 0, 0, 0, 1270010, 1320010, 1320010, 1320010]);
   assert.ok(result.cumulativeValues.every((value, index, values) => index === 0 || value >= values[index - 1]));
 });
 
