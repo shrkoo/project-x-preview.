@@ -201,7 +201,7 @@ function SpendingDailyChart({monthDates,dailyValues,cumulativeValues,digits,regi
        <path d={path} fill="none" stroke={mode==="cumulative"?"#15966a":"#3B82F6"} strokeWidth="2.8" strokeLinecap="round" vectorEffect="non-scaling-stroke"/>
        <circle cx={pointX} cy={pointY} r="5.5" fill={mode==="cumulative"?"#15966a":"#3B82F6"} stroke="white" strokeWidth="2.5"/>
       </svg>
-      <div className={"nvd-point-tooltip"+(pointY<58?" nvd-point-tooltip-below":"")} style={{left:Math.max(12,Math.min(88,pointX/340*100))+"%",top:Math.max(10,Math.min(88,pointY/200*100))+"%"}} aria-hidden="true"><small>{dateLabel(selectedDate)}</small><bdi dir="ltr">{money(mode==="cumulative"?selectedCumulative:selectedDaily)}</bdi></div>
+      <div className={"nvd-point-tooltip"+(pointY<58?" nvd-point-tooltip-below":"")} style={{left:Math.max(30,Math.min(70,pointX/340*100))+"%",top:Math.max(14,Math.min(80,pointY/200*100))+"%"}} aria-hidden="true"><small>{dateLabel(selectedDate)}</small><bdi dir="ltr">{money(mode==="cumulative"?selectedCumulative:selectedDaily)}</bdi></div>
      </div>
      <div className="nvd-x-axis" dir={region.direction}>{axisIndexes.map(index=><span key={index}>{dateLabel(dates[index])}</span>)}</div>
     </div>
