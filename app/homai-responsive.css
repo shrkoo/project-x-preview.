@@ -1139,3 +1139,16 @@ main.nv-finance .homai-header-back{
     cursor: pointer !important;
   }
 }
+
+@media (max-width: 760px) {
+  main.nv-finance .homai-header-brand .nf-brand-wordmark {
+    flex: 0 1 auto !important;
+    min-inline-size: 0 !important;
+    max-inline-size: clamp(40px, 18vw, 112px) !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    font-size: 12px !important;
+    letter-spacing: 0 !important;
+  }
+}
