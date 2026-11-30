@@ -423,3 +423,59 @@ for (const viewport of [{ width: 360, height: 760 }, { width: 390, height: 844 }
     });
   }
 }
+
+
+test("country changes rebuild the shared HomaAi locale without stale chart formatting", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await prepare(page, "fa", "personal");
+  await page.addInitScript(() => {
+    const marker = "HOMAAI_LOCALE:";
+    if (window.name.startsWith(marker)) {
+      const profile = JSON.parse(window.name.slice(marker.length));
+      const prefs = {
+        country: profile.country, language: profile.language, currency: profile.currency,
+        calendar: profile.calendar, numberSystem: profile.numberSystem, digits: profile.digits,
+        firstDay: profile.firstDay, weekend: profile.weekend, dateFormat: profile.dateFormat
+      };
+      localStorage.setItem("projectx-country", profile.country);
+      localStorage.setItem("projectx-language", profile.language);
+      localStorage.setItem("novyra-finance-currency", profile.currency);
+      localStorage.setItem("novyra-date-format", profile.dateFormat);
+      localStorage.setItem("novyra-preferences-v1", JSON.stringify(prefs));
+    }
+    const now = new Date();
+    const date = [now.getFullYear(), String(now.getMonth()+1).padStart(2,"0"), String(now.getDate()).padStart(2,"0")].join("-");
+    localStorage.setItem("novyra-finance-transactions-v1:pw-user:personal", JSON.stringify([
+      { id:"locale-switch-expense", title:"Locale check", amount:12345, kind:"expense", category:"خوراک", date }
+    ]));
+  });
+  await page.goto("/");
+  await expect(page.locator(".nv-finance[data-account-type]")).toBeVisible({ timeout: 30_000 });
+
+  const profiles = [
+    { country:"IR", language:"fa", currency:"IRT", calendar:"persian", numberSystem:"arabext", digits:"fa", firstDay:"saturday", weekend:[5], dateFormat:"YYYY/MM/DD", direction:"rtl" },
+    { country:"US", language:"en", currency:"USD", calendar:"gregory", numberSystem:"latn", digits:"en", firstDay:"sunday", weekend:[0,6], dateFormat:"MM/DD/YYYY", direction:"ltr" },
+    { country:"AF", language:"fa", currency:"AFN", calendar:"persian", numberSystem:"arabext", digits:"fa", firstDay:"saturday", weekend:[5], dateFormat:"YYYY/MM/DD", direction:"rtl" },
+    { country:"SA", language:"ar", currency:"SAR", calendar:"islamic-umalqura", numberSystem:"arab", digits:"ar", firstDay:"sunday", weekend:[5,6], dateFormat:"DD/MM/YYYY", direction:"rtl" },
+    { country:"TR", language:"tr", currency:"TRY", calendar:"gregory", numberSystem:"latn", digits:"en", firstDay:"monday", weekend:[0,6], dateFormat:"DD.MM.YYYY", direction:"ltr" },
+    { country:"IN", language:"hi", currency:"INR", calendar:"gregory", numberSystem:"latn", digits:"en", firstDay:"monday", weekend:[0,6], dateFormat:"DD/MM/YYYY", direction:"ltr" }
+  ];
+
+  for (const profile of profiles) {
+    if (profile.country !== "IR") {
+      await page.evaluate(value => { window.name = "HOMAAI_LOCALE:" + JSON.stringify(value); }, profile);
+      await page.reload();
+      await expect(page.locator(".nv-finance[data-account-type]")).toBeVisible({ timeout: 30_000 });
+    }
+    await page.locator(".nf-mobile-dock button").nth(1).click();
+    const root = page.locator("main.nv-finance");
+    await expect(root).toHaveAttribute("lang", profile.language);
+    await expect(root).toHaveAttribute("dir", profile.direction);
+    await expect(page.locator(".nvd-currency bdi")).toHaveText(profile.currency);
+    await expect(page.locator(".nvd-selection")).toBeVisible();
+    await expect(page.locator(".nvd-svg circle")).toBeVisible();
+    await expect(page.locator(".nvd-x-axis span").first()).not.toBeEmpty();
+    const width = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, page: document.documentElement.scrollWidth }));
+    expect(width.page).toBeLessThanOrEqual(width.viewport + 1);
+  }
+});
