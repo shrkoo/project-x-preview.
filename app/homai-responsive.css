@@ -539,7 +539,7 @@
   }
   main.nv-finance.nv-personal-v1 .nf-main .nv-p-account-cards::-webkit-scrollbar{display:none!important}
   main.nv-finance.nv-personal-v1 .nf-main .nv-p-account-card{
-    display:flex!important;flex:0 0 80%!important;inline-size:80%!important;max-inline-size:80%!important;
+    display:flex!important;flex:0 0 85%!important;inline-size:85%!important;max-inline-size:85%!important;
     min-inline-size:0!important;min-block-size:104px!important;box-sizing:border-box!important;
     flex-direction:column!important;align-items:flex-start!important;justify-content:space-between!important;
     gap:8px!important;padding:13px!important;text-align:start!important;scroll-snap-align:start!important;
@@ -645,9 +645,9 @@
     scrollbar-width:none!important;
   }
   main.nv-finance.nv-personal-v1 .nf-main .nv-p-account-card{
-    flex:0 0 80%!important;
-    inline-size:80%!important;
-    max-inline-size:80%!important;
+    flex:0 0 85%!important;
+    inline-size:85%!important;
+    max-inline-size:85%!important;
     min-inline-size:0!important;
     scroll-snap-align:start!important;
   }
