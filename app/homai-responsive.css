@@ -946,3 +946,67 @@
     transform:translate(-50%,8px)!important;
   }
 }
+
+
+/* Small behavior/accessibility layer: preserve existing visual language. */
+@media (max-width:760px){
+  main.nv-finance .homai-bottom-nav>button{
+    min-inline-size:0!important;
+    min-block-size:48px!important;
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:center!important;
+    justify-content:center!important;
+    gap:2px!important;
+    touch-action:manipulation;
+    -webkit-tap-highlight-color:transparent;
+  }
+  main.nv-finance .homai-bottom-nav>button .homai-nav-label{
+    display:block!important;
+    max-inline-size:100%!important;
+    overflow:hidden!important;
+    text-overflow:ellipsis!important;
+    white-space:nowrap!important;
+    font:600 10px/1.1 inherit!important;
+    letter-spacing:0!important;
+  }
+  main.nv-finance .homai-bottom-nav>button.active .homai-nav-label{color:inherit!important}
+  main.nv-finance .homai-bottom-nav>button.homai-ai-button{gap:1px!important}
+  main.nv-finance .homai-bottom-nav>button.homai-ai-button .homai-nav-label{color:#4d85ce!important}
+  main.nv-finance .nf-main{padding-block-end:calc(140px + env(safe-area-inset-bottom))!important}
+  main.nv-finance .nv-p-quick button,
+  main.nv-finance .nv-p-tx,
+  main.nv-finance .nv-p-account-card,
+  main.nv-finance .nv-tx-form button,
+  main.nv-finance .nv-tx-form input,
+  main.nv-finance .nv-tx-form select,
+  main.nv-finance .nv-tx-form .nv-tx-cats>button{
+    min-block-size:48px;
+  }
+  main.nv-finance button{
+    touch-action:manipulation;
+    -webkit-tap-highlight-color:transparent;
+    transition:background-color .12s ease,color .12s ease,box-shadow .12s ease,transform .12s ease;
+  }
+  main.nv-finance button:active:not(:disabled){transform:scale(.985)}
+  main.nv-finance button:disabled{cursor:wait}
+}
+.nv-tx-sheet button:focus-visible,
+.nv-tx-sheet input:focus-visible,
+.nv-tx-sheet select:focus-visible,
+main.nv-finance button:focus-visible,
+main.nv-finance input:focus-visible,
+main.nv-finance select:focus-visible{
+  outline:2px solid rgba(47,128,237,.75)!important;
+  outline-offset:2px!important;
+}
+.nv-tx-sheet .nv-tx-amount input{
+  letter-spacing:0!important;
+  word-spacing:0!important;
+  font-variant-numeric:normal!important;
+  font-feature-settings:normal!important;
+}
+.nv-tx-sheet .nv-tx-footer{position:sticky!important;inset-block-end:0!important;z-index:5!important;background:inherit}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
