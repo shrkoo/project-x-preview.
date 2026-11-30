@@ -2666,3 +2666,10 @@ body{position:relative!important}
 .nv-finance .nvd-budget>i{display:block;width:100%;height:7px;overflow:hidden;border-radius:99px;background:#dcebe0}
 .nv-finance .nvd-budget>i>b{display:block;height:100%;border-radius:inherit;background:#5b9b70}
 .nv-finance .nvd-budget>small{color:#a66a56;font-size:9px}
+
+
+/* Final mobile safety overrides: keep financial values intact and leave room above the fixed dock. */
+@media(max-width:760px){
+  .nv-finance.nv-personal-v1 .nf-main{padding-bottom:calc(180px + env(safe-area-inset-bottom))!important;scroll-padding-bottom:calc(180px + env(safe-area-inset-bottom))!important}
+}
+.nv-finance .nv-p-hero-amount{white-space:nowrap;max-width:100%;overflow-wrap:normal;word-break:keep-all;font-variant-numeric:tabular-nums}
