@@ -123,9 +123,9 @@ test("grouped Latin and Persian amounts parse in the selected Toman currency", (
 
 test("shared money formatter keeps Persian digits and consistent comma grouping across signed and zero values", () => {
   const locale = "fa-IR-u-ca-persian-nu-arabext";
-  assert.equal(formatSharedMoney(-10, "IRT", locale), "−۱۰ تومان");
-  assert.equal(formatSharedMoney(1000, "IRT", locale), "۱,۰۰۰ تومان");
-  assert.equal(formatSharedMoney(0, "IRT", locale), "۰ تومان");
+  assert.equal(formatSharedMoney(-10, "IRT", locale), "\u2066−۱۰ تومان\u2069");
+  assert.equal(formatSharedMoney(1000, "IRT", locale), "\u2066۱,۰۰۰ تومان\u2069");
+  assert.equal(formatSharedMoney(0, "IRT", locale), "\u2066۰ تومان\u2069");
 });
 
 test("amount input uses Persian digits and the Persian thousands separator", () => {
