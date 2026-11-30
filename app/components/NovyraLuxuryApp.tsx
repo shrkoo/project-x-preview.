@@ -38,7 +38,7 @@ type Tab="overview"|"spending"|"income"|"transactions"|"reports"|"timeline"|"set
 function HomaHeader({dir,profileLabel,syncLabel,syncStatus,notificationsLabel,onHome,onProfile,onNotifications,showBack,onBack,backLabel}:{dir:"rtl"|"ltr";profileLabel:string;syncLabel:string;syncStatus:"syncing"|"synced"|"error";notificationsLabel:string;onHome:()=>void;onProfile:()=>void;onNotifications:()=>void;showBack:boolean;onBack:()=>void;backLabel:string}){
  return <header className="nf-topbar homai-header" dir={dir}>
   <button type="button" className="nf-brand homai-header-brand" onClick={onHome} aria-label="HomaAi">
-   <span className="nv-brand-mark" aria-hidden="true">H</span><span className="nf-brand-wordmark">HomaAi</span>
+   <span className="nv-brand-mark" aria-hidden="true">H</span><span className="nf-brand-wordmark" dir="ltr" lang="en">HomaAi</span>
   </button>
   <div className="homai-header-actions" dir={dir}>
    <button id="profileBtn" type="button" className="nf-avatar nv-ref-profile glass-pill profile-btn homai-header-profile" aria-label={profileLabel} onClick={onProfile}>
@@ -188,7 +188,7 @@ function SpendingDailyChart({monthDates,dailyValues,cumulativeValues,digits,regi
    <div className="nvd-chart-layout" dir={region.direction}>
     <div className="nvd-plot-column">
      <div className="nvd-plot" role="slider" tabIndex={0} aria-label={text("selectChartDay")} aria-valuemin={1} aria-valuemax={dates.length} aria-valuenow={selected+1} onPointerDown={event=>{event.currentTarget.setPointerCapture?.(event.pointerId);selectFromPointer(event.clientX,event.currentTarget)}} onPointerMove={event=>{if(event.pointerType==="mouse"||event.buttons>0)selectFromPointer(event.clientX,event.currentTarget)}} onKeyDown={event=>{if(event.key==="ArrowLeft"||event.key==="ArrowDown"){event.preventDefault();setSelectedIndex(Math.max(0,selected-1))}if(event.key==="ArrowRight"||event.key==="ArrowUp"){event.preventDefault();setSelectedIndex(Math.min(dates.length-1,selected+1))}}}>
-      <svg className="nvd-svg" viewBox="0 0 340 200" preserveAspectRatio="none" role="img" aria-label={text("dailyChartLabel")}>
+      <svg className="nvd-svg" dir="ltr" data-chart-dates={dates.join(",")} data-daily-values={daily.join(",")} data-cumulative-values={cumulative.join(",")} viewBox="0 0 340 200" preserveAspectRatio="none" role="img" aria-label={text("dailyChartLabel")}>
        <defs><linearGradient id="nvd-area-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#16A36A" stopOpacity=".22"/><stop offset="100%" stopColor="#16A36A" stopOpacity="0"/></linearGradient></defs>
        {ticks.map((tick,index)=><line key={index} x1="20" x2="292" y1={chxY(tick,niceMax)} y2={chxY(tick,niceMax)} stroke="currentColor" opacity={index === 0 ? 0.24 : 0.12} strokeDasharray={index===0?"none":"4 4"}/>)}
        {maxValue>0&&<path d={area} fill="url(#nvd-area-fill)"/>}
@@ -407,9 +407,10 @@ function SpendingPage({items,currency,loc,language,digits,setTab,categoryFilter,
  const expenses=items.filter(item=>item.kind==="expense"&&item.category!=="Transfer"&&item.category!=="انتقال"&&item.amount>0&&(!categoryFilter||accepted.includes(item.category)));
  const todayKey=localDateKey(new Date()),month=chxMonthDates(todayKey,calendar);
  const calendarRegion={...region,calendar,numberSystem:digits,language,locale:loc},todayDay=month.todayDay,monthDates=month.dates.slice(0,todayDay).sort((a,b)=>a.localeCompare(b));
- const monthStartKey=monthDates[0],monthExpenses=expenses.filter(item=>item.date>=monthStartKey&&item.date<=todayKey);
+ const monthStartKey=monthDates[0],monthExpenses=expenses.filter(item=>{const date=String(item.date||"").slice(0,10);return date>=monthStartKey&&date<=todayKey;});
  const monthSeries=chxBuildExpenseSeries(monthDates,todayDay,monthExpenses),currentTotal=monthSeries.total;
  const {dailyValues,cumulativeValues}=monthSeries;
+ useEffect(()=>{if(typeof window==="undefined"||window.localStorage.getItem("homai-debug-chart")!=="1")return;const transactionTotals=monthExpenses.reduce<Record<string,number>>((totals,item)=>{const date=String(item.date||"").slice(0,10);totals[date]=(totals[date]||0)+item.amount;return totals;},{});console.log("[HomaAi chart source]",monthSeries.dates.map((date,index)=>({date,daily:monthSeries.dailyValues[index],cumulative:monthSeries.cumulativeValues[index],transactions:transactionTotals[date]||0})));},[todayKey,calendar,categoryFilter,monthSeries.total,monthSeries.dailyValues.join(",")]);
  const categoryRows=Object.entries(monthExpenses.reduce<Record<string,number>>((totals,item)=>{const key=item.category||"سایر";totals[key]=(totals[key]||0)+item.amount;return totals},{})).sort((a,b)=>b[1]-a[1]);
  const categoryMax=Math.max(1,...categoryRows.map(([,value])=>value));
  const averageDaily=currentTotal/Math.max(1,todayDay);
