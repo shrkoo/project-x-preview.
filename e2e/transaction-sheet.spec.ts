@@ -91,9 +91,9 @@ for(const scenario of cases){
   await save.click();
   await expect(page.getByText("E2E expense")).toBeVisible();
   const expenseHomeRow=page.locator(".nv-p-tx").filter({hasText:"E2E expense"});
-  await expect(expenseHomeRow).toContainText(scenario.language==="fa"?"۱٬۲۵۰٬۰۰۰":"1,250,000");
+  await expect(expenseHomeRow).toContainText(scenario.language==="fa"?"۱,۲۵۰,۰۰۰":"1,250,000");
   await expect.poll(()=>remoteItems.some(item=>item.title==="E2E expense"&&item.note.includes("saved note")&&item.note.includes("test-tag")&&item.note.includes("receipt.png"))).toBe(true);
-  const addAmountCase=async(title:string,entry:"typed-latin"|"typed-persian"|"paste"|"chip")=>{await page.locator(".nv-p-quick button").first().click();const amountSheet=page.locator(".nv-tx-sheet");const amountInput=amountSheet.locator("#nv-tx-amount");if(entry==="typed-latin")await amountInput.pressSequentially("500000");else if(entry==="typed-persian")await amountInput.pressSequentially("۵۰۰۰۰۰");else if(entry==="paste")await amountInput.fill("۵۰۰٬۰۰۰");else await amountSheet.locator(".nv-tx-quick button").nth(3).click();await expect(amountInput).toHaveValue(scenario.language==="fa"?"۵۰۰٬۰۰۰":"500,000");if(scenario.language==="fa")await expect(amountSheet.locator(".nv-tx-amount-words")).toHaveText("پانصد هزار تومان");await amountSheet.locator(".nv-tx-field input").first().fill(title);await amountSheet.locator(".nv-tx-save").click();await expect.poll(()=>remoteItems.find(item=>item.title===title)?.amount,{timeout:15000}).toBe(500000);const savedRow=page.locator(".nv-p-tx").filter({hasText:title});await expect(savedRow.locator("strong")).toContainText(scenario.language==="fa"?"۵۰۰٬۰۰۰":"500,000");};
+  const addAmountCase=async(title:string,entry:"typed-latin"|"typed-persian"|"paste"|"chip")=>{await page.locator(".nv-p-quick button").first().click();const amountSheet=page.locator(".nv-tx-sheet");const amountInput=amountSheet.locator("#nv-tx-amount");if(entry==="typed-latin")await amountInput.pressSequentially("500000");else if(entry==="typed-persian")await amountInput.pressSequentially("۵۰۰۰۰۰");else if(entry==="paste")await amountInput.fill("۵۰۰٬۰۰۰");else await amountSheet.locator(".nv-tx-quick button").nth(3).click();await expect(amountInput).toHaveValue(scenario.language==="fa"?"۵۰۰٬۰۰۰":"500,000");if(scenario.language==="fa")await expect(amountSheet.locator(".nv-tx-amount-words")).toHaveText("پانصد هزار تومان");await amountSheet.locator(".nv-tx-field input").first().fill(title);await amountSheet.locator(".nv-tx-save").click();await expect.poll(()=>remoteItems.find(item=>item.title===title)?.amount,{timeout:15000}).toBe(500000);const savedRow=page.locator(".nv-p-tx").filter({hasText:title});await expect(savedRow.locator("strong")).toContainText(scenario.language==="fa"?"۵۰۰,۰۰۰":"500,000");};
   await addAmountCase("Digit-by-digit Latin 500000","typed-latin");
   await addAmountCase("Digit-by-digit Persian 500000","typed-persian");
   await addAmountCase("Pasted Persian 500000","paste");
@@ -113,7 +113,7 @@ for(const scenario of cases){
   await incomeSheet.locator(".nv-tx-save").click();
   await expect(page.getByText("E2E income")).toBeVisible();
   const incomeHomeRow=page.locator(".nv-p-tx").filter({hasText:"E2E income"});
-  await expect(incomeHomeRow).toContainText(scenario.language==="fa"?"۵٬۰۰۰٬۰۰۰":"5,000,000");
+  await expect(incomeHomeRow).toContainText(scenario.language==="fa"?"۵,۰۰۰,۰۰۰":"5,000,000");
   await page.locator(".nv-p-section-head button").first().click();
   await expect(page.getByText("E2E expense")).toBeVisible();
   await expect(page.getByText("E2E income")).toBeVisible();
