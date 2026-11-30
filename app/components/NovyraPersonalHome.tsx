@@ -28,7 +28,7 @@ export default function NovyraPersonalHome(p:Props){
 .nv-finance.nv-personal-v1.nv-home-active{min-height:100svh!important;background:linear-gradient(180deg,#c6e6fa 0%,#c6e6fa 100%)!important}
 .nv-finance.nv-personal-v1.nv-home-active .nf-shell,.nv-finance.nv-personal-v1.nv-home-active .nf-main{background:transparent!important}
 .nv-finance.nv-personal-v1 .nf-main{padding-bottom:calc(150px + env(safe-area-inset-bottom))!important}
-.nv-finance.nv-personal-v1 .nf-topbar .nv-personal-bell{display:grid!important;place-items:center!important;width:38px!important;height:38px!important;border:1px solid #ffffffb8!important;border-radius:13px!important;background:#ffffffa8!important;color:#2878d0!important}
+.nv-finance.nv-personal-v1 .nf-topbar .nv-personal-bell{display:grid!important;place-items:center!important;width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important;border:1px solid #ffffffb8!important;border-radius:13px!important;background:#ffffffa8!important;color:#2878d0!important}
 .nv-finance.nv-personal-v1 .nv-p-home{display:flex!important;flex-direction:column!important;padding-bottom:12px!important}
 .nv-finance.nv-personal-v1 .nv-p-home{gap:16px!important}
 .nv-finance.nv-personal-v1 .nv-p-section{gap:0!important}
