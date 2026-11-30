@@ -64,8 +64,6 @@ jobs:
           name: stabilization-screenshots
           path: |
             test-results/**/personal-home-*.png
-            test-results/homai-home-*.png
-            test-results/homai-analytics-*.png
             test-results/**/negative-balance-*.png
             test-results/**/jalali-date-filters-*.png
             test-results/**/business-sales-*.png
