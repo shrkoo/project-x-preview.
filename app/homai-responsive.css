@@ -934,3 +934,15 @@
     line-height:1;
   }
 }
+
+@media (max-width:760px){
+  main#analytics-screen.nv-finance.an-screen-active .nvd-point-tooltip{
+    inset-inline:auto!important;
+    max-inline-size:calc(100% - 24px)!important;
+    white-space:nowrap!important;
+    z-index:20!important;
+  }
+  main#analytics-screen.nv-finance.an-screen-active .nvd-point-tooltip-below{
+    transform:translate(-50%,8px)!important;
+  }
+}
