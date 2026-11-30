@@ -52,16 +52,16 @@ function HomaBottomNav({accountType,activeTab,language,onNavigate,onQuickAdd}:{a
  const en=language==="en";
  return <nav className="homai-bottom-nav" aria-label={en?"Main navigation":"ناوبری اصلی"}>
   {accountType==="business"?<>
-   <button type="button" className={activeTab==="overview"?"active":""} aria-label={en?"Home":"خانه"} aria-current={activeTab==="overview"?"page":undefined} onClick={()=>onNavigate("overview")}><Home size={21}/></button>
-   <button type="button" className={activeTab==="transactions"?"active":""} aria-label={en?"Sales":"فروش"} aria-current={activeTab==="transactions"?"page":undefined} onClick={()=>onNavigate("transactions")}><ShoppingCart size={21}/></button>
-   <button type="button" className="homai-ai-button" aria-label={en?"AI assistant":"دستیار هوشمند"} onClick={onQuickAdd}><span><Sparkles size={23}/></span></button>
-   <button type="button" className={activeTab==="reports"?"active":""} aria-label={en?"Reports":"گزارش‌ها"} aria-current={activeTab==="reports"?"page":undefined} onClick={()=>onNavigate("reports")}><ChartNoAxesCombined size={21}/></button>
-   <button type="button" className={activeTab==="more"?"active":""} aria-label={en?"Management":"مدیریت"} aria-current={activeTab==="more"?"page":undefined} onClick={()=>onNavigate("more")}><Settings size={21}/></button>
+   <button type="button" className={activeTab==="overview"?"active":""} aria-label={en?"Home":"خانه"} aria-current={activeTab==="overview"?"page":undefined} onClick={()=>onNavigate("overview")}><small className="homai-nav-label">{en?"Home":"خانه"}</small><Home size={21}/></button>
+   <button type="button" className={activeTab==="transactions"?"active":""} aria-label={en?"Sales":"فروش"} aria-current={activeTab==="transactions"?"page":undefined} onClick={()=>onNavigate("transactions")}><small className="homai-nav-label">{en?"Sales":"فروش"}</small><ShoppingCart size={21}/></button>
+   <button type="button" className="homai-ai-button" aria-label={en?"AI assistant":"دستیار هوشمند"} onClick={onQuickAdd}><small className="homai-nav-label">{en?"AI":"هوش مصنوعی"}</small><span><Sparkles size={23}/></span></button>
+   <button type="button" className={activeTab==="reports"?"active":""} aria-label={en?"Reports":"گزارش‌ها"} aria-current={activeTab==="reports"?"page":undefined} onClick={()=>onNavigate("reports")}><small className="homai-nav-label">{en?"Reports":"گزارش‌ها"}</small><ChartNoAxesCombined size={21}/></button>
+   <button type="button" className={activeTab==="more"?"active":""} aria-label={en?"Management":"مدیریت"} aria-current={activeTab==="more"?"page":undefined} onClick={()=>onNavigate("more")}><small className="homai-nav-label">{en?"More":"بیشتر"}</small><small className="homai-nav-label">{en?"Settings":"تنظیمات"}</small><Settings size={21}/></button>
   </>:<>
    <button type="button" className={activeTab==="overview"||activeTab==="transactions"||activeTab==="manage"?"active":""} aria-label={en?"Home":"خانه"} aria-current={activeTab==="overview"?"page":undefined} onClick={()=>onNavigate("overview")}><Home size={21}/></button>
    <button type="button" className={activeTab==="spending"?"active":""} aria-label={en?"Stats":"آمار"} aria-current={activeTab==="spending"?"page":undefined} onClick={()=>onNavigate("spending")}><ChartNoAxesCombined size={21}/></button>
    <button type="button" className="homai-ai-button" aria-label={en?"Quick add":"افزودن سریع"} onClick={onQuickAdd}><span><Sparkles size={23}/></span></button>
-   <button type="button" className={activeTab==="income"?"active":""} aria-label={en?"Goals":"اهداف"} aria-current={activeTab==="income"?"page":undefined} onClick={()=>onNavigate("income")}><Target size={21}/></button>
+   <button type="button" className={activeTab==="income"?"active":""} aria-label={en?"Goals":"اهداف"} aria-current={activeTab==="income"?"page":undefined} onClick={()=>onNavigate("income")}><small className="homai-nav-label">{en?"Goals":"اهداف"}</small><Target size={21}/></button>
    <button type="button" className={activeTab==="settings"?"active":""} aria-label={en?"Settings":"تنظیمات"} aria-current={activeTab==="settings"?"page":undefined} onClick={()=>onNavigate("settings")}><Settings size={21}/></button>
   </>}
  </nav>;
