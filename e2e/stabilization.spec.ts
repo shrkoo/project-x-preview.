@@ -568,3 +568,26 @@ test("financial calendar stores monthly installments and restores them after rel
   await page.locator(".cal-commitment-toggle").click();
   await expect(page.locator(".cal-commitment-event")).toHaveClass(/is-paid/);
 });
+
+
+for (const width of [360, 412]) {
+  test(`shared HomaAi header keeps the complete brand visible at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await prepare(page, "fa", "personal");
+    await page.goto("/");
+    const brand = page.locator(".homai-header-brand .nf-brand-wordmark");
+    await expect(brand).toHaveText("HomaAi");
+    for (const tabIndex of [0, 1, 3, 4]) {
+      if (tabIndex !== 0) await page.locator(".homai-bottom-nav button").nth(tabIndex).click();
+      await expect(brand).toBeVisible();
+      const geometry = await brand.evaluate(el => { const r=el.getBoundingClientRect(); const s=getComputedStyle(el); return {left:r.left,right:r.right,width:r.width,scrollWidth:el.scrollWidth,clientWidth:el.clientWidth,direction:s.direction,unicodeBidi:s.unicodeBidi,whiteSpace:s.whiteSpace}; });
+      expect(geometry.width).toBeGreaterThan(35);
+      expect(geometry.scrollWidth).toBeLessThanOrEqual(geometry.clientWidth + 1);
+      expect(geometry.direction).toBe("ltr");
+      expect(geometry.unicodeBidi).toBe("isolate");
+      expect(geometry.whiteSpace).toBe("nowrap");
+      expect(geometry.left).toBeGreaterThanOrEqual(0);
+      expect(geometry.right).toBeLessThanOrEqual(width);
+    }
+  });
+}
