@@ -390,6 +390,7 @@ function FinancialCalendar({items,currency,digits,calendar,firstDay,region,langu
 }
 
 function SpendingPage({items,currency,loc,language,digits,setTab,categoryFilter,clearCategory,monthlyBudget,calendar,firstDay,region}:{items:Tx[];currency:string;loc:string;language:Language;digits:NumberSystemCode;setTab:(v:Tab)=>void;categoryFilter:string;clearCategory:()=>void;monthlyBudget:string;calendar:CalendarCode;firstDay:WeekStartCode;region:RegionalPreferences}){
+ const carouselRef=useRef<HTMLDivElement>(null);const [highlightIndex,setHighlightIndex]=useState(0);const handleCarouselScroll=()=>{const node=carouselRef.current;if(!node)return;const cards=Array.from(node.querySelectorAll<HTMLElement>(".nvd-highlight"));if(!cards.length)return;const center=node.getBoundingClientRect().left+node.clientWidth/2;let nearest=0,best=Number.POSITIVE_INFINITY;cards.forEach((card,index)=>{const rect=card.getBoundingClientRect();const distance=Math.abs(rect.left+rect.width/2-center);if(distance<best){best=distance;nearest=index}});setHighlightIndex(nearest)};const goToHighlight=(index:number)=>{const card=carouselRef.current?.querySelectorAll<HTMLElement>(".nvd-highlight")[index];card?.scrollIntoView({behavior:"smooth",block:"nearest",inline:"start"});setHighlightIndex(index)};
  const text=(key:Parameters<typeof spendingText>[1])=>spendingText(language,key);
  const aliases:Record<string,string[]>={"خوراک":["خوراک","Food","غذا"],"رفت‌وآمد":["رفت‌وآمد","حمل‌ونقل","Travel"],"خرید":["خرید","Shopping"],"سایر":["سایر","Other"]};
  const accepted=categoryFilter?aliases[categoryFilter]||[categoryFilter]:[];
@@ -420,7 +421,7 @@ function SpendingPage({items,currency,loc,language,digits,setTab,categoryFilter,
    <article className="nvd-card nvd-stat"><small>{text("daysWithSpending")}</small><b>{formatNumber(dailyValues.filter(value=>value>0).length,{...region,language,numberSystem:digits})}</b></article>
   </div>
   <h2 className="nvd-section-title">{text("weeklyHighlights")}</h2>
-  <div className="nvd-carousel" dir={region.direction}>
+  <div ref={carouselRef} className="nvd-carousel" dir={region.direction} onScroll={handleCarouselScroll}>
    <article className="nvd-card nvd-highlight nvd-highlight-high">
     <small><TrendingUp size={14} aria-hidden="true"/>{text("highestExpense")}</small>
     {high?<><div className="nvd-highlight-value"><bdi dir="ltr">{spendFmt(high.amount)}</bdi></div><p>{high.title||high.category} · {spendDate(high.date)}</p>{previousWeekExpenses.length>0?<div className="nvd-week-comparison" dir={region.direction}><div><span>{language==="en"?"Total this week":language==="ar"?"إجمالي هذا الأسبوع":language==="ckb"?"کۆی ئەم هەفتەیە":"جمع هزینه‌های این هفته"}</span><bdi dir="ltr">{spendFmt(currentWeekTotal)}</bdi></div><div><span>{language==="en"?"Compared with last week":language==="ar"?"مقارنة بالأسبوع السابق":language==="ckb"?"بەراورد بە هەفتەی پێشوو":"نسبت به هفته قبل"}</span><strong>{weeklyDelta===0?(language==="en"?"No change":"بدون تغییر"):weeklyDelta>0?(language==="en"?"Increase ":"افزایش "):(language==="en"?"Decrease ":"کاهش ")}{weeklyChangeDisplay}</strong></div><div><span>{text("lastWeek")}</span><bdi dir="ltr">{spendFmt(previousWeekTotal)}</bdi></div></div>:<small>{language==="en"?"Add expenses from the previous week to compare trends.":language==="ar"?"سجّل مصروفات الأسبوع السابق للمقارنة.":language==="ckb"?"خەرجییەکانی هەفتەی پێشوو تۆمار بکە بۆ بەراورد.":"برای مقایسهٔ روند، هزینه‌های هفتهٔ قبل را هم ثبت کن."}</small>}</>:<p>{text("thisWeekEmpty")}</p>}
@@ -430,6 +431,7 @@ function SpendingPage({items,currency,loc,language,digits,setTab,categoryFilter,
     {weekExpenses.length===0?<p>{text("thisWeekEmpty")}</p>:weekExpenses.length===1?<p>{text("singleExpense")}</p>:low?<><div className="nvd-highlight-value"><bdi dir="ltr">{spendFmt(low.amount)}</bdi></div><p>{low.title||low.category} · {spendDate(low.date)}</p></>:<p>{text("thisWeekEmpty")}</p>}
    </article>
   </div>
+  <div className="nvd-carousel-dots" role="group" aria-label={language==="en"?"Weekly highlights pages":"صفحه‌های نکات هفتگی"}>{[0,1].map(index=><button key={index} type="button" className={highlightIndex===index?"active":""} aria-label={language==="en"?`Show highlight ${index+1}`:`نمایش نکته ${index+1}`} aria-current={highlightIndex===index?"true":undefined} onClick={()=>goToHighlight(index)}/>)}</div>
   <section className="nvd-card nvd-category" dir={region.direction}>
    <header><div><small>{text("monthlyBreakdown")}</small><h2>{text("spendingByCategory")}</h2></div><bdi dir="ltr">{spendFmt(currentTotal)}</bdi></header>
    {categoryRows.length?categoryRows.slice(0,6).map(([name,value])=><div className="nvd-category-row" key={name}><div><span>{regionalSystemLabel(name,language)}</span><bdi dir="ltr">{spendFmt(value)}</bdi></div><div className="nvd-category-track"><i style={{width:Math.max(3,value/categoryMax*100)+"%"}}/></div></div>):<p>{text("noCategories")}</p>}
