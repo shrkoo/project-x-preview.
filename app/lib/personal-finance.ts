@@ -16,7 +16,7 @@ export type RecurrenceFrequency = "daily" | "weekly" | "monthly" | "yearly";
 /** Calculate the next local calendar date without month-end drift (e.g. Jan 31 -> Feb 28 -> Mar 31). */
 export function nextRecurringDate(lastGenerated:string,frequency:RecurrenceFrequency,anchorDate:string=lastGenerated):string|null {
   const parse=(value:string)=>{
-    const match=/^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(value||"").slice(0,10));
+    const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value||"").slice(0,10));
     if(!match)return null;
     const year=Number(match[1]),month=Number(match[2])-1,day=Number(match[3]);
     const date=new Date(year,month,day,12);
