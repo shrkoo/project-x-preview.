@@ -4,7 +4,7 @@ import {PERSONAL_CATEGORIES,personalCategoryKey} from "../data/personal-categori
 import {localDateOffset,localDateKey} from "../lib/personal-finance";
 import {regionalSystemLabel,regionalTransferText} from "../lib/i18n-strings";
 import {ArrowDownLeft,ArrowUpRight,ChevronLeft,ChevronRight,Eye,EyeOff,ReceiptText,Sparkles,Utensils,CarFront,ShoppingBag,House} from "lucide-react";
-type Tx={id:string;title:string;category:string;amount:number;kind:"income"|"expense"|"transfer";date:string;fromAccount?:string;toAccount?:string};
+type Tx={id:string;title:string;category:string;amount:number;kind:"income"|"expense"|"transfer";date:string;note?:string;fromAccount?:string;toAccount?:string};
 type Props={language:string;direction?:"rtl"|"ltr";items:Tx[];income:number;expense:number;previousExpense:number;topCategory:string;topCategoryShare:number;percent:(value:number)=>string;balance:number;budget:number;savingsTarget:number;savedForGoal:number;hidden:boolean;amount:(n:number)=>ReactNode;dateLabel:(s:string)=>string;onToggleHidden:()=>void;onAdd:(k:"income"|"expense",date?:string)=>void;onTransactions:(q?:string,c?:string)=>void;onReports:()=>void;onAccounts:()=>void;accounts:Array<{name:string;balance:number}>;onAccountTransactions:(name:string)=>void};
 export default function NovyraPersonalHome(p:Props){
  const en=p.language==="en",ar=p.language==="ar",ckb=p.language==="ckb",trLang=p.language==="tr",deLang=p.language==="de";const ForwardArrow=p.direction==="ltr"?ChevronRight:ChevronLeft;
