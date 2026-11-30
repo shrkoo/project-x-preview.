@@ -1220,7 +1220,7 @@ main.nv-finance .homai-header-back{
 
 /* Final shared header contract: stable RTL/LTR columns and an untruncated isolated Latin wordmark. */
 .nv-finance .homai-header{
-  display:grid!important;grid-template-columns:minmax(max-content,1fr) auto!important;
+  display:grid!important;grid-template-columns:minmax(max-content,auto) minmax(0,1fr) auto!important;
   align-items:center!important;justify-content:stretch!important;column-gap:8px!important;
   direction:inherit!important;overflow:visible!important;
 }
@@ -1236,7 +1236,7 @@ main.nv-finance .homai-header-back{
   white-space:nowrap!important;letter-spacing:0!important;
 }
 .nv-finance .homai-header-actions{
-  grid-column:2!important;justify-self:end!important;display:flex!important;
+  grid-column:3!important;justify-self:end!important;display:flex!important;
   flex:0 0 auto!important;min-inline-size:max-content!important;max-inline-size:none!important;
   white-space:nowrap!important;overflow:visible!important;
 }
