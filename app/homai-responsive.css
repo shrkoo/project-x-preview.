@@ -1218,6 +1218,36 @@ main.nv-finance .homai-header-back{
 }
 
 
+/* Highest-specificity header layout: legacy main.nv-finance flex rules must not shrink the brand. */
+main.nv-finance .homai-header{
+  display:grid!important;grid-template-columns:max-content minmax(0,1fr) max-content!important;
+  align-items:center!important;justify-content:stretch!important;column-gap:8px!important;
+  overflow:visible!important;
+}
+main.nv-finance .homai-header-brand{
+  grid-column:1!important;justify-self:start!important;display:flex!important;
+  flex:0 0 auto!important;width:max-content!important;min-width:max-content!important;
+  min-inline-size:max-content!important;max-width:none!important;max-inline-size:none!important;
+  overflow:visible!important;white-space:nowrap!important;
+}
+main.nv-finance .homai-header-brand .nf-brand-wordmark{
+  display:inline-block!important;flex:0 0 auto!important;width:max-content!important;
+  min-width:max-content!important;inline-size:max-content!important;min-inline-size:max-content!important;
+  max-width:none!important;max-inline-size:none!important;overflow:visible!important;
+  text-overflow:clip!important;white-space:nowrap!important;direction:ltr!important;
+  unicode-bidi:isolate!important;font:600 13px/1.2 Arial,sans-serif!important;letter-spacing:0!important;
+}
+main.nv-finance .homai-header-actions{
+  grid-column:3!important;justify-self:end!important;display:flex!important;
+  flex:0 0 auto!important;min-width:max-content!important;min-inline-size:max-content!important;
+  max-width:none!important;max-inline-size:none!important;overflow:visible!important;white-space:nowrap!important;
+}
+@media(max-width:760px){
+  main.nv-finance .homai-header{grid-template-columns:max-content minmax(0,1fr) max-content!important;column-gap:6px!important}
+  main.nv-finance .homai-header-brand{gap:6px!important}
+  main.nv-finance .homai-header-brand .nv-brand-mark{flex-basis:34px!important;inline-size:34px!important;min-inline-size:34px!important;block-size:34px!important;min-block-size:34px!important}
+  main.nv-finance .homai-header-actions{gap:6px!important}
+}
 /* Beat the older main.nv-finance mobile rules that previously reintroduced a 18vw clamp. */
 main.nv-finance .homai-header-brand{
   min-inline-size:max-content!important;max-inline-size:none!important;overflow:visible!important;
