@@ -379,6 +379,13 @@ for (const viewport of [{ width: 360, height: 760 }, { width: 390, height: 844 }
       await page.setViewportSize(viewport);
       await prepare(page, "fa", "personal");
       await page.addInitScript(({ dataSize }) => {
+        localStorage.setItem("homai-debug-chart","1");
+        (window as any).__homaChartLogs = [];
+        const originalConsoleLog = console.log.bind(console);
+        console.log = (...args: unknown[]) => {
+          if (args[0] === "[HomaAi chart source]") (window as any).__homaChartLogs.push(args[1]);
+          originalConsoleLog(...args);
+        };
         const today = new Date();
         const key = (date: Date) => [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
         const todayKey = key(today);
@@ -419,6 +426,11 @@ for (const viewport of [{ width: 360, height: 760 }, { width: 390, height: 844 }
       const nav=page.locator(".homai-bottom-nav button");
       await nav.nth(1).click();
       await expect(page.locator(".nvd-chart-card")).toBeVisible();
+      await expect.poll(async()=>page.evaluate(()=>(window as any).__homaChartLogs?.length||0)).toBeGreaterThan(0);
+      const sourceRows=await page.evaluate(()=>(window as any).__homaChartLogs?.[0]||[]);
+      expect(sourceRows.map((row:any)=>row.date)).toEqual(sourceRows.map((row:any)=>row.date).slice().sort());
+      expect(sourceRows.reduce((sum:number,row:any)=>sum+row.transactions,0)).toBe(sourceRows.reduce((sum:number,row:any)=>sum+row.daily,0));
+      expect(sourceRows.every((row:any,index:number,rows:any[])=>index===0||row.cumulative>=rows[index-1].cumulative)).toBeTruthy();
       const geometry=await page.evaluate(()=>{
         const rect=(selector:string)=>{const el=document.querySelector(selector);if(!el)return null;const r=el.getBoundingClientRect();return{left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}};
         const root=document.querySelector("main.nv-finance")!,main=root.querySelector(".nf-main")!,dock=root.querySelector(".homai-bottom-nav")!,center=dock.querySelector(".homai-ai-button")!;
