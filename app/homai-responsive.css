@@ -331,7 +331,7 @@
   box-sizing:border-box!important;border-block-end:1px solid var(--line,#e6e9ed)!important;
   background:#fbfaf6!important;overflow:visible!important;
 }
-.nv-finance .homai-header[dir="rtl"]{flex-direction:row-reverse!important}
+.nv-finance .homai-header[dir="rtl"]{flex-direction:row!important}
 .nv-finance .homai-header[dir="ltr"]{flex-direction:row!important}
 .nv-finance .homai-header-brand{
   display:flex!important;align-items:center!important;gap:8px!important;flex:0 1 auto!important;
