@@ -1014,3 +1014,15 @@ main.nv-finance select:focus-visible{
 .nv-loading-skeleton i:nth-child(2){width:82%!important}.nv-loading-skeleton i:nth-child(3){width:58%!important}
 @keyframes nv-skeleton-shimmer{from{background-position:100% 0}to{background-position:-100% 0}}
 @media(prefers-reduced-motion:reduce){.nv-loading-skeleton i{animation:none!important;background:rgba(130,150,170,.16)!important}}
+
+/* Keep the minus sign and amount in one inline text run on the personal dashboard. */
+@media(max-width:760px){
+  main.nv-finance.nv-personal-v1 .nf-main .nv-p-money{
+    display:inline-block!important;white-space:nowrap!important;
+    word-break:keep-all!important;overflow-wrap:normal!important;
+  }
+  main.nv-finance.nv-personal-v1 .nf-main .nv-p-money bdi{
+    display:inline!important;white-space:nowrap!important;
+    word-break:keep-all!important;overflow-wrap:normal!important;
+  }
+}
