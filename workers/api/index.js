@@ -1827,6 +1827,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
     })).filter(item=>item.content);
     if(!safeMessages.length || safeMessages[safeMessages.length-1].role!=="user") return fail("پیام معتبر وارد کن.");
     const attachments=[];
+    const uploadedFileIds=[];
     for(const item of rawAttachments) {
       const name=String(item?.name||"attachment").replace(/[^A-Za-z0-9._ -]/g,"_").slice(0,120);
       const mime=String(item?.mime||"").toLowerCase();
@@ -1850,6 +1851,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
         const uploaded=await upload.json();
         if(!uploaded?.id) return fail("شناسه فایل از سرویس دریافت نشد.",502);
         attachments.push({type:"input_file",file_id:uploaded.id,name});
+        uploadedFileIds.push(uploaded.id);
       } else if(["image/jpeg","image/png","image/webp"].includes(mime)) {
         const match=dataUrl.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
         if(!match || match[1]!==mime || match[2].length>14_000_000) return fail("عکس معتبر نیست یا بیش از حد بزرگ است.",413);
@@ -1949,7 +1951,13 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
             .filter(item=>item?.type==="output_text"&&typeof item.text==="string").map(item=>item.text).join("\\n").trim();
         }
         if(expenseDraft) body._assistantExpenseDraft=expenseDraft;
-        if(!reply && expenseDraft) reply="پیش‌نویس هزینه آماده بررسی است. برای تکمیل و ثبت نهایی، آن را در فرم برنامه بازبینی کن.";
+        if(!reply && draftCall) reply=expenseDraft
+          ? "پیش‌نویس هزینه آماده بررسی است. برای تکمیل و ثبت نهایی، آن را در فرم برنامه بازبینی کن."
+          : "برای ساخت پیش‌نویس، عنوان، مبلغ، تاریخ و دسته هزینه باید مشخص باشند. اطلاعات ناقص را بفرست.";
+        for(const fileId of uploadedFileIds) {
+          try { await fetch("https://api.x.ai/v1/files/"+encodeURIComponent(fileId),{method:"DELETE",headers:{Authorization:"Bearer "+env.XAI_API_KEY}}); }
+          catch { console.error("novyra-xai-file-cleanup-failed"); }
+        }
       } else if(env.AI && typeof env.AI.run==="function" && !attachments.length) {
         const result=await env.AI.run("@cf/google/gemma-4-26b-a4b-it",{
           messages:[{role:"system",content:systemPrompt},...safeMessages],
@@ -1962,6 +1970,10 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
       if(!reply) throw new Error("empty_ai_response");
       return json({reply,remainingToday:Math.max(0,30-Number(usage.request_count||1)),provider:env.XAI_API_KEY?"grok":"workers-ai",draft:body?._assistantExpenseDraft||null});
     } catch(error) {
+      for(const fileId of uploadedFileIds) {
+        try { await fetch("https://api.x.ai/v1/files/"+encodeURIComponent(fileId),{method:"DELETE",headers:{Authorization:"Bearer "+env.XAI_API_KEY}}); }
+        catch { console.error("novyra-xai-file-cleanup-failed"); }
+      }
       console.error("novyra-ai-inference-error",String(error?.message||error).slice(0,160));
       return fail("پاسخ‌گویی هوش مصنوعی موقتاً ناموفق بود. دوباره تلاش کن.",502);
     }
