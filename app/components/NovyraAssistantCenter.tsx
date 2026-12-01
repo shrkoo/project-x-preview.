@@ -166,10 +166,16 @@ export default function NovyraAssistantCenter(props: Props) {
   const [projectFilter, setProjectFilter] = useState<string | null>(null);
   const [assistantStyle, setAssistantStyle] = useState<"balanced" | "concise" | "detailed">("balanced");
   const [readAloud, setReadAloud] = useState(false);
+  const [isRecording, setIsRecording] = useState(false);
   const [remainingToday, setRemainingToday] = useState<number | null>(null);
   const [assistantStorageReadyKey, setAssistantStorageReadyKey] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const recognitionRef = useRef<any>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const recordedChunksRef = useRef<BlobPart[]>([]);
+  const voiceTurnRef = useRef(false);
+  const audioPlaybackRef = useRef<HTMLAudioElement | null>(null);
   const retryAttachmentsRef = useRef<PendingAttachment[]>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -224,7 +230,13 @@ export default function NovyraAssistantCenter(props: Props) {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [messages.length, sending, activeId]);
 
-  useEffect(() => () => abortRef.current?.abort(), []);
+  useEffect(() => () => {
+    abortRef.current?.abort();
+    mediaRecorderRef.current?.stop();
+    mediaStreamRef.current?.getTracks().forEach(track => track.stop());
+    audioPlaybackRef.current?.pause();
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  }, []);
 
   useEffect(() => {
     const viewport = window.visualViewport;
@@ -301,7 +313,8 @@ export default function NovyraAssistantCenter(props: Props) {
       setRemainingToday(typeof result.remainingToday === "number" ? result.remainingToday : null);
       setAttachments([]);
       retryAttachmentsRef.current = [];
-      if (readAloud) speakText(result.reply.trim());
+      if (readAloud || voiceTurnRef.current) void speakText(result.reply.trim());
+      voiceTurnRef.current = false;
     } catch (cause) {
       setConnection("error");
       setError(!navigator.onLine ? copy.offline : cause instanceof Error && cause.name === "AbortError" ? copy.timeout : cause instanceof Error ? cause.message : copy.unavailable);
@@ -367,32 +380,99 @@ export default function NovyraAssistantCenter(props: Props) {
     if (fileInputRef.current) fileInputRef.current.value = "";
   }
 
-  function startDictation() {
-    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (!SpeechRecognition) { setError(en ? "Voice dictation is not supported by this browser." : "دیکته صوتی در این مرورگر پشتیبانی نمی‌شود."); return; }
+  async function startDictation() {
+    if (isRecording) {
+      mediaRecorderRef.current?.stop();
+      setIsRecording(false);
+      return;
+    }
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+      if (!SpeechRecognition) { setError(en ? "Voice recording is not supported by this browser." : "ضبط صدا در این مرورگر پشتیبانی نمی‌شود."); return; }
+      try {
+        const recognition = new SpeechRecognition();
+        recognition.lang = en ? "en-US" : props.language === "ku" ? "ku" : "fa-IR";
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+        recognition.onresult = (event: any) => {
+          const transcript = event.results?.[0]?.[0]?.transcript;
+          if (transcript) setDraft(current => (current ? current + " " : "") + transcript);
+        };
+        recognition.onerror = () => { setError(en ? "Microphone input was not completed." : "دریافت صدای میکروفون کامل نشد."); };
+        recognition.onend = () => { recognitionRef.current = null; setIsRecording(false); };
+        recognitionRef.current = recognition;
+        recognition.start();
+        setIsRecording(true);
+      } catch { setError(en ? "Could not start microphone input." : "شروع میکروفون ممکن نشد."); }
+      return;
+    }
     try {
-      const recognition = new SpeechRecognition();
-      recognition.lang = en ? "en-US" : props.language === "ku" ? "ku" : "fa-IR";
-      recognition.interimResults = false;
-      recognition.maxAlternatives = 1;
-      recognition.onresult = (event: any) => {
-        const transcript = event.results?.[0]?.[0]?.transcript;
-        if (transcript) setDraft(current => (current ? current + " " : "") + transcript);
+      setError("");
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      mediaStreamRef.current = stream;
+      recordedChunksRef.current = [];
+      const recorder = new MediaRecorder(stream);
+      mediaRecorderRef.current = recorder;
+      recorder.ondataavailable = event => { if (event.data.size) recordedChunksRef.current.push(event.data); };
+      recorder.onerror = () => setError(en ? "Audio recording failed." : "ضبط صدا با خطا روبه‌رو شد.");
+      recorder.onstop = async () => {
+        setIsRecording(false);
+        stream.getTracks().forEach(track => track.stop());
+        mediaStreamRef.current = null;
+        mediaRecorderRef.current = null;
+        const audioBlob = new Blob(recordedChunksRef.current, { type: recorder.mimeType || "audio/webm" });
+        recordedChunksRef.current = [];
+        if (!audioBlob.size) return;
+        try {
+          const dataUrl = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("audio_read_failed"));
+            reader.onerror = () => reject(new Error("audio_read_failed"));
+            reader.readAsDataURL(audioBlob);
+          });
+          const transcript = await apiRequest<{ text?: string }>("/ai/stt", {
+            method: "POST",
+            body: JSON.stringify({ dataUrl, mime: (recorder.mimeType || "audio/webm").split(";")[0] })
+          });
+          if (!transcript.text?.trim()) throw new Error(en ? "No speech was detected." : "گفتاری تشخیص داده نشد.");
+          voiceTurnRef.current = true;
+          void sendMessage(transcript.text.trim());
+        } catch (cause) {
+          voiceTurnRef.current = false;
+          setError(cause instanceof Error ? cause.message : (en ? "Speech transcription failed." : "تبدیل گفتار به متن انجام نشد."));
+        }
       };
-      recognition.onerror = () => { setError(en ? "Microphone input was not completed." : "دریافت صدای میکروفون کامل نشد."); };
-      recognition.onend = () => { recognitionRef.current = null; };
-      recognitionRef.current = recognition;
-      recognition.start();
-    } catch { setError(en ? "Could not start microphone input." : "شروع میکروفون ممکن نشد."); }
+      recorder.start();
+      setIsRecording(true);
+    } catch {
+      setError(en ? "Microphone permission was denied or unavailable." : "اجازه دسترسی به میکروفون داده نشد یا میکروفون در دسترس نیست.");
+      mediaStreamRef.current?.getTracks().forEach(track => track.stop());
+      mediaStreamRef.current = null;
+    }
   }
 
-  function speakText(value: string) {
-    if (!("speechSynthesis" in window)) { setError(en ? "Speech playback is not supported by this browser." : "پخش صوتی در این مرورگر پشتیبانی نمی‌شود."); return; }
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(value);
-    utterance.lang = en ? "en-US" : props.language === "ku" ? "ku" : "fa-IR";
-    utterance.rate = 0.96;
-    window.speechSynthesis.speak(utterance);
+  async function speakText(value: string) {
+    try {
+      audioPlaybackRef.current?.pause();
+      const result = await apiRequest<{ audio?: string; contentType?: string }>("/ai/tts", {
+        method: "POST",
+        body: JSON.stringify({ text: value.slice(0, 5000), language: en ? "en" : "auto" })
+      });
+      if (result.audio) {
+        const audio = new Audio("data:" + (result.contentType || "audio/mpeg") + ";base64," + result.audio);
+        audioPlaybackRef.current = audio;
+        await audio.play();
+        return;
+      }
+      throw new Error("tts_audio_missing");
+    } catch {
+      if (!("speechSynthesis" in window)) { setError(en ? "Speech playback is not supported." : "پخش صوتی پشتیبانی نمی‌شود."); return; }
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(value);
+      utterance.lang = en ? "en-US" : props.language === "ku" ? "ku" : "fa-IR";
+      utterance.rate = 0.96;
+      window.speechSynthesis.speak(utterance);
+    }
   }
 
   function createProject() {
@@ -446,7 +526,7 @@ export default function NovyraAssistantCenter(props: Props) {
       {attachments.length > 0 && <div className="nva-pending-attachments">{attachments.map(item => <span key={item.id}><FileText size={13}/>{item.name}<button type="button" onClick={() => setAttachments(current => current.filter(file => file.id !== item.id))} aria-label={en ? "Remove attachment" : "حذف پیوست"}><X size={13}/></button></span>)}</div>}
       <input ref={fileInputRef} className="nva-file-input" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple onChange={event => void handleFiles(event.target.files)}/>
       <button type="button" className="nva-attach" onClick={() => fileInputRef.current?.click()} disabled={sending} aria-label={en ? "Attach image or PDF" : "پیوست عکس یا PDF"} title={en ? "Attach image or PDF" : "پیوست عکس یا PDF"}><Paperclip size={18}/></button>
-      <button type="button" className="nva-mic" onClick={startDictation} disabled={sending} aria-label={en ? "Dictate message" : "دیکته صوتی"} title={en ? "Dictate message" : "دیکته صوتی"}><Mic size={18}/></button>
+      <button type="button" className="nva-mic" onClick={() => void startDictation()} disabled={sending} aria-label={isRecording ? (en ? "Stop recording" : "توقف ضبط") : (en ? "Start voice message" : "شروع پیام صوتی")} title={isRecording ? (en ? "Stop recording" : "توقف ضبط") : (en ? "Start voice message" : "شروع پیام صوتی")} className={isRecording ? "nva-mic is-recording" : "nva-mic"}><Mic size={18}/></button>
       <button type="submit" className="nva-send" disabled={(!draft.trim() && !attachments.length) || sending} aria-label={copy.send} title={copy.send}>
         {sending ? <span className="nva-spinner" aria-hidden="true"/> : <Send size={19}/>}
       </button>
