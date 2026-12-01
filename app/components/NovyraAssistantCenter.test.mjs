@@ -40,3 +40,25 @@ test("assistant presentation follows Homa's blue palette and responsive mobile l
   assert.match(styles, /@media\(max-width:390px\)/);
   assert.match(styles, /prefers-reduced-motion/);
 });
+
+
+test("assistant exposes real attachment, voice, project and settings controls", () => {
+  for (const marker of [
+    "handleFiles", "application/pdf", "image/webp", "startDictation", "speechSynthesis",
+    "nva-drawer-backdrop", "nva-settings-backdrop", "createProject", "assignProject",
+    "exportHistory", "clearHistory", "remainingToday", "assistantStyle"
+  ]) assert.ok(component.includes(marker), `Missing assistant capability: ${marker}`);
+});
+
+test("assistant sends attachments with the current message and persists only attachment names", () => {
+  assert.match(component, /attachments: sendAttachments\.map\(\(\{ name, mime, dataUrl \}\) => \(\{ name, mime, dataUrl \}\)\)/);
+  assert.match(component, /displayContent = userPrompt \+ \(sendAttachments\.length/);
+  assert.doesNotMatch(component, /localStorage\.setItem\([^,]+,\s*JSON\.stringify\(.*dataUrl/s);
+});
+
+test("assistant receives the selected regional calendar period for all month summaries", () => {
+  assert.match(component, /periodStart: string;/);
+  assert.match(component, /periodEnd: string;/);
+  assert.match(component, /item\.date >= periodStart && item\.date <= periodEnd/);
+  assert.match(component, /periodStart: props\.periodStart, periodEnd: props\.periodEnd/);
+});
