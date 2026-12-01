@@ -1672,6 +1672,68 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
     return json({following:!existing});
    }
 
+   if(path==="/ai/conversations" && request.method==="GET") {
+    const [conversationRows,projectRows]=await Promise.all([
+      db.prepare("SELECT id,title,project_id,messages_json,updated_at FROM ai_conversations WHERE user_id=? ORDER BY updated_at DESC LIMIT 30").bind(user.id).all(),
+      db.prepare("SELECT id,name,created_at,updated_at FROM ai_projects WHERE user_id=? ORDER BY updated_at DESC LIMIT 30").bind(user.id).all()
+    ]);
+    const conversations=(conversationRows.results||[]).map(row=>{
+      let messages=[];
+      try { const parsed=JSON.parse(row.messages_json||"[]"); messages=Array.isArray(parsed)?parsed:[]; } catch {}
+      return {id:row.id,title:row.title,projectId:row.project_id||null,updatedAt:Date.parse(row.updated_at)||Date.now(),messages};
+    });
+    const projects=(projectRows.results||[]).map(row=>({id:row.id,name:row.name,createdAt:Date.parse(row.created_at)||Date.now(),updatedAt:Date.parse(row.updated_at)||Date.now()}));
+    return json({conversations,projects});
+   }
+   if(path==="/ai/conversations" && request.method==="POST") {
+    const body=await readBody(request), conversationInput=Array.isArray(body?.conversations)?body.conversations.slice(0,30):[], projectInput=Array.isArray(body?.projects)?body.projects.slice(0,30):[];
+    const statements=[];
+    for(const item of conversationInput) {
+      const id=String(item?.id||"").slice(0,80);
+      if(!/^[A-Za-z0-9_-]{1,80}$/.test(id)) continue;
+      const title=String(item?.title||"New conversation").trim().slice(0,80)||"New conversation";
+      const projectId=typeof item?.projectId==="string"&&/^[A-Za-z0-9_-]{1,80}$/.test(item.projectId)?item.projectId:null;
+      const updated=Number(item?.updatedAt);
+      const updatedAt=Number.isFinite(updated)&&updated>0?new Date(updated).toISOString():new Date().toISOString();
+      const messages=Array.isArray(item?.messages)?item.messages.slice(-20).map(message=>{
+        const role=message?.role==="assistant"?"assistant":"user";
+        const content=String(message?.content||"").slice(0,4000);
+        const created=Number(message?.createdAt);
+        const clean={id:String(message?.id||crypto.randomUUID()).slice(0,80),role,content,createdAt:Number.isFinite(created)&&created>0?created:Date.now()};
+        if(message?.draft?.kind==="expense") {
+          const draft=message.draft, amount=Number(draft.amount), date=String(draft.date||"");
+          if(Number.isFinite(amount)&&amount>0&&amount<=1e15&&/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) clean.draft={kind:"expense",title:String(draft.title||"").slice(0,100),amount,date,category:String(draft.category||"").slice(0,48),account:String(draft.account||"").slice(0,48),note:String(draft.note||"").slice(0,300)};
+        }
+        return clean;
+      }).filter(message=>message.content):[];
+      statements.push(db.prepare("INSERT INTO ai_conversations (user_id,id,title,project_id,messages_json,updated_at) VALUES (?,?,?,?,?,?) ON CONFLICT(user_id,id) DO UPDATE SET title=excluded.title,project_id=excluded.project_id,messages_json=excluded.messages_json,updated_at=excluded.updated_at WHERE excluded.updated_at>=ai_conversations.updated_at").bind(user.id,id,title,projectId,JSON.stringify(messages),updatedAt));
+    }
+    for(const item of projectInput) {
+      const id=String(item?.id||"").slice(0,80), name=String(item?.name||"").trim().slice(0,48);
+      if(!/^[A-Za-z0-9_-]{1,80}$/.test(id)||!name) continue;
+      const created=Number(item?.createdAt), updated=Number(item?.updatedAt);
+      const createdAt=Number.isFinite(created)&&created>0?new Date(created).toISOString():new Date().toISOString();
+      const updatedAt=Number.isFinite(updated)&&updated>0?new Date(updated).toISOString():new Date().toISOString();
+      statements.push(db.prepare("INSERT INTO ai_projects (user_id,id,name,created_at,updated_at) VALUES (?,?,?,?,?) ON CONFLICT(user_id,id) DO UPDATE SET name=excluded.name,updated_at=excluded.updated_at WHERE excluded.updated_at>=ai_projects.updated_at").bind(user.id,id,name,createdAt,updatedAt));
+    }
+    if(statements.length) await db.batch(statements);
+    return json({saved:statements.length});
+   }
+   if(path==="/ai/conversations" && request.method==="DELETE") {
+    await db.prepare("DELETE FROM ai_conversations WHERE user_id=?").bind(user.id).run();
+    return json({deleted:true});
+   }
+   const aiConversationMatch=path.match(/^\\/ai\\/conversations\\/([A-Za-z0-9_-]{1,80})$/);
+   if(aiConversationMatch && request.method==="DELETE") {
+    await db.prepare("DELETE FROM ai_conversations WHERE user_id=? AND id=?").bind(user.id,aiConversationMatch[1]).run();
+    return json({deleted:true});
+   }
+   const aiProjectMatch=path.match(/^\\/ai\\/projects\\/([A-Za-z0-9_-]{1,80})$/);
+   if(aiProjectMatch && request.method==="DELETE") {
+    await db.prepare("DELETE FROM ai_projects WHERE user_id=? AND id=?").bind(user.id,aiProjectMatch[1]).run();
+    await db.prepare("UPDATE ai_conversations SET project_id=NULL WHERE user_id=? AND project_id=?").bind(user.id,aiProjectMatch[1]).run();
+    return json({deleted:true});
+   }
    if(path==="/ai/realtime-token" && request.method==="POST") {
     if(!env.XAI_API_KEY) return fail("سرویس مکالمه زنده در دسترس نیست.",503);
     const day=new Date().toISOString().slice(0,10);
