@@ -95,6 +95,49 @@ test("transfer changes account balances but not income or expense totals", () =>
   assert.equal(isValidTransfer(0, "Cash", "Bank"), false);
 });
 
+test("shared money formatter keeps Persian digits and consistent comma grouping across signed and zero values", () => {
+  const locale = "fa-IR-u-ca-persian-nu-arabext";
+  assert.equal(formatSharedMoney(-10, "IRT", locale), "\\u2066−۱۰ تومان\\u2069");
+  assert.equal(formatSharedMoney(1000, "IRT", locale), "\\u2066+۱,۰۰۰ تومان\\u2069");
+  assert.equal(formatSharedMoney(0, "IRT", locale), "\\u2066+۰ تومان\\u2069");
+});
+
+test("amount input uses Persian digits and the Persian thousands separator", () => {
+  assert.equal(formatMoneyInput(100000, localeForPreferences(profilePreferences("IR")), 0), "۱۰۰,۰۰۰");
+  assert.equal(formatMoneyInput(100000, localeForPreferences(profilePreferences("US")), 0), "100,000");
+});
+
+test("shared validation accepts a positive amount and rejects zero", () => {
+  assert.equal(validatePersonalTransaction(100), null);
+  assert.equal(validatePersonalTransaction(0), "مبلغ باید بیشتر از صفر باشد");
+  assert.equal(validatePersonalTransaction(-100), "مبلغ باید بیشتر از صفر باشد");
+  assert.equal(validatePersonalTransaction(Number.NaN), "مبلغ باید بیشتر از صفر باشد");
+  assert.equal(validatePersonalTransaction(Number.POSITIVE_INFINITY), "مبلغ باید بیشتر از صفر باشد");
+});
+
+test("a missing title falls back to category, then transaction kind", () => {
+  assert.equal(resolvePersonalTransactionTitle("", "خوراک", "expense"), "خوراک");
+  assert.equal(resolvePersonalTransactionTitle("  ", "", "income"), "درآمد");
+  assert.equal(resolvePersonalTransactionTitle("فروشگاه", "خرید", "expense"), "فروشگاه");
+});
+
+test("personal transaction draft permits zero accounts or a selected account", () => {
+  const withoutAccount = { amount: parseMoney("۱۰۰٬۰۰۰", "IRT"), account: undefined };
+  const withAccount = { amount: parseMoney("100,000", "IRT"), account: "نقدی" };
+  assert.equal(validatePersonalTransaction(withoutAccount.amount), null);
+  assert.equal(withoutAccount.account, undefined);
+  assert.equal(validatePersonalTransaction(withAccount.amount), null);
+  assert.equal(withAccount.account, "نقدی");
+});
+
+test("transfer validation explains the first actionable problem", () => {
+  assert.equal(transferValidationMessage(0, [], "", ""), "مبلغ را وارد کنید");
+  assert.equal(transferValidationMessage(100, ["Cash"], "Cash", ""), "برای انتقال ابتدا دو حساب بسازید");
+  assert.equal(transferValidationMessage(100, ["Cash", "Bank"], "Cash", ""), "حساب مبدأ و مقصد را انتخاب کنید");
+  assert.equal(transferValidationMessage(100, ["Cash", "Bank"], "Cash", "Cash"), "حساب مبدأ و مقصد باید متفاوت باشند");
+  assert.equal(transferValidationMessage(100, ["Cash", "Bank"], "Cash", "Bank"), null);
+});
+
 test("legacy transfer pairs stay out of income/expense totals while preserving both account movements", () => {
   const legacy = [
     { id: "old-out", kind: "expense", category: "Transfer", amount: 50, account: "Cash" },
