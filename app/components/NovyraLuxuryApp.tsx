@@ -37,7 +37,7 @@ type Tab="overview"|"spending"|"income"|"transactions"|"reports"|"timeline"|"set
 
 function HomaHeader({dir,profileLabel,syncLabel,syncStatus,notificationsLabel,onHome,onProfile,onNotifications,showBack,onBack,backLabel}:{dir:"rtl"|"ltr";profileLabel:string;syncLabel:string;syncStatus:"syncing"|"synced"|"error";notificationsLabel:string;onHome:()=>void;onProfile:()=>void;onNotifications:()=>void;showBack:boolean;onBack:()=>void;backLabel:string}){
  return <header className="nf-topbar homai-header" dir={dir}>
-  <button type="button" className="nf-brand homai-header-brand" onClick={onHome} aria-label="HomaAi">
+  <button type="button" className="homai-header-brand" style={{display:"inline-flex",flex:"0 0 90px",width:90,minWidth:90,maxWidth:90,padding:"0 4px",gap:4,boxSizing:"border-box",overflow:"hidden"}} onClick={onHome} aria-label="HomaAi">
    <span className="nv-brand-mark" aria-hidden="true">H</span><span className="nf-brand-wordmark" dir="ltr" lang="en">HomaAi</span>
   </button>
   <div className="homai-header-actions" dir={dir}>
