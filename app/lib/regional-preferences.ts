@@ -141,11 +141,11 @@ export function formatNumber(value:number,prefs:RegionalPreferences,options:Intl
 export function fmt(value:number,prefs:RegionalPreferences,options:Intl.NumberFormatOptions={}):string {
   return formatNumber(value,prefs,options);
 }
-export function money(value:number,prefs:RegionalPreferences,options:{hidden?:boolean}={}):string {
-  return formatMoneyValue(value,prefs.currency,localeForPreferences(prefs),{hidden:options.hidden});
+export function money(value:number,prefs:RegionalPreferences,options:{hidden?:boolean;showSign?:boolean}={}):string {
+  return formatMoneyValue(value,prefs.currency,localeForPreferences(prefs),{hidden:options.hidden,showSign:options.showSign});
 }
-export function formatMoney(value:number,prefs:RegionalPreferences,options:Intl.NumberFormatOptions & {hidden?:boolean}={}):string {
-  return money(value,prefs,{hidden:options.hidden});
+export function formatMoney(value:number,prefs:RegionalPreferences,options:Intl.NumberFormatOptions & {hidden?:boolean;showSign?:boolean}={}):string {
+  return money(value,prefs,{hidden:options.hidden,showSign:options.showSign});
 }
 export function pct(value:number,prefs:RegionalPreferences):string {
   const locale=localeForPreferences(prefs),absolute=Math.abs(value);
