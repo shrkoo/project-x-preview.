@@ -62,3 +62,10 @@ test("assistant receives the selected regional calendar period for all month sum
   assert.match(component, /item\.date >= periodStart && item\.date <= periodEnd/);
   assert.match(component, /periodStart: props\.periodStart, periodEnd: props\.periodEnd/);
 });
+
+test("assistant expense draft is returned for explicit review and opens the existing transaction form", () => {
+  assert.match(component, /type ExpenseDraft/);
+  assert.match(component, /message\.draft &&/);
+  assert.match(component, /props\.onAddTransaction\(message\.draft\)/);
+  assert.match(component, /Nothing has been saved yet|هنوز هیچ چیزی ثبت نشده است/);
+});
