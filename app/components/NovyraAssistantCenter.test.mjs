@@ -6,6 +6,9 @@ const component = await readFile(new URL("./NovyraAssistantCenter.tsx", import.m
 const styles = await readFile(new URL("../homai-responsive.css", import.meta.url), "utf8");
 const worker = await readFile(new URL("../../workers/api/index.js", import.meta.url), "utf8");
 const assistantMigration = await readFile(new URL("../../workers/api/migrations/0009_assistant_history.sql", import.meta.url), "utf8");
+const parent = await readFile(new URL("./NovyraLuxuryApp.tsx", import.meta.url), "utf8");
+const businessDashboard = await readFile(new URL("./NovyraBusinessDashboard.tsx", import.meta.url), "utf8");
+const businessOperations = await readFile(new URL("./NovyraBusinessOperations.tsx", import.meta.url), "utf8");
 
 test("assistant home exposes clear, useful finance tasks in Persian and English", () => {
   for (const label of [
@@ -47,7 +50,7 @@ test("assistant presentation follows Homa's blue palette and responsive mobile l
 test("assistant exposes real attachment, voice, project and settings controls", () => {
   for (const marker of [
     "handleFiles", "application/pdf", "image/webp", "startDictation", "speechSynthesis",
-    "nva-drawer-backdrop", "nva-settings-backdrop", "createProject", "assignProject",
+    "nva-drawer-backdrop", "nva-settings-backdrop", "nva-live-voice", "startRealtimeVoice", "createProject", "assignProject",
     "exportHistory", "clearHistory", "remainingToday", "assistantStyle"
   ]) assert.ok(component.includes(marker), `Missing assistant capability: ${marker}`);
 });
@@ -94,4 +97,21 @@ test("assistant conversation reload preserves validated expense drafts", () => {
   assert.match(component, /const draft = normalizeExpenseDraft\(m\.draft\)/);
   assert.match(component, /amount <= 0/);
   assert.match(component, /Number\.isNaN\(Date\.parse\(date \+ "T12:00:00Z"\)\)/);
+});
+
+test("assistant loads business ledger balances and prefills both personal and business expense forms", () => {
+  assert.match(parent, /\/business\/journal\?workspaceId=/);
+  assert.match(parent, /assistantBusinessAccounts/);
+  assert.match(parent, /setQuickBusinessDraft\(draft\|\|null\)/);
+  assert.match(businessDashboard, /quickAddDraft/);
+  assert.match(businessOperations, /quickAddDraft\?\.amount/);
+  assert.match(businessOperations, /form\.title\|\|form\.category/);
+});
+
+test("assistant history sync remains user-scoped and supports project deletion", () => {
+  assert.match(component, /\/ai\/conversations/);
+  assert.match(component, /\/ai\/projects\//);
+  assert.match(component, /cloudHistoryReadyKey/);
+  assert.match(worker, /DELETE FROM ai_conversations WHERE user_id=\?/);
+  assert.match(worker, /DELETE FROM ai_projects WHERE user_id=\?/);
 });
