@@ -263,7 +263,8 @@ export default function NovyraAssistantCenter(props: Props) {
     void apiRequest<{ conversations?: Conversation[]; projects?: AssistantProject[] }>("/ai/conversations")
       .then(remote => {
         if (cancelled) return;
-        const byId = new Map(loaded.map(item => [item.id, item]));
+        const byId = new Map<string, Conversation>();
+        for (const item of loaded) byId.set(item.id, item);
         for (const item of remote.conversations || []) {
           const local = byId.get(item.id);
           if (!local || Number(item.updatedAt) >= Number(local.updatedAt)) byId.set(item.id, item);
