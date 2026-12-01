@@ -1,6 +1,6 @@
 import {numberSystems} from "../data/number-systems.ts";
 /** Money display/input helpers. Stored values remain exactly in the selected major unit. */
-export type MoneyOptions = { hidden?: boolean };
+export type MoneyOptions = { hidden?: boolean; showSign?: boolean };
 export const MONEY_HIDDEN_TEXT = "••••";
 const ZERO_DECIMAL = new Set(["IRR","IRT","TOMAN","BIF","CLP","DJF","GNF","ISK","JPY","KRW","PYG","RWF","UGX","VND","VUV","XAF","XOF","XPF"]);
 const DIGITS:Record<string,string>=Object.fromEntries(numberSystems.flatMap(system=>Array.from(system.digits).map((digit,index)=>[digit,String(index)])));
@@ -35,7 +35,7 @@ export function formatMoney(amount:number,currency:string,locale:string,options:
  const labels=CURRENCY_DISPLAY_LABELS[code];
  const label=labels?.[language]||labels?.en||code,absolute=Math.abs(value);
  const number=formatMoneyNumber(absolute,locale,language,{minimumFractionDigits:digits,maximumFractionDigits:digits,useGrouping:true});
- const sign=value<0?"−":"+";
+ const sign=options.showSign&&value<0?"−":"";
  const rendered=sign+number+" "+label;
  return "\u2066"+rendered+"\u2069";
 }
