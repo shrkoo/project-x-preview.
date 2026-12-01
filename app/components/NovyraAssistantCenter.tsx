@@ -26,6 +26,7 @@ type Props = {
   accounts: AssistantAccount[];
   periodStart: string;
   periodEnd: string;
+  asOfDate: string;
   onAddTransaction: (draft?: ExpenseDraft) => void;
   onOpenTransactions: () => void;
   onOpenReports: () => void;
@@ -208,8 +209,8 @@ export default function NovyraAssistantCenter(props: Props) {
   const financeSummary = useMemo(() => summarizeToday(props.items, props.accounts, en, props.currency, props.periodStart, props.periodEnd), [props.items, props.accounts, en, props.currency, props.periodStart, props.periodEnd]);
   const financialContext = useMemo(() => buildAssistantFinanceContext({
     accountType: props.accountType, currency: props.currency, items: props.items, accounts: props.accounts, now: new Date(),
-    periodStart: props.periodStart, periodEnd: props.periodEnd
-  }), [props.accountType, props.currency, props.items, props.accounts, props.periodStart, props.periodEnd]);
+    periodStart: props.periodStart, periodEnd: props.periodEnd, asOfDate: props.asOfDate
+  }), [props.accountType, props.currency, props.items, props.accounts, props.periodStart, props.periodEnd, props.asOfDate]);
 
   useEffect(() => {
     setHistoryReady(false);
