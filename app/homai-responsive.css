@@ -1456,3 +1456,6 @@ main.nv-finance .homai-header-brand .nf-brand-wordmark{
   .nv-finance.nv-assistant-active .nva-shortcut-row button{font-size:8px!important}
 }
 @media(prefers-reduced-motion:reduce){.nv-finance.nv-assistant-active .nva-action-card{transition:none!important}}
+
+/* The assistant owns its page heading; avoid a duplicate generic subpage title. */
+.nv-finance.nv-assistant-active>.nf-shell>.nf-main>.nf-page-top{display:none!important}
