@@ -1657,3 +1657,13 @@ main.nv-finance .homai-header-brand .nf-brand-wordmark{
 .nv-finance.nv-assistant-active .nva-live-voice.is-active{border-color:#edb2b8;background:#fff0f1;color:#c43d4b;box-shadow:0 0 0 4px #e65b5b18;animation:nva-record-pulse 1.1s ease-in-out infinite}
 .nv-finance.nv-assistant-active .nva-live-voice:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:390px){.nv-finance.nv-assistant-active .nva-live-voice{width:34px;height:34px;min-width:34px;flex-basis:34px}}
+
+.nv-finance.nv-assistant-active .nva-project-row-wrap{display:flex;align-items:center;gap:2px;border-radius:11px}
+.nv-finance.nv-assistant-active .nva-project-row-wrap .nva-project-row{flex:1;min-width:0}
+.nv-finance.nv-assistant-active .nva-project-edit,
+.nv-finance.nv-assistant-active .nva-project-delete{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border:0;border-radius:8px;background:transparent;color:#7895aa}
+.nv-finance.nv-assistant-active .nva-project-delete{color:#b86b6b}
+.nv-finance.nv-assistant-active .nva-drawer-view-all{display:inline-flex;align-items:center;gap:4px;margin-inline-start:auto;padding:4px 7px;border:0;border-radius:7px;background:#eaf5ff;color:#2879c4;font:inherit;font-size:9px}
+.nv-finance.nv-assistant-active[data-theme="dark"] .nva-project-edit,
+.nv-finance.nv-assistant-active[data-theme="dark"] .nva-project-delete{color:#a7bdcf}
+.nv-finance.nv-assistant-active[data-theme="dark"] .nva-drawer-view-all{background:#20374c;color:#9dcfff}
