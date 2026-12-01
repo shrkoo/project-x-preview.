@@ -1955,7 +1955,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
           const followup=await fetch("https://api.x.ai/v1/responses",{
             method:"POST",
             headers:{Authorization:"Bearer "+xaiKey,"Content-Type":"application/json"},
-            body:JSON.stringify({model:"grok-4.7",previous_response_id:result.id,input:[{type:"function_call_output",call_id:draftCall.call_id,output:JSON.stringify(toolOutput)}],tools:xaiTools,max_output_tokens:1200,store:false})
+            body:JSON.stringify({model:"grok-4.7",input:[...xaiInput,...(Array.isArray(result?.output)?result.output:[]),{type:"function_call_output",call_id:draftCall.call_id,output:JSON.stringify(toolOutput)}],tools:xaiTools,max_output_tokens:1200,store:false})
           });
           if(followup.ok) result=await followup.json();
           else {
