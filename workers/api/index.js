@@ -382,6 +382,7 @@ export default {
       GOOGLE_CLIENT_ID: Boolean(env.GOOGLE_CLIENT_ID),
       GOOGLE_CLIENT_SECRET: Boolean(env.GOOGLE_CLIENT_SECRET),
       TURNSTILE_SECRET_KEY: Boolean(env.TURNSTILE_SECRET_KEY),
+      XAI_API_KEY: Boolean(env.XAI_API_KEY),
       RESEND_API_KEY: Boolean(env.RESEND_API_KEY),
       EMAIL_BRIDGE_URL: Boolean(env.EMAIL_BRIDGE_URL),
       EMAIL_BRIDGE_SECRET: Boolean(env.EMAIL_BRIDGE_SECRET),
@@ -1671,6 +1672,30 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
     return json({following:!existing});
    }
 
+   if(path==="/ai/realtime-token" && request.method==="POST") {
+    if(!env.XAI_API_KEY) return fail("سرویس مکالمه زنده در دسترس نیست.",503);
+    const day=new Date().toISOString().slice(0,10);
+    const usage=await db.prepare("INSERT INTO ai_daily_usage (user_id,usage_day,request_count,updated_at) VALUES (?,?,1,CURRENT_TIMESTAMP) ON CONFLICT(user_id,usage_day) DO UPDATE SET request_count=request_count+1,updated_at=CURRENT_TIMESTAMP WHERE request_count<30 RETURNING request_count").bind(user.id,day).first();
+    if(!usage) return fail("سهمیه روزانه دستیار هوشمند به پایان رسیده است.",429);
+    try {
+      const response=await fetch("https://api.x.ai/v1/realtime/client_secrets",{
+        method:"POST",
+        headers:{Authorization:"Bearer "+env.XAI_API_KEY,"Content-Type":"application/json"},
+        body:JSON.stringify({expires_after:{seconds:300}})
+      });
+      if(!response.ok) {
+        const detail=(await response.text()).slice(0,240);
+        console.error("novyra-xai-realtime-token-error",response.status,detail);
+        throw new Error("xai_realtime_token_http_"+response.status);
+      }
+      const result=await response.json();
+      if(!result?.value) throw new Error("empty_realtime_token");
+      return json({value:result.value,expiresAt:result.expires_at,remainingToday:Math.max(0,30-Number(usage.request_count||1))});
+    } catch(error) {
+      console.error("novyra-xai-realtime-token-failure",String(error?.message||error).slice(0,160));
+      return fail("شروع مکالمه زنده موقتاً ناموفق بود.",502);
+    }
+   }
    if(path==="/ai/stt" && request.method==="POST") {
     if(!env.XAI_API_KEY) return fail("سرویس تبدیل گفتار به متن در دسترس نیست.",503);
     const body=await readBody(request), dataUrl=String(body?.dataUrl||""), mime=String(body?.mime||"audio/webm").split(";")[0].toLowerCase();
