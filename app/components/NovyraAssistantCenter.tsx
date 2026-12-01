@@ -61,7 +61,7 @@ function readConversations(accountId: string, accountType: "personal" | "busines
           updatedAt: Number(item.updatedAt) || Date.now(),
           projectId: typeof item.projectId === "string" ? item.projectId : null,
           messages: item.messages.filter((m: any) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
-            .slice(-40).map((m: any) => ({ id: typeof m.id === "string" ? m.id : makeId(), role: m.role, content: m.content.slice(0, 8000), createdAt: Number(m.createdAt) || Date.now() }))
+            .slice(-40).map((m: any) => ({ id: typeof m.id === "string" ? m.id : makeId(), role: m.role, content: m.content.slice(0, 8000), createdAt: Number(m.createdAt) || Date.now(), ...(m.draft && m.draft.kind === "expense" && Number.isFinite(Number(m.draft.amount)) ? { draft: { kind: "expense" as const, title: String(m.draft.title || "").slice(0, 100), amount: Number(m.draft.amount), date: String(m.draft.date || ""), category: String(m.draft.category || "").slice(0, 48), account: String(m.draft.account || "").slice(0, 48), note: String(m.draft.note || "").slice(0, 300) } } : {}) }))
         })).slice(0, 100);
     }
     const old = JSON.parse(localStorage.getItem(legacyKey(accountId, accountType)) || "[]");
