@@ -58,7 +58,7 @@ test("assistant exposes real attachment, voice, project and settings controls", 
 test("assistant sends attachments with the current message and persists only attachment names", () => {
   assert.match(component, /attachments: sendAttachments\.map\(\(\{ name, mime, dataUrl \}\) => \(\{ name, mime, dataUrl \}\)\)/);
   assert.match(component, /displayContent = userPrompt \+ \(sendAttachments\.length/);
-  assert.match(component, /messages: item\.messages\.filter/);
+  assert.match(component, /messages: item\.messages\s*\.filter/);
   assert.doesNotMatch(component.slice(component.indexOf("function readConversations"), component.indexOf("function dayGroup")), /dataUrl/);
 });
 
@@ -94,7 +94,7 @@ test("assistant backend supports authenticated cloud history, projects, attachme
 
 test("assistant conversation reload preserves validated expense drafts", () => {
   assert.match(component, /function normalizeExpenseDraft/);
-  assert.match(component, /const draft = normalizeExpenseDraft\(m\.draft\)/);
+  assert.match(component, /const draft = normalizeExpenseDraft\(message\.draft\)/);
   assert.match(component, /amount <= 0/);
   assert.match(component, /const parsedDate = new Date\(date \+ "T12:00:00Z"\)/);
   assert.match(component, /parsedDate\.toISOString\(\)\.slice\(0, 10\) !== date/);
