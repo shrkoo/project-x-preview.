@@ -23,6 +23,8 @@ type Props = {
   currency: string;
   items: AssistantTransaction[];
   accounts: AssistantAccount[];
+  periodStart: string;
+  periodEnd: string;
   onAddTransaction: () => void;
   onOpenTransactions: () => void;
   onOpenReports: () => void;
@@ -56,6 +58,7 @@ function readConversations(accountId: string, accountType: "personal" | "busines
         .map((item: any) => ({
           id: item.id, title: typeof item.title === "string" ? item.title.slice(0, 80) : "گفت‌وگوی جدید",
           updatedAt: Number(item.updatedAt) || Date.now(),
+          projectId: typeof item.projectId === "string" ? item.projectId : null,
           messages: item.messages.filter((m: any) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
             .slice(-40).map((m: any) => ({ id: typeof m.id === "string" ? m.id : makeId(), role: m.role, content: m.content.slice(0, 8000), createdAt: Number(m.createdAt) || Date.now() }))
         })).slice(0, 100);
@@ -80,10 +83,9 @@ function dayGroup(timestamp: number, now: Date) {
   return "older";
 }
 
-function summarizeToday(items: AssistantTransaction[], accounts: AssistantAccount[], en: boolean, currency: string) {
-  const today = new Date();
-  const month = today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, "0");
-  const valid = items.filter(item => item && typeof item.date === "string" && item.date.slice(0, 7) === month && Number.isFinite(Number(item.amount)) && Number(item.amount) > 0);
+function summarizeToday(items: AssistantTransaction[], accounts: AssistantAccount[], en: boolean, currency: string, periodStart: string, periodEnd: string) {
+  const month = periodStart + "…" + periodEnd;
+  const valid = items.filter(item => item && typeof item.date === "string" && item.date >= periodStart && item.date <= periodEnd && Number.isFinite(Number(item.amount)) && Number(item.amount) > 0);
   const income = valid.filter(item => item.kind === "income").reduce((sum, item) => sum + Number(item.amount), 0);
   const expense = valid.filter(item => item.kind === "expense").reduce((sum, item) => sum + Number(item.amount), 0);
   const balanceCount = accounts.filter(a => a && Number.isFinite(Number(a.balance))).length;
@@ -173,10 +175,11 @@ export default function NovyraAssistantCenter(props: Props) {
 
   const activeConversation = conversations.find(item => item.id === activeId) || null;
   const messages = activeConversation?.messages || [];
-  const financeSummary = useMemo(() => summarizeToday(props.items, props.accounts, en, props.currency), [props.items, props.accounts, en, props.currency]);
+  const financeSummary = useMemo(() => summarizeToday(props.items, props.accounts, en, props.currency, props.periodStart, props.periodEnd), [props.items, props.accounts, en, props.currency, props.periodStart, props.periodEnd]);
   const financialContext = useMemo(() => buildAssistantFinanceContext({
-    accountType: props.accountType, currency: props.currency, items: props.items, accounts: props.accounts, now: new Date()
-  }), [props.accountType, props.currency, props.items, props.accounts]);
+    accountType: props.accountType, currency: props.currency, items: props.items, accounts: props.accounts, now: new Date(),
+    periodStart: props.periodStart, periodEnd: props.periodEnd
+  }), [props.accountType, props.currency, props.items, props.accounts, props.periodStart, props.periodEnd]);
 
   useEffect(() => {
     setHistoryReady(false);
@@ -550,7 +553,7 @@ export default function NovyraAssistantCenter(props: Props) {
               <div className="nva-scroll-anchor"/>
             </div>
           </section>
-          {error && <div className="nva-error" role="alert"><span>{error}</span><button type="button" onClick={() => void sendMessage(retryPrompt, true)}>{copy.retry}</button></div>}
+          {error && <div className="nva-error" role="alert"><span>{error}</span><button type="button" onClick={() => void sendMessage(retryPrompt, true, undefined, retryAttachmentsRef.current)}>{copy.retry}</button></div>}
           <p className="nva-privacy-note"><ShieldCheck size={15}/>{copy.privacy}</p>
         </>
       )}
