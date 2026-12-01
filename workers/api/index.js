@@ -382,7 +382,8 @@ export default {
       GOOGLE_CLIENT_ID: Boolean(env.GOOGLE_CLIENT_ID),
       GOOGLE_CLIENT_SECRET: Boolean(env.GOOGLE_CLIENT_SECRET),
       TURNSTILE_SECRET_KEY: Boolean(env.TURNSTILE_SECRET_KEY),
-      GROQ_API_KEY: Boolean(env.GROQ_API_KEY || env.XAI_API_KEY),
+      GROQ_API_KEY: Boolean(env.GROQ_API_KEY),
+      AI_TEXT_FALLBACK: Boolean(env.AI && typeof env.AI.run === "function"),
       RESEND_API_KEY: Boolean(env.RESEND_API_KEY),
       EMAIL_BRIDGE_URL: Boolean(env.EMAIL_BRIDGE_URL),
       EMAIL_BRIDGE_SECRET: Boolean(env.EMAIL_BRIDGE_SECRET),
@@ -1735,8 +1736,8 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
     return json({deleted:true});
    }
       if(path==="/ai/stt" && request.method==="POST") {
-    const groqKey=env.GROQ_API_KEY||env.XAI_API_KEY;
-    if(!groqKey) return fail("سرویس تبدیل گفتار به متن در دسترس نیست.",503);
+    const groqKey=env.GROQ_API_KEY;
+    if(!groqKey&&!(env.AI&&typeof env.AI.run==="function")) return fail("سرویس تبدیل گفتار به متن در دسترس نیست.",503);
     const body=await readBody(request), dataUrl=String(body?.dataUrl||""), mime=String(body?.mime||"audio/webm").split(";")[0].toLowerCase();
     const allowed=["audio/webm","audio/ogg","audio/wav","audio/mpeg","audio/mp4","audio/aac"];
     const match=dataUrl.match(/^data:audio\/[^;,]+(?:;[^,]*)?;base64,([A-Za-z0-9+/=]+)$/);
@@ -1748,28 +1749,37 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
       const binary=atob(match[1]), bytes=new Uint8Array(binary.length);
       for(let i=0;i<binary.length;i++) bytes[i]=binary.charCodeAt(i);
       const ext={"audio/webm":"webm","audio/ogg":"ogg","audio/wav":"wav","audio/mpeg":"mp3","audio/mp4":"m4a","audio/aac":"aac"}[mime];
-      const form=new FormData();
-      form.append("model","whisper-large-v3");
       const language=body?.language==="en"||body?.language==="fa"?body.language:"";
-      if(language) form.append("language",language);
-      form.append("response_format","json");
-      form.append("file",new Blob([bytes],{type:mime}),"homa-voice."+ext);
-      const response=await fetch("https://api.groq.com/openai/v1/audio/transcriptions",{method:"POST",headers:{Authorization:"Bearer "+groqKey},body:form});
-      if(!response.ok) {
-        const detail=(await response.text()).slice(0,240);
-        console.error("novyra-groq-stt-error",response.status,detail);
-        throw new Error("groq_stt_http_"+response.status);
+      let textValue="", detectedLanguage=language||"auto";
+      if(groqKey) {
+        const form=new FormData();
+        form.append("model","whisper-large-v3");
+        if(language) form.append("language",language);
+        form.append("response_format","json");
+        form.append("file",new Blob([bytes],{type:mime}),"homa-voice."+ext);
+        const response=await fetch("https://api.groq.com/openai/v1/audio/transcriptions",{method:"POST",headers:{Authorization:"Bearer "+groqKey},body:form});
+        if(!response.ok) {
+          const detail=(await response.text()).slice(0,240);
+          console.error("novyra-groq-stt-error",response.status,detail);
+          throw new Error("groq_stt_http_"+response.status);
+        }
+        const result=await response.json();
+        textValue=String(result?.text||"").trim();
+        detectedLanguage=result?.language||detectedLanguage;
+      } else {
+        const result=await env.AI.run("@cf/openai/whisper-large-v3-turbo",{audio:Array.from(bytes),...(language?{language}:{})});
+        textValue=String(result?.text||result?.transcription_info?.text||"").trim();
+        detectedLanguage=result?.language||detectedLanguage;
       }
-      const result=await response.json(), textValue=String(result?.text||"").trim();
       if(!textValue) return fail("گفتار قابل تشخیصی دریافت نشد.",422);
-      return json({text:textValue,language:result.language||language||"auto",remainingToday:Math.max(0,30-Number(usage.request_count||1))});
+      return json({text:textValue,language:detectedLanguage,provider:groqKey?"groq":"workers-ai",remainingToday:Math.max(0,30-Number(usage.request_count||1))});
     } catch(error) {
       console.error("novyra-groq-stt-failure",String(error?.message||error).slice(0,160));
       return fail("تبدیل گفتار به متن موقتاً ناموفق بود.",502);
     }
    }
    if(path==="/ai/tts" && request.method==="POST") {
-    const groqKey=env.GROQ_API_KEY||env.XAI_API_KEY;
+    const groqKey=env.GROQ_API_KEY;
     if(!groqKey) return fail("سرویس تبدیل متن به گفتار در دسترس نیست.",503);
     const body=await readBody(request), textValue=String(body?.text||"").trim().slice(0,5000);
     if(!textValue) return fail("متنی برای خواندن وارد نشده است.");
@@ -1805,7 +1815,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
     const assistantStyle=["concise","balanced","detailed"].includes(body?.assistantStyle)?body.assistantStyle:"balanced";
     const safeMessages=incoming.map(item=>({role:item?.role==="assistant"?"assistant":"user",content:String(item?.content||"").trim().slice(0,8000)})).filter(item=>item.content);
     if(!safeMessages.length||safeMessages[safeMessages.length-1].role!=="user") return fail("پیام معتبر وارد کن.");
-    const groqKey=env.GROQ_API_KEY||env.XAI_API_KEY;
+    const groqKey=env.GROQ_API_KEY;
     const messages=safeMessages.map(item=>({role:item.role,content:item.content}));
     const lastUser=messages.length-1;
     let imageCount=0;
@@ -1830,14 +1840,27 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
       }
       const match=String(item?.dataUrl||"").match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
       if(!match||match[1]!==mime||match[2].length>14_000_000) return fail("فقط عکس JPEG، PNG و WebP پشتیبانی می‌شود.",415);
-      if(!groqKey) return fail("برای بررسی عکس، اتصال Groq لازم است.",503);
       imageCount++;
       if(imageCount>3) return fail("حداکثر سه تصویر در هر پیام پشتیبانی می‌شود.",413);
-      const content=messages[lastUser].content;
-      if(typeof content==="string") messages[lastUser].content=[{type:"text",text:content}];
-      messages[lastUser].content.push({type:"image_url",image_url:{url:item.dataUrl}});
+      if(groqKey) {
+        const content=messages[lastUser].content;
+        if(typeof content==="string") messages[lastUser].content=[{type:"text",text:content}];
+        messages[lastUser].content.push({type:"image_url",image_url:{url:item.dataUrl}});
+      } else if(env.AI&&typeof env.AI.run==="function") {
+        const vision=await env.AI.run("@cf/moondream/moondream3.1-9B-A2B",{
+          task:"query",
+          image:item.dataUrl,
+          question:"Read and describe the visible content accurately. If this is a receipt, invoice, bank statement or financial document, extract only clearly legible merchant, date, line items, amounts, currency and totals. Preserve uncertainty; do not guess missing or blurry values."
+        });
+        const description=String(vision?.answer||vision?.caption||"").trim();
+        if(!description) return fail("از تصویر اطلاعات خوانایی استخراج نشد. عکس واضح‌تری بفرست.",422);
+        const current=messages[lastUser].content;
+        const addition="\\n\\nIMAGE ANALYSIS (Cloudflare Workers AI):\\n"+description.slice(0,6000);
+        messages[lastUser].content=typeof current==="string"?current+addition:[...current,{type:"text",text:addition}];
+      } else {
+        return fail("سرویس تحلیل تصویر پیکربندی نشده است.",503);
+      }
     }
-    if(rawAttachments.length&&!groqKey) return fail("برای بررسی پیوست‌ها اتصال Groq لازم است.",503);
     const day=new Date().toISOString().slice(0,10);
     const usage=await db.prepare("INSERT INTO ai_daily_usage (user_id,usage_day,request_count,updated_at) VALUES (?,?,1,CURRENT_TIMESTAMP) ON CONFLICT(user_id,usage_day) DO UPDATE SET request_count=request_count+1,updated_at=CURRENT_TIMESTAMP WHERE request_count<30 RETURNING request_count").bind(user.id,day).first();
     if(!usage) return fail("سهمیه روزانه دستیار هوشمند به پایان رسیده است.",429);
@@ -1877,7 +1900,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
         const response=await fetch("https://api.groq.com/openai/v1/chat/completions",{
           method:"POST",
           headers:{Authorization:"Bearer "+groqKey,"Content-Type":"application/json"},
-          body:JSON.stringify({model:"qwen/qwen3.8-27b",messages:chatMessages,tools:draftTools,tool_choice:"auto",parallel_tool_calls:false,reasoning_format:"hidden",max_completion_tokens:1800})
+          body:JSON.stringify({model:"openai/gpt-oss-20b",messages:chatMessages,tools:draftTools,tool_choice:"auto",parallel_tool_calls:false,reasoning_format:"hidden",max_completion_tokens:1800})
         });
         if(!response.ok) {
           const detail=(await response.text()).slice(0,300);
@@ -1905,7 +1928,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
           const followup=await fetch("https://api.groq.com/openai/v1/chat/completions",{
             method:"POST",
             headers:{Authorization:"Bearer "+groqKey,"Content-Type":"application/json"},
-            body:JSON.stringify({model:"qwen/qwen3.8-27b",messages:[...chatMessages,assistantMessage,{role:"tool",tool_call_id:draftCall.id,content:JSON.stringify(toolOutput)}],tools:draftTools,tool_choice:"none",reasoning_format:"hidden",max_completion_tokens:1200})
+            body:JSON.stringify({model:"openai/gpt-oss-20b",messages:[...chatMessages,assistantMessage,{role:"tool",tool_call_id:draftCall.id,content:JSON.stringify(toolOutput)}],tools:draftTools,tool_choice:"none",reasoning_format:"hidden",max_completion_tokens:1200})
           });
           if(followup.ok) result=await followup.json();
           else {
