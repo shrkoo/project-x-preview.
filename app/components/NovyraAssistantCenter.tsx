@@ -218,12 +218,12 @@ export default function NovyraAssistantCenter(props: Props) {
     setActiveId(null); setDraft(""); setError(""); setRetryPrompt(""); setSending(false); setHistoryOpen(false);
   }
 
-  async function sendMessage(raw: string, retry = false) {
+  async function sendMessage(raw: string, retry = false, baseOverride?: ChatMessage[]) {
     const content = raw.trim().slice(0, 4000);
     if (!content || sending) return;
     const now = Date.now();
     let conversationId = activeId;
-    let conversationMessages = messages;
+    let conversationMessages = baseOverride || messages;
     if (!conversationId) {
       conversationId = makeId();
       const created: Conversation = { id: conversationId, title: content.slice(0, 56), updatedAt: now, messages: [] };
@@ -265,6 +265,19 @@ export default function NovyraAssistantCenter(props: Props) {
       if (abortRef.current === controller) abortRef.current = null;
       setSending(false);
     }
+  }
+
+  function regenerateMessage(messageId: string) {
+    const targetIndex = messages.findIndex(message => message.id === messageId);
+    if (targetIndex < 0) return;
+    const previousUsers = messages.slice(0, targetIndex).map((message, index) => message.role === "user" ? index : -1).filter(index => index >= 0);
+    const userIndex = previousUsers[previousUsers.length - 1];
+    if (userIndex === undefined) return;
+    const base = messages.slice(0, userIndex + 1);
+    const prompt = base[base.length - 1]?.content;
+    if (!prompt || !activeId) return;
+    setConversations(current => current.map(item => item.id === activeId ? { ...item, messages: base, updatedAt: Date.now() } : item));
+    void sendMessage(prompt, true, base);
   }
 
   function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); void sendMessage(draft); }
@@ -408,7 +421,7 @@ export default function NovyraAssistantCenter(props: Props) {
                     ) : <div className="nva-message-content">{message.content}</div>}
                     {message.role === "assistant" && <div className="nva-message-actions">
                       <button type="button" onClick={() => void copyMessage(message)}><Copy size={13}/>{lastCopied === message.id ? copy.copied : copy.copy}</button>
-                      <button type="button" onClick={() => { const before = messages.slice(0, messages.findIndex(m => m.id === message.id)); const prompt = before.filter(m => m.role === "user").slice(-1)[0]?.content || retryPrompt; if (prompt) void sendMessage(prompt); }} disabled={sending}><MoreHorizontal size={13}/>{copy.regenerate}</button>
+                      <button type="button" onClick={() => regenerateMessage(message.id)} disabled={sending}><MoreHorizontal size={13}/>{copy.regenerate}</button>
                     </div>}
                   </div>
                 </article>
