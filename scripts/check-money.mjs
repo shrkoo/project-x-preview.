@@ -3,7 +3,7 @@ import { formatMoney, parseMoney } from "../app/lib/money.ts";
 assert.equal(parseMoney("۱۲۵۰۰۰۰","IRT"),1250000);
 assert.equal(parseMoney("١٢٥٠٠٠٠","TOMAN"),1250000);
 assert.equal(parseMoney("12.34","USD"),12.34);
-assert.equal(formatMoney(1250000,"IRT","fa-IR"),"\u2066۱,۲۵۰,۰۰۰\u00A0تومان\u2069");
+assert.equal(formatMoney(1250000,"IRT","fa-IR"),"\u2066+۱,۲۵۰,۰۰۰\u00A0تومان\u2069");
 assert.equal(formatMoney(12.34,"USD","en-US"),"+12.34 $");
 assert.equal(formatMoney(1250000,"AED","en-AE"),"+1,250,000.00 AED");
 assert.equal(formatMoney(1250000,"AFN","en-US"),"+1,250,000 AFN");
