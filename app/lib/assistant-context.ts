@@ -16,6 +16,8 @@ type AssistantContextInput = {
   accounts: AssistantAccount[];
   now?: Date;
   maxTransactions?: number;
+  periodStart?: string;
+  periodEnd?: string;
 };
 function validDate(value: unknown): value is string {
   return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value + "T12:00:00Z"));
@@ -26,7 +28,11 @@ function amountOf(value: unknown): number {
 }
 export function buildAssistantFinanceContext(input: AssistantContextInput): string {
   const now = input.now || new Date();
-  const monthKey = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0");
+  const fallbackMonth = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0");
+  const periodStart = validDate(input.periodStart) ? input.periodStart : fallbackMonth + "-01";
+  const periodEnd = validDate(input.periodEnd) ? input.periodEnd : fallbackMonth + "-" + String(new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()).padStart(2, "0");
+  const inCurrentPeriod = (date: string) => date >= periodStart && date <= periodEnd;
+  const monthKey = periodStart === fallbackMonth + "-01" ? fallbackMonth : periodStart + "…" + periodEnd;
   const cleanItems = (Array.isArray(input.items) ? input.items : [])
     .filter(item => item && validDate(item.date) && ["income", "expense", "transfer"].includes(item.kind))
     .map(item => ({
@@ -45,7 +51,7 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
     if (item.kind === "income") result.income += item.amount;
     if (item.kind === "expense") result.expense += item.amount;
     if (item.kind === "transfer") result.transfers += 1;
-    if (item.date.slice(0, 7) === monthKey) {
+    if (inCurrentPeriod(item.date)) {
       if (item.kind === "income") result.monthIncome += item.amount;
       if (item.kind === "expense") result.monthExpense += item.amount;
     }
@@ -60,7 +66,7 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
     scope: "Only the data included here is available. This may be incomplete and is not necessarily a full ledger.",
     accountType: input.accountType,
     currency: String(input.currency || "").slice(0, 12),
-    period: { currentMonth: monthKey },
+    period: { currentMonth: monthKey, start: periodStart, end: periodEnd },
     totals: {
       recordedIncome: totals.income,
       recordedExpenses: totals.expense,
