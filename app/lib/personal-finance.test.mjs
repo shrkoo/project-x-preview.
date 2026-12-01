@@ -269,4 +269,5 @@ test("account and category horizontal carousels keep end padding and scroll snap
   assert.match(source,/scroll-snap-stop:\s*always/);
   assert.match(source,/scroll-padding-inline:\s*16px/);
   assert.match(source,/mask-image:\s*none!important/);
+  assert.ok(source.indexOf("/* Both horizontal finance strips") > source.lastIndexOf("@media"), "carousel contract must apply at every viewport width");
 });
