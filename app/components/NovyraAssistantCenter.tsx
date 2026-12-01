@@ -163,7 +163,7 @@ export default function NovyraAssistantCenter(props: Props) {
     copy: "Copy", copied: "Copied", regenerate: "Regenerate", offline: "You appear to be offline. Check your connection and retry.",
     unavailable: "The assistant is temporarily unavailable. Please try again.", timeout: "The request timed out. Please try again.",
     connectionUnknown: "Connection not checked", connectionReady: "Assistant responded", connectionError: "Connection unavailable",
-    privacy: "Your conversations are stored on this device and separated by account.",
+    privacy: "History is stored locally and the latest 30 conversations sync to this account. Attachments are not saved in conversation history.",
     noMessages: "Start a conversation by asking Homa a question."
   } : {
     title: "دستیار هوشمند هما", subtitle: "درک روشن‌تر از وضعیت مالی، با هر پرسش.",
@@ -180,7 +180,7 @@ export default function NovyraAssistantCenter(props: Props) {
     copy: "کپی", copied: "کپی شد", regenerate: "تولید دوباره", offline: "به نظر می‌رسد آفلاین هستی. اتصال را بررسی و دوباره تلاش کن.",
     unavailable: "سرویس دستیار موقتاً در دسترس نیست. دوباره تلاش کن.", timeout: "زمان پاسخ‌گویی تمام شد. دوباره تلاش کن.",
     connectionUnknown: "اتصال بررسی نشده", connectionReady: "پاسخ از دستیار دریافت شد", connectionError: "اتصال در دسترس نیست",
-    privacy: "گفتگوها روی همین دستگاه و جداگانه برای هر حساب ذخیره می‌شوند.",
+    privacy: "تاریخچه روی دستگاه ذخیره می‌شود و ۳۰ گفتگوی اخیر با این حساب همگام می‌شوند؛ فایل‌های پیوست در تاریخچه ذخیره نمی‌شوند.",
     noMessages: "برای شروع، پرسشت را برای هما بنویس."
   };
 
@@ -647,6 +647,12 @@ export default function NovyraAssistantCenter(props: Props) {
       const ws = new WebSocket("wss://api.x.ai/v1/realtime?model=grok-voice-latest", ["xai-client-secret." + token.value]);
       const live = { ws, stream, audioContext, source, processor, gain, queued: [] as string[], sessionReady: false, nextPlayTime: 0 };
       liveVoiceRef.current = live;
+      live.timeout = window.setTimeout(() => {
+        if (liveVoiceRef.current === live) {
+          stopRealtimeVoice();
+          setError(en ? "The live voice session reached its five-minute limit." : "محدودیت پنج‌دقیقه‌ای مکالمه زنده به پایان رسید.");
+        }
+      }, 5 * 60 * 1000);
       pendingStream = null;
       pendingAudioContext = null;
       let conversationId = activeId;
@@ -769,6 +775,7 @@ export default function NovyraAssistantCenter(props: Props) {
       ws.onclose = () => {
         if (liveVoiceRef.current === live) {
           liveVoiceRef.current = null;
+          if (live.timeout) window.clearTimeout(live.timeout);
           setLiveVoiceActive(false);
           setIsRecording(false);
           try { live.processor?.disconnect(); } catch {}
