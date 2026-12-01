@@ -96,7 +96,10 @@ test("assistant conversation reload preserves validated expense drafts", () => {
   assert.match(component, /function normalizeExpenseDraft/);
   assert.match(component, /const draft = normalizeExpenseDraft\(m\.draft\)/);
   assert.match(component, /amount <= 0/);
-  assert.match(component, /Number\.isNaN\(Date\.parse\(date \+ "T12:00:00Z"\)\)/);
+  assert.match(component, /const parsedDate = new Date\(date \+ "T12:00:00Z"\)/);
+  assert.match(component, /parsedDate\.toISOString\(\)\.slice\(0, 10\) !== date/);
+  assert.doesNotMatch(component, /Date\.parse\(date \+ "T12:00:00Z"\)/);
+  assert.match(worker, /parsedDate\.toISOString\(\)\.slice\(0,10\)===date/);
 });
 
 test("assistant loads business ledger balances and prefills both personal and business expense forms", () => {
