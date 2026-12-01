@@ -1536,3 +1536,5 @@ main.nv-finance .homai-header-brand .nf-brand-wordmark{
 @media(prefers-reduced-motion:reduce){.nv-finance.nv-assistant-active .nva-action-card{transition:none!important}.nv-finance.nv-assistant-active .nva-spinner{animation:none!important}}
 /* The assistant owns its page heading; shared header and bottom navigation remain unchanged. */
 .nv-finance.nv-assistant-active>.nf-shell>.nf-main>.nf-page-top{display:none!important}
+
+.nv-finance.nv-assistant-active .nva-summary-method{margin:0;padding-top:8px;border-top:1px solid #ffffff45;color:#ffffffdf;font-size:9px;line-height:1.65}
