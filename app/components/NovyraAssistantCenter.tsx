@@ -57,7 +57,7 @@ function normalizeExpenseDraft(value: any): ExpenseDraft | undefined {
   const date = typeof value.date === "string" ? value.date : "";
   const category = typeof value.category === "string" ? value.category.trim().slice(0, 48) : "";
   if (!title || !Number.isFinite(amount) || amount <= 0 || amount > 1e15 ||
-      !/^\\d{4}-\\d{2}-\\d{2}$/.test(date) ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
       Number.isNaN(Date.parse(date + "T12:00:00Z")) || !category) return undefined;
   const account = typeof value.account === "string" ? value.account.trim().slice(0, 48) : "";
   const note = typeof value.note === "string" ? value.note.trim().slice(0, 300) : "";
