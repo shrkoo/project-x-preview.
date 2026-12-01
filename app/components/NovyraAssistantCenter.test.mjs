@@ -79,9 +79,9 @@ test("assistant expense draft is returned for explicit review and opens the exis
 test("assistant extracts text from selectable PDF invoices before sending them to Groq", () => {
   assert.match(component, /async function extractPdfText/);
   assert.match(component, /new DecompressionStream\("deflate"\)/);
-  assert.match(component, /mime: "application\\/pdf"/);
+  assert.ok(component.includes('mime: "application/pdf"'));
   assert.match(component, /attachments: sendAttachments\.map\(\(\{ name, mime, dataUrl, text \}\)/);
-  assert.match(worker, /mime==="application\\/pdf"/);
+  assert.ok(worker.includes('mime==="application/pdf"'));
   assert.match(worker, /typeof item\?\.text==="string"/);
 });
 
