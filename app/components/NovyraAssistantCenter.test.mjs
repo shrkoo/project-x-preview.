@@ -144,6 +144,13 @@ test("assistant keeps provider credentials separate and disables paid xAI by def
   assert.match(worker, /@cf\/openai\/whisper-large-v3-turbo/);
   assert.match(worker, /@cf\/google\/gemma-4-26b-a4b-it/);
   assert.match(worker, /provider:xaiKey\?"xai":groqKey\?"groq":"workers-ai"/);
+  assert.match(worker, /https:\/\/api\.x\.ai\/v1\/responses/);
+  assert.match(worker, /model:"grok-4\.7"/);
+  assert.match(worker, /https:\/\/api\.x\.ai\/v1\/stt/);
+  assert.match(worker, /grok-voice-transcribe-2\.0/);
+  assert.match(worker, /https:\/\/api\.x\.ai\/v1\/tts/);
+  assert.match(worker, /input:\[\.\.\.xaiInput,\.\.\.\(Array\.isArray\(result\?\.output\)\?result\.output:\[\]\),\{type:"function_call_output"/);
+  assert.match(worker, /store:false/);
 });
 test("preview health checks every required table with matching placeholders and validates assistant schema", () => {
   const health = worker.slice(worker.indexOf('if ((path === "/api/health"'), worker.indexOf('if(path==="/auth/email-check"'));
