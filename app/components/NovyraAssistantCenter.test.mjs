@@ -148,7 +148,7 @@ test("assistant uses the selected regional calendar and converts dates before ex
 test("assistant keeps provider credentials separate and disables paid xAI by default", () => {
   assert.doesNotMatch(worker, /env\.GROQ_API_KEY\s*\|\|\s*env\.XAI_API_KEY/);
   assert.match(worker, /GROQ_API_KEY: Boolean\(env\.GROQ_API_KEY\)/);
-  assert.match(worker, /XAI_ENABLED: Boolean\(env\.AI_PROVIDER === "xai" && env\.XAI_ENABLED === "true" && env\.XAI_API_KEY\)/);
+  assert.ok(worker.includes('XAI_ENABLED: Boolean(env.AI_PROVIDER==="xai" && env.XAI_ENABLED==="true" && env.XAI_API_KEY)'));
   assert.equal((worker.match(/const xaiKey=env\.AI_PROVIDER==="xai"&&env\.XAI_ENABLED==="true"\?env\.XAI_API_KEY:"";/g)||[]).length, 3);
   assert.match(worker, /openai\/gpt-oss-20b/);
   assert.match(worker, /@cf\/openai\/whisper-large-v3-turbo/);
