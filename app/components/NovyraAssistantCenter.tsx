@@ -775,6 +775,23 @@ export default function NovyraAssistantCenter(props: Props) {
     setConversations(current => current.map(item => item.id === conversationId ? { ...item, projectId, updatedAt: Date.now() } : item));
   }
 
+  function renameProject(projectId: string) {
+    const current = projects.find(item => item.id === projectId);
+    if (!current) return;
+    const value = window.prompt(en ? "Rename project" : "تغییر نام پروژه", current.name);
+    const name = value?.trim().slice(0, 48);
+    if (!name || name === current.name) return;
+    setProjects(items => items.map(item => item.id === projectId ? { ...item, name, updatedAt: Date.now() } : item));
+  }
+
+  function deleteProject(projectId: string) {
+    if (!window.confirm(en ? "Delete this project? Conversations will remain outside the project." : "این پروژه حذف شود؟ گفتگوها باقی می‌مانند و از پروژه خارج می‌شوند.")) return;
+    setProjects(items => items.filter(item => item.id !== projectId));
+    setConversations(items => items.map(item => item.projectId === projectId ? { ...item, projectId: null, updatedAt: Date.now() } : item));
+    if (projectFilter === projectId) setProjectFilter(null);
+    void apiRequest("/ai/projects/" + encodeURIComponent(projectId), { method: "DELETE" }).catch(() => setCloudSyncStatus("offline"));
+  }
+
   function exportHistory() {
     const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), accountId: props.accountId, conversations, projects }, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
@@ -945,8 +962,8 @@ export default function NovyraAssistantCenter(props: Props) {
           </div>
           <div className="nva-drawer-section-title"><Folder size={15}/>{en ? "Projects" : "پروژه‌ها"}</div>
           <button type="button" className={!projectFilter ? "nva-project-row active" : "nva-project-row"} onClick={() => { setProjectFilter(null); setDrawerOpen(false); }}>{en ? "All conversations" : "همه گفتگوها"}</button>
-          {projects.map(project => <button type="button" key={project.id} className={projectFilter === project.id ? "nva-project-row active" : "nva-project-row"} onClick={() => { setProjectFilter(project.id); setDrawerOpen(false); }}><Folder size={14}/>{project.name}<small>{conversations.filter(item => item.projectId === project.id).length}</small></button>)}
-          <div className="nva-drawer-section-title"><History size={15}/>{copy.recent}</div>
+          {projects.map(project => <div className="nva-project-row-wrap" key={project.id}><button type="button" className={projectFilter === project.id ? "nva-project-row active" : "nva-project-row"} onClick={() => { setProjectFilter(project.id); setDrawerOpen(false); }}><Folder size={14}/>{project.name}<small>{conversations.filter(item => item.projectId === project.id).length}</small></button><button type="button" className="nva-project-edit" onClick={() => renameProject(project.id)} aria-label={en ? "Rename project" : "تغییر نام پروژه"}><Pencil size={13}/></button><button type="button" className="nva-project-delete" onClick={() => deleteProject(project.id)} aria-label={en ? "Delete project" : "حذف پروژه"}><Trash2 size={13}/></button></div>)}
+          <div className="nva-drawer-section-title"><History size={15}/>{copy.recent}<button type="button" className="nva-drawer-view-all" onClick={() => { setDrawerOpen(false); setHistoryOpen(true); }}><Search size={13}/>{copy.all}</button></div>
           {conversations.filter(item => !projectFilter || item.projectId === projectFilter).slice().sort((a,b)=>b.updatedAt-a.updatedAt).slice(0,5).map(item => <button type="button" className="nva-drawer-chat" key={item.id} onClick={() => { selectConversation(item.id); setDrawerOpen(false); }}>{item.title}</button>)}
           <button type="button" className="nva-drawer-settings" onClick={() => { setDrawerOpen(false); setSettingsOpen(true); }}><Settings size={17}/>{en ? "Settings" : "تنظیمات"}</button>
         </aside>
