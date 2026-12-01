@@ -66,3 +66,26 @@ test("assistant context excludes internal IDs and personal notes", () => {
   assert.equal(context.includes("internal-id"), false);
   assert.equal(context.includes("private detail"), false);
 });
+
+
+test("assistant context honors the selected regional calendar period instead of the Gregorian month", () => {
+  const context = JSON.parse(buildAssistantFinanceContext({
+    accountType: "personal",
+    currency: "IRR",
+    now: new Date(2026, 11, 1, 12),
+    periodStart: "2026-11-22",
+    periodEnd: "2026-12-21",
+    items: [
+      { kind: "income", amount: 100, date: "2026-11-21", title: "Before period" },
+      { kind: "income", amount: 200, date: "2026-11-22", title: "Period start" },
+      { kind: "expense", amount: 50, date: "2026-12-21", title: "Period end" },
+      { kind: "expense", amount: 75, date: "2026-12-22", title: "After period" }
+    ],
+    accounts: []
+  }));
+  assert.equal(context.totals.currentMonthIncome, 200);
+  assert.equal(context.totals.currentMonthExpenses, 50);
+  assert.equal(context.totals.currentMonthNet, 150);
+  assert.equal(context.period.start, "2026-11-22");
+  assert.equal(context.period.end, "2026-12-21");
+});
