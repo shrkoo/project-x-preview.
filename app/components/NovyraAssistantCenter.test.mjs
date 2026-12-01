@@ -82,8 +82,6 @@ test("assistant backend supports authenticated cloud history, projects, attachme
     'path==="/ai/conversations" && request.method==="POST"',
     'path==="/ai/stt"',
     'path==="/ai/tts"',
-    'path==="/ai/stt"',
-    'path==="/ai/tts"',
     'path==="/ai/chat"'
   ]) assert.ok(worker.includes(route), `Missing Worker route: ${route}`);
   for (const feature of ["GROQ_API_KEY", "qwen/qwen3.8-27b", "whisper-large-v3", "canopylabs/orpheus-v1-english", "image_url", "prepare_expense_draft", "ai_conversations", "ai_projects"]) {
