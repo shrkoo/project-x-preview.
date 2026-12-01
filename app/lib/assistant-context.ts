@@ -18,6 +18,7 @@ type AssistantContextInput = {
   maxTransactions?: number;
   periodStart?: string;
   periodEnd?: string;
+  asOfDate?: string;
 };
 function validDate(value: unknown): value is string {
   return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value + "T12:00:00Z"));
@@ -66,7 +67,7 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
     scope: "Only the data included here is available. This may be incomplete and is not necessarily a full ledger.",
     accountType: input.accountType,
     currency: String(input.currency || "").slice(0, 12),
-    period: { currentMonth: monthKey, start: periodStart, end: periodEnd },
+    period: { currentMonth: monthKey, start: periodStart, end: periodEnd, asOfDate: validDate(input.asOfDate) ? input.asOfDate : new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10) },
     totals: {
       recordedIncome: totals.income,
       recordedExpenses: totals.expense,
