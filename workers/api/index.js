@@ -383,7 +383,7 @@ export default {
       GOOGLE_CLIENT_SECRET: Boolean(env.GOOGLE_CLIENT_SECRET),
       TURNSTILE_SECRET_KEY: Boolean(env.TURNSTILE_SECRET_KEY),
       GROQ_API_KEY: Boolean(env.GROQ_API_KEY),
-      XAI_ENABLED: Boolean(env.AI_PROVIDER==="xai" && env.XAI_ENABLED==="true" && env.XAI_API_KEY),
+      XAI_ENABLED: Boolean(env.XAI_PAID_OPT_IN==="true" && env.AI_PROVIDER==="xai" && env.XAI_ENABLED==="true" && env.XAI_API_KEY),
       AI_TEXT_FALLBACK: Boolean(env.AI && typeof env.AI.run === "function"),
       RESEND_API_KEY: Boolean(env.RESEND_API_KEY),
       EMAIL_BRIDGE_URL: Boolean(env.EMAIL_BRIDGE_URL),
@@ -1741,7 +1741,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
     return json({deleted:true});
    }
       if(path==="/ai/stt" && request.method==="POST") {
-    const xaiKey=env.AI_PROVIDER==="xai"&&env.XAI_ENABLED==="true"?env.XAI_API_KEY:"";
+    const xaiKey=env.XAI_PAID_OPT_IN==="true"&&env.AI_PROVIDER==="xai"&&env.XAI_ENABLED==="true"?env.XAI_API_KEY:"";
     const groqKey=env.GROQ_API_KEY;
     if(!xaiKey&&!groqKey&&!(env.AI&&typeof env.AI.run==="function")) return fail("سرویس تبدیل گفتار به متن در دسترس نیست.",503);
     const body=await readBody(request), dataUrl=String(body?.dataUrl||""), mime=String(body?.mime||"audio/webm").split(";")[0].toLowerCase();
@@ -1800,7 +1800,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
     }
    }
    if(path==="/ai/tts" && request.method==="POST") {
-    const xaiKey=env.AI_PROVIDER==="xai"&&env.XAI_ENABLED==="true"?env.XAI_API_KEY:"";
+    const xaiKey=env.XAI_PAID_OPT_IN==="true"&&env.AI_PROVIDER==="xai"&&env.XAI_ENABLED==="true"?env.XAI_API_KEY:"";
     const groqKey=env.GROQ_API_KEY;
     if(!xaiKey&&!groqKey) return fail("سرویس تبدیل متن به گفتار در دسترس نیست.",503);
     const body=await readBody(request), textValue=String(body?.text||"").trim().slice(0,5000);
@@ -1850,7 +1850,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
     const assistantStyle=["concise","balanced","detailed"].includes(body?.assistantStyle)?body.assistantStyle:"balanced";
     const safeMessages=incoming.map(item=>({role:item?.role==="assistant"?"assistant":"user",content:String(item?.content||"").trim().slice(0,8000)})).filter(item=>item.content);
     if(!safeMessages.length||safeMessages[safeMessages.length-1].role!=="user") return fail("پیام معتبر وارد کن.");
-    const xaiKey=env.AI_PROVIDER==="xai"&&env.XAI_ENABLED==="true"?env.XAI_API_KEY:"";
+    const xaiKey=env.XAI_PAID_OPT_IN==="true"&&env.AI_PROVIDER==="xai"&&env.XAI_ENABLED==="true"?env.XAI_API_KEY:"";
     const groqKey=env.GROQ_API_KEY;
     const messages=safeMessages.map(item=>({role:item.role,content:item.content}));
     const lastUser=messages.length-1;
