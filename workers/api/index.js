@@ -1940,7 +1940,8 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
           const category=String(args.category||"").trim().slice(0,48);
           const account=String(args.account||"").trim().slice(0,48);
           const note=String(args.note||"").trim().slice(0,300);
-          const valid=title && Number.isFinite(amount) && amount>0 && amount<=1e15 && /^\d{4}-\d{2}-\d{2}$/.test(date) && category;
+          const parsedDate=new Date(date+"T12:00:00Z");
+          const valid=title && Number.isFinite(amount) && amount>0 && amount<=1e15 && /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(parsedDate.getTime()) && parsedDate.toISOString().slice(0,10)===date && category;
           const toolOutput=valid
             ? {status:"draft_ready",message:"Expense draft prepared for user review only. Nothing was saved.",draft:{kind:"expense",title,amount,date,category,account:account||undefined,note:note||undefined}}
             : {status:"missing_or_invalid_fields",message:"No draft was created. Ask the user for missing or valid title, amount, date and category."};
