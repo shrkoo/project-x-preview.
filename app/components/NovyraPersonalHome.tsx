@@ -121,6 +121,8 @@ export default function NovyraPersonalHome(p:Props){
   .nv-finance.nv-personal-v1.nv-home-active .nv-p-eye{
     flex:0 0 36px!important;
   }
+
+}
 /* Both horizontal finance strips share the same inset, snap points and trailing runway. */
 .nv-finance.nv-personal-v1 .nv-p-account-cards,
 .nv-finance.nv-personal-v1 .nv-p-category-strip{
@@ -138,7 +140,6 @@ export default function NovyraPersonalHome(p:Props){
 }
 .nv-finance.nv-personal-v1 .nv-p-category-strip{
  mask-image:none!important;-webkit-mask-image:none!important;
-}
 }
 `}
 </style>
