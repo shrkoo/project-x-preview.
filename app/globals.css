@@ -3894,3 +3894,26 @@ main.nv-business-workspace .profile-btn span{display:none!important}main.nv-busi
     line-height: 1 !important;
   }
 }
+
+/* HomaHeader is rendered outside the main finance content wrapper. */
+header.homai-header > button.homai-header-brand {
+  display: inline-flex !important;
+  flex: 0 0 90px !important;
+  width: 90px !important;
+  min-width: 90px !important;
+  max-width: 90px !important;
+  box-sizing: border-box !important;
+  gap: 4px !important;
+  overflow: hidden !important;
+}
+header.homai-header > button.homai-header-brand .nf-brand-wordmark {
+  display: inline-block !important;
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: 54px !important;
+  white-space: nowrap !important;
+  letter-spacing: 0 !important;
+  font-size: 11px !important;
+  line-height: 1 !important;
+}
