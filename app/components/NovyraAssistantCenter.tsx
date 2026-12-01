@@ -553,9 +553,16 @@ export default function NovyraAssistantCenter(props: Props) {
       if (file.size > 8 * 1024 * 1024) { setError(en ? "Each attachment must be 8 MB or smaller." : "حجم هر پیوست باید حداکثر ۸ مگابایت باشد."); continue; }
       try {
         if (file.type === "application/pdf") {
-          const text = await extractPdfText(file);
-          next.push({ id: makeId(), name: file.name.slice(0, 120), mime: "application/pdf", size: file.size, dataUrl: "", text });
-        } else {
+          const dataUrl = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("file_read_failed"));
+            reader.onerror = () => reject(new Error("file_read_failed"));
+            reader.readAsDataURL(file);
+          });
+          let text = "";
+          try { text = await extractPdfText(file); } catch { /* Grok can inspect scanned PDFs directly. */ }
+          next.push({ id: makeId(), name: file.name.slice(0, 120), mime: "application/pdf", size: file.size, dataUrl, ...(text ? { text } : {}) });
+        } else { else {
           const dataUrl = await new Promise<string>((resolve, reject) => {
             const reader = new FileReader();
             reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("file_read_failed"));
