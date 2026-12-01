@@ -1671,6 +1671,64 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
     return json({following:!existing});
    }
 
+   if(path==="/ai/stt" && request.method==="POST") {
+    if(!env.XAI_API_KEY) return fail("سرویس تبدیل گفتار به متن در دسترس نیست.",503);
+    const body=await readBody(request), dataUrl=String(body?.dataUrl||""), mime=String(body?.mime||"audio/webm").split(";")[0].toLowerCase();
+    const allowed=["audio/webm","audio/ogg","audio/wav","audio/mpeg","audio/mp4","audio/aac"];
+    const match=dataUrl.match(/^data:audio\/[^;,]+(?:;[^,]*)?;base64,([A-Za-z0-9+/=]+)$/);
+    if(!allowed.includes(mime) || !match || match[1].length>14_000_000) return fail("فایل صوتی معتبر نیست یا بیش از حد بزرگ است.",413);
+    const day=new Date().toISOString().slice(0,10);
+    const usage=await db.prepare("INSERT INTO ai_daily_usage (user_id,usage_day,request_count,updated_at) VALUES (?,?,1,CURRENT_TIMESTAMP) ON CONFLICT(user_id,usage_day) DO UPDATE SET request_count=request_count+1,updated_at=CURRENT_TIMESTAMP WHERE request_count<30 RETURNING request_count").bind(user.id,day).first();
+    if(!usage) return fail("سهمیه روزانه دستیار هوشمند به پایان رسیده است.",429);
+    try {
+      const binary=atob(match[1]), bytes=new Uint8Array(binary.length);
+      for(let i=0;i<binary.length;i++) bytes[i]=binary.charCodeAt(i);
+      const ext={"audio/webm":"webm","audio/ogg":"ogg","audio/wav":"wav","audio/mpeg":"mp3","audio/mp4":"m4a","audio/aac":"aac"}[mime];
+      const form=new FormData();
+      form.append("model","grok-voice-transcribe-2.0");
+      form.append("language","auto");
+      form.append("file",new Blob([bytes],{type:mime}),"homa-voice."+ext);
+      const response=await fetch("https://api.x.ai/v1/stt",{method:"POST",headers:{Authorization:"Bearer "+env.XAI_API_KEY},body:form});
+      if(!response.ok) {
+        const detail=(await response.text()).slice(0,240);
+        console.error("novyra-xai-stt-error",response.status,detail);
+        throw new Error("xai_stt_http_"+response.status);
+      }
+      const result=await response.json(), textValue=String(result?.text||"").trim();
+      if(!textValue) return fail("گفتار قابل تشخیصی دریافت نشد.",422);
+      return json({text:textValue,language:result.language||"auto",remainingToday:Math.max(0,30-Number(usage.request_count||1))});
+    } catch(error) {
+      console.error("novyra-xai-stt-failure",String(error?.message||error).slice(0,160));
+      return fail("تبدیل گفتار به متن موقتاً ناموفق بود.",502);
+    }
+   }
+   if(path==="/ai/tts" && request.method==="POST") {
+    if(!env.XAI_API_KEY) return fail("سرویس تبدیل متن به گفتار در دسترس نیست.",503);
+    const body=await readBody(request), textValue=String(body?.text||"").trim().slice(0,5000);
+    if(!textValue) return fail("متنی برای خواندن وارد نشده است.");
+    const day=new Date().toISOString().slice(0,10);
+    const usage=await db.prepare("INSERT INTO ai_daily_usage (user_id,usage_day,request_count,updated_at) VALUES (?,?,1,CURRENT_TIMESTAMP) ON CONFLICT(user_id,usage_day) DO UPDATE SET request_count=request_count+1,updated_at=CURRENT_TIMESTAMP WHERE request_count<30 RETURNING request_count").bind(user.id,day).first();
+    if(!usage) return fail("سهمیه روزانه دستیار هوشمند به پایان رسیده است.",429);
+    try {
+      const language=body?.language==="en"?"en":"auto";
+      const response=await fetch("https://api.x.ai/v1/tts",{
+        method:"POST",
+        headers:{Authorization:"Bearer "+env.XAI_API_KEY,"Content-Type":"application/json"},
+        body:JSON.stringify({text:textValue,voice_id:language==="en"?"eve":"ara",language})
+      });
+      if(!response.ok) {
+        const detail=(await response.text()).slice(0,240);
+        console.error("novyra-xai-tts-error",response.status,detail);
+        throw new Error("xai_tts_http_"+response.status);
+      }
+      const result=await response.json();
+      if(!result?.audio) throw new Error("empty_tts_audio");
+      return json({audio:result.audio,contentType:result.content_type||"audio/mpeg",duration:result.duration,remainingToday:Math.max(0,30-Number(usage.request_count||1))});
+    } catch(error) {
+      console.error("novyra-xai-tts-failure",String(error?.message||error).slice(0,160));
+      return fail("تولید صدای پاسخ موقتاً ناموفق بود.",502);
+    }
+   }
    if(path==="/ai/chat" && request.method==="POST") {
     const body=await readBody(request), incoming=Array.isArray(body?.messages)?body.messages.slice(-12):[];
     const financialContext=typeof body?.financialContext==="string"?body.financialContext.trim().slice(0,12000):"";
