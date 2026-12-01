@@ -97,9 +97,9 @@ test("transfer changes account balances but not income or expense totals", () =>
 
 test("shared money formatter keeps Persian digits and consistent comma grouping across signed and zero values", () => {
   const locale = "fa-IR-u-ca-persian-nu-arabext";
-  assert.equal(formatSharedMoney(-10, "IRT", locale), "\\u2066−۱۰ تومان\\u2069");
-  assert.equal(formatSharedMoney(1000, "IRT", locale), "\\u2066+۱,۰۰۰ تومان\\u2069");
-  assert.equal(formatSharedMoney(0, "IRT", locale), "\\u2066+۰ تومان\\u2069");
+  assert.equal(formatSharedMoney(-10, "IRT", locale), "\u2066−۱۰ تومان\u2069");
+  assert.equal(formatSharedMoney(1000, "IRT", locale), "\u2066+۱,۰۰۰ تومان\u2069");
+  assert.equal(formatSharedMoney(0, "IRT", locale), "\u2066+۰ تومان\u2069");
 });
 
 test("amount input uses Persian digits and the Persian thousands separator", () => {
