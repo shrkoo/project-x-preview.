@@ -37,13 +37,13 @@ type Action = { title: string; description: string; prompt: string; icon: typeof
 const legacyTaskAliases = ["تحلیل وضعیت مالی", "پیداکردن هزینه‌های اضافی", "بررسی موجودی حساب‌ها", "گزارش این ماه", "بررسی جریان پول", "پیداکردن تراکنش", "راهنمای حسابداری", "مشاوره کسب‌وکار", "Analyze my finances", "Find avoidable spending", "Check account balances"];
 
 const faActions: Action[] = [
-  { title: "فاکتور را بررسی کن", description: "عکس یا PDF را بخوان و اقلام را استخراج کن", prompt: "فاکتور پیوست‌شده را بررسی کن. فروشنده، تاریخ، شماره، اقلام، تعداد، قیمت واحد، مالیات و جمع نهایی را استخراج کن. موارد نامطمئن و اختلاف محاسباتی را مشخص کن؛ چیزی را ثبت نکن.", icon: ReceiptText },
+  { title: "فاکتور را بررسی کن", description: "عکس و PDF متنی را بخوان و اقلام را استخراج کن", prompt: "فاکتور پیوست‌شده را بررسی کن. فروشنده، تاریخ، شماره، اقلام، تعداد، قیمت واحد، مالیات و جمع نهایی را استخراج کن. موارد نامطمئن و اختلاف محاسباتی را مشخص کن؛ چیزی را ثبت نکن.", icon: ReceiptText },
   { title: "پیش‌نویس ثبت هزینه", description: "اطلاعات هزینه را آماده بررسی کن", prompt: "با اطلاعاتی که می‌دهم یک پیش‌نویس هزینه بساز. اگر مبلغ، تاریخ، دسته یا حساب مشخص نیست سؤال بپرس. قبل از تأیید من هیچ چیزی ثبت نکن.", icon: FileText },
   { title: "هزینه‌ها را دسته‌بندی کن", description: "الگوی هزینه‌های ثبت‌شده را پیدا کن", prompt: "هزینه‌های ثبت‌شده را بر اساس دسته و دوره گروه‌بندی کن. جمع‌ها را از داده واقعی محاسبه کن و انتقال‌ها را هزینه حساب نکن.", icon: ChartNoAxesCombined },
   { title: "چرا پول کمتری مانده؟", description: "تغییر موجودی و جریان پول را تحلیل کن", prompt: "با مقایسه دوره‌های قابل‌مقایسه توضیح بده چرا پول کمتری باقی مانده است. فقط از داده‌های موجود استفاده کن و موارد نامشخص را جدا کن.", icon: TrendingDown }
 ];
 const enActions: Action[] = [
-  { title: "Review an invoice", description: "Extract line items from a photo or PDF", prompt: "Review the attached invoice. Extract vendor, date, number, line items, quantities, unit prices, tax and total. Flag uncertainty and arithmetic mismatches; do not save anything.", icon: ReceiptText },
+  { title: "Review an invoice", description: "Extract line items from a photo or text-based PDF", prompt: "Review the attached invoice. Extract vendor, date, number, line items, quantities, unit prices, tax and total. Flag uncertainty and arithmetic mismatches; do not save anything.", icon: ReceiptText },
   { title: "Prepare an expense draft", description: "Collect details for review before saving", prompt: "Prepare an expense draft from the details I provide. Ask for missing amount, date, category or account. Do not save anything before my confirmation.", icon: FileText },
   { title: "Categorize my expenses", description: "Group recorded spending by category and period", prompt: "Group recorded expenses by category and period. Calculate totals from the supplied data and do not count transfers as expenses.", icon: ChartNoAxesCombined },
   { title: "Why is less money left?", description: "Compare cash flow across comparable periods", prompt: "Explain why less money is left by comparing comparable periods. Use only available records and separate unknowns.", icon: TrendingDown }
