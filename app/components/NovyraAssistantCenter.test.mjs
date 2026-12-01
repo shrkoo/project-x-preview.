@@ -118,3 +118,10 @@ test("assistant history sync remains user-scoped and supports project deletion",
   assert.match(worker, /DELETE FROM ai_conversations WHERE user_id=\?/);
   assert.match(worker, /DELETE FROM ai_projects WHERE user_id=\?/);
 });
+
+test("assistant supplies the selected regional calendar and Grok converts dates before expense drafts", () => {
+  assert.match(component, /readRegionalPreferences\(profilePreferences\("US"\)\)/);
+  assert.match(component, /calendar: regional\.calendar, dateFormat: regional\.dateFormat/);
+  assert.match(worker, /period\.calendar is the user's selected display calendar/);
+  assert.match(worker, /convert them to the real Gregorian ISO date before calling prepare_expense_draft/);
+});
