@@ -119,7 +119,7 @@ export default function NovyraAssistantCenter(props: Props) {
     sourceText: "Recorded transactions and account balances supplied by Homa AI.",
     nextText: "Verify important amounts in the app’s reports before acting.",
     copy: "Copy", copied: "Copied", regenerate: "Regenerate", offline: "You appear to be offline. Check your connection and retry.",
-    unavailable: "The assistant is temporarily unavailable. Please try again.",
+    unavailable: "The assistant is temporarily unavailable. Please try again.", timeout: "The request timed out. Please try again.",
     connectionUnknown: "Connection not checked", connectionReady: "Assistant responded", connectionError: "Connection unavailable",
     privacy: "Your conversations are stored on this device and separated by account.",
     noMessages: "Start a conversation by asking Homa a question."
@@ -136,7 +136,7 @@ export default function NovyraAssistantCenter(props: Props) {
     sourceText: "تراکنش‌ها و موجودی حساب‌هایی که هما در اختیار دارد.",
     nextText: "پیش از تصمیم مالی، مبالغ مهم را در گزارش‌های برنامه بررسی کن.",
     copy: "کپی", copied: "کپی شد", regenerate: "تولید دوباره", offline: "به نظر می‌رسد آفلاین هستی. اتصال را بررسی و دوباره تلاش کن.",
-    unavailable: "سرویس دستیار موقتاً در دسترس نیست. دوباره تلاش کن.",
+    unavailable: "سرویس دستیار موقتاً در دسترس نیست. دوباره تلاش کن.", timeout: "زمان پاسخ‌گویی تمام شد. دوباره تلاش کن.",
     connectionUnknown: "اتصال بررسی نشده", connectionReady: "پاسخ از دستیار دریافت شد", connectionError: "اتصال در دسترس نیست",
     privacy: "گفتگوها روی همین دستگاه و جداگانه برای هر حساب ذخیره می‌شوند.",
     noMessages: "برای شروع، پرسشت را برای هما بنویس."
@@ -258,7 +258,7 @@ export default function NovyraAssistantCenter(props: Props) {
       setConnection("ready");
     } catch (cause) {
       setConnection("error");
-      setError(!navigator.onLine ? copy.offline : cause instanceof Error && cause.name !== "AbortError" ? cause.message : copy.unavailable);
+      setError(!navigator.onLine ? copy.offline : cause instanceof Error && cause.name === "AbortError" ? copy.timeout : cause instanceof Error ? cause.message : copy.unavailable);
       setRetryPrompt(content);
     } finally {
       window.clearTimeout(timeout);
@@ -426,7 +426,7 @@ export default function NovyraAssistantCenter(props: Props) {
                   </div>
                 </article>
               ))}
-              {sending && <div className="nva-thinking"><span className="nva-spinner"/>{copy.thinking}</div>}
+              {sending && <><div className="nva-thinking"><span className="nva-spinner"/>{copy.thinking}</div><div className="nva-response-skeleton" aria-hidden="true"><i/><i/><i/></div></>}
               <div className="nva-scroll-anchor"/>
             </div>
           </section>
