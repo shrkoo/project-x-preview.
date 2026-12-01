@@ -562,7 +562,7 @@ export default function NovyraAssistantCenter(props: Props) {
           let text = "";
           try { text = await extractPdfText(file); } catch { /* Grok can inspect scanned PDFs directly. */ }
           next.push({ id: makeId(), name: file.name.slice(0, 120), mime: "application/pdf", size: file.size, dataUrl, ...(text ? { text } : {}) });
-        } else { else {
+        } else {
           const dataUrl = await new Promise<string>((resolve, reject) => {
             const reader = new FileReader();
             reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("file_read_failed"));
