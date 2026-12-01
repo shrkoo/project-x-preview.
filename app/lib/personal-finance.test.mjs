@@ -191,6 +191,7 @@ test("ten Azar chart points share RTL x/y/date labels from 1 Azar right to 10 Az
   const labels = ["۱ آذر","۲ آذر","۳ آذر","۴ آذر","۵ آذر","۶ آذر","۷ آذر","۸ آذر","۹ آذر","۱۰ آذر"];
   const points = series.cumulativeValues.map((value,index)=>pointFor(index,series.dates,value,1_320_010,"rtl",labels[index]));
   const coordinates = points.map(({x,y,label})=>({x:Number(x.toFixed(3)),y:Number(y.toFixed(3)),label}));
+  console.log("Azar chart point coordinates (x, y, label):", coordinates);
   assert.deepEqual(coordinates,[
     {x:292,y:168,label:"۱ آذر"},
     {x:261.778,y:168,label:"۲ آذر"},
