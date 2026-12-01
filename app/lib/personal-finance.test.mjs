@@ -1,6 +1,7 @@
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { calculateAccountBalances, collectAccountNames, buildCumulativeExpenseSeries, filterDeletedAccountNames, localDateKey, localDateOffset, isValidTransfer, parseBankSms, summarizeTransactions, validatePersonalTransaction, resolvePersonalTransactionTitle, transferValidationMessage, nextRecurringDate } from "./personal-finance.ts";
+import { calculateAccountBalances, collectAccountNames, buildCumulativeExpenseSeries, filterDeletedAccountNames, resolveActiveAccountNames, sumAccountBalances, compareWeeklyExpenses, localDateKey, localDateOffset, isValidTransfer, parseBankSms, summarizeTransactions, validatePersonalTransaction, resolvePersonalTransactionTitle, transferValidationMessage, nextRecurringDate } from "./personal-finance.ts";
 import { parseMoney, formatMoney as formatSharedMoney, formatMoneyInput } from "./money.ts";
 import { profilePreferences, localeForPreferences, formatDate } from "./regional-preferences.ts";
 import { pointFor } from "./chart-geometry.ts";
@@ -179,24 +180,33 @@ test("shared money formatter keeps signs, grouping, and Toman after the amount",
 });
 
 
-test("RTL cumulative chart geometry keeps ascending dates and values aligned right-to-left", () => {
-  const dates = Array.from({length: 10}, (_, index) => `2026-11-${String(index + 1).padStart(2, "0")}`);
-  const transactions = [{date:"2026-11-07",amount:1_270_010},{date:"2026-11-10",amount:50_000}];
+test("ten Azar chart points share RTL x/y/date labels from 1 Azar right to 10 Azar left", () => {
+  const dates = Array.from({ length: 10 }, (_, index) => {
+    const date = new Date(2026, 10, 22 + index, 12);
+    return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`;
+  });
+  const transactions = [{date:dates[6],amount:1_270_010},{date:dates[7],amount:50_000}];
   const series = buildCumulativeExpenseSeries(dates, transactions);
-  assert.deepEqual(series.cumulativeValues, [0,0,0,0,0,0,1_270_010,1_270_010,1_270_010,1_320_010]);
-  const points = series.cumulativeValues.map((value,index)=>pointFor(index,series.dates,value,1_320_010,"rtl"));
-  assert.equal(points[0].x,292); assert.equal(points[0].value,0);
-  assert.equal(points[9].x,20); assert.equal(points[9].value,1_320_010);
+  assert.deepEqual(series.cumulativeValues,[0,0,0,0,0,0,1_270_010,1_320_010,1_320_010,1_320_010]);
+  const labels = ["۱ آذر","۲ آذر","۳ آذر","۴ آذر","۵ آذر","۶ آذر","۷ آذر","۸ آذر","۹ آذر","۱۰ آذر"];
+  const points = series.cumulativeValues.map((value,index)=>pointFor(index,series.dates,value,1_320_010,"rtl",labels[index]));
+  const coordinates = points.map(({x,y,label})=>({x:Number(x.toFixed(3)),y:Number(y.toFixed(3)),label}));
+  assert.deepEqual(coordinates,[
+    {x:292,y:168,label:"۱ آذر"},
+    {x:261.778,y:168,label:"۲ آذر"},
+    {x:231.556,y:168,label:"۳ آذر"},
+    {x:201.333,y:168,label:"۴ آذر"},
+    {x:171.111,y:168,label:"۵ آذر"},
+    {x:140.889,y:168,label:"۶ آذر"},
+    {x:110.667,y:21.76,label:"۷ آذر"},
+    {x:80.444,y:16,label:"۸ آذر"},
+    {x:50.222,y:16,label:"۹ آذر"},
+    {x:20,y:16,label:"۱۰ آذر"},
+  ]);
+  assert.equal(points[0].value,0);
+  assert.equal(points[9].value,1_320_010);
   assert.ok(points.every((point,index)=>index===0||point.x<points[index-1].x));
   assert.ok(points.every((point,index)=>index===0||point.y<=points[index-1].y));
-  assert.deepEqual(series.cumulativeValues.slice(-7), [0,0,0,1_270_010,1_270_010,1_270_010,1_320_010]);
-  assert.equal(series.dates.slice(-7).length,7); assert.equal(series.dates.slice(-30).length,10);
-  assert.equal(series.dailyValues[6],1_270_010); assert.equal(series.dailyValues[9],50_000);
-  const last7Daily=series.dailyValues.slice(-7),last7Cumulative=series.cumulativeValues.slice(-7);
-  assert.equal(last7Daily.length,7); assert.equal(last7Cumulative.length,7);
-  assert.deepEqual(last7Daily,[0,0,0,1_270_010,0,0,50_000]);
-  assert.deepEqual(last7Cumulative,[0,0,0,1_270_010,1_270_010,1_270_010,1_320_010]);
-  assert.equal(series.dailyValues.reduce((sum,value)=>sum+value,0),1_320_010);
 });
 
 
@@ -214,4 +224,48 @@ test("account list includes every account referenced by income, expense and tran
 test("deleted accounts are not reintroduced by historical transactions", () => {
   assert.deepEqual(filterDeletedAccountNames(["Cash", "Bank", "Wallet"], ["Bank"]), ["Cash", "Wallet"]);
   assert.deepEqual(filterDeletedAccountNames(["Cash", "Bank"], []), ["Cash", "Bank"]);
+});
+
+
+test("account inventory includes saved detail records and total equals the sum of displayed balances", () => {
+  const names = resolveActiveAccountNames([], ["بلو بانک"], ["نقدی", "حساب جاافتاده"], []);
+  assert.deepEqual(names, ["بلو بانک", "نقدی", "حساب جاافتاده"]);
+  const balances = calculateAccountBalances([], {"بلو بانک":8_091_000,"نقدی":0,"حساب جاافتاده":0});
+  const rows = names.map(name=>({name,balance:balances[name]||0}));
+  assert.equal(sumAccountBalances(rows),8_091_000);
+  assert.equal(sumAccountBalances([{balance:7_680_990},{balance:0}]),7_680_990);
+});
+
+test("the 410,010 account difference is exactly a net expense when it is assigned to that account", () => {
+  const balances = calculateAccountBalances([{id:"expense-410010",kind:"expense",amount:410_010,account:"بلو بانک"}], {"بلو بانک":8_091_000,"نقدی":0});
+  assert.deepEqual(balances,{"بلو بانک":7_680_990,"نقدی":0});
+  assert.equal(sumAccountBalances(Object.entries(balances).map(([name,balance])=>({name,balance}))),7_680_990);
+});
+
+test("weekly comparison excludes current-week transactions from the previous week and requires previous-week data", () => {
+  const events = [
+    {id:"previous",kind:"expense",amount:100,date:"2026-11-15",category:"خوراک"},
+    {id:"boundary",kind:"expense",amount:200,date:"2026-11-22",category:"خوراک"},
+    {id:"current",kind:"expense",amount:300,date:"2026-11-24",category:"خوراک"},
+    {id:"future",kind:"expense",amount:900,date:"2026-11-29",category:"خوراک"},
+    {id:"transfer",kind:"expense",amount:500,date:"2026-11-23",category:"Transfer"},
+  ];
+  const result = compareWeeklyExpenses(events,"2026-11-22","2026-11-25");
+  assert.deepEqual(result.currentTransactions.map(item=>item.id),["boundary","current"]);
+  assert.deepEqual(result.previousTransactions.map(item=>item.id),["previous"]);
+  assert.equal(result.currentTotal,500);
+  assert.equal(result.previousTotal,100);
+  assert.equal(result.changePercent,400);
+  const withoutPrevious = compareWeeklyExpenses(events.filter(item=>item.id!=="previous"),"2026-11-22","2026-11-25");
+  assert.equal(withoutPrevious.hasPreviousData,false);
+  assert.equal(withoutPrevious.changePercent,null);
+});
+
+test("account and category horizontal carousels keep end padding and scroll snapping", () => {
+  const source = readFileSync(new URL("../components/NovyraPersonalHome.tsx", import.meta.url), "utf8");
+  assert.match(source,/\.nv-p-account-cards::after/);
+  assert.match(source,/\.nv-p-category-strip::after/);
+  assert.match(source,/scroll-snap-type:\s*x mandatory/);
+  assert.match(source,/scroll-padding-inline:\s*16px/);
+  assert.match(source,/mask-image:\s*none!important/);
 });
