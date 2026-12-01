@@ -166,6 +166,7 @@ export default function NovyraAssistantCenter(props: Props) {
   const [assistantStyle, setAssistantStyle] = useState<"balanced" | "concise" | "detailed">("balanced");
   const [readAloud, setReadAloud] = useState(false);
   const [remainingToday, setRemainingToday] = useState<number | null>(null);
+  const [assistantStorageReadyKey, setAssistantStorageReadyKey] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const recognitionRef = useRef<any>(null);
   const retryAttachmentsRef = useRef<PendingAttachment[]>([]);
@@ -183,6 +184,7 @@ export default function NovyraAssistantCenter(props: Props) {
 
   useEffect(() => {
     setHistoryReady(false);
+    setAssistantStorageReadyKey("");
     const loaded = readConversations(props.accountId, props.accountType);
     setConversations(loaded);
     setActiveId(null);
@@ -196,6 +198,7 @@ export default function NovyraAssistantCenter(props: Props) {
       setAssistantStyle(savedPreferences.style === "concise" || savedPreferences.style === "detailed" ? savedPreferences.style : "balanced");
       setReadAloud(savedPreferences.readAloud === true);
     } catch { setProjects([]); setAssistantStyle("balanced"); setReadAloud(false); }
+    setAssistantStorageReadyKey(preferencesKey);
   }, [props.accountId, props.accountType, projectsKey, preferencesKey]);
 
   useEffect(() => {
@@ -205,14 +208,16 @@ export default function NovyraAssistantCenter(props: Props) {
   }, [conversations, historyReady, storageKey, en]);
 
   useEffect(() => {
+    if (assistantStorageReadyKey !== preferencesKey) return;
     try { localStorage.setItem(projectsKey, JSON.stringify(projects.slice(0, 30))); }
     catch { setError(en ? "Projects could not be saved on this device." : "ذخیره پروژه‌ها انجام نشد."); }
-  }, [projects, projectsKey, en]);
+  }, [projects, projectsKey, en, assistantStorageReadyKey, preferencesKey]);
 
   useEffect(() => {
+    if (assistantStorageReadyKey !== preferencesKey) return;
     try { localStorage.setItem(preferencesKey, JSON.stringify({ style: assistantStyle, readAloud })); }
     catch { /* Preferences remain available for this session. */ }
-  }, [assistantStyle, readAloud, preferencesKey]);
+  }, [assistantStyle, readAloud, preferencesKey, assistantStorageReadyKey]);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
@@ -277,7 +282,7 @@ export default function NovyraAssistantCenter(props: Props) {
     abortRef.current = controller;
     const timeout = window.setTimeout(() => controller.abort(), 30000);
     try {
-      const result = await apiRequest<{ reply?: string; remainingToday?: number; provider?: string }>("/ai/chat", {
+      const result = await apiRequest<{ reply?: string; remainingToday?: number }>("/ai/chat", {
         method: "POST",
         body: JSON.stringify({
           messages: next.slice(-12).map(message => ({ role: message.role, content: message.content })),
