@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { calculateAccountBalances, collectAccountNames, buildCumulativeExpenseSeries, localDateKey, localDateOffset, isValidTransfer, parseBankSms, summarizeTransactions, validatePersonalTransaction, resolvePersonalTransactionTitle, transferValidationMessage, nextRecurringDate } from "./personal-finance.ts";
+import { calculateAccountBalances, collectAccountNames, buildCumulativeExpenseSeries, filterDeletedAccountNames, localDateKey, localDateOffset, isValidTransfer, parseBankSms, summarizeTransactions, validatePersonalTransaction, resolvePersonalTransactionTitle, transferValidationMessage, nextRecurringDate } from "./personal-finance.ts";
 import { parseMoney, formatMoney as formatSharedMoney, formatMoneyInput } from "./money.ts";
 import { profilePreferences, localeForPreferences, formatDate } from "./regional-preferences.ts";
 import { pointFor } from "./chart-geometry.ts";
@@ -209,4 +209,9 @@ test("account list includes every account referenced by income, expense and tran
   assert.deepEqual(collectAccountNames(events,["بلو بانک"]),["بلو بانک","نقدی","حساب سوم"]);
   const balances=calculateAccountBalances(events,{ "بلو بانک":0,"نقدی":0,"حساب سوم":0 });
   assert.deepEqual(balances,{"بلو بانک":75,"نقدی":-50,"حساب سوم":25});
+});
+
+test("deleted accounts are not reintroduced by historical transactions", () => {
+  assert.deepEqual(filterDeletedAccountNames(["Cash", "Bank", "Wallet"], ["Bank"]), ["Cash", "Wallet"]);
+  assert.deepEqual(filterDeletedAccountNames(["Cash", "Bank"], []), ["Cash", "Bank"]);
 });
