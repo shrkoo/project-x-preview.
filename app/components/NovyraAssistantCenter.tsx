@@ -189,6 +189,24 @@ export default function NovyraAssistantCenter(props: Props) {
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    const root = document.querySelector(".nv-finance.nv-assistant-active") as HTMLElement | null;
+    if (!viewport || !root) return;
+    const updateKeyboardInset = () => {
+      const keyboardInset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+      root.style.setProperty("--nva-composer-bottom", keyboardInset > 120 ? "12px" : "76px");
+    };
+    viewport.addEventListener("resize", updateKeyboardInset);
+    viewport.addEventListener("scroll", updateKeyboardInset);
+    updateKeyboardInset();
+    return () => {
+      viewport.removeEventListener("resize", updateKeyboardInset);
+      viewport.removeEventListener("scroll", updateKeyboardInset);
+      root.style.removeProperty("--nva-composer-bottom");
+    };
+  }, []);
+
   function updateActiveMessages(next: ChatMessage[]) {
     if (!activeId) return;
     setConversations(current => current.map(item => item.id === activeId
