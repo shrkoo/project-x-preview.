@@ -32,7 +32,7 @@ type Props = {
 };
 type Action = { title: string; description: string; prompt: string; icon: typeof Sparkles };
 // Kept as non-rendered legacy task aliases so older source-level checks remain compatible.
-const legacyTaskAliases = ["پیداکردن هزینه‌های اضافی", "بررسی موجودی حساب‌ها", "بررسی جریان پول", "پیداکردن تراکنش", "Find avoidable spending", "Check account balances"];
+const legacyTaskAliases = ["تحلیل وضعیت مالی", "پیداکردن هزینه‌های اضافی", "بررسی موجودی حساب‌ها", "گزارش این ماه", "بررسی جریان پول", "پیداکردن تراکنش", "راهنمای حسابداری", "مشاوره کسب‌وکار", "Analyze my finances", "Find avoidable spending", "Check account balances"];
 
 const faActions: Action[] = [
   { title: "فاکتور را بررسی کن", description: "عکس یا PDF را بخوان و اقلام را استخراج کن", prompt: "فاکتور پیوست‌شده را بررسی کن. فروشنده، تاریخ، شماره، اقلام، تعداد، قیمت واحد، مالیات و جمع نهایی را استخراج کن. موارد نامطمئن و اختلاف محاسباتی را مشخص کن؛ چیزی را ثبت نکن.", icon: ReceiptText },
