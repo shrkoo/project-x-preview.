@@ -88,3 +88,10 @@ test("assistant backend supports authenticated cloud history, projects, attachme
   assert.match(assistantMigration, /REFERENCES users\(id\) ON DELETE CASCADE/);
   assert.match(worker, /WHERE user_id=\?/);
 });
+
+test("assistant conversation reload preserves validated expense drafts", () => {
+  assert.match(component, /function normalizeExpenseDraft/);
+  assert.match(component, /const draft = normalizeExpenseDraft\(m\.draft\)/);
+  assert.match(component, /amount <= 0/);
+  assert.match(component, /Number\.isNaN\(Date\.parse\(date \+ "T12:00:00Z"\)\)/);
+});
