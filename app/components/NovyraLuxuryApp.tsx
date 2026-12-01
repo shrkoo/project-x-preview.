@@ -90,7 +90,7 @@ function smoothWavePath(values:number[]){if(!values.length)return "";const sourc
 const categoryDisplayLabel=(c:string,en:boolean)=>en?({"عمومی":"General","خوراک":"Food","حمل‌ونقل":"Transport","خانه":"Housing","سلامت":"Health","آموزش":"Education","حقوق":"Salary","سرمایه‌گذاری":"Investments","پس‌انداز":"Savings","فروش":"Sales","قبض":"Bills","سایر":"Other"} as Record<string,string>)[c]||c:c;
 
 
-const chxX=(day:number,monthDays:number,direction:"rtl"|"ltr"="ltr")=>monthDays<=0?20:20+((direction==="rtl"?(monthDays-day)/monthDays:day/monthDays))*272;
+const chxX=(day:number,monthDays:number,direction:"rtl"|"ltr"="ltr")=>monthDays<=1?direction==="rtl"?292:20:20+((direction==="rtl"?(monthDays-day)/(monthDays-1):(day-1)/(monthDays-1)))*272;
 const chxY=(value:number,niceMax:number)=>Math.max(16,Math.min(168,168-(value/niceMax)*152));
 const chxNiceMax=(maxValue:number)=>{
  const choices=[100_000,200_000,250_000,500_000,1_000_000,1_500_000,2_000_000,2_500_000,5_000_000,10_000_000,20_000_000,50_000_000];
@@ -111,11 +111,10 @@ const chxNiceMax=(maxValue:number)=>{
  }
  return Math.ceil(target/1e15)*1e15;
 };
-const chxMonotonePath=(cumulative:number[],niceMax:number,monthDays:number,direction:"rtl"|"ltr"="ltr",initialValue=0)=>{
- const startX=direction==="rtl"?292:20;
- if(!cumulative.length)return `M ${startX} 168 L ${direction==="rtl"?20:292} 168`;
- const points=[{x:startX,y:chxY(initialValue,niceMax)},...cumulative.map((value,index)=>({x:chxX(index+1,monthDays,direction),y:chxY(value,niceMax)}))];
- if(points.length===1)return `M ${startX} 168`;
+const chxMonotonePath=(cumulative:number[],niceMax:number,monthDays:number,direction:"rtl"|"ltr"="ltr",_initialValue=0)=>{
+ if(!cumulative.length)return "";
+ const points=cumulative.map((value,index)=>({x:chxX(index+1,monthDays,direction),y:chxY(value,niceMax)}));
+ if(points.length===1)return `M ${points[0].x} ${points[0].y}`;
  let path="M "+points[0].x+" "+points[0].y;
  const slopes=points.slice(0,-1).map((point,index)=>(points[index+1].y-point.y)/(points[index+1].x-point.x));
  const tangents=points.map((_,index)=>{
@@ -177,7 +176,7 @@ function SpendingDailyChart({monthDates,dailyValues,cumulativeValues,digits,regi
  const axisMoney=(value:number)=>new Intl.NumberFormat(localeForPreferences({...region,language,numberSystem:digits}),{notation:"compact",compactDisplay:"long",maximumFractionDigits:1,numberingSystem:digits}).format(value);
  const flag=countries.find(item=>item.code===country)?.flag||"🌐",currencyLabel=currencyDisplayLabel(currency,language)||currency;
  const path=chxMonotonePath(values,niceMax,Math.max(1,dates.length),region.direction,mode==="cumulative"?(cumulativeValues[start-1]||0):0);
- const area=path+" L "+chxX(Math.max(1,dates.length),Math.max(1,dates.length),region.direction)+" 168 L "+(region.direction==="rtl"?292:20)+" 168 Z";
+ const area=path?path+" L "+chxX(Math.max(1,dates.length),Math.max(1,dates.length),region.direction)+" 168 L "+chxX(1,Math.max(1,dates.length),region.direction)+" 168 Z":"";
  const axisIndexes=[0,Math.round((dates.length-1)/4),Math.round((dates.length-1)/2),Math.round((dates.length-1)*3/4),dates.length-1].filter((value,index,array)=>array.indexOf(value)===index);
  const pointX=chxX(selected+1,Math.max(1,dates.length),region.direction),pointY=chxY(plotted,niceMax);
  const selectFromPointer=(clientX:number,element:HTMLDivElement)=>{const bounds=element.getBoundingClientRect();let ratio=Math.max(0,Math.min(1,(clientX-bounds.left)/Math.max(1,bounds.width)));if(region.direction==="rtl")ratio=1-ratio;setSelectedIndex(Math.round(ratio*Math.max(0,dates.length-1)))};
@@ -197,7 +196,7 @@ function SpendingDailyChart({monthDates,dailyValues,cumulativeValues,digits,regi
       </svg>
       <div className={"nvd-point-tooltip"+(pointY<58?" nvd-point-tooltip-below":"")} style={{left:(pointX/340*100)+"%",top:Math.max(14,Math.min(80,pointY/200*100))+"%",transform:selected===0?(region.direction==="rtl"?"translate(-100%,-50%)":"translate(0,-50%)"):selected===dates.length-1?(region.direction==="rtl"?"translate(0,-50%)":"translate(-100%,-50%)"):"translate(-50%,-50%)"}} aria-hidden="true"><small>{dateLabel(selectedDate)}</small><bdi dir="ltr">{money(mode==="cumulative"?selectedCumulative:selectedDaily)}</bdi></div>
      </div>
-     <div className="nvd-x-axis" dir={region.direction}>{axisIndexes.map(index=><span key={index}>{dateLabel(dates[index])}</span>)}</div>
+     <div className="nvd-x-axis" dir="ltr">{(region.direction==="rtl"?axisIndexes.slice().reverse():axisIndexes).map(index=><span key={index}>{dateLabel(dates[index])}</span>)}</div>
     </div>
     <div className="nvd-y-axis"><small className="nvd-y-unit">{currencyLabel}</small><div className="nvd-y-ticks">{ticks.slice().reverse().map((tick,index)=><span key={index}>{axisMoney(tick)}</span>)}</div></div>
    </div>
@@ -442,7 +441,7 @@ function SpendingPage({items,currency,loc,language,digits,setTab,categoryFilter,
     {weekExpenses.length===0?<p>{text("thisWeekEmpty")}</p>:weekExpenses.length===1?<p>{text("singleExpense")}</p>:low?<><div className="nvd-highlight-value"><bdi dir="ltr">{spendFmt(low.amount)}</bdi></div><p>{low.title||low.category} · {spendDate(low.date)}</p></>:<p>{text("thisWeekEmpty")}</p>}
    </article>
   </div>
-  <div className="nvd-carousel-dots" role="group" aria-label={language==="en"?"Weekly highlights pages":"صفحه‌های نکات هفتگی"}>{[0,1].map(index=><button key={index} type="button" className={highlightIndex===index?"active":""} aria-label={language==="en"?`Show highlight ${index+1}`:`نمایش نکته ${index+1}`} aria-current={highlightIndex===index?"true":undefined} onClick={()=>goToHighlight(index)}/>)}</div>
+  <div className="nvd-carousel-dots" style={{display:"flex",alignItems:"center",justifyContent:"center",gap:6}} role="group" aria-label={language==="en"?"Weekly highlights pages":"صفحه‌های نکات هفتگی"}>{[0,1].map(index=><button key={index} type="button" style={{width:9,height:9,minWidth:9,minHeight:9,padding:0,borderRadius:"50%",border:0,background:highlightIndex===index?"#2878d0":"#cbd5e1"}} className={highlightIndex===index?"active":""} aria-label={language==="en"?`Show highlight ${index+1}`:`نمایش نکته ${index+1}`} aria-current={highlightIndex===index?"true":undefined} onClick={()=>goToHighlight(index)}/>)}</div>
   <section className="nvd-card nvd-category" dir={region.direction}>
    <header><div><small>{text("monthlyBreakdown")}</small><h2>{text("spendingByCategory")}</h2></div><bdi dir="ltr">{spendFmt(currentTotal)}</bdi></header>
    {categoryRows.length?categoryRows.slice(0,6).map(([name,value])=><div className="nvd-category-row" key={name}><div><span>{regionalSystemLabel(name,language)}</span><bdi dir="ltr">{spendFmt(value)}</bdi></div><div className="nvd-category-track"><i style={{width:Math.max(3,value/categoryMax*100)+"%"}}/></div></div>):<p>{text("noCategories")}</p>}
