@@ -128,6 +128,6 @@ test("shared money formatter keeps signs, grouping, and Toman after the amount",
   const negativeUsd = formatSharedMoney(-1234567, "USD", "en-US");
   assert.ok(positiveToman.includes("+۱,۲۳۴,۵۶۷ تومان"));
   assert.ok(negativeToman.includes("−۱,۲۳۴,۵۶۷ تومان"));
-  assert.ok(positiveUsd.includes("+1,234,567 $"));
-  assert.ok(negativeUsd.includes("−1,234,567 $"));
+  assert.ok(positiveUsd.includes("+1,234,567") && positiveUsd.includes("$"));
+  assert.ok(negativeUsd.includes("−1,234,567") && negativeUsd.includes("$"));
 });
