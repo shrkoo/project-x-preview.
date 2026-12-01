@@ -337,7 +337,8 @@ export default function NovyraAssistantCenter(props: Props) {
 
   useEffect(() => () => {
     abortRef.current?.abort();
-    mediaRecorderRef.current?.stop();
+    if (mediaRecorderRef.current) { mediaRecorderRef.current.onstop = null; try { mediaRecorderRef.current.stop(); } catch {} }
+    recognitionRef.current?.stop?.();
     mediaStreamRef.current?.getTracks().forEach(track => track.stop());
     audioPlaybackRef.current?.pause();
     stopRealtimeVoice();
@@ -856,7 +857,7 @@ export default function NovyraAssistantCenter(props: Props) {
       {attachments.length > 0 && <div className="nva-pending-attachments">{attachments.map(item => <span key={item.id}><FileText size={13}/>{item.name}<button type="button" onClick={() => setAttachments(current => current.filter(file => file.id !== item.id))} aria-label={en ? "Remove attachment" : "حذف پیوست"}><X size={13}/></button></span>)}</div>}
       <input ref={fileInputRef} className="nva-file-input" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple onChange={event => void handleFiles(event.target.files)}/>
       <button type="button" className="nva-attach" onClick={() => fileInputRef.current?.click()} disabled={sending} aria-label={en ? "Attach image or PDF" : "پیوست عکس یا PDF"} title={en ? "Attach image or PDF" : "پیوست عکس یا PDF"}><Paperclip size={18}/></button>
-      <button type="button" className="nva-mic" onClick={() => void startDictation()} disabled={sending} aria-label={isRecording ? (en ? "Stop recording" : "توقف ضبط") : (en ? "Start voice message" : "شروع پیام صوتی")} title={isRecording ? (en ? "Stop recording" : "توقف ضبط") : (en ? "Start voice message" : "شروع پیام صوتی")} className={isRecording ? "nva-mic is-recording" : "nva-mic"}><Mic size={18}/></button>
+      <button type="button" onClick={() => void startDictation()} disabled={sending} aria-label={isRecording ? (en ? "Stop recording" : "توقف ضبط") : (en ? "Start voice message" : "شروع پیام صوتی")} title={isRecording ? (en ? "Stop recording" : "توقف ضبط") : (en ? "Start voice message" : "شروع پیام صوتی")} className={isRecording ? "nva-mic is-recording" : "nva-mic"}><Mic size={18}/></button>
       <button type="submit" className="nva-send" disabled={(!draft.trim() && !attachments.length) || sending} aria-label={copy.send} title={copy.send}>
         {sending ? <span className="nva-spinner" aria-hidden="true"/> : <Send size={19}/>}
       </button>
