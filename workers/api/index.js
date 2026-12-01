@@ -1738,7 +1738,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
     if(!env.XAI_API_KEY) return fail("سرویس مکالمه زنده در دسترس نیست.",503);
     const day=new Date().toISOString().slice(0,10);
     const usage=await db.prepare("INSERT INTO ai_daily_usage (user_id,usage_day,request_count,updated_at) VALUES (?,?,1,CURRENT_TIMESTAMP) ON CONFLICT(user_id,usage_day) DO UPDATE SET request_count=request_count+1,updated_at=CURRENT_TIMESTAMP WHERE request_count<30 RETURNING request_count").bind(user.id,day).first();
-    if(!usage) { await cleanupUploadedFiles(); return fail("سهمیه روزانه دستیار هوشمند به پایان رسیده است.",429); }
+    if(!usage) return fail("سهمیه روزانه دستیار هوشمند به پایان رسیده است.",429);
     try {
       const response=await fetch("https://api.x.ai/v1/realtime/client_secrets",{
         method:"POST",
@@ -1880,7 +1880,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
       WHERE request_count<30
       RETURNING request_count
     `).bind(user.id,day).first();
-    if(!usage) return fail("سهمیه روزانه دستیار هوشمند به پایان رسیده است.",429);
+    if(!usage) { await cleanupUploadedFiles(); return fail("سهمیه روزانه دستیار هوشمند به پایان رسیده است.",429); }
     const systemPrompt=[
       "You are HomaAi, a careful personal-finance and business-accounting assistant. Reply in the language of the latest user message. For Persian, use clear natural Persian; for Kurdish, respond in Sorani when appropriate.",
       "Use only supplied financial context, attached documents/images, and general accounting knowledge. The context is partial and is not a complete ledger unless explicitly stated. Never invent balances, transactions, customers, products, tax rules, live research or completed actions.",
