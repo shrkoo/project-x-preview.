@@ -76,6 +76,15 @@ test("assistant expense draft is returned for explicit review and opens the exis
   assert.match(component, /Nothing has been saved yet|هنوز هیچ چیزی ثبت نشده است/);
 });
 
+test("assistant extracts text from selectable PDF invoices before sending them to Groq", () => {
+  assert.match(component, /async function extractPdfText/);
+  assert.match(component, /new DecompressionStream\("deflate"\)/);
+  assert.match(component, /mime: "application\\/pdf"/);
+  assert.match(component, /attachments: sendAttachments\.map\(\(\{ name, mime, dataUrl, text \}\)/);
+  assert.match(worker, /mime==="application\\/pdf"/);
+  assert.match(worker, /typeof item\?\.text==="string"/);
+});
+
 test("assistant backend supports authenticated cloud history, projects, attachments, voice and safe drafts", () => {
   for (const route of [
     'path==="/ai/conversations" && request.method==="GET"',
