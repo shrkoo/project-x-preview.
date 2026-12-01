@@ -546,7 +546,7 @@ export default function NovyraAssistantCenter(props: Props) {
           });
           const transcript = await apiRequest<{ text?: string }>("/ai/stt", {
             method: "POST",
-            body: JSON.stringify({ dataUrl, mime: (recorder.mimeType || "audio/webm").split(";")[0] })
+            body: JSON.stringify({ dataUrl, mime: (recorder.mimeType || "audio/webm").split(";")[0], language: en ? "en" : props.language === "fa" ? "fa" : "auto" })
           });
           if (!transcript.text?.trim()) throw new Error(en ? "No speech was detected." : "گفتاری تشخیص داده نشد.");
           voiceTurnRef.current = true;
