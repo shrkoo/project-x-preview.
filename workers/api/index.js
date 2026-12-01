@@ -1771,7 +1771,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
         textValue=String(result?.text||"").trim();
         detectedLanguage=result?.language||detectedLanguage;
       } else {
-        const result=await env.AI.run("@cf/openai/whisper-large-v3-turbo",{audio:Array.from(bytes),...(language?{language}:{})});
+        const result=await env.AI.run("@cf/openai/whisper-large-v3-turbo",{audio:match[1],...(language?{language}:{})});
         textValue=String(result?.text||result?.transcription_info?.text||"").trim();
         detectedLanguage=result?.language||detectedLanguage;
       }

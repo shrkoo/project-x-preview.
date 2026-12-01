@@ -158,6 +158,7 @@ test("preview health checks every required table with matching placeholders and 
 
 test("Workers AI fallback receives PDF and image analysis appended to the current user message", () => {
   assert.match(worker, /messages:\[\{role:"system",content:systemPrompt\},\.\.\.messages\]/);
+  assert.ok(worker.includes('audio:match[1]'));
   assert.doesNotMatch(worker, /messages:\[\{role:"system",content:systemPrompt\},\.\.\.safeMessages\]/);
 });
 
