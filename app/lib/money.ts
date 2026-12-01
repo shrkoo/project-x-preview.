@@ -33,14 +33,11 @@ export function formatMoney(amount:number,currency:string,locale:string,options:
  const value=Number(amount);if(!Number.isFinite(value))return "—";
  const code=codeOf(currency),language=String(locale||"en").split("-")[0].toLowerCase(),digits=currencyDigits(code);
  const labels=CURRENCY_DISPLAY_LABELS[code];
- if(!labels)return "\u2066"+new Intl.NumberFormat(locale,{style:"currency",currency:code,minimumFractionDigits:digits,maximumFractionDigits:digits}).format(value)+"\u2069";
- const label=labels[language]||labels.en||code,absolute=Math.abs(value),symbolOnly=/^(\$|CA\$|A\$|£|€|₺|₹)$/.test(label);
- const minimumFractionDigits=digits;
- const number=formatMoneyNumber(absolute,locale,language,{minimumFractionDigits,maximumFractionDigits:digits,useGrouping:true});
- const negative=value<0?"−":"";
- const placeBefore=currencySymbolBefore(code,language,locale);
- const rendered=placeBefore?negative+label+(symbolOnly?"":" ")+number:negative+number+" "+label;
- return ["fa","ar","ckb","ps"].includes(language)?"\u2066"+rendered+"\u2069":rendered;
+ const label=labels?.[language]||labels?.en||code,absolute=Math.abs(value);
+ const number=formatMoneyNumber(absolute,locale,language,{minimumFractionDigits:digits,maximumFractionDigits:digits,useGrouping:true});
+ const sign=value<0?"−":"+";
+ const rendered=sign+number+" "+label;
+ return ["fa","ar","ckb","ps"].includes(language)?"\\u2066"+rendered+"\\u2069":rendered;
 }
 export function currencyDisplayLabel(currency:string,language:string):string {const code=codeOf(currency),labels=CURRENCY_DISPLAY_LABELS[code];if(labels)return labels[language]||labels.en||code;try{return new Intl.DisplayNames([language],{type:"currency"}).of(code)||code}catch{return code}}
 export function currencySymbolBefore(currency:string,language:string,locale:string):boolean {
