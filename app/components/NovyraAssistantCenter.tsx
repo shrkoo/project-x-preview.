@@ -295,7 +295,7 @@ export default function NovyraAssistantCenter(props: Props) {
     abortRef.current = controller;
     const timeout = window.setTimeout(() => controller.abort(), 30000);
     try {
-      const result = await apiRequest<{ reply?: string; remainingToday?: number; draft?: ExpenseDraft | null }>("/ai/chat", {
+      const result = await apiRequest<{ reply?: string; remainingToday?: number }>("/ai/chat", {
         method: "POST",
         body: JSON.stringify({
           messages: next.slice(-12).map(message => ({ role: message.role, content: message.content })),
@@ -304,7 +304,7 @@ export default function NovyraAssistantCenter(props: Props) {
           attachments: sendAttachments.map(({ name, mime, dataUrl }) => ({ name, mime, dataUrl }))
         }),
         signal: controller.signal
-      } as RequestInit);
+      } as RequestInit) as { reply?: string; remainingToday?: number; draft?: ExpenseDraft | null };
       if (!result.reply || !result.reply.trim()) throw new Error(copy.unavailable);
       const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: result.reply.trim(), createdAt: Date.now(), ...(result.draft ? { draft: result.draft } : {}) };
       setConversations(current => current.map(item => item.id === conversationId
@@ -316,6 +316,7 @@ export default function NovyraAssistantCenter(props: Props) {
       if (readAloud || voiceTurnRef.current) void speakText(result.reply.trim());
       voiceTurnRef.current = false;
     } catch (cause) {
+      voiceTurnRef.current = false;
       setConnection("error");
       setError(!navigator.onLine ? copy.offline : cause instanceof Error && cause.name === "AbortError" ? copy.timeout : cause instanceof Error ? cause.message : copy.unavailable);
       setRetryPrompt(content);
