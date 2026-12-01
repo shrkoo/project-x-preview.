@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import {
   ArrowLeft, ArrowRight, ArrowUp, BookOpen, BriefcaseBusiness, ChartNoAxesCombined,
-  CheckCircle2, ClipboardList, FileSearch, FileText, History, Plus, ReceiptText,
+  ClipboardList, FileText, History, Plus, ReceiptText,
   Search, ShieldCheck, Sparkles, TrendingDown, Wallet, X, Zap
 } from "lucide-react";
 import { apiRequest } from "../lib/api";
@@ -103,12 +103,6 @@ export default function NovyraAssistantCenter(props: Props) {
   const financialContext = useMemo(() => buildAssistantFinanceContext({
     accountType: props.accountType, currency: props.currency, items: props.items, accounts: props.accounts, now: new Date()
   }), [props.accountType, props.currency, props.items, props.accounts]);
-
-  const totals = useMemo(() => props.items.reduce((sum, item) => {
-    if (item.kind === "income") sum.income += Number(item.amount) || 0;
-    if (item.kind === "expense") sum.expense += Number(item.amount) || 0;
-    return sum;
-  }, { income: 0, expense: 0 }), [props.items]);
 
   useEffect(() => {
     setHistoryReady(false);
