@@ -1708,7 +1708,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
         const clean={id:String(message?.id||crypto.randomUUID()).slice(0,80),role,content,createdAt:Number.isFinite(created)&&created>0?created:Date.now()};
         if(message?.draft?.kind==="expense") {
           const draft=message.draft, amount=Number(draft.amount), date=String(draft.date||"");
-          if(Number.isFinite(amount)&&amount>0&&amount<=1e15&&/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) clean.draft={kind:"expense",title:String(draft.title||"").slice(0,100),amount,date,category:String(draft.category||"").slice(0,48),account:String(draft.account||"").slice(0,48),note:String(draft.note||"").slice(0,300)};
+          if(Number.isFinite(amount)&&amount>0&&amount<=1e15&&/^\d{4}-\d{2}-\d{2}$/.test(date)) clean.draft={kind:"expense",title:String(draft.title||"").slice(0,100),amount,date,category:String(draft.category||"").slice(0,48),account:String(draft.account||"").slice(0,48),note:String(draft.note||"").slice(0,300)};
         }
         return clean;
       }).filter(message=>message.content):[];
