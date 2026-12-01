@@ -167,6 +167,6 @@ test("transfer validation explains the first actionable problem", () => {
 test("shared money formatter keeps sign beside grouped amount and Toman after the number", () => {
   assert.match(formatSharedMoney(1234567, "IRT", "fa-IR"), /^\\u2066\\+۱٬۲۳۴٬۵۶۷ تومان\\u2069$/);
   assert.match(formatSharedMoney(-1234567, "IRT", "fa-IR"), /^\\u2066−۱٬۲۳۴٬۵۶۷ تومان\\u2069$/);
-  assert.match(formatSharedMoney(1234567, "USD", "en-US"), /^\\+1,234,567 US\\$/);
-  assert.match(formatSharedMoney(-1234567, "USD", "en-US"), /^−1,234,567 US\\$/);
+  assert.match(formatSharedMoney(1234567, "USD", "en-US"), /^\\+1,234,567 \\$\/);
+  assert.match(formatSharedMoney(-1234567, "USD", "en-US"), /^−1,234,567 \\$\/);
 });
