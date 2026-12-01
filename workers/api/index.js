@@ -1943,8 +1943,60 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
         reply=String(result?.choices?.[0]?.message?.content||"").trim();
         if(!reply&&draftCall) reply=expenseDraft?"پیش‌نویس هزینه آماده بررسی است. برای تکمیل و ثبت نهایی، آن را در فرم برنامه بازبینی کن.":"برای ساخت پیش‌نویس، عنوان، مبلغ، تاریخ و دسته هزینه باید مشخص باشند. اطلاعات ناقص را بفرست.";
       } else if(env.AI&&typeof env.AI.run==="function") {
-        const result=await env.AI.run("@cf/google/gemma-4-26b-a4b-it",{messages:[{role:"system",content:systemPrompt},...messages],max_tokens:1200});
+        const cloudflareDraftTools=[{
+          name:"prepare_expense_draft",
+          description:"Prepare an expense transaction draft for the user to review in Homa AI. Never save or execute it.",
+          parameters:{
+            type:"object",
+            properties:{
+              title:{type:"string",description:"Short expense title or merchant"},
+              amount:{type:"number",description:"Positive amount in the workspace currency"},
+              date:{type:"string",description:"Transaction date in YYYY-MM-DD format"},
+              category:{type:"string",description:"Expense category"},
+              account:{type:"string",description:"Account name if the user specified one"},
+              note:{type:"string",description:"Optional note"}
+            },
+            required:["title","amount","date","category"],
+            additionalProperties:false
+          }
+        }];
+        let result=await env.AI.run("@cf/google/gemma-4-26b-a4b-it",{
+          messages:[{role:"system",content:systemPrompt},...messages],
+          tools:cloudflareDraftTools,
+          tool_choice:"auto",
+          max_completion_tokens:1800
+        });
+        const draftCall=Array.isArray(result?.tool_calls)?result.tool_calls.find(item=>item?.name==="prepare_expense_draft"):null;
+        if(draftCall) {
+          let args=draftCall.arguments||{};
+          if(typeof args==="string") { try { args=JSON.parse(args); } catch { args={}; } }
+          const title=String(args.title||"").trim().slice(0,100);
+          const amount=Number(args.amount);
+          const date=String(args.date||"");
+          const category=String(args.category||"").trim().slice(0,48);
+          const account=String(args.account||"").trim().slice(0,48);
+          const note=String(args.note||"").trim().slice(0,300);
+          const parsedDate=new Date(date+"T12:00:00Z");
+          const valid=title&&Number.isFinite(amount)&&amount>0&&amount<=1e15&&/^\\d{4}-\\d{2}-\\d{2}$/.test(date)&&!Number.isNaN(parsedDate.getTime())&&parsedDate.toISOString().slice(0,10)===date&&category;
+          const toolOutput=valid
+            ? {status:"draft_ready",message:"Expense draft prepared for user review only. Nothing was saved.",draft:{kind:"expense",title,amount,date,category,account:account||undefined,note:note||undefined}}
+            : {status:"missing_or_invalid_fields",message:"No draft was created. Ask the user for missing or valid title, amount, date and category."};
+          if(valid) expenseDraft=toolOutput.draft;
+          const followup=await env.AI.run("@cf/google/gemma-4-26b-a4b-it",{
+            messages:[
+              {role:"system",content:systemPrompt},
+              ...messages,
+              {role:"assistant",content:JSON.stringify({name:"prepare_expense_draft",arguments:args})},
+              {role:"tool",name:"prepare_expense_draft",content:JSON.stringify(toolOutput)}
+            ],
+            tools:cloudflareDraftTools,
+            tool_choice:"none",
+            max_completion_tokens:1200
+          });
+          if(followup) result=followup;
+        }
         reply=String(result?.response||result?.choices?.[0]?.message?.content||result?.result?.response||"").trim();
+        if(!reply&&draftCall) reply=expenseDraft?"پیش‌نویس هزینه آماده بررسی است. برای تکمیل و ثبت نهایی، آن را در فرم برنامه بازبینی کن.":"برای ساخت پیش‌نویس، عنوان، مبلغ، تاریخ و دسته هزینه باید مشخص باشند. اطلاعات ناقص را بفرست.";
       } else {
         return fail("کلید Groq یا سرویس جایگزین هوش مصنوعی روی Worker تنظیم نشده است.",503);
       }

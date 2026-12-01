@@ -160,3 +160,14 @@ test("Workers AI fallback receives PDF and image analysis appended to the curren
   assert.match(worker, /messages:\[\{role:"system",content:systemPrompt\},\.\.\.messages\]/);
   assert.doesNotMatch(worker, /messages:\[\{role:"system",content:systemPrompt\},\.\.\.safeMessages\]/);
 });
+
+
+test("Cloudflare Gemma fallback supports validated expense drafts without writing to the ledger", () => {
+  assert.match(worker, /tools:cloudflareDraftTools/);
+  assert.match(worker, /tool_choice:"auto"/);
+  assert.match(worker, /result\?\.tool_calls/);
+  assert.match(worker, /status:"draft_ready"/);
+  assert.match(worker, /Nothing was saved\./);
+  assert.match(worker, /tool_choice:"none"/);
+  assert.match(worker, /draft:expenseDraft/);
+});
