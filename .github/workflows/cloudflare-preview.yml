@@ -96,9 +96,17 @@ jobs:
           PREVIEW_WORKER_URL: https://novyra-preview-api.projectx-novyratam.workers.dev
         run: |
           set -euo pipefail
-          response="$(curl --fail --silent --show-error "$PREVIEW_WORKER_URL/api/health")"
+          response=""
+          for attempt in $(seq 1 12); do
+            response="$(curl --fail --silent --show-error "$PREVIEW_WORKER_URL/api/health" || true)"
+            if [ -n "$response" ] && node -e 'try{const d=JSON.parse(process.argv[1]);process.exit(d.ok===true&&d.database==="connected"?0:1)}catch{process.exit(1)}' "$response"; then
+              break
+            fi
+            sleep 5
+          done
+          test -n "$response"
           echo "Preview API health payload: $response"
-          node -e 'const d=JSON.parse(process.argv[1]);const required=["users","sessions","auth_rate_limits","signup_verification_codes","finance_transfers","finance_transactions","accounts","custom_categories","recurring"];const columnTables=["finance_transfers","finance_transactions","accounts","custom_categories","recurring"];if(d.ok!==true||d.service!=="novyra-api"||d.database!=="connected"||required.some(k=>d.tables?.[k]!==true)||columnTables.some(k=>d.columns?.[k]!==true)||d.bindings?.D1!==true||typeof d.secrets?.TURNSTILE!=="boolean"||typeof d.secrets?.EMAIL_PROVIDER!=="boolean"||typeof d.secrets?.GOOGLE_OAUTH!=="boolean"||d.configuration?.SESSION_SECRET_REQUIRED!==false)process.exit(1);console.log("Auth readiness:",JSON.stringify({D1:d.bindings.D1,Turnstile:d.secrets.TURNSTILE,EmailProvider:d.secrets.EMAIL_PROVIDER,GoogleOAuth:d.secrets.GOOGLE_OAUTH,SessionSecretRequired:d.configuration.SESSION_SECRET_REQUIRED}))' "$response"
+          node -e 'const d=JSON.parse(process.argv[1]);const required=["users","sessions","auth_rate_limits","signup_verification_codes","finance_transfers","finance_transactions","accounts","custom_categories","recurring"];const columnTables=["finance_transfers","finance_transactions","accounts","custom_categories","recurring"];if(d.ok!==true||d.service!=="novyra-api"||d.database!=="connected"||required.some(k=>d.tables?.[k]!==true)||columnTables.some(k=>d.columns?.[k]!==true)||d.bindings?.D1!==true||d.bindings?.AI!==true||typeof d.secrets?.AI_TEXT_FALLBACK!=="boolean"||typeof d.secrets?.TURNSTILE!=="boolean"||typeof d.secrets?.EMAIL_PROVIDER!=="boolean"||typeof d.secrets?.GOOGLE_OAUTH!=="boolean"||d.configuration?.SESSION_SECRET_REQUIRED!==false)process.exit(1);console.log("Auth readiness:",JSON.stringify({D1:d.bindings.D1,Turnstile:d.secrets.TURNSTILE,EmailProvider:d.secrets.EMAIL_PROVIDER,GoogleOAuth:d.secrets.GOOGLE_OAUTH,SessionSecretRequired:d.configuration.SESSION_SECRET_REQUIRED}))' "$response"
           options_status="$(curl --silent --output /dev/null --write-out '%{http_code}' --request OPTIONS "$PREVIEW_WORKER_URL/auth/login")"
           test "$options_status" = "204" -o "$options_status" = "200"
           echo "Preview API D1 schema health and auth CORS preflight checks passed."
