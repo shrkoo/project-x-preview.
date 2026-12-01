@@ -2,15 +2,18 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
-  ArrowLeft, ArrowRight, ArrowUp, BookOpen, BriefcaseBusiness, ChartNoAxesCombined,
-  ClipboardList, Copy, FileText, History, MessageCircle, Plus, ReceiptText, Search,
-  Send, ShieldCheck, Sparkles, TrendingDown, Wallet, X, MoreHorizontal, Pencil, Trash2
+  ArrowLeft, ArrowRight, BookOpen, ChartNoAxesCombined, ClipboardList, Copy, FileText,
+  History, MessageCircle, Plus, ReceiptText, Search, Send, ShieldCheck, Sparkles,
+  TrendingDown, Wallet, X, MoreHorizontal, Pencil, Trash2, Paperclip, Mic, Volume2,
+  Menu, Settings, FolderPlus, Folder, SlidersHorizontal, Download, Radio
 } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { buildAssistantFinanceContext, type AssistantAccount, type AssistantTransaction } from "../lib/assistant-context";
 
 type ChatMessage = { id: string; role: "user" | "assistant"; content: string; createdAt: number };
-type Conversation = { id: string; title: string; updatedAt: number; messages: ChatMessage[] };
+type Conversation = { id: string; title: string; updatedAt: number; messages: ChatMessage[]; projectId?: string | null };
+type PendingAttachment = { id: string; name: string; mime: string; size: number; dataUrl: string };
+type AssistantProject = { id: string; name: string; createdAt: number };
 type Props = {
   accountId: string;
   accountName: string;
@@ -29,22 +32,17 @@ type Action = { title: string; description: string; prompt: string; icon: typeof
 const legacyTaskAliases = ["پیداکردن هزینه‌های اضافی", "بررسی موجودی حساب‌ها", "بررسی جریان پول", "پیداکردن تراکنش", "Find avoidable spending", "Check account balances"];
 
 const faActions: Action[] = [
-  { title: "تحلیل وضعیت مالی", description: "تصویر کلی درآمد، هزینه و حساب‌ها", prompt: "وضعیت مالی من را فقط بر اساس داده‌های ثبت‌شده تحلیل کن. دوره، محدودیت داده‌ها و پیشنهادهای عملی را روشن بیان کن." , icon: ChartNoAxesCombined },
-  { title: "گزارش این ماه", description: "مرور درآمد و هزینه‌های ماه جاری", prompt: "گزارش ماه جاری را بر اساس تراکنش‌های ثبت‌شده آماده کن. دوره و روش محاسبه هر عدد را توضیح بده و اگر داده کافی نیست صریح بگو.", icon: FileText },
-  { title: "هزینه‌های اضافی", description: "بررسی هزینه‌های پرتکرار و قابل‌کاهش", prompt: "هزینه‌های ثبت‌شده را از نظر تکرار و امکان کاهش بررسی کن. فقط مواردی را بگو که داده پشتیبان دارند و محدودیت‌ها را مشخص کن.", icon: TrendingDown },
-  { title: "جریان پول", description: "ورودی و خروجی پول در سوابق", prompt: "جریان پول ثبت‌شده را بررسی کن؛ درآمد، هزینه و انتقال را از هم جدا نگه دار و دوره و مبنای هر نتیجه را بنویس.", icon: ClipboardList },
-  { title: "پیدا کردن تراکنش", description: "جست‌وجوی پرداخت یا دریافت ثبت‌شده", prompt: "کمکم کن یک تراکنش را در سوابق پیدا کنم. اگر مشخصات کافی نیست ابتدا درباره تاریخ، مبلغ یا توضیح آن سؤال کن.", icon: Search },
-  { title: "مشاوره کسب‌وکار", description: "پیشنهادهای عملی با توجه به اطلاعات موجود", prompt: "برای بهبود عملکرد مالی کسب‌وکارم پیشنهادهای عملی بده. هر پیشنهاد را از واقعیت ثبت‌شده جدا کن و داده پشتیبان و محدودیتش را بنویس.", icon: BriefcaseBusiness }
+  { title: "فاکتور را بررسی کن", description: "عکس یا PDF را بخوان و اقلام را استخراج کن", prompt: "فاکتور پیوست‌شده را بررسی کن. فروشنده، تاریخ، شماره، اقلام، تعداد، قیمت واحد، مالیات و جمع نهایی را استخراج کن. موارد نامطمئن و اختلاف محاسباتی را مشخص کن؛ چیزی را ثبت نکن.", icon: ReceiptText },
+  { title: "پیش‌نویس ثبت هزینه", description: "اطلاعات هزینه را آماده بررسی کن", prompt: "با اطلاعاتی که می‌دهم یک پیش‌نویس هزینه بساز. اگر مبلغ، تاریخ، دسته یا حساب مشخص نیست سؤال بپرس. قبل از تأیید من هیچ چیزی ثبت نکن.", icon: FileText },
+  { title: "هزینه‌ها را دسته‌بندی کن", description: "الگوی هزینه‌های ثبت‌شده را پیدا کن", prompt: "هزینه‌های ثبت‌شده را بر اساس دسته و دوره گروه‌بندی کن. جمع‌ها را از داده واقعی محاسبه کن و انتقال‌ها را هزینه حساب نکن.", icon: ChartNoAxesCombined },
+  { title: "چرا پول کمتری مانده؟", description: "تغییر موجودی و جریان پول را تحلیل کن", prompt: "با مقایسه دوره‌های قابل‌مقایسه توضیح بده چرا پول کمتری باقی مانده است. فقط از داده‌های موجود استفاده کن و موارد نامشخص را جدا کن.", icon: TrendingDown }
 ];
 const enActions: Action[] = [
-  { title: "Analyze my finances", description: "Income, expenses and account overview", prompt: "Analyze my finances using recorded data only. State the period, limitations and practical next steps.", icon: ChartNoAxesCombined },
-  { title: "This month’s report", description: "Review this month’s income and spending", prompt: "Prepare this month's report from recorded transactions. Explain the period and calculation basis for every number.", icon: FileText },
-  { title: "Extra spending", description: "Find recurring costs that may be reduced", prompt: "Review recorded expenses for recurring and potentially reducible costs. Cite supporting data and limitations.", icon: TrendingDown },
-  { title: "Cash flow", description: "Understand recorded money in and out", prompt: "Review recorded cash flow. Keep income, expenses and transfers separate and explain each period and basis.", icon: ClipboardList },
-  { title: "Find a transaction", description: "Locate a recorded payment or deposit", prompt: "Help me find a transaction in my records. Ask for a date, amount or description if needed.", icon: Search },
-  { title: "Business guidance", description: "Practical ideas grounded in available data", prompt: "Suggest practical ways to improve my business finances. Separate recorded facts from suggestions and state limitations.", icon: BriefcaseBusiness }
+  { title: "Review an invoice", description: "Extract line items from a photo or PDF", prompt: "Review the attached invoice. Extract vendor, date, number, line items, quantities, unit prices, tax and total. Flag uncertainty and arithmetic mismatches; do not save anything.", icon: ReceiptText },
+  { title: "Prepare an expense draft", description: "Collect details for review before saving", prompt: "Prepare an expense draft from the details I provide. Ask for missing amount, date, category or account. Do not save anything before my confirmation.", icon: FileText },
+  { title: "Categorize my expenses", description: "Group recorded spending by category and period", prompt: "Group recorded expenses by category and period. Calculate totals from the supplied data and do not count transfers as expenses.", icon: ChartNoAxesCombined },
+  { title: "Why is less money left?", description: "Compare cash flow across comparable periods", prompt: "Explain why less money is left by comparing comparable periods. Use only available records and separate unknowns.", icon: TrendingDown }
 ];
-
 const makeId = () => Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 9);
 const historyKey = (id: string, type: string) => "homai-assistant-conversations-v2:" + id + ":" + type;
 const legacyKey = (id: string, type: string) => "homai-assistant-history-v1:" + id + ":" + type;
@@ -143,6 +141,8 @@ export default function NovyraAssistantCenter(props: Props) {
   };
 
   const storageKey = historyKey(props.accountId, props.accountType);
+  const projectsKey = "homai-assistant-projects-v1:" + props.accountId + ":" + props.accountType;
+  const preferencesKey = "homai-assistant-preferences-v1:" + props.accountId + ":" + props.accountType;
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
@@ -156,6 +156,17 @@ export default function NovyraAssistantCenter(props: Props) {
   const [renameValue, setRenameValue] = useState("");
   const [retryPrompt, setRetryPrompt] = useState("");
   const [lastCopied, setLastCopied] = useState("");
+  const [attachments, setAttachments] = useState<PendingAttachment[]>([]);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [projects, setProjects] = useState<AssistantProject[]>([]);
+  const [projectFilter, setProjectFilter] = useState<string | null>(null);
+  const [assistantStyle, setAssistantStyle] = useState<"balanced" | "concise" | "detailed">("balanced");
+  const [readAloud, setReadAloud] = useState(false);
+  const [remainingToday, setRemainingToday] = useState<number | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const recognitionRef = useRef<any>(null);
+  const retryAttachmentsRef = useRef<PendingAttachment[]>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -175,13 +186,30 @@ export default function NovyraAssistantCenter(props: Props) {
     setHistoryReady(true);
     setError("");
     setConnection("unknown");
-  }, [props.accountId, props.accountType]);
+    try {
+      const savedProjects = JSON.parse(localStorage.getItem(projectsKey) || "[]");
+      setProjects(Array.isArray(savedProjects) ? savedProjects.filter((item: any) => item && typeof item.id === "string" && typeof item.name === "string").slice(0, 30) : []);
+      const savedPreferences = JSON.parse(localStorage.getItem(preferencesKey) || "{}");
+      setAssistantStyle(savedPreferences.style === "concise" || savedPreferences.style === "detailed" ? savedPreferences.style : "balanced");
+      setReadAloud(savedPreferences.readAloud === true);
+    } catch { setProjects([]); setAssistantStyle("balanced"); setReadAloud(false); }
+  }, [props.accountId, props.accountType, projectsKey, preferencesKey]);
 
   useEffect(() => {
     if (!historyReady) return;
     try { localStorage.setItem(storageKey, JSON.stringify(conversations.slice(0, 100))); }
     catch { setError(en ? "History could not be saved on this device." : "ذخیره تاریخچه روی این دستگاه انجام نشد."); }
   }, [conversations, historyReady, storageKey, en]);
+
+  useEffect(() => {
+    try { localStorage.setItem(projectsKey, JSON.stringify(projects.slice(0, 30))); }
+    catch { setError(en ? "Projects could not be saved on this device." : "ذخیره پروژه‌ها انجام نشد."); }
+  }, [projects, projectsKey, en]);
+
+  useEffect(() => {
+    try { localStorage.setItem(preferencesKey, JSON.stringify({ style: assistantStyle, readAloud })); }
+    catch { /* Preferences remain available for this session. */ }
+  }, [assistantStyle, readAloud, preferencesKey]);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
@@ -218,36 +246,41 @@ export default function NovyraAssistantCenter(props: Props) {
     setActiveId(null); setDraft(""); setError(""); setRetryPrompt(""); setSending(false); setHistoryOpen(false);
   }
 
-  async function sendMessage(raw: string, retry = false, baseOverride?: ChatMessage[]) {
+  async function sendMessage(raw: string, retry = false, baseOverride?: ChatMessage[], sendAttachments: PendingAttachment[] = []) {
     const content = raw.trim().slice(0, 4000);
-    if (!content || sending) return;
+    if ((!content && !sendAttachments.length) || sending) return;
+    const userPrompt = content || (en ? "Please review the attached file(s) and explain what you can extract." : "لطفاً فایل‌های پیوست‌شده را بررسی کن و اطلاعات قابل استخراج را توضیح بده.");
+    const displayContent = userPrompt + (sendAttachments.length ? "\n\n📎 " + sendAttachments.map(item => item.name).join("، ") : "");
     const now = Date.now();
     let conversationId = activeId;
     let conversationMessages = baseOverride || messages;
     if (!conversationId) {
       conversationId = makeId();
-      const created: Conversation = { id: conversationId, title: content.slice(0, 56), updatedAt: now, messages: [] };
+      const created: Conversation = { id: conversationId, title: userPrompt.slice(0, 56), updatedAt: now, messages: [], projectId: projectFilter };
       setConversations(current => [created, ...current].slice(0, 100));
       setActiveId(conversationId);
       conversationMessages = [];
     }
     const userMessage: ChatMessage = retry && conversationMessages.length && conversationMessages[conversationMessages.length - 1].role === "user"
       ? conversationMessages[conversationMessages.length - 1]
-      : { id: makeId(), role: "user", content, createdAt: now };
+      : { id: makeId(), role: "user", content: displayContent, createdAt: now };
     const next = retry && conversationMessages.length && conversationMessages[conversationMessages.length - 1].role === "user"
       ? conversationMessages : [...conversationMessages, userMessage].slice(-40);
     setConversations(current => current.map(item => item.id === conversationId
       ? { ...item, title: item.title || content.slice(0, 56), messages: next, updatedAt: now } : item));
-    setDraft(""); setError(""); setRetryPrompt(content); setSending(true);
+    setDraft(""); setError(""); setRetryPrompt(userPrompt); setSending(true);
+    retryAttachmentsRef.current = sendAttachments;
     const controller = new AbortController();
     abortRef.current = controller;
     const timeout = window.setTimeout(() => controller.abort(), 30000);
     try {
-      const result = await apiRequest<{ reply?: string; remainingToday?: number }>("/ai/chat", {
+      const result = await apiRequest<{ reply?: string; remainingToday?: number; provider?: string }>("/ai/chat", {
         method: "POST",
         body: JSON.stringify({
           messages: next.slice(-12).map(message => ({ role: message.role, content: message.content })),
-          financialContext
+          financialContext,
+          assistantStyle,
+          attachments: sendAttachments.map(({ name, mime, dataUrl }) => ({ name, mime, dataUrl }))
         }),
         signal: controller.signal
       } as RequestInit);
@@ -256,6 +289,10 @@ export default function NovyraAssistantCenter(props: Props) {
       setConversations(current => current.map(item => item.id === conversationId
         ? { ...item, messages: [...next, assistantMessage].slice(-40), updatedAt: Date.now() } : item));
       setConnection("ready");
+      setRemainingToday(typeof result.remainingToday === "number" ? result.remainingToday : null);
+      setAttachments([]);
+      retryAttachmentsRef.current = [];
+      if (readAloud) speakText(result.reply.trim());
     } catch (cause) {
       setConnection("error");
       setError(!navigator.onLine ? copy.offline : cause instanceof Error && cause.name === "AbortError" ? copy.timeout : cause instanceof Error ? cause.message : copy.unavailable);
@@ -280,7 +317,7 @@ export default function NovyraAssistantCenter(props: Props) {
     void sendMessage(prompt, true, base);
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); void sendMessage(draft); }
+  function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); void sendMessage(draft, false, undefined, attachments); }
 
   function selectConversation(id: string) {
     setActiveId(id); setHistoryOpen(false); setError(""); setDraft("");
@@ -297,6 +334,82 @@ export default function NovyraAssistantCenter(props: Props) {
     if (!value) return;
     setConversations(current => current.map(item => item.id === id ? { ...item, title: value } : item));
     setRenameId(null); setRenameValue("");
+  }
+
+  async function handleFiles(fileList: FileList | null) {
+    if (!fileList?.length) return;
+    const allowed = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
+    const picked = Array.from(fileList).slice(0, Math.max(0, 3 - attachments.length));
+    const next: PendingAttachment[] = [];
+    for (const file of picked) {
+      if (!allowed.includes(file.type)) { setError(en ? "Choose a JPG, PNG, WebP image or PDF." : "فقط عکس JPG، PNG، WebP یا فایل PDF انتخاب کن."); continue; }
+      if (file.size > 8 * 1024 * 1024) { setError(en ? "Each attachment must be 8 MB or smaller." : "حجم هر پیوست باید حداکثر ۸ مگابایت باشد."); continue; }
+      try {
+        const dataUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("file_read_failed"));
+          reader.onerror = () => reject(new Error("file_read_failed"));
+          reader.readAsDataURL(file);
+        });
+        next.push({ id: makeId(), name: file.name.slice(0, 120), mime: file.type, size: file.size, dataUrl });
+      } catch { setError(en ? "The selected file could not be read." : "خواندن فایل انتخاب‌شده ممکن نشد."); }
+    }
+    setAttachments(current => [...current, ...next].slice(0, 3));
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  }
+
+  function startDictation() {
+    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognition) { setError(en ? "Voice dictation is not supported by this browser." : "دیکته صوتی در این مرورگر پشتیبانی نمی‌شود."); return; }
+    try {
+      const recognition = new SpeechRecognition();
+      recognition.lang = en ? "en-US" : props.language === "ku" ? "ku" : "fa-IR";
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+      recognition.onresult = (event: any) => {
+        const transcript = event.results?.[0]?.[0]?.transcript;
+        if (transcript) setDraft(current => (current ? current + " " : "") + transcript);
+      };
+      recognition.onerror = () => { setError(en ? "Microphone input was not completed." : "دریافت صدای میکروفون کامل نشد."); };
+      recognition.onend = () => { recognitionRef.current = null; };
+      recognitionRef.current = recognition;
+      recognition.start();
+    } catch { setError(en ? "Could not start microphone input." : "شروع میکروفون ممکن نشد."); }
+  }
+
+  function speakText(value: string) {
+    if (!("speechSynthesis" in window)) { setError(en ? "Speech playback is not supported by this browser." : "پخش صوتی در این مرورگر پشتیبانی نمی‌شود."); return; }
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(value);
+    utterance.lang = en ? "en-US" : props.language === "ku" ? "ku" : "fa-IR";
+    utterance.rate = 0.96;
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function createProject() {
+    const value = window.prompt(en ? "Project name" : "نام پروژه");
+    const name = value?.trim().slice(0, 48);
+    if (!name) return;
+    const project = { id: makeId(), name, createdAt: Date.now() };
+    setProjects(current => [project, ...current].slice(0, 30));
+    setProjectFilter(project.id);
+  }
+
+  function assignProject(conversationId: string, projectId: string | null) {
+    setConversations(current => current.map(item => item.id === conversationId ? { ...item, projectId, updatedAt: Date.now() } : item));
+  }
+
+  function exportHistory() {
+    const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), accountId: props.accountId, conversations, projects }, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url; anchor.download = "homa-ai-assistant-history.json"; anchor.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function clearHistory() {
+    if (!window.confirm(en ? "Delete all assistant conversations on this device for this account?" : "همه گفتگوهای دستیار این حساب از این دستگاه حذف شود؟")) return;
+    setConversations([]); setActiveId(null); localStorage.removeItem(storageKey);
   }
 
   async function copyMessage(message: ChatMessage) {
@@ -321,7 +434,11 @@ export default function NovyraAssistantCenter(props: Props) {
       <label className="nva-sr-only" htmlFor="nva-message">{en ? "Message Homa" : "پیام به هما"}</label>
       <textarea id="nva-message" ref={textareaRef} value={draft} onChange={event => setDraft(event.target.value)}
         placeholder={copy.input} rows={1} maxLength={4000} disabled={sending} />
-      <button type="submit" className="nva-send" disabled={!draft.trim() || sending} aria-label={copy.send} title={copy.send}>
+      {attachments.length > 0 && <div className="nva-pending-attachments">{attachments.map(item => <span key={item.id}><FileText size={13}/>{item.name}<button type="button" onClick={() => setAttachments(current => current.filter(file => file.id !== item.id))} aria-label={en ? "Remove attachment" : "حذف پیوست"}><X size={13}/></button></span>)}</div>}
+      <input ref={fileInputRef} className="nva-file-input" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple onChange={event => void handleFiles(event.target.files)}/>
+      <button type="button" className="nva-attach" onClick={() => fileInputRef.current?.click()} disabled={sending} aria-label={en ? "Attach image or PDF" : "پیوست عکس یا PDF"} title={en ? "Attach image or PDF" : "پیوست عکس یا PDF"}><Paperclip size={18}/></button>
+      <button type="button" className="nva-mic" onClick={startDictation} disabled={sending} aria-label={en ? "Dictate message" : "دیکته صوتی"} title={en ? "Dictate message" : "دیکته صوتی"}><Mic size={18}/></button>
+      <button type="submit" className="nva-send" disabled={(!draft.trim() && !attachments.length) || sending} aria-label={copy.send} title={copy.send}>
         {sending ? <span className="nva-spinner" aria-hidden="true"/> : <Send size={19}/>}
       </button>
     </form>
@@ -339,6 +456,8 @@ export default function NovyraAssistantCenter(props: Props) {
           </div>
         </div>
         <div className="nva-heading-actions">
+          <button type="button" className="nva-menu-trigger" onClick={() => setDrawerOpen(true)} aria-label={en ? "Open assistant menu" : "باز کردن منوی دستیار"}><Menu size={19}/></button>
+          <button type="button" className="nva-settings-trigger" onClick={() => setSettingsOpen(true)} aria-label={en ? "Assistant settings" : "تنظیمات دستیار"}><Settings size={18}/></button>
           <span className={"nva-status " + (connection === "ready" ? "is-ready" : connection === "error" ? "is-error" : "")}>
             <i/>{connection === "ready" ? copy.connectionReady : connection === "error" ? copy.connectionError : copy.connectionUnknown}
           </span>
@@ -421,6 +540,7 @@ export default function NovyraAssistantCenter(props: Props) {
                     ) : <div className="nva-message-content">{message.content}</div>}
                     {message.role === "assistant" && <div className="nva-message-actions">
                       <button type="button" onClick={() => void copyMessage(message)}><Copy size={13}/>{lastCopied === message.id ? copy.copied : copy.copy}</button>
+                      <button type="button" onClick={() => speakText(message.content)}><Volume2 size={13}/>{en ? "Listen" : "شنیدن"}</button>
                       <button type="button" onClick={() => regenerateMessage(message.id)} disabled={sending}><MoreHorizontal size={13}/>{copy.regenerate}</button>
                     </div>}
                   </div>
@@ -436,6 +556,35 @@ export default function NovyraAssistantCenter(props: Props) {
       )}
 
       {composer}
+      {drawerOpen && <div className="nva-drawer-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setDrawerOpen(false); }}>
+        <aside className="nva-drawer" role="dialog" aria-modal="true" aria-label={en ? "Assistant menu" : "منوی دستیار"}>
+          <div className="nva-drawer-head"><span><Sparkles size={18}/>Homa AI</span><button type="button" onClick={() => setDrawerOpen(false)} aria-label={en ? "Close menu" : "بستن منو"}><X size={19}/></button></div>
+          <button type="button" className="nva-drawer-new" onClick={startNewChat}><Plus size={16}/>{copy.newChat}</button>
+          <div className="nva-drawer-links">
+            <button type="button" onClick={() => { setDrawerOpen(false); setSettingsOpen(true); }}><SlidersHorizontal size={17}/>{en ? "Customize assistant" : "سفارشی‌سازی دستیار"}</button>
+            <button type="button" onClick={createProject}><FolderPlus size={17}/>{en ? "New project" : "پروژه جدید"}</button>
+            <button type="button" onClick={() => { setDrawerOpen(false); setError(en ? "Remote control is not connected to a secure backend yet." : "کنترل از راه دور هنوز به سرویس امن متصل نیست."); }}><Radio size={17}/>{en ? "Remote control" : "کنترل از راه دور"}<small>{en ? "Coming soon" : "به‌زودی"}</small></button>
+          </div>
+          <div className="nva-drawer-section-title"><Folder size={15}/>{en ? "Projects" : "پروژه‌ها"}</div>
+          <button type="button" className={!projectFilter ? "nva-project-row active" : "nva-project-row"} onClick={() => { setProjectFilter(null); setDrawerOpen(false); }}>{en ? "All conversations" : "همه گفتگوها"}</button>
+          {projects.map(project => <button type="button" key={project.id} className={projectFilter === project.id ? "nva-project-row active" : "nva-project-row"} onClick={() => { setProjectFilter(project.id); setDrawerOpen(false); }}><Folder size={14}/>{project.name}<small>{conversations.filter(item => item.projectId === project.id).length}</small></button>)}
+          <div className="nva-drawer-section-title"><History size={15}/>{copy.recent}</div>
+          {conversations.filter(item => !projectFilter || item.projectId === projectFilter).slice().sort((a,b)=>b.updatedAt-a.updatedAt).slice(0,5).map(item => <button type="button" className="nva-drawer-chat" key={item.id} onClick={() => { selectConversation(item.id); setDrawerOpen(false); }}>{item.title}</button>)}
+          <button type="button" className="nva-drawer-settings" onClick={() => { setDrawerOpen(false); setSettingsOpen(true); }}><Settings size={17}/>{en ? "Settings" : "تنظیمات"}</button>
+        </aside>
+      </div>}
+      {settingsOpen && <div className="nva-settings-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setSettingsOpen(false); }}>
+        <section className="nva-settings-sheet" role="dialog" aria-modal="true" aria-label={en ? "Assistant settings" : "تنظیمات دستیار"}>
+          <div className="nva-settings-head"><button type="button" onClick={() => setSettingsOpen(false)}><ArrowLeft size={18}/>{en ? "Back" : "بازگشت"}</button><h2>{en ? "Assistant settings" : "تنظیمات دستیار"}</h2></div>
+          <section className="nva-settings-group"><h3>{en ? "Personalization" : "سفارشی‌سازی"}</h3>
+            <label>{en ? "Response detail" : "میزان جزئیات پاسخ"}<select value={assistantStyle} onChange={event => setAssistantStyle(event.target.value as "balanced" | "concise" | "detailed")}><option value="balanced">{en ? "Balanced" : "متعادل"}</option><option value="concise">{en ? "Concise" : "خلاصه"}</option><option value="detailed">{en ? "Detailed" : "با جزئیات"}</option></select></label>
+            <label className="nva-setting-toggle"><span>{en ? "Read answers aloud" : "خواندن پاسخ‌ها با صدا"}</span><input type="checkbox" checked={readAloud} onChange={event => setReadAloud(event.target.checked)}/></label>
+          </section>
+          <section className="nva-settings-group"><h3>{en ? "Usage" : "میزان استفاده"}</h3><p>{remainingToday === null ? (en ? "Usage is shown after the next successful reply." : "میزان باقی‌مانده پس از دریافت پاسخ موفق نمایش داده می‌شود.") : (en ? remainingToday + " messages remaining today." : remainingToday + " پیام تا پایان سهمیه امروز باقی مانده است.")}</p></section>
+          <section className="nva-settings-group"><h3>{en ? "History and data" : "تاریخچه و داده‌ها"}</h3><p>{copy.privacy}</p><div className="nva-settings-actions"><button type="button" onClick={exportHistory}><Download size={15}/>{en ? "Export history" : "خروجی تاریخچه"}</button><button type="button" className="is-danger" onClick={clearHistory}><Trash2 size={15}/>{en ? "Delete all history" : "حذف همه گفتگوها"}</button></div></section>
+          <section className="nva-settings-group"><h3>{en ? "Security and privacy" : "امنیت و حریم خصوصی"}</h3><p>{en ? "Assistant chat history is stored locally in this browser and scoped to the signed-in account. Attachments are sent only with the message and are not stored in local conversation history." : "تاریخچه دستیار در همین مرورگر و جداگانه برای حساب واردشده ذخیره می‌شود. فایل‌های پیوست فقط همراه همان پیام ارسال می‌شوند و در تاریخچه محلی ذخیره نمی‌شوند."}</p></section>
+        </section>
+      </div>}
       {historyOpen && (
         <div className="nva-history-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setHistoryOpen(false); }}>
           <section className="nva-history-sheet" role="dialog" aria-modal="true" aria-label={copy.history}>
@@ -449,6 +598,7 @@ export default function NovyraAssistantCenter(props: Props) {
                   {renameId === item.id ? <form onSubmit={event => { event.preventDefault(); renameConversation(item.id); }}><input autoFocus value={renameValue} onChange={event => setRenameValue(event.target.value)}/><button type="submit">{copy.save}</button><button type="button" onClick={() => setRenameId(null)}>{copy.cancel}</button></form> : <>
                     <button type="button" className="nva-history-select" onClick={() => selectConversation(item.id)}><b>{item.title}</b><small>{item.messages.length} {en ? "messages" : "پیام"}</small></button>
                     <button type="button" className="nva-icon-action" aria-label={copy.rename} onClick={() => { setRenameId(item.id); setRenameValue(item.title); }}><Pencil size={15}/></button>
+                    <select className="nva-project-select" aria-label={en ? "Move to project" : "انتقال به پروژه"} value={item.projectId || ""} onChange={event => assignProject(item.id, event.target.value || null)}><option value="">{en ? "No project" : "بدون پروژه"}</option>{projects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}</select>
                     <button type="button" className="nva-icon-action is-danger" aria-label={copy.delete} onClick={() => deleteConversation(item.id)}><Trash2 size={15}/></button>
                   </>}
                 </article>)}
