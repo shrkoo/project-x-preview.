@@ -85,6 +85,16 @@ test("assistant extracts text from selectable PDF invoices before sending them t
   assert.match(worker, /typeof item\?\.text==="string"/);
 });
 
+test("assistant uploads scanned PDFs privately to Grok with automatic expiry", () => {
+  assert.match(component, /reader\.readAsDataURL\(file\)/);
+  assert.match(component, /try \{ text = await extractPdfText\(file\); \} catch/);
+  assert.match(worker, /https:\/\/api\.x\.ai\/v1\/files/);
+  assert.match(worker, /form\.append\("expires_after","86400"\)/);
+  assert.match(worker, /form\.append\("purpose","assistants"\)/);
+  assert.match(worker, /type:"input_file",file_id:String\(uploaded\.id\)/);
+  assert.match(worker, /lastInput\.content=\[\.\.\.currentContent,\.\.\.xaiFileInputs\]/);
+});
+
 test("assistant backend supports authenticated cloud history, projects, attachments, voice and safe drafts", () => {
   for (const route of [
     'path==="/ai/conversations" && request.method==="GET"',
