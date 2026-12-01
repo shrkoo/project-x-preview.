@@ -14,7 +14,7 @@ import { profilePreferences, readRegionalPreferences } from "../lib/regional-pre
 type ExpenseDraft = { kind: "expense"; title: string; amount: number; date: string; category: string; account?: string; note?: string };
 type ChatMessage = { id: string; role: "user" | "assistant"; content: string; createdAt: number; draft?: ExpenseDraft };
 type Conversation = { id: string; title: string; updatedAt: number; messages: ChatMessage[]; projectId?: string | null };
-type PendingAttachment = { id: string; name: string; mime: string; size: number; dataUrl: string };
+type PendingAttachment = { id: string; name: string; mime: string; size: number; dataUrl: string; text?: string };
 type AssistantProject = { id: string; name: string; createdAt: number; updatedAt?: number };
 type Props = {
   accountId: string;
@@ -49,6 +49,77 @@ const enActions: Action[] = [
   { title: "Why is less money left?", description: "Compare cash flow across comparable periods", prompt: "Explain why less money is left by comparing comparable periods. Use only available records and separate unknowns.", icon: TrendingDown }
 ];
 const makeId = () => Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 9);
+
+
+async function extractPdfText(file: File): Promise<string> {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const source = new TextDecoder("latin1").decode(bytes);
+  const output: string[] = [];
+  const decodeLiteral = (value: string) => value
+    .replace(/\\([nrtbf()\\])/g, (_match, code: string) => ({ n: "\n", r: "\r", t: "\t", b: "\b", f: "\f", "(": "(", ")": ")", "\\": "\\" } as Record<string, string>)[code] ?? code)
+    .replace(/\\([0-7]{1,3})/g, (_match, octal: string) => String.fromCharCode(parseInt(octal, 8)))
+    .replace(/\\\r?\n/g, "");
+  const decodeHex = (value: string) => {
+    const hex = value.replace(/\s/g, "");
+    if (!hex || hex.length % 2 !== 0) return "";
+    const data = new Uint8Array(hex.length / 2);
+    for (let index = 0; index < data.length; index++) data[index] = parseInt(hex.slice(index * 2, index * 2 + 2), 16);
+    if (data.length >= 2 && data[0] === 0xfe && data[1] === 0xff) {
+      let text = "";
+      for (let index = 2; index + 1 < data.length; index += 2) text += String.fromCharCode((data[index] << 8) | data[index + 1]);
+      return text;
+    }
+    return new TextDecoder("latin1").decode(data);
+  };
+  const extractOperators = (content: string) => {
+    const blocks = content.matchAll(/BT([\s\S]*?)ET/g);
+    for (const block of blocks) {
+      const body = block[1];
+      const operators = /\\(((?:\\.|[^\\)])*)\\)\s*Tj|<([0-9A-Fa-f\s]+)>\s*Tj|\\[((?:\\.|[^\]])*)\\]\s*TJ|\\(((?:\\.|[^\\)])*)\\)\s*['"]/g;
+      for (const match of body.matchAll(operators)) {
+        if (match[1] !== undefined) output.push(decodeLiteral(match[1]));
+        else if (match[2] !== undefined) output.push(decodeHex(match[2]));
+        else if (match[3] !== undefined) {
+          const parts = /\\(((?:\\.|[^\\)])*)\\)|<([0-9A-Fa-f\s]+)>/g;
+          for (const part of match[3].matchAll(parts)) output.push(part[1] !== undefined ? decodeLiteral(part[1]) : decodeHex(part[2] || ""));
+        } else if (match[4] !== undefined) output.push(decodeLiteral(match[4]));
+      }
+    }
+  };
+  const streamPattern = /stream\r?\n/g;
+  let streamMatch: RegExpExecArray | null;
+  let inspected = 0;
+  while ((streamMatch = streamPattern.exec(source)) && inspected < 80 && output.join("").length < 18000) {
+    inspected++;
+    const streamStart = streamMatch.index + streamMatch[0].length;
+    const streamEnd = source.indexOf("endstream", streamStart);
+    if (streamEnd < 0) break;
+    let byteEnd = streamEnd;
+    while (byteEnd > streamStart && (bytes[byteEnd - 1] === 10 || bytes[byteEnd - 1] === 13)) byteEnd--;
+    const dictionary = source.slice(Math.max(0, streamMatch.index - 1200), streamMatch.index);
+    let decoded: string;
+    const streamBytes = bytes.slice(streamStart, byteEnd);
+    if (/\/FlateDecode\b/.test(dictionary)) {
+      try {
+        const decompressed = new Blob([streamBytes]).stream().pipeThrough(new DecompressionStream("deflate"));
+        decoded = new TextDecoder("latin1").decode(await new Response(decompressed).arrayBuffer());
+      } catch {
+        streamPattern.lastIndex = streamEnd + 9;
+        continue;
+      }
+    } else {
+      decoded = new TextDecoder("latin1").decode(streamBytes);
+    }
+    extractOperators(decoded);
+    streamPattern.lastIndex = streamEnd + 9;
+  }
+  const text = output.join(" ").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 18000);
+  const readable = (text.match(/[A-Za-z0-9\u0600-\u06ff]/g) || []).length;
+  if (text.length < 20 || readable < Math.min(12, Math.ceil(text.length * 0.08))) {
+    throw new Error("pdf_text_unavailable");
+  }
+  return text;
+}
 
 function normalizeExpenseDraft(value: any): ExpenseDraft | undefined {
   if (!value || value.kind !== "expense") return undefined;
@@ -412,7 +483,7 @@ export default function NovyraAssistantCenter(props: Props) {
           messages: next.slice(-12).map(message => ({ role: message.role, content: message.content })),
           financialContext: getFinancialContext(),
           assistantStyle,
-          attachments: sendAttachments.map(({ name, mime, dataUrl }) => ({ name, mime, dataUrl }))
+          attachments: sendAttachments.map(({ name, mime, dataUrl, text }) => ({ name, mime, dataUrl, ...(text ? { text } : {}) }))
         }),
         signal: controller.signal
       } as RequestInit) as { reply?: string; remainingToday?: number; draft?: ExpenseDraft | null };
@@ -481,14 +552,23 @@ export default function NovyraAssistantCenter(props: Props) {
       if (!allowed.includes(file.type)) { setError(en ? "Choose a JPG, PNG, WebP image or PDF." : "فقط عکس JPG، PNG، WebP یا فایل PDF انتخاب کن."); continue; }
       if (file.size > 8 * 1024 * 1024) { setError(en ? "Each attachment must be 8 MB or smaller." : "حجم هر پیوست باید حداکثر ۸ مگابایت باشد."); continue; }
       try {
-        const dataUrl = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("file_read_failed"));
-          reader.onerror = () => reject(new Error("file_read_failed"));
-          reader.readAsDataURL(file);
-        });
-        next.push({ id: makeId(), name: file.name.slice(0, 120), mime: file.type, size: file.size, dataUrl });
-      } catch { setError(en ? "The selected file could not be read." : "خواندن فایل انتخاب‌شده ممکن نشد."); }
+        if (file.type === "application/pdf") {
+          const text = await extractPdfText(file);
+          next.push({ id: makeId(), name: file.name.slice(0, 120), mime: "application/pdf", size: file.size, dataUrl: "", text });
+        } else {
+          const dataUrl = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("file_read_failed"));
+            reader.onerror = () => reject(new Error("file_read_failed"));
+            reader.readAsDataURL(file);
+          });
+          next.push({ id: makeId(), name: file.name.slice(0, 120), mime: file.type, size: file.size, dataUrl });
+        }
+      } catch (cause) {
+        setError(cause instanceof Error && cause.message === "pdf_text_unavailable"
+          ? (en ? "This PDF has no readable text layer. Upload clear page images instead." : "این PDF لایه متن قابل‌خواندن ندارد؛ تصویر واضح صفحه‌ها را ارسال کن.")
+          : (en ? "The selected file could not be read." : "خواندن فایل انتخاب‌شده ممکن نشد."));
+      }
     }
     setAttachments(current => [...current, ...next].slice(0, 3));
     if (fileInputRef.current) fileInputRef.current.value = "";
