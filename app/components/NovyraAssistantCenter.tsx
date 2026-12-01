@@ -63,6 +63,9 @@ function normalizeExpenseDraft(value: any): ExpenseDraft | undefined {
   return { kind: "expense", title, amount, date, category, ...(account ? { account } : {}), ...(note ? { note } : {}) };
 }
 
+const historyKey = (id: string, type: string) => "homai-assistant-conversations-v2:" + id + ":" + type;
+const legacyKey = (id: string, type: string) => "homai-assistant-history-v1:" + id + ":" + type;
+
 function readConversations(accountId: string, accountType: "personal" | "business"): Conversation[] {
   try {
     const raw = localStorage.getItem(historyKey(accountId, accountType));
@@ -645,7 +648,7 @@ export default function NovyraAssistantCenter(props: Props) {
       processor.connect(gain);
       gain.connect(audioContext.destination);
       const ws = new WebSocket("wss://api.x.ai/v1/realtime?model=grok-voice-latest", ["xai-client-secret." + token.value]);
-      const live = { ws, stream, audioContext, source, processor, gain, queued: [] as string[], sessionReady: false, nextPlayTime: 0 };
+      const live = { ws, stream, audioContext, source, processor, gain, queued: [] as string[], sessionReady: false, nextPlayTime: 0, timeout: 0 as number };
       liveVoiceRef.current = live;
       live.timeout = window.setTimeout(() => {
         if (liveVoiceRef.current === live) {
