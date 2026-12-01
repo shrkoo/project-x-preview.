@@ -8,6 +8,7 @@ on:
       - fix/shared-calendar-picker-all-pages
       - fix/persistent-login-and-device-unlock
       - fix/homa-mobile-ux-root-causes
+      - fix/homa-finance-ux-deep
   workflow_dispatch:
 
 permissions:
