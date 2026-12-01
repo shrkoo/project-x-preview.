@@ -255,7 +255,7 @@ for (const viewport of [{ width: 360, height: 640 }, { width: 390, height: 844 }
     const text = (await link.locator("strong").innerText()).replace(/[\u2066-\u2069]/g, "");
     expect(text).toContain("۱۰۰,۰۰۰\u00A0تومان");
     const geometry = await link.evaluate(element => {
-      const label = element.querySelector("span")!.getBoundingClientRect();
+      const label = element.querySelector("b")!.getBoundingClientRect();
       const amount = element.querySelector("strong")!.getBoundingClientRect();
       return { labelBottom: label.bottom, amountTop: amount.top, amountBottom: amount.bottom, linkBottom: element.getBoundingClientRect().bottom, width: element.getBoundingClientRect().width, scrollWidth: element.scrollWidth, clientWidth: element.clientWidth };
     });
