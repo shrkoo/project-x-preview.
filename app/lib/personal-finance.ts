@@ -124,3 +124,9 @@ export function transferValidationMessage(amount: number, accounts: string[], fr
   if (from === to) return "حساب مبدأ و مقصد باید متفاوت باشند";
   return null;
 }
+
+/** Keep historical transaction account names from resurrecting remotely deleted accounts. */
+export function filterDeletedAccountNames(names: string[], deletedNames: Iterable<string>): string[] {
+  const deleted = new Set(Array.from(deletedNames, name => String(name).trim()).filter(Boolean));
+  return names.filter(name => !deleted.has(name));
+}
