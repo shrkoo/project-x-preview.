@@ -1943,7 +1943,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
         reply=String(result?.choices?.[0]?.message?.content||"").trim();
         if(!reply&&draftCall) reply=expenseDraft?"پیش‌نویس هزینه آماده بررسی است. برای تکمیل و ثبت نهایی، آن را در فرم برنامه بازبینی کن.":"برای ساخت پیش‌نویس، عنوان، مبلغ، تاریخ و دسته هزینه باید مشخص باشند. اطلاعات ناقص را بفرست.";
       } else if(env.AI&&typeof env.AI.run==="function") {
-        const result=await env.AI.run("@cf/google/gemma-4-26b-a4b-it",{messages:[{role:"system",content:systemPrompt},...safeMessages],max_tokens:1200});
+        const result=await env.AI.run("@cf/google/gemma-4-26b-a4b-it",{messages:[{role:"system",content:systemPrompt},...messages],max_tokens:1200});
         reply=String(result?.response||result?.choices?.[0]?.message?.content||result?.result?.response||"").trim();
       } else {
         return fail("کلید Groq یا سرویس جایگزین هوش مصنوعی روی Worker تنظیم نشده است.",503);

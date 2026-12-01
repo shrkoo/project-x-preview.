@@ -154,3 +154,9 @@ test("preview health checks every required table with matching placeholders and 
   }
   assert.match(health, /databaseOk = requiredTables\.every\(name => tables\[name\] && columns\[name\]\)/);
 });
+
+
+test("Workers AI fallback receives PDF and image analysis appended to the current user message", () => {
+  assert.match(worker, /messages:\[\{role:"system",content:systemPrompt\},\.\.\.messages\]/);
+  assert.doesNotMatch(worker, /messages:\[\{role:"system",content:systemPrompt\},\.\.\.safeMessages\]/);
+});
