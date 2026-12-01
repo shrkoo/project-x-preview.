@@ -179,7 +179,7 @@ function SpendingDailyChart({monthDates,dailyValues,cumulativeValues,digits,regi
  const area=path?path+" L "+chxX(Math.max(1,dates.length),Math.max(1,dates.length),region.direction)+" 168 L "+chxX(1,Math.max(1,dates.length),region.direction)+" 168 Z":"";
  const axisIndexes=[0,Math.round((dates.length-1)/4),Math.round((dates.length-1)/2),Math.round((dates.length-1)*3/4),dates.length-1].filter((value,index,array)=>array.indexOf(value)===index);
  const pointX=chxX(selected+1,Math.max(1,dates.length),region.direction),pointY=chxY(plotted,niceMax);
- const selectFromPointer=(clientX:number,element:HTMLDivElement)=>{const bounds=element.getBoundingClientRect();let ratio=Math.max(0,Math.min(1,(clientX-bounds.left)/Math.max(1,bounds.width)));if(region.direction==="rtl")ratio=1-ratio;setSelectedIndex(Math.round(ratio*Math.max(0,dates.length-1)))};
+ const selectFromPointer=(clientX:number,element:HTMLDivElement)=>{const bounds=element.getBoundingClientRect();const chartX=Math.max(20,Math.min(292,((clientX-bounds.left)/Math.max(1,bounds.width))*340));let closest=0,closestDistance=Infinity;for(let index=0;index<dates.length;index++){const distance=Math.abs(chxX(index+1,Math.max(1,dates.length),region.direction)-chartX);if(distance<closestDistance){closest=index;closestDistance=distance}}setSelectedIndex(closest)};
  const dateLabel=(value:string)=>new Intl.DateTimeFormat(localeForPreferences({...region,language,numberSystem:digits}),{day:"numeric",month:"short",calendar:region.calendar,numberingSystem:digits}).format(new Date(value+"T12:00:00"));
  return <>
   <section className="nvd-card nvd-chart-card">
