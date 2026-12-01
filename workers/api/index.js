@@ -1854,12 +1854,37 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
     const groqKey=env.GROQ_API_KEY;
     const messages=safeMessages.map(item=>({role:item.role,content:item.content}));
     const lastUser=messages.length-1;
+    const day=new Date().toISOString().slice(0,10);
+    const usage=await db.prepare("INSERT INTO ai_daily_usage (user_id,usage_day,request_count,updated_at) VALUES (?,?,1,CURRENT_TIMESTAMP) ON CONFLICT(user_id,usage_day) DO UPDATE SET request_count=request_count+1,updated_at=CURRENT_TIMESTAMP WHERE request_count<30 RETURNING request_count").bind(user.id,day).first();
+    if(!usage) return fail("سهمیه روزانه دستیار هوشمند به پایان رسیده است.",429);
+    const xaiFileInputs=[];
     let imageCount=0;
     for(const item of rawAttachments) {
       const mime=String(item?.mime||"").toLowerCase();
       if(mime==="application/pdf") {
+        const dataUrl=String(item?.dataUrl||"");
+        const pdfMatch=dataUrl.match(/^data:application\\/pdf;base64,([A-Za-z0-9+/=]+)$/);
+        if(xaiKey&&pdfMatch&&pdfMatch[1].length<=11_300_000) {
+          const binary=atob(pdfMatch[1]),bytes=new Uint8Array(binary.length);
+          for(let index=0;index<binary.length;index++) bytes[index]=binary.charCodeAt(index);
+          const form=new FormData();
+          form.append("expires_after","86400");
+          form.append("purpose","assistants");
+          const filename=String(item?.name||"invoice.pdf").replace(/[\\/\\\\]/g,"_").slice(0,120)||"invoice.pdf";
+          form.append("file",new Blob([bytes],{type:"application/pdf"}),filename);
+          const upload=await fetch("https://api.x.ai/v1/files",{method:"POST",headers:{Authorization:"Bearer "+xaiKey},body:form});
+          if(!upload.ok) {
+            const detail=(await upload.text()).slice(0,240);
+            console.error("novyra-xai-pdf-upload-error",upload.status,detail);
+            return fail("بارگذاری PDF برای تحلیل ناموفق بود. دوباره تلاش کن.",502);
+          }
+          const uploaded=await upload.json();
+          if(!uploaded?.id) return fail("شناسه فایل PDF از سرویس تحلیل دریافت نشد.",502);
+          xaiFileInputs.push({type:"input_file",file_id:String(uploaded.id)});
+          continue;
+        }
         const extracted=typeof item?.text==="string"?item.text.trim().slice(0,18000):"";
-        if(!extracted) return fail("این PDF هنوز متن قابل‌خواندن ندارد. فعلاً عکس صفحه‌های فاکتور را ارسال کن.",415);
+        if(!extracted) return fail("این PDF متن قابل‌خواندن ندارد و سرویس تحلیل فایل در دسترس نیست. عکس صفحه‌ها را ارسال کن.",415);
         const addition="\\n\\nPDF TEXT ("+String(item?.name||"document").slice(0,100)+"):\\n"+extracted;
         const content=messages[lastUser].content;
         messages[lastUser].content=typeof content==="string"?content+addition:[...content,{type:"text",text:addition}];
@@ -1883,9 +1908,6 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
       if(typeof content==="string") messages[lastUser].content=[{type:"text",text:content}];
       messages[lastUser].content.push({type:"image_url",image_url:{url:item.dataUrl}});
     }
-    const day=new Date().toISOString().slice(0,10);
-    const usage=await db.prepare("INSERT INTO ai_daily_usage (user_id,usage_day,request_count,updated_at) VALUES (?,?,1,CURRENT_TIMESTAMP) ON CONFLICT(user_id,usage_day) DO UPDATE SET request_count=request_count+1,updated_at=CURRENT_TIMESTAMP WHERE request_count<30 RETURNING request_count").bind(user.id,day).first();
-    if(!usage) return fail("سهمیه روزانه دستیار هوشمند به پایان رسیده است.",429);
     const systemPrompt=[
       "You are Homa AI, a careful personal-finance and business-accounting assistant. Reply in the language of the latest user message. For Persian, use clear natural Persian; for Kurdish, respond in Sorani when appropriate.",
       "Use only supplied financial context and general accounting knowledge. The context is partial and is not a complete ledger unless explicitly stated. Never invent balances, transactions, customers, products, tax rules, live research or completed actions.",
@@ -1925,6 +1947,11 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
             part?.type==="image_url"?{type:"input_image",image_url:part.image_url?.url,detail:"high"}:{type:"input_text",text:String(part?.text||"")}
           )
         }))];
+        if(xaiFileInputs.length) {
+          const lastInput=xaiInput[xaiInput.length-1];
+          const currentContent=typeof lastInput.content==="string"?[{type:"input_text",text:lastInput.content}]:lastInput.content;
+          lastInput.content=[...currentContent,...xaiFileInputs];
+        }
         const response=await fetch("https://api.x.ai/v1/responses",{
           method:"POST",
           headers:{Authorization:"Bearer "+xaiKey,"Content-Type":"application/json"},
