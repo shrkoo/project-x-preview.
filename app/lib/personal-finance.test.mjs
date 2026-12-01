@@ -191,4 +191,9 @@ test("RTL cumulative chart geometry keeps ascending dates and values aligned rig
   assert.deepEqual(series.cumulativeValues.slice(-7), [0,0,0,1_270_010,1_270_010,1_270_010,1_320_010]);
   assert.equal(series.dates.slice(-7).length,7); assert.equal(series.dates.slice(-30).length,10);
   assert.equal(series.dailyValues[6],1_270_010); assert.equal(series.dailyValues[9],50_000);
+  const last7Daily=series.dailyValues.slice(-7),last7Cumulative=series.cumulativeValues.slice(-7);
+  assert.equal(last7Daily.length,7); assert.equal(last7Cumulative.length,7);
+  assert.deepEqual(last7Daily,[0,1_270_010,0,0,0,0,50_000]);
+  assert.deepEqual(last7Cumulative,[0,1_270_010,1_270_010,1_270_010,1_270_010,1_270_010,1_320_010]);
+  assert.equal(series.dailyValues.reduce((sum,value)=>sum+value,0),1_320_010);
 });
