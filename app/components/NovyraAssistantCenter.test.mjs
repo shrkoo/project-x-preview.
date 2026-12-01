@@ -136,11 +136,11 @@ test("assistant supplies the selected regional calendar and Groq converts dates 
 
 
 test("assistant provider selection never reuses an xAI key for Groq and has real Cloudflare fallbacks", () => {
-  assert.doesNotMatch(worker, /env\\.GROQ_API_KEY\\s*\\|\\|\\s*env\\.XAI_API_KEY/);
-  assert.match(worker, /GROQ_API_KEY: Boolean\\(env\\.GROQ_API_KEY\\)/);
-  assert.match(worker, /openai\\/gpt-oss-20b/);
-  assert.match(worker, /@cf\\/openai\\/whisper-large-v3-turbo/);
-  assert.match(worker, /@cf\\/moondream\\/moondream3\\.1-9B-A2B/);
+  assert.doesNotMatch(worker, /env\.GROQ_API_KEY\s*\|\|\s*env\.XAI_API_KEY/);
+  assert.match(worker, /GROQ_API_KEY: Boolean\(env\.GROQ_API_KEY\)/);
+  assert.match(worker, /openai\/gpt-oss-20b/);
+  assert.match(worker, /@cf\/openai\/whisper-large-v3-turbo/);
+  assert.match(worker, /@cf\/moondream\/moondream3\.1-9B-A2B/);
   assert.match(worker, /AI_TEXT_FALLBACK/);
-  assert.match(worker, /provider:groqKey\\?"groq":"workers-ai"/);
+  assert.match(worker, /provider:groqKey\?"groq":"workers-ai"/);
 });
