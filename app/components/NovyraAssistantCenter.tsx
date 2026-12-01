@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { buildAssistantFinanceContext, type AssistantAccount, type AssistantTransaction } from "../lib/assistant-context";
+import { profilePreferences, readRegionalPreferences } from "../lib/regional-preferences";
 
 type ExpenseDraft = { kind: "expense"; title: string; amount: number; date: string; category: string; account?: string; note?: string };
 type ChatMessage = { id: string; role: "user" | "assistant"; content: string; createdAt: number; draft?: ExpenseDraft };
@@ -234,10 +235,14 @@ export default function NovyraAssistantCenter(props: Props) {
   const activeConversation = conversations.find(item => item.id === activeId) || null;
   const messages = activeConversation?.messages || [];
   const financeSummary = useMemo(() => summarizeToday(props.items, props.accounts, en, props.currency, props.periodStart, props.periodEnd), [props.items, props.accounts, en, props.currency, props.periodStart, props.periodEnd]);
-  const financialContext = useMemo(() => buildAssistantFinanceContext({
-    accountType: props.accountType, currency: props.currency, items: props.items, accounts: props.accounts, now: new Date(),
-    periodStart: props.periodStart, periodEnd: props.periodEnd, asOfDate: props.asOfDate
-  }), [props.accountType, props.currency, props.items, props.accounts, props.periodStart, props.periodEnd, props.asOfDate]);
+  function getFinancialContext() {
+    const regional = readRegionalPreferences(profilePreferences("US"));
+    return buildAssistantFinanceContext({
+      accountType: props.accountType, currency: props.currency, items: props.items, accounts: props.accounts, now: new Date(),
+      periodStart: props.periodStart, periodEnd: props.periodEnd, asOfDate: props.asOfDate,
+      calendar: regional.calendar, dateFormat: regional.dateFormat
+    });
+  }
 
   useEffect(() => {
     setHistoryReady(false);
@@ -409,7 +414,7 @@ export default function NovyraAssistantCenter(props: Props) {
         method: "POST",
         body: JSON.stringify({
           messages: next.slice(-12).map(message => ({ role: message.role, content: message.content })),
-          financialContext,
+          financialContext: getFinancialContext(),
           assistantStyle,
           attachments: sendAttachments.map(({ name, mime, dataUrl }) => ({ name, mime, dataUrl }))
         }),
