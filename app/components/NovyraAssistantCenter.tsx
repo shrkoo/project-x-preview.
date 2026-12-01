@@ -329,7 +329,7 @@ export default function NovyraAssistantCenter(props: Props) {
             {financeSummary.hasData ? (
               <ul>{financeSummary.insights.map((item, index) => <li key={index}>{item}</li>)}</ul>
             ) : <p className="nva-summary-empty">{copy.summaryEmpty}</p>}
-            <div className="nva-summary-foot"><span><ReceiptText size={14}/>{financeSummary.transactionCount} {en ? "this-month transactions" : "تراکنش این ماه"}</span><span><Wallet size={14}/>{financeSummary.balanceCount} {en ? "accounts with balances" : "حساب دارای موجودی"}</span></div>
+            <p className="nva-summary-method">{en ? "Method: sum of recorded income and expense transactions for the current month; transfers are kept separate." : "روش محاسبه: جمع تراکنش‌های درآمد و هزینه ماه جاری؛ انتقال‌ها جدا از درآمد و هزینه هستند."}</p><div className="nva-summary-foot"><span><ReceiptText size={14}/>{financeSummary.transactionCount} {en ? "this-month transactions" : "تراکنش این ماه"}</span><span><Wallet size={14}/>{financeSummary.balanceCount} {en ? "accounts with balances" : "حساب دارای موجودی"}</span></div>
           </section>
 
           <section className="nva-quick-section">
