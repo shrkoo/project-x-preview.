@@ -175,7 +175,7 @@ test("Cloudflare Gemma fallback supports validated expense drafts without writin
 
 test("Cloudflare Gemma supports both native and OpenAI-compatible function-call response shapes", () => {
   assert.ok(worker.includes("result?.choices?.[0]?.message?.tool_calls"));
-  assert.ok(worker.includes("draftCall.function?.name"));
+  assert.ok(worker.includes("item?.function?.name"));
   assert.ok(worker.includes("draftCall.function?.arguments"));
   assert.ok(worker.includes("tool_call_id:draftCall.id"));
 });
