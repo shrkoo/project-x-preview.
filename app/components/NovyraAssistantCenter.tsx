@@ -994,7 +994,7 @@ export default function NovyraAssistantCenter(props: Props) {
           <div className="nva-drawer-links">
             <button type="button" onClick={() => { setDrawerOpen(false); setSettingsOpen(true); }}><SlidersHorizontal size={17}/>{en ? "Customize assistant" : "سفارشی‌سازی دستیار"}</button>
             <button type="button" onClick={createProject}><FolderPlus size={17}/>{en ? "New project" : "پروژه جدید"}</button>
-            <button type="button" onClick={() => { setDrawerOpen(false); setError(en ? "Remote control is not connected to a secure backend yet." : "کنترل از راه دور هنوز به سرویس امن متصل نیست."); }}><Radio size={17}/>{en ? "Remote control" : "کنترل از راه دور"}<small>{en ? "Coming soon" : "به‌زودی"}</small></button>
+            <button type="button" onClick={() => { setDrawerOpen(false); setSettingsOpen(true); }}><Radio size={17}/>{en ? "Sync across devices" : "همگام‌سازی بین دستگاه‌ها"}<small>{cloudSyncStatus === "ready" ? (en ? "Active" : "فعال") : cloudSyncStatus === "syncing" ? (en ? "Syncing" : "در حال همگام‌سازی") : (en ? "Offline" : "آفلاین")}</small></button>
           </div>
           <div className="nva-drawer-section-title"><Folder size={15}/>{en ? "Projects" : "پروژه‌ها"}</div>
           <button type="button" className={!projectFilter ? "nva-project-row active" : "nva-project-row"} onClick={() => { setProjectFilter(null); setDrawerOpen(false); }}>{en ? "All conversations" : "همه گفتگوها"}</button>
