@@ -1538,3 +1538,18 @@ main.nv-finance .homai-header-brand .nf-brand-wordmark{
 .nv-finance.nv-assistant-active>.nf-shell>.nf-main>.nf-page-top{display:none!important}
 
 .nv-finance.nv-assistant-active .nva-summary-method{margin:0;padding-top:8px;border-top:1px solid #ffffff45;color:#ffffffdf;font-size:9px;line-height:1.65}
+
+/* Respect the app's explicit dark theme without touching global styles. */
+.nv-finance.nv-assistant-active[data-theme='dark']{background:linear-gradient(180deg,#172536 0%,#101923 38%,var(--bg,#0c0d12) 100%)!important;color:var(--ink,#f6f6fb)!important}
+.nv-finance.nv-assistant-active[data-theme='dark'] .nva-heading h1,.nv-finance.nv-assistant-active[data-theme='dark'] .nva-section-heading h2{color:var(--ink,#f6f6fb)!important}
+.nv-finance.nv-assistant-active[data-theme='dark'] .nva-heading p,.nv-finance.nv-assistant-active[data-theme='dark'] .nva-eyebrow,.nv-finance.nv-assistant-active[data-theme='dark'] .nva-section-heading p,.nv-finance.nv-assistant-active[data-theme='dark'] .nva-privacy-note{color:var(--muted,#969aaa)!important}
+.nv-finance.nv-assistant-active[data-theme='dark'] .nva-history-trigger,.nv-finance.nv-assistant-active[data-theme='dark'] .nva-status,.nv-finance.nv-assistant-active[data-theme='dark'] .nva-action-card,.nv-finance.nv-assistant-active[data-theme='dark'] .nva-recent-item,.nv-finance.nv-assistant-active[data-theme='dark'] .nva-suggestion-chips button,.nv-finance.nv-assistant-active[data-theme='dark'] .nva-accounting-chip{background:var(--surface,#14161e)!important;border-color:var(--line,#292d3a)!important;color:var(--ink,#f6f6fb)!important}
+.nv-finance.nv-assistant-active[data-theme='dark'] .nva-action-text b,.nv-finance.nv-assistant-active[data-theme='dark'] .nva-recent-copy b{color:var(--ink,#f6f6fb)!important}
+.nv-finance.nv-assistant-active[data-theme='dark'] .nva-action-text small,.nv-finance.nv-assistant-active[data-theme='dark'] .nva-recent-copy small{color:var(--muted,#969aaa)!important}
+.nv-finance.nv-assistant-active[data-theme='dark'] .nva-chat-panel,.nv-finance.nv-assistant-active[data-theme='dark'] .nva-answer-card,.nv-finance.nv-assistant-active[data-theme='dark'] .nva-message-content,.nv-finance.nv-assistant-active[data-theme='dark'] .nva-composer-fixed,.nv-finance.nv-assistant-active[data-theme='dark'] .nva-history-sheet{background:var(--surface,#14161e)!important;border-color:var(--line,#292d3a)!important;color:var(--ink,#f6f6fb)!important}
+.nv-finance.nv-assistant-active[data-theme='dark'] .nva-answer-card .nva-message-content{background:transparent!important;color:var(--ink,#f6f6fb)!important}
+.nv-finance.nv-assistant-active[data-theme='dark'] .nva-answer-meta,.nv-finance.nv-assistant-active[data-theme='dark'] .nva-chat-topline{border-color:var(--line,#292d3a)!important;color:var(--muted,#969aaa)!important}
+.nv-finance.nv-assistant-active[data-theme='dark'] .nva-history-head h2,.nv-finance.nv-assistant-active[data-theme='dark'] .nva-history-select{color:var(--ink,#f6f6fb)!important}
+.nv-finance.nv-assistant-active[data-theme='dark'] .nva-history-item,.nv-finance.nv-assistant-active[data-theme='dark'] .nva-history-search,.nv-finance.nv-assistant-active[data-theme='dark'] .nva-history-head button{background:var(--surface2,#1b1e29)!important;border-color:var(--line,#292d3a)!important;color:var(--ink,#f6f6fb)!important}
+.nv-finance.nv-assistant-active[data-theme='dark'] .nva-history-search input,.nv-finance.nv-assistant-active[data-theme='dark'] .nva-composer-fixed textarea{color:var(--ink,#f6f6fb)!important}
+.nv-finance.nv-assistant-active[data-theme='dark'] .nva-message.from-user .nva-message-content{background:linear-gradient(135deg,#2f80ed,#58a9ef)!important;color:#fff!important;border-color:#2f80ed!important}
