@@ -3919,3 +3919,16 @@ main.nv-business-workspace .profile-btn span{display:none!important}main.nv-busi
     line-height: 1 !important;
   }
 }
+
+@media (max-width: 430px) {
+  main.nv-finance button[aria-label="HomaAi"] {
+    display: inline-flex !important;
+    flex: 0 0 90px !important;
+    width: 90px !important;
+    min-width: 90px !important;
+    max-width: 90px !important;
+    padding: 0 4px !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+  }
+}
