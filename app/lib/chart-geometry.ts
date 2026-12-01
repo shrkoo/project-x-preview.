@@ -1,5 +1,3 @@
-import type { RegionalPreferences } from "./regional-preferences";
-
 export type ChartPoint = { x: number; y: number; value: number; dayIndex: number };
 
 /** One geometry source for the SVG, selection hit-testing, tooltip and axis labels. */
