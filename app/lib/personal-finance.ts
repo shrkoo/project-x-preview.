@@ -59,6 +59,17 @@ export function summarizeTransactions(events: FinanceEvent[]) {
   }, { income: 0, expense: 0 });
 }
 
+export function collectAccountNames(events: FinanceEvent[], storedNames: string[] = []) {
+  const names = [...new Set(storedNames.map(name => String(name || "").trim()).filter(Boolean))];
+  const add = (name?: string) => { const value=String(name||"").trim(); if(value&&!names.includes(value))names.push(value); };
+  for (const event of events) {
+    add(event.account);
+    if (event.kind === "transfer") { add(event.fromAccount); add(event.toAccount); }
+    else if (!event.account) add("نقدی");
+  }
+  return names;
+}
+
 export function calculateAccountBalances(events: FinanceEvent[], openingBalances: Record<string, number> = {}) {
   return events.reduce<Record<string, number>>((balances, event) => {
     const amount=Number(event.amount);
