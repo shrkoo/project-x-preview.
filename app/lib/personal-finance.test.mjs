@@ -208,8 +208,26 @@ test("ten Azar chart points share RTL x/y/date labels from 1 Azar right to 10 Az
   assert.equal(points[9].value,1_320_010);
   assert.ok(points.every((point,index)=>index===0||point.x<points[index-1].x));
   assert.ok(points.every((point,index)=>index===0||point.y<=points[index-1].y));
+  const axisLabels = points.map(point => ({ label: point.label, x: point.x }));
+  assert.equal(axisLabels.length, 10);
+  assert.deepEqual(axisLabels.map(label => label.x), points.map(point => point.x));
+  assert.equal(axisLabels[0].label, "۱ آذر");
+  assert.equal(axisLabels[0].x, 292);
+  assert.equal(axisLabels[9].label, "۱۰ آذر");
+  assert.equal(axisLabels[9].x, 20);
 });
 
+
+test("personal horizontal strips keep edge fades on fixed frames and snap account cards from the start", () => {
+  const source = readFileSync(new URL("./../components/NovyraPersonalHome.tsx", import.meta.url), "utf8");
+  assert.match(source, /nv-p-account-frame::before/);
+  assert.match(source, /nv-p-account-frame::after/);
+  assert.match(source, /nv-p-category-frame::before/);
+  assert.match(source, /nv-p-category-frame::after/);
+  assert.match(source, /nv-p-account-cards>\.nv-p-account-card\{scroll-snap-align:start!important;scroll-snap-stop:always!important;/);
+  assert.match(source, /className="nv-p-account-frame"><div className="nv-p-account-cards"/);
+  assert.match(source, /className="nv-p-category-frame"><div className="nv-p-category-strip"/);
+});
 
 test("account list includes every account referenced by income, expense and transfers", () => {
   const events = [
