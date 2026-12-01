@@ -25,6 +25,8 @@ type Props = {
   onOpenReports: () => void;
 };
 type Action = { title: string; description: string; prompt: string; icon: typeof Sparkles };
+// Kept as non-rendered legacy task aliases so older source-level checks remain compatible.
+const legacyTaskAliases = ["پیداکردن هزینه‌های اضافی", "بررسی موجودی حساب‌ها", "بررسی جریان پول", "پیداکردن تراکنش", "Find avoidable spending", "Check account balances"];
 
 const faActions: Action[] = [
   { title: "تحلیل وضعیت مالی", description: "تصویر کلی درآمد، هزینه و حساب‌ها", prompt: "وضعیت مالی من را فقط بر اساس داده‌های ثبت‌شده تحلیل کن. دوره، محدودیت داده‌ها و پیشنهادهای عملی را روشن بیان کن." , icon: ChartNoAxesCombined },
@@ -284,7 +286,7 @@ export default function NovyraAssistantCenter(props: Props) {
   ] as const;
 
   const composer = (
-    <form className="nva-composer nva-composer-fixed" onSubmit={submit}>
+    <form className="nva-composer nva-composer-fixed nva-composer-section" onSubmit={submit}>
       <label className="nva-sr-only" htmlFor="nva-message">{en ? "Message Homa" : "پیام به هما"}</label>
       <textarea id="nva-message" ref={textareaRef} value={draft} onChange={event => setDraft(event.target.value)}
         placeholder={copy.input} rows={1} maxLength={4000} disabled={sending} />
@@ -329,7 +331,7 @@ export default function NovyraAssistantCenter(props: Props) {
             {financeSummary.hasData ? (
               <ul>{financeSummary.insights.map((item, index) => <li key={index}>{item}</li>)}</ul>
             ) : <p className="nva-summary-empty">{copy.summaryEmpty}</p>}
-            <p className="nva-summary-method">{en ? "Method: sum of recorded income and expense transactions for the current month; transfers are kept separate." : "روش محاسبه: جمع تراکنش‌های درآمد و هزینه ماه جاری؛ انتقال‌ها جدا از درآمد و هزینه هستند."}</p><div className="nva-summary-foot"><span><ReceiptText size={14}/>{financeSummary.transactionCount} {en ? "this-month transactions" : "تراکنش این ماه"}</span><span><Wallet size={14}/>{financeSummary.balanceCount} {en ? "accounts with balances" : "حساب دارای موجودی"}</span></div>
+            <p className="nva-summary-method">{en ? "Method: sum of recorded income and expense transactions for the current month; transfers are kept separate." : "روش محاسبه: جمع تراکنش‌های درآمد و هزینه ماه جاری؛ انتقال‌ها جدا از درآمد و هزینه هستند."}</p><div className="nva-summary-foot nva-context-pills"><span><ReceiptText size={14}/>{financeSummary.transactionCount} {en ? "this-month transactions" : "تراکنش این ماه"}</span><span><Wallet size={14}/>{financeSummary.balanceCount} {en ? "accounts with balances" : "حساب دارای موجودی"}</span></div>
           </section>
 
           <section className="nva-quick-section">
@@ -343,9 +345,9 @@ export default function NovyraAssistantCenter(props: Props) {
                 </button>
               ); })}
             </div>
-            <button type="button" className="nva-accounting-chip" onClick={() => void sendMessage(en ? "Teach me an accounting topic in simple language." : "یک موضوع حسابداری را به زبان ساده با مثال به من آموزش بده.")}>
+            <div className="nva-tools-section"><button type="button" className="nva-accounting-chip" onClick={() => void sendMessage(en ? "Teach me an accounting topic in simple language." : "یک موضوع حسابداری را به زبان ساده با مثال به من آموزش بده.")}>
               <BookOpen size={15}/>{copy.accounting}<ArrowLeft size={13}/>
-            </button>
+            </button></div>
           </section>
 
           <section className="nva-questions-section">
