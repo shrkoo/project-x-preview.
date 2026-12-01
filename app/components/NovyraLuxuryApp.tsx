@@ -3,6 +3,7 @@ import {useEffect,useMemo,useRef,useState,type FormEvent} from "react";
 import {Activity,ArrowDownLeft,ArrowUpRight,ArrowLeftRight,Home,CalendarClock,Bell,Receipt,ChartNoAxesCombined,ChartLine,Download,LayoutDashboard,LogOut,Plus,Search,Settings,ShieldCheck,Sparkles,Wallet,X,Sun,Moon,Eye,EyeOff,Target,ShoppingCart,ChevronLeft,ChevronRight,ArrowRight,TrendingUp,TrendingDown,User,ArrowLeft,Edit3} from "lucide-react";
 import {apiRequest,clearSession,derivePasswordHash} from "../lib/api";
 import {mergeFinanceTransactions,enqueueFinanceUpserts,enqueueFinanceDelete,readFinanceOutbox,acknowledgeFinanceOutbox,financeOutboxStorageKey} from "../lib/finance-sync";
+import {pointFor as chartPointFor} from "../lib/chart-geometry";
 import {discardFinanceOutboxTombstones} from "../lib/finance-sync";
 import {syncFinanceCollections,queueFinanceCollectionUpserts,queueFinanceCollectionDelete,financeCollectionOutboxKey,financeCollectionStableId,downloadLocalFinanceBackup} from "../lib/finance-collections-sync";
 import {saveDeviceLock,removeDeviceLock,verifyDeviceLock} from "../lib/device-lock";
@@ -111,9 +112,8 @@ const chxNiceMax=(maxValue:number)=>{
  }
  return Math.ceil(target/1e15)*1e15;
 };
-const chxMonotonePath=(cumulative:number[],niceMax:number,monthDays:number,direction:"rtl"|"ltr"="ltr",_initialValue=0)=>{
- if(!cumulative.length)return "";
- const points=cumulative.map((value,index)=>({x:chxX(index+1,monthDays,direction),y:chxY(value,niceMax)}));
+const chxMonotonePath=(points:Array<{x:number;y:number}>)=>{
+ if(!points.length)return "";
  if(points.length===1)return `M ${points[0].x} ${points[0].y}`;
  let path="M "+points[0].x+" "+points[0].y;
  const slopes=points.slice(0,-1).map((point,index)=>(points[index+1].y-point.y)/(points[index+1].x-point.x));
@@ -170,17 +170,19 @@ function SpendingDailyChart({monthDates,dailyValues,cumulativeValues,digits,regi
  const niceMax=chxNiceMax(maxValue);
  const ticks=Array.from({length:5},(_,index)=>niceMax*index/4);
  const selected=Math.max(0,Math.min(dates.length-1,selectedIndex===null?dates.length-1:selectedIndex));
- const selectedDate=dates[selected]||monthDates[monthDates.length-1],selectedDaily=daily[selected]||0,selectedCumulative=cumulative[selected]||0,plotted=values[selected]||0;
  const text=(key:Parameters<typeof spendingText>[1])=>spendingText(language,key);
+ const dateLabel=(value:string)=>new Intl.DateTimeFormat(localeForPreferences({...region,language,numberSystem:digits}),{day:"numeric",month:"short",calendar:region.calendar,numberingSystem:digits}).format(new Date(value+"T12:00:00"));
+ const pointFor=(dayIndex:number)=>{const index=Math.max(0,Math.min(dates.length-1,dayIndex));const value=values[index]||0;const point=chartPointFor(index,dates,value,niceMax,region.direction);return {...point,label:dateLabel(dates[index]),date:dates[index],daily:daily[index]||0,cumulative:cumulative[index]||0};};
+ const points=values.map((_,index)=>pointFor(index));
+ const selectedPoint=pointFor(selected),selectedDate=selectedPoint.date,selectedDaily=selectedPoint.daily,selectedCumulative=selectedPoint.cumulative,plotted=selectedPoint.value;
  const money=(value:number)=>formatMoney(Math.round(value),{...region,language,currency,numberSystem:digits});
  const axisMoney=(value:number)=>new Intl.NumberFormat(localeForPreferences({...region,language,numberSystem:digits}),{notation:"compact",compactDisplay:"long",maximumFractionDigits:1,numberingSystem:digits}).format(value);
  const flag=countries.find(item=>item.code===country)?.flag||"🌐",currencyLabel=currencyDisplayLabel(currency,language)||currency;
- const path=chxMonotonePath(values,niceMax,Math.max(1,dates.length),region.direction,mode==="cumulative"?(cumulativeValues[start-1]||0):0);
- const area=path?path+" L "+chxX(Math.max(1,dates.length),Math.max(1,dates.length),region.direction)+" 168 L "+chxX(1,Math.max(1,dates.length),region.direction)+" 168 Z":"";
+ const path=chxMonotonePath(points);
+ const area=path?path+" L "+points[points.length-1].x+" 168 L "+points[0].x+" 168 Z":"";
  const axisIndexes=[0,Math.round((dates.length-1)/4),Math.round((dates.length-1)/2),Math.round((dates.length-1)*3/4),dates.length-1].filter((value,index,array)=>array.indexOf(value)===index);
- const pointX=chxX(selected+1,Math.max(1,dates.length),region.direction),pointY=chxY(plotted,niceMax);
- const selectFromPointer=(clientX:number,element:HTMLDivElement)=>{const bounds=element.getBoundingClientRect();const chartX=Math.max(20,Math.min(292,((clientX-bounds.left)/Math.max(1,bounds.width))*340));let closest=0,closestDistance=Infinity;for(let index=0;index<dates.length;index++){const distance=Math.abs(chxX(index+1,Math.max(1,dates.length),region.direction)-chartX);if(distance<closestDistance){closest=index;closestDistance=distance}}setSelectedIndex(closest)};
- const dateLabel=(value:string)=>new Intl.DateTimeFormat(localeForPreferences({...region,language,numberSystem:digits}),{day:"numeric",month:"short",calendar:region.calendar,numberingSystem:digits}).format(new Date(value+"T12:00:00"));
+ const pointX=selectedPoint.x,pointY=selectedPoint.y;
+ const selectFromPointer=(clientX:number,element:HTMLDivElement)=>{const bounds=element.getBoundingClientRect();const chartX=Math.max(20,Math.min(292,((clientX-bounds.left)/Math.max(1,bounds.width))*340));let closest=0,closestDistance=Infinity;for(let index=0;index<dates.length;index++){const distance=Math.abs(pointFor(index).x-chartX);if(distance<closestDistance){closest=index;closestDistance=distance}}setSelectedIndex(closest)};
  return <>
   <section className="nvd-card nvd-chart-card">
    <header className="nvd-chart-heading"><div><small>{text("monthlyTotal")}</small><h2><bdi dir="ltr">{money(currentTotal)}</bdi></h2></div><button type="button" onClick={()=>setTab("reports")} aria-label={text("fullReport")}>{region.direction==="rtl"?<ArrowLeft size={17}/>:<ArrowRight size={17}/>}</button></header>
@@ -194,9 +196,9 @@ function SpendingDailyChart({monthDates,dailyValues,cumulativeValues,digits,regi
        <path d={path} fill="none" stroke={mode==="cumulative"?"#15966a":"#3B82F6"} strokeWidth="2.8" strokeLinecap="round" vectorEffect="non-scaling-stroke"/>
        <circle cx={pointX} cy={pointY} r="5.5" fill={mode==="cumulative"?"#15966a":"#3B82F6"} stroke="white" strokeWidth="2.5"/>
       </svg>
-      <div className={"nvd-point-tooltip"+(pointY<58?" nvd-point-tooltip-below":"")} style={{left:(pointX/340*100)+"%",top:Math.max(14,Math.min(80,pointY/200*100))+"%",transform:selected===0?(region.direction==="rtl"?"translate(-100%,-50%)":"translate(0,-50%)"):selected===dates.length-1?(region.direction==="rtl"?"translate(0,-50%)":"translate(-100%,-50%)"):"translate(-50%,-50%)"}} aria-hidden="true"><small>{dateLabel(selectedDate)}</small><bdi dir="ltr">{money(mode==="cumulative"?selectedCumulative:selectedDaily)}</bdi></div>
+      <div className={"nvd-point-tooltip"+(pointY<58?" nvd-point-tooltip-below":"")} style={{left:(pointX/340*100)+"%",top:Math.max(14,Math.min(80,pointY/200*100))+"%",transform:selectedPoint.x>=280?"translate(-100%,-50%)":selectedPoint.x<=32?"translate(0,-50%)":"translate(-50%,-50%)"}} aria-hidden="true"><small>{selectedPoint.label}</small><bdi dir="ltr">{money(mode==="cumulative"?selectedCumulative:selectedDaily)}</bdi></div>
      </div>
-     <div className="nvd-x-axis" dir="ltr">{(region.direction==="rtl"?axisIndexes.slice().reverse():axisIndexes).map(index=><span key={index}>{dateLabel(dates[index])}</span>)}</div>
+     <div className="nvd-x-axis" dir="ltr">{(region.direction==="rtl"?axisIndexes.slice().reverse():axisIndexes).map(index=><span key={index}>{pointFor(index).label}</span>)}</div>
     </div>
     <div className="nvd-y-axis"><small className="nvd-y-unit">{currencyLabel}</small><div className="nvd-y-ticks">{ticks.slice().reverse().map((tick,index)=><span key={index}>{axisMoney(tick)}</span>)}</div></div>
    </div>
