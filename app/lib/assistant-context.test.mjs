@@ -91,3 +91,19 @@ test("assistant context honors the selected regional calendar period instead of 
   assert.equal(context.period.end, "2026-12-21");
   assert.equal(context.period.asOfDate, "2026-12-01");
 });
+
+
+test("assistant context excludes impossible calendar dates", () => {
+  const context = JSON.parse(buildAssistantFinanceContext({
+    accountType: "personal",
+    currency: "USD",
+    now: new Date(2026, 11, 1, 12),
+    items: [
+      { kind: "income", amount: 100, date: "2026-02-31", title: "Invalid date" },
+      { kind: "income", amount: 50, date: "2026-12-01", title: "Valid date" }
+    ],
+    accounts: []
+  }));
+  assert.equal(context.totals.recordedIncome, 50);
+  assert.equal(context.totals.transactionCount, 1);
+});
