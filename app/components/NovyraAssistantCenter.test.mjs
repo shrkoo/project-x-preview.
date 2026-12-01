@@ -56,7 +56,7 @@ test("assistant exposes real attachment, voice, project and settings controls", 
 });
 
 test("assistant sends attachments with the current message and persists only attachment names", () => {
-  assert.match(component, /attachments: sendAttachments\.map\(\(\{ name, mime, dataUrl \}\) => \(\{ name, mime, dataUrl \}\)\)/);
+  assert.match(component, /attachments: sendAttachments\.map\(\(\{ name, mime, dataUrl, text \}\)/);
   assert.match(component, /displayContent = userPrompt \+ \(sendAttachments\.length/);
   assert.match(component, /messages: item\.messages\s*\.filter/);
   assert.doesNotMatch(component.slice(component.indexOf("function readConversations"), component.indexOf("function dayGroup")), /dataUrl/);
@@ -127,7 +127,7 @@ test("assistant history sync remains user-scoped and supports project deletion",
   assert.match(worker, /DELETE FROM ai_projects WHERE user_id=\?/);
 });
 
-test("assistant supplies the selected regional calendar and Grok converts dates before expense drafts", () => {
+test("assistant supplies the selected regional calendar and Groq converts dates before expense drafts", () => {
   assert.match(component, /readRegionalPreferences\(profilePreferences\("US"\)\)/);
   assert.match(component, /calendar: regional\.calendar, dateFormat: regional\.dateFormat/);
   assert.match(worker, /period\.calendar is the user's selected display calendar/);
