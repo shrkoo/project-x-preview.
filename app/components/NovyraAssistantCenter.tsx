@@ -55,9 +55,10 @@ function normalizeExpenseDraft(value: any): ExpenseDraft | undefined {
   const amount = Number(value.amount);
   const date = typeof value.date === "string" ? value.date : "";
   const category = typeof value.category === "string" ? value.category.trim().slice(0, 48) : "";
+  const parsedDate = new Date(date + "T12:00:00Z");
   if (!title || !Number.isFinite(amount) || amount <= 0 || amount > 1e15 ||
       !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
-      Number.isNaN(Date.parse(date + "T12:00:00Z")) || !category) return undefined;
+      Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== date || !category) return undefined;
   const account = typeof value.account === "string" ? value.account.trim().slice(0, 48) : "";
   const note = typeof value.note === "string" ? value.note.trim().slice(0, 300) : "";
   return { kind: "expense", title, amount, date, category, ...(account ? { account } : {}), ...(note ? { note } : {}) };
@@ -415,7 +416,8 @@ export default function NovyraAssistantCenter(props: Props) {
         signal: controller.signal
       } as RequestInit) as { reply?: string; remainingToday?: number; draft?: ExpenseDraft | null };
       if (!result.reply || !result.reply.trim()) throw new Error(copy.unavailable);
-      const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: result.reply.trim(), createdAt: Date.now(), ...(result.draft ? { draft: result.draft } : {}) };
+      const safeDraft = normalizeExpenseDraft(result.draft);
+      const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: result.reply.trim(), createdAt: Date.now(), ...(safeDraft ? { draft: safeDraft } : {}) };
       setConversations(current => current.map(item => item.id === conversationId
         ? { ...item, messages: [...next, assistantMessage].slice(-40), updatedAt: Date.now() } : item));
       setConnection("ready");
@@ -766,7 +768,7 @@ export default function NovyraAssistantCenter(props: Props) {
           const account = String(args.account || "").trim().slice(0, 48);
           const note = String(args.note || "").trim().slice(0, 300);
           const valid = !!title && Number.isFinite(amount) && amount > 0 && amount <= 1e15 && /^\d{4}-\d{2}-\d{2}$/.test(date) && !!category;
-          const draft = valid ? { kind: "expense" as const, title, amount, date, category, account: account || undefined, note: note || undefined } : undefined;
+          const draft = valid ? normalizeExpenseDraft({ kind: "expense", title, amount, date, category, account, note }) : undefined;
           if (draft) appendVoiceMessage("assistant", en ? "I prepared an expense draft for your review. Nothing has been saved." : "پیش‌نویس هزینه برای بازبینی آماده شد؛ هنوز چیزی ثبت نشده است.", draft);
           ws.send(JSON.stringify({ type: "conversation.item.create", item: { type: "function_call_output", call_id: payload.call_id, output: JSON.stringify(draft ? { status: "draft_ready", draft } : { status: "missing_fields", message: "Ask the user for missing required expense details. Nothing was saved." }) } }));
           ws.send(JSON.stringify({ type: "response.create" }));
