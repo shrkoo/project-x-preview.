@@ -76,6 +76,8 @@ test("assistant context honors the selected regional calendar period instead of 
     periodStart: "2026-11-22",
     periodEnd: "2026-12-21",
     asOfDate: "2026-12-01",
+    calendar: "persian",
+    dateFormat: "YYYY/MM/DD",
     items: [
       { kind: "income", amount: 100, date: "2026-11-21", title: "Before period" },
       { kind: "income", amount: 200, date: "2026-11-22", title: "Period start" },
@@ -90,6 +92,8 @@ test("assistant context honors the selected regional calendar period instead of 
   assert.equal(context.period.start, "2026-11-22");
   assert.equal(context.period.end, "2026-12-21");
   assert.equal(context.period.asOfDate, "2026-12-01");
+  assert.equal(context.period.calendar, "persian");
+  assert.equal(context.period.dateFormat, "YYYY/MM/DD");
 });
 
 
