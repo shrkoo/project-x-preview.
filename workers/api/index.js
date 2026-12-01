@@ -1738,7 +1738,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
     if(!env.XAI_API_KEY) return fail("سرویس مکالمه زنده در دسترس نیست.",503);
     const day=new Date().toISOString().slice(0,10);
     const usage=await db.prepare("INSERT INTO ai_daily_usage (user_id,usage_day,request_count,updated_at) VALUES (?,?,1,CURRENT_TIMESTAMP) ON CONFLICT(user_id,usage_day) DO UPDATE SET request_count=request_count+1,updated_at=CURRENT_TIMESTAMP WHERE request_count<30 RETURNING request_count").bind(user.id,day).first();
-    if(!usage) return fail("سهمیه روزانه دستیار هوشمند به پایان رسیده است.",429);
+    if(!usage) { await cleanupUploadedFiles(); return fail("سهمیه روزانه دستیار هوشمند به پایان رسیده است.",429); }
     try {
       const response=await fetch("https://api.x.ai/v1/realtime/client_secrets",{
         method:"POST",
@@ -1828,40 +1828,51 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
     if(!safeMessages.length || safeMessages[safeMessages.length-1].role!=="user") return fail("پیام معتبر وارد کن.");
     const attachments=[];
     const uploadedFileIds=[];
+    const cleanupUploadedFiles=async()=>{
+      for(const fileId of uploadedFileIds) {
+        try { await fetch("https://api.x.ai/v1/files/"+encodeURIComponent(fileId),{method:"DELETE",headers:{Authorization:"Bearer "+env.XAI_API_KEY}}); }
+        catch { console.error("novyra-xai-file-cleanup-failed"); }
+      }
+      uploadedFileIds.length=0;
+    };
     for(const item of rawAttachments) {
       const name=String(item?.name||"attachment").replace(/[^A-Za-z0-9._ -]/g,"_").slice(0,120);
       const mime=String(item?.mime||"").toLowerCase();
       const dataUrl=String(item?.dataUrl||"");
       if(mime==="application/pdf") {
         const match=dataUrl.match(/^data:application\/pdf;base64,([A-Za-z0-9+/=]+)$/);
-        if(!match || match[1].length>14_000_000) return fail("فایل PDF معتبر نیست یا بیش از حد بزرگ است.",413);
-        if(!env.XAI_API_KEY) return fail("برای بررسی PDF، اتصال Grok فعال نیست.",503);
+        if(!match || match[1].length>14_000_000) { await cleanupUploadedFiles(); return fail("فایل PDF معتبر نیست یا بیش از حد بزرگ است.",413); }
+        if(!env.XAI_API_KEY) { await cleanupUploadedFiles(); return fail("برای بررسی PDF، اتصال Grok فعال نیست.",503); }
         const binary=atob(match[1]), bytes=new Uint8Array(binary.length);
         for(let i=0;i<binary.length;i++) bytes[i]=binary.charCodeAt(i);
         const form=new FormData();
         form.append("expires_after","3600");
         form.append("purpose","assistants");
         form.append("file",new Blob([bytes],{type:"application/pdf"}),name.toLowerCase().endsWith(".pdf")?name:name+".pdf");
-        const upload=await fetch("https://api.x.ai/v1/files",{method:"POST",headers:{Authorization:"Bearer "+env.XAI_API_KEY},body:form});
+        let upload;
+        try { upload=await fetch("https://api.x.ai/v1/files",{method:"POST",headers:{Authorization:"Bearer "+env.XAI_API_KEY},body:form}); }
+        catch { await cleanupUploadedFiles(); return fail("بارگذاری فایل برای بررسی انجام نشد. دوباره تلاش کن.",502); }
         if(!upload.ok) {
           const detail=(await upload.text()).slice(0,240);
           console.error("novyra-xai-file-upload-error",upload.status,detail);
+          await cleanupUploadedFiles();
           return fail("بارگذاری فایل برای بررسی انجام نشد. دوباره تلاش کن.",502);
         }
         const uploaded=await upload.json();
-        if(!uploaded?.id) return fail("شناسه فایل از سرویس دریافت نشد.",502);
+        if(!uploaded?.id) { await cleanupUploadedFiles(); return fail("شناسه فایل از سرویس دریافت نشد.",502); }
         attachments.push({type:"input_file",file_id:uploaded.id,name});
         uploadedFileIds.push(uploaded.id);
       } else if(["image/jpeg","image/png","image/webp"].includes(mime)) {
         const match=dataUrl.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
-        if(!match || match[1]!==mime || match[2].length>14_000_000) return fail("عکس معتبر نیست یا بیش از حد بزرگ است.",413);
-        if(!env.XAI_API_KEY) return fail("برای بررسی عکس، اتصال Grok فعال نیست.",503);
+        if(!match || match[1]!==mime || match[2].length>14_000_000) { await cleanupUploadedFiles(); return fail("عکس معتبر نیست یا بیش از حد بزرگ است.",413); }
+        if(!env.XAI_API_KEY) { await cleanupUploadedFiles(); return fail("برای بررسی عکس، اتصال Grok فعال نیست.",503); }
         attachments.push({type:"input_image",image_url:dataUrl,detail:"high",name});
       } else {
+        await cleanupUploadedFiles();
         return fail("فقط عکس JPEG، PNG، WebP و فایل PDF پشتیبانی می‌شود.",415);
       }
     }
-    if(attachments.length && !env.XAI_API_KEY) return fail("برای بررسی پیوست‌ها اتصال Grok لازم است.",503);
+    if(attachments.length && !env.XAI_API_KEY) { await cleanupUploadedFiles(); return fail("برای بررسی پیوست‌ها اتصال Grok لازم است.",503); }
     const day=new Date().toISOString().slice(0,10);
     const usage=await db.prepare(`
       INSERT INTO ai_daily_usage (user_id,usage_day,request_count,updated_at) VALUES (?,?,1,CURRENT_TIMESTAMP)
@@ -1954,10 +1965,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
         if(!reply && draftCall) reply=expenseDraft
           ? "پیش‌نویس هزینه آماده بررسی است. برای تکمیل و ثبت نهایی، آن را در فرم برنامه بازبینی کن."
           : "برای ساخت پیش‌نویس، عنوان، مبلغ، تاریخ و دسته هزینه باید مشخص باشند. اطلاعات ناقص را بفرست.";
-        for(const fileId of uploadedFileIds) {
-          try { await fetch("https://api.x.ai/v1/files/"+encodeURIComponent(fileId),{method:"DELETE",headers:{Authorization:"Bearer "+env.XAI_API_KEY}}); }
-          catch { console.error("novyra-xai-file-cleanup-failed"); }
-        }
+        await cleanupUploadedFiles();
       } else if(env.AI && typeof env.AI.run==="function" && !attachments.length) {
         const result=await env.AI.run("@cf/google/gemma-4-26b-a4b-it",{
           messages:[{role:"system",content:systemPrompt},...safeMessages],
