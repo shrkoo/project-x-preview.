@@ -75,12 +75,12 @@ async function extractPdfText(file: File): Promise<string> {
     const blocks = content.matchAll(/BT([\s\S]*?)ET/g);
     for (const block of blocks) {
       const body = block[1];
-      const operators = /\\(((?:\\.|[^\\)])*)\\)\s*Tj|<([0-9A-Fa-f\s]+)>\s*Tj|\\[((?:\\.|[^\]])*)\\]\s*TJ|\\(((?:\\.|[^\\)])*)\\)\s*['"]/g;
+      const operators = /\(((?:\\.|[^\\)])*)\)\s*Tj|<([0-9A-Fa-f\s]+)>\s*Tj|\[((?:\\.|[^\]])*)\]\s*TJ|\(((?:\\.|[^\\)])*)\)\s*['"]/g;
       for (const match of body.matchAll(operators)) {
         if (match[1] !== undefined) output.push(decodeLiteral(match[1]));
         else if (match[2] !== undefined) output.push(decodeHex(match[2]));
         else if (match[3] !== undefined) {
-          const parts = /\\(((?:\\.|[^\\)])*)\\)|<([0-9A-Fa-f\s]+)>/g;
+          const parts = /\(((?:\\.|[^\\)])*)\)|<([0-9A-Fa-f\s]+)>/g;
           for (const part of match[3].matchAll(parts)) output.push(part[1] !== undefined ? decodeLiteral(part[1]) : decodeHex(part[2] || ""));
         } else if (match[4] !== undefined) output.push(decodeLiteral(match[4]));
       }
