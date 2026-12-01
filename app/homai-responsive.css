@@ -1360,3 +1360,99 @@ main.nv-finance .homai-header-brand .nf-brand-wordmark{
 .nv-finance .nva-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
 @media(min-width:620px){.nv-finance.nv-assistant-active .nf-main{padding-inline:22px!important}.nv-finance .nva-action-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:380px){.nv-finance .nva-heading h1{font-size:17px}.nv-finance .nva-new-chat{min-height:33px;padding-inline:7px;font-size:9px}.nv-finance .nva-action-card{grid-template-columns:31px minmax(0,1fr) 11px;gap:6px;padding:9px 8px;min-height:78px}.nv-finance .nva-action-icon{width:31px;height:31px}.nv-finance .nva-action-text b{font-size:10px}.nv-finance .nva-action-text small{font-size:8px}}
+
+
+/* Homa AI assistant: cohesive blue workspace redesign. Scoped to assistant only. */
+.nv-finance.nv-assistant-active .nva-page{
+  width:100%!important;max-width:760px!important;margin:0 auto!important;padding:2px 0 18px!important;
+  display:flex!important;flex-direction:column!important;gap:20px!important;color:#244762!important;
+}
+.nv-finance.nv-assistant-active .nva-heading{align-items:center!important;gap:12px!important;padding:2px 1px 0!important}
+.nv-finance.nv-assistant-active .nva-heading-main{gap:12px!important}
+.nv-finance.nv-assistant-active .nva-brand-icon{
+  width:46px!important;height:46px!important;flex-basis:46px!important;border-radius:15px!important;
+  background:linear-gradient(145deg,#65b5f0,#2879c4)!important;box-shadow:0 7px 18px rgba(43,126,194,.19)!important
+}
+.nv-finance.nv-assistant-active .nva-eyebrow{font-size:8px!important;letter-spacing:.8px!important;color:#6f9cbe!important}
+.nv-finance.nv-assistant-active .nva-heading h1{font-size:clamp(18px,4.4vw,22px)!important;color:#204967!important;font-weight:850!important}
+.nv-finance.nv-assistant-active .nva-heading p{font-size:11px!important;color:#7794aa!important}
+.nv-finance.nv-assistant-active .nva-heading-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.nv-finance.nv-assistant-active .nva-status{display:inline-flex;align-items:center;gap:5px;padding:6px 9px;border:1px solid #dcecf7;border-radius:999px;background:#f8fcff;color:#5286ad;font-size:9px;font-weight:750;white-space:nowrap}
+.nv-finance.nv-assistant-active .nva-status i{width:6px;height:6px;border-radius:50%;background:#39b98b;box-shadow:0 0 0 3px #e6f7f0}
+.nv-finance.nv-assistant-active .nva-new-chat{min-height:36px!important;padding-inline:10px!important;border-color:#d6e8f5!important;background:#fff!important;color:#347fc9!important;font-size:10px!important}
+.nv-finance.nv-assistant-active .nva-welcome-card{
+  position:relative!important;overflow:hidden!important;min-height:136px!important;padding:19px 20px!important;
+  border:1px solid #dcecf8!important;border-radius:22px!important;
+  background:linear-gradient(112deg,#f5fbff 0%,#fff 68%,#eef7ff 100%)!important;
+  box-shadow:0 8px 26px rgba(43,111,162,.055)!important
+}
+.nv-finance.nv-assistant-active .nva-welcome-card:after{content:"";position:absolute;width:160px;height:160px;border-radius:50%;inset-inline-end:-68px;top:-72px;background:radial-gradient(circle,#d9edff 0%,rgba(217,237,255,0) 72%);pointer-events:none}
+.nv-finance.nv-assistant-active .nva-welcome-kicker{font-size:9px!important;color:#438bc4!important;font-weight:800!important;letter-spacing:.15px}
+.nv-finance.nv-assistant-active .nva-welcome-card h2{font-size:19px!important;color:#214a69!important;margin:5px 0 4px!important}
+.nv-finance.nv-assistant-active .nva-welcome-card p{font-size:11px!important;color:#728fa5!important}
+.nv-finance.nv-assistant-active .nva-welcome-symbol{z-index:1!important;width:52px!important;height:52px!important;flex-basis:52px!important;border-radius:17px!important;background:#e5f3ff!important;color:#3988c9!important}
+.nv-finance.nv-assistant-active .nva-context-pills{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.nv-finance.nv-assistant-active .nva-context-pills span{display:inline-flex;align-items:center;gap:5px;padding:5px 8px;border:1px solid #e0edf7;border-radius:999px;background:#ffffffc9;color:#6488a3;font-size:9px;font-weight:650}
+.nv-finance.nv-assistant-active .nva-section-heading{align-items:center!important;margin-bottom:0!important}
+.nv-finance.nv-assistant-active .nva-section-heading h2{font-size:14px!important;font-weight:850!important;color:#244d6b!important}
+.nv-finance.nv-assistant-active .nva-section-heading p{font-size:10px!important;color:#839caf!important;line-height:1.65!important}
+.nv-finance.nv-assistant-active .nva-section-spark{width:34px!important;height:34px!important;flex-basis:34px!important;border:1px solid #e0effa;background:#f0f8ff!important;color:#438dca!important}
+.nv-finance.nv-assistant-active .nva-composer-section,.nv-finance.nv-assistant-active .nva-quick-section,.nv-finance.nv-assistant-active .nva-tools-section{display:flex!important;flex-direction:column!important;gap:11px!important;min-width:0!important}
+.nv-finance.nv-assistant-active .nva-composer{padding:13px 14px!important;border:1px solid #d8e9f6!important;border-radius:19px!important;background:#fff!important;box-shadow:0 7px 22px rgba(43,111,162,.075)!important;gap:9px!important}
+.nv-finance.nv-assistant-active .nva-composer:focus-within{border-color:#8fc3e9!important;box-shadow:0 0 0 3px rgba(63,145,207,.09),0 8px 24px rgba(43,111,162,.08)!important}
+.nv-finance.nv-assistant-active .nva-composer textarea{min-height:57px!important;max-height:150px!important;font-size:12px!important;color:#284e6b!important;line-height:1.85!important}
+.nv-finance.nv-assistant-active .nva-composer-bottom{padding-top:8px!important}
+.nv-finance.nv-assistant-active .nva-composer-bottom>span{font-size:9px!important;color:#91a8b9!important}
+.nv-finance.nv-assistant-active .nva-send{width:38px!important;height:38px!important;min-height:38px!important;flex-basis:38px!important;border-radius:13px!important;background:linear-gradient(145deg,#58a9e9,#2879c4)!important;box-shadow:0 5px 13px rgba(44,125,194,.2)!important}
+.nv-finance.nv-assistant-active .nva-suggestion-chips{display:flex;gap:7px;overflow-x:auto;padding:1px 1px 4px;scrollbar-width:none;overscroll-behavior-inline:contain}
+.nv-finance.nv-assistant-active .nva-suggestion-chips::-webkit-scrollbar{display:none}
+.nv-finance.nv-assistant-active .nva-suggestion-chips button{flex:0 0 auto;min-height:32px;padding:0 10px;border:1px solid #deebf5;border-radius:999px;background:#fafdff;color:#5883a3;font:inherit;font-size:9px;font-weight:650;white-space:nowrap}
+.nv-finance.nv-assistant-active .nva-suggestion-chips button:active{background:#eaf5ff;border-color:#b9d9f0}
+.nv-finance.nv-assistant-active .nva-action-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+.nv-finance.nv-assistant-active .nva-action-card{
+  position:relative!important;grid-template-columns:36px minmax(0,1fr) 13px!important;align-items:center!important;
+  min-height:82px!important;padding:11px 10px!important;border:1px solid #dfebf5!important;border-radius:16px!important;
+  background:#fff!important;box-shadow:0 3px 12px rgba(47,105,150,.045)!important;transition:transform .15s ease,border-color .15s ease,box-shadow .15s ease!important
+}
+.nv-finance.nv-assistant-active .nva-action-card:active{transform:translateY(1px)!important;box-shadow:0 1px 5px rgba(47,105,150,.06)!important}
+.nv-finance.nv-assistant-active .nva-action-card.is-featured{border-color:#b9d9f1!important;background:linear-gradient(115deg,#f1f8ff,#fff)!important}
+.nv-finance.nv-assistant-active .nva-action-icon{width:36px!important;height:36px!important;border-radius:12px!important;background:#eaf5ff!important;color:#3988c9!important}
+.nv-finance.nv-assistant-active .nva-action-text{gap:3px!important}
+.nv-finance.nv-assistant-active .nva-action-text b{font-size:10px!important;line-height:1.55!important;color:#2b506d!important}
+.nv-finance.nv-assistant-active .nva-action-text small{font-size:9px!important;line-height:1.5!important;color:#8399aa!important}
+.nv-finance.nv-assistant-active .nva-action-arrow{color:#91abc0!important}
+.nv-finance.nv-assistant-active .nva-action-card em{position:absolute;top:6px;inset-inline-end:8px;padding:2px 5px;border-radius:999px;background:#e7f3ff;color:#4688bd;font-size:7px;font-style:normal;font-weight:800}
+.nv-finance.nv-assistant-active .nva-action-card.is-featured .nva-action-text{padding-top:7px}
+.nv-finance.nv-assistant-active .nva-shortcut-row{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}
+.nv-finance.nv-assistant-active .nva-shortcut-row button{min-height:48px!important;gap:6px!important;padding:7px 5px!important;border:1px solid #dcebf6!important;border-radius:13px!important;background:#fafdff!important;color:#477fa9!important;font-size:9px!important;font-weight:750!important}
+.nv-finance.nv-assistant-active .nva-shortcut-row button svg{flex:0 0 auto;color:#438dca}
+.nv-finance.nv-assistant-active .nva-privacy-note{align-items:flex-start!important;padding:3px 2px 8px!important;font-size:9px!important;color:#829caf!important}
+.nv-finance.nv-assistant-active .nva-privacy-note svg{color:#5799c9!important}
+.nv-finance.nv-assistant-active .nva-chat-panel{max-height:min(55vh,620px)!important;border-color:#deebf5!important;border-radius:19px!important;background:#fff!important}
+.nv-finance.nv-assistant-active .nva-chat-topline{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 13px;border-bottom:1px solid #edf3f8;color:#7b99af;font-size:9px}
+.nv-finance.nv-assistant-active .nva-chat-topline span{display:inline-flex;align-items:center;gap:5px}
+.nv-finance.nv-assistant-active .nva-chat-messages{gap:13px!important;padding:14px!important}
+.nv-finance.nv-assistant-active .nva-message{max-width:94%!important}
+.nv-finance.nv-assistant-active .nva-message-content{border-color:#e1edf6!important;border-radius:15px!important;color:#34546d!important;font-size:12px!important;line-height:1.9!important}
+.nv-finance.nv-assistant-active .nva-message.from-user .nva-message-content{border-color:#cfe5f6!important;background:#edf7ff!important;color:#24547b!important}
+.nv-finance.nv-assistant-active .nva-error{border-radius:13px!important}
+.nv-finance.nv-assistant-active .nva-conversation-tools{min-height:34px!important}
+.nv-finance.nv-assistant-active .nva-tools-section{padding-top:1px}
+@media(min-width:620px){
+  .nv-finance.nv-assistant-active .nva-page{gap:22px!important}
+  .nv-finance.nv-assistant-active .nva-action-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:390px){
+  .nv-finance.nv-assistant-active .nva-heading{align-items:flex-start!important}
+  .nv-finance.nv-assistant-active .nva-heading-actions{flex-direction:column;align-items:flex-end;gap:5px}
+  .nv-finance.nv-assistant-active .nva-status{padding:4px 7px;font-size:8px}
+  .nv-finance.nv-assistant-active .nva-new-chat{min-height:30px!important;font-size:9px!important}
+  .nv-finance.nv-assistant-active .nva-welcome-card{padding:15px!important;min-height:126px!important}
+  .nv-finance.nv-assistant-active .nva-action-grid{gap:7px!important}
+  .nv-finance.nv-assistant-active .nva-action-card{grid-template-columns:31px minmax(0,1fr) 11px!important;gap:6px!important;min-height:78px!important;padding:9px 8px!important}
+  .nv-finance.nv-assistant-active .nva-action-icon{width:31px!important;height:31px!important}
+  .nv-finance.nv-assistant-active .nva-action-text b{font-size:9px!important}
+  .nv-finance.nv-assistant-active .nva-action-text small{font-size:8px!important}
+  .nv-finance.nv-assistant-active .nva-shortcut-row button{font-size:8px!important}
+}
+@media(prefers-reduced-motion:reduce){.nv-finance.nv-assistant-active .nva-action-card{transition:none!important}}
