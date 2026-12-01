@@ -140,7 +140,8 @@ export default function NovyraAssistantCenter(props: Props) {
         })
       });
       if (!result.reply || !result.reply.trim()) throw new Error(copy.error);
-      setMessages(current => [...current, { id: makeId(), role: "assistant", content: result.reply!.trim() }].slice(-24));
+      const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: result.reply!.trim() };
+      setMessages(current => [...current, assistantMessage].slice(-24));
       setRemainingToday(typeof result.remainingToday === "number" ? result.remainingToday : null);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : copy.error);
