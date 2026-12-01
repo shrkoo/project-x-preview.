@@ -250,7 +250,7 @@ for (const viewport of [{ width: 360, height: 640 }, { width: 390, height: 844 }
       ]));
     });
     await page.goto("/");
-    const link = page.locator(".nv-p-account-link");
+    const link = page.locator(".nv-p-account-card").first();
     await expect(link).toBeVisible({ timeout: 30_000 });
     const text = (await link.locator("strong").innerText()).replace(/[\u2066-\u2069]/g, "");
     expect(text).toContain("−۱۰۰,۰۰۰\u00A0تومان");
