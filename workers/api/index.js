@@ -1846,24 +1846,10 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
       if(!match||match[1]!==mime||match[2].length>14_000_000) return fail("فقط عکس JPEG، PNG و WebP پشتیبانی می‌شود.",415);
       imageCount++;
       if(imageCount>3) return fail("حداکثر سه تصویر در هر پیام پشتیبانی می‌شود.",413);
-      if(groqKey) {
-        const content=messages[lastUser].content;
-        if(typeof content==="string") messages[lastUser].content=[{type:"text",text:content}];
-        messages[lastUser].content.push({type:"image_url",image_url:{url:item.dataUrl}});
-      } else if(env.AI&&typeof env.AI.run==="function") {
-        const vision=await env.AI.run("@cf/moondream/moondream3.1-9B-A2B",{
-          task:"query",
-          image:item.dataUrl,
-          question:"Read and describe the visible content accurately. If this is a receipt, invoice, bank statement or financial document, extract only clearly legible merchant, date, line items, amounts, currency and totals. Preserve uncertainty; do not guess missing or blurry values."
-        });
-        const description=String(vision?.answer||vision?.caption||"").trim();
-        if(!description) return fail("از تصویر اطلاعات خوانایی استخراج نشد. عکس واضح‌تری بفرست.",422);
-        const current=messages[lastUser].content;
-        const addition="\\n\\nIMAGE ANALYSIS (Cloudflare Workers AI):\\n"+description.slice(0,6000);
-        messages[lastUser].content=typeof current==="string"?current+addition:[...current,{type:"text",text:addition}];
-      } else {
-        return fail("سرویس تحلیل تصویر پیکربندی نشده است.",503);
-      }
+      if(!groqKey&&!(env.AI&&typeof env.AI.run==="function")) return fail("سرویس تحلیل تصویر پیکربندی نشده است.",503);
+      const content=messages[lastUser].content;
+      if(typeof content==="string") messages[lastUser].content=[{type:"text",text:content}];
+      messages[lastUser].content.push({type:"image_url",image_url:{url:item.dataUrl}});
     }
     const day=new Date().toISOString().slice(0,10);
     const usage=await db.prepare("INSERT INTO ai_daily_usage (user_id,usage_day,request_count,updated_at) VALUES (?,?,1,CURRENT_TIMESTAMP) ON CONFLICT(user_id,usage_day) DO UPDATE SET request_count=request_count+1,updated_at=CURRENT_TIMESTAMP WHERE request_count<30 RETURNING request_count").bind(user.id,day).first();

@@ -127,7 +127,7 @@ test("assistant history sync remains user-scoped and supports project deletion",
   assert.match(worker, /DELETE FROM ai_projects WHERE user_id=\?/);
 });
 
-test("assistant supplies the selected regional calendar and Groq converts dates before expense drafts", () => {
+test("assistant uses the selected regional calendar and converts dates before expense drafts", () => {
   assert.match(component, /readRegionalPreferences\(profilePreferences\("US"\)\)/);
   assert.match(component, /calendar: regional\.calendar, dateFormat: regional\.dateFormat/);
   assert.match(worker, /period\.calendar is the user's selected display calendar/);
@@ -140,7 +140,9 @@ test("assistant provider selection never reuses an xAI key for Groq and has real
   assert.match(worker, /GROQ_API_KEY: Boolean\(env\.GROQ_API_KEY\)/);
   assert.match(worker, /openai\/gpt-oss-20b/);
   assert.match(worker, /@cf\/openai\/whisper-large-v3-turbo/);
-  assert.match(worker, /@cf\/moondream\/moondream3\.1-9B-A2B/);
+  assert.match(worker, /@cf\/google\/gemma-4-26b-a4b-it/);
+  assert.ok(worker.includes('messages[lastUser].content.push({type:"image_url",image_url:{url:item.dataUrl}})'));
+  assert.doesNotMatch(worker, /moondream3\.1/);
   assert.match(worker, /AI_TEXT_FALLBACK/);
   assert.match(worker, /provider:groqKey\?"groq":"workers-ai"/);
 });
@@ -156,7 +158,7 @@ test("preview health checks every required table with matching placeholders and 
 });
 
 
-test("Workers AI fallback receives PDF and image analysis appended to the current user message", () => {
+test("Workers AI fallback receives PDF text and native image content in the current user message", () => {
   assert.match(worker, /messages:\[\{role:"system",content:systemPrompt\},\.\.\.messages\]/);
   assert.ok(worker.includes('audio:match[1]'));
   assert.doesNotMatch(worker, /messages:\[\{role:"system",content:systemPrompt\},\.\.\.safeMessages\]/);
