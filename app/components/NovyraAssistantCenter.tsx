@@ -419,7 +419,7 @@ export default function NovyraAssistantCenter(props: Props) {
   function renameConversation(id: string) {
     const value = renameValue.trim().slice(0, 80);
     if (!value) return;
-    setConversations(current => current.map(item => item.id === id ? { ...item, title: value } : item));
+    setConversations(current => current.map(item => item.id === id ? { ...item, title: value, updatedAt: Date.now() } : item));
     setRenameId(null); setRenameValue("");
   }
 
