@@ -19,6 +19,8 @@ type AssistantContextInput = {
   periodStart?: string;
   periodEnd?: string;
   asOfDate?: string;
+  calendar?: string;
+  dateFormat?: string;
 };
 function validDate(value: unknown): value is string {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -69,7 +71,14 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
     scope: "Only the data included here is available. This may be incomplete and is not necessarily a full ledger.",
     accountType: input.accountType,
     currency: String(input.currency || "").slice(0, 12),
-    period: { currentMonth: monthKey, start: periodStart, end: periodEnd, asOfDate: validDate(input.asOfDate) ? input.asOfDate : new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10) },
+    period: {
+      currentMonth: monthKey,
+      start: periodStart,
+      end: periodEnd,
+      asOfDate: validDate(input.asOfDate) ? input.asOfDate : new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10),
+      calendar: String(input.calendar || "gregory").slice(0, 24),
+      dateFormat: String(input.dateFormat || "YYYY-MM-DD").slice(0, 24)
+    },
     totals: {
       recordedIncome: totals.income,
       recordedExpenses: totals.expense,
