@@ -86,6 +86,47 @@ export function calculateAccountBalances(events: FinanceEvent[], openingBalances
   }, Object.fromEntries(Object.entries(openingBalances).map(([name, amount]) => [name, Number.isFinite(amount) ? amount : 0])));
 }
 
+/** Resolve the complete active account inventory from saved names, saved detail records and transaction references. */
+export function resolveActiveAccountNames(events: FinanceEvent[], storedNames: string[] = [], detailNames: string[] = [], deletedNames: Iterable<string> = []): string[] {
+  return filterDeletedAccountNames(collectAccountNames(events, [...storedNames, ...detailNames]), deletedNames);
+}
+
+/** Sum the displayed balances from the same account rows shown to the user. */
+export function sumAccountBalances(accounts: Array<{ balance: number }>): number {
+  return accounts.reduce((total, account) => total + (Number.isFinite(Number(account.balance)) ? Number(account.balance) : 0), 0);
+}
+
+/** Compare two adjacent calendar weeks using inclusive ISO date-key boundaries. */
+export function compareWeeklyExpenses<T extends { date: string; kind: string; amount: number; category?: string }>(
+  events: T[],
+  weekStartKey: string,
+  todayKey: string,
+) {
+  const previousWeekStartKey = localDateOffset(-7, new Date(weekStartKey + "T12:00:00"));
+  const isExpense = (item: T) => item.kind === "expense" && item.category !== "Transfer" && item.category !== "انتقال" && Number.isFinite(Number(item.amount)) && item.amount > 0;
+  const currentTransactions = events.filter(item => {
+    const date = String(item.date || "").slice(0, 10);
+    return isExpense(item) && date >= weekStartKey && date <= todayKey;
+  });
+  const previousTransactions = events.filter(item => {
+    const date = String(item.date || "").slice(0, 10);
+    return isExpense(item) && date >= previousWeekStartKey && date < weekStartKey;
+  });
+  const currentTotal = currentTransactions.reduce((total, item) => total + Number(item.amount), 0);
+  const previousTotal = previousTransactions.reduce((total, item) => total + Number(item.amount), 0);
+  return {
+    currentTransactions,
+    previousTransactions,
+    currentTotal,
+    previousTotal,
+    previousWeekStartKey,
+    hasPreviousData: previousTransactions.length > 0,
+    changePercent: previousTransactions.length > 0 && previousTotal > 0
+      ? ((currentTotal - previousTotal) / previousTotal) * 100
+      : null,
+  };
+}
+
 export function isValidTransfer(amount: number, from: string, to: string): boolean {
   return Number.isFinite(amount) && amount > 0 && !!from && !!to && from !== to;
 }
