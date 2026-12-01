@@ -1773,6 +1773,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
     if(!groqKey) return fail("سرویس تبدیل متن به گفتار در دسترس نیست.",503);
     const body=await readBody(request), textValue=String(body?.text||"").trim().slice(0,5000);
     if(!textValue) return fail("متنی برای خواندن وارد نشده است.");
+    if(textValue.length>200) return fail("متن بلند با صدای دستگاه خوانده می‌شود.",413);
     if(body?.language!=="en") return fail("برای فارسی و کردی، پخش صدای دستگاه استفاده می‌شود.",501);
     const day=new Date().toISOString().slice(0,10);
     const usage=await db.prepare("INSERT INTO ai_daily_usage (user_id,usage_day,request_count,updated_at) VALUES (?,?,1,CURRENT_TIMESTAMP) ON CONFLICT(user_id,usage_day) DO UPDATE SET request_count=request_count+1,updated_at=CURRENT_TIMESTAMP WHERE request_count<30 RETURNING request_count").bind(user.id,day).first();
@@ -1876,7 +1877,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
         const response=await fetch("https://api.groq.com/openai/v1/chat/completions",{
           method:"POST",
           headers:{Authorization:"Bearer "+groqKey,"Content-Type":"application/json"},
-          body:JSON.stringify({model:"qwen/qwen3.8-27b",messages:chatMessages,tools:draftTools,tool_choice:"auto",parallel_tool_calls:false,max_completion_tokens:1800})
+          body:JSON.stringify({model:"qwen/qwen3.8-27b",messages:chatMessages,tools:draftTools,tool_choice:"auto",parallel_tool_calls:false,reasoning_format:"hidden",max_completion_tokens:1800})
         });
         if(!response.ok) {
           const detail=(await response.text()).slice(0,300);
@@ -1904,7 +1905,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
           const followup=await fetch("https://api.groq.com/openai/v1/chat/completions",{
             method:"POST",
             headers:{Authorization:"Bearer "+groqKey,"Content-Type":"application/json"},
-            body:JSON.stringify({model:"qwen/qwen3.8-27b",messages:[...chatMessages,assistantMessage,{role:"tool",tool_call_id:draftCall.id,content:JSON.stringify(toolOutput)}],tools:draftTools,tool_choice:"none",max_completion_tokens:1200})
+            body:JSON.stringify({model:"qwen/qwen3.8-27b",messages:[...chatMessages,assistantMessage,{role:"tool",tool_call_id:draftCall.id,content:JSON.stringify(toolOutput)}],tools:draftTools,tool_choice:"none",reasoning_format:"hidden",max_completion_tokens:1200})
           });
           if(followup.ok) result=await followup.json();
           else {
