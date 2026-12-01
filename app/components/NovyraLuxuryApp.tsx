@@ -198,7 +198,7 @@ function SpendingDailyChart({monthDates,dailyValues,cumulativeValues,digits,regi
       </svg>
       <div className={"nvd-point-tooltip"+(pointY<58?" nvd-point-tooltip-below":"")} style={{left:(pointX/340*100)+"%",top:Math.max(14,Math.min(80,pointY/200*100))+"%",transform:selectedPoint.x>=280?"translate(-100%,-50%)":selectedPoint.x<=32?"translate(0,-50%)":"translate(-50%,-50%)"}} aria-hidden="true"><small>{selectedPoint.label}</small><bdi dir="ltr">{money(mode==="cumulative"?selectedCumulative:selectedDaily)}</bdi></div>
      </div>
-     <div className="nvd-x-axis" dir="ltr">{(region.direction==="rtl"?axisIndexes.slice().reverse():axisIndexes).map(index=><span key={index}>{points[index].label}</span>)}</div>
+     <div className="nvd-x-axis" dir="ltr" style={{position:"relative"}}>{points.map((point,index)=><span key={index} data-chart-day={point.date} style={{position:"absolute",left:`${point.x/340*100}%`,transform:"translateX(-50%)"}}>{point.label}</span>)}</div>
     </div>
     <div className="nvd-y-axis"><small className="nvd-y-unit">{currencyLabel}</small><div className="nvd-y-ticks">{ticks.slice().reverse().map((tick,index)=><span key={index}>{axisMoney(tick)}</span>)}</div></div>
    </div>
