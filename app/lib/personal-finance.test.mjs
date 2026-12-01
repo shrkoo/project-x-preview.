@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { calculateAccountBalances, buildCumulativeExpenseSeries, localDateKey, localDateOffset, isValidTransfer, parseBankSms, summarizeTransactions, validatePersonalTransaction, resolvePersonalTransactionTitle, transferValidationMessage, nextRecurringDate } from "./personal-finance.ts";
 import { parseMoney, formatMoney as formatSharedMoney, formatMoneyInput } from "./money.ts";
 import { profilePreferences, localeForPreferences, formatDate } from "./regional-preferences.ts";
+import { pointFor } from "./chart-geometry.ts";
 
 test("date keys and offsets use the device local calendar day", () => {
   assert.equal(localDateKey(new Date(2026, 10, 27, 23, 59, 59)), "2026-11-27");
