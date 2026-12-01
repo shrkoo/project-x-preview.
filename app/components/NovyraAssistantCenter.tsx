@@ -80,7 +80,7 @@ function dayGroup(timestamp: number, now: Date) {
   return "older";
 }
 
-function summarizeToday(items: AssistantTransaction[], accounts: AssistantAccount[], en: boolean) {
+function summarizeToday(items: AssistantTransaction[], accounts: AssistantAccount[], en: boolean, currency: string) {
   const today = new Date();
   const month = today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, "0");
   const valid = items.filter(item => item && typeof item.date === "string" && item.date.slice(0, 7) === month && Number.isFinite(Number(item.amount)) && Number(item.amount) > 0);
@@ -94,8 +94,8 @@ function summarizeToday(items: AssistantTransaction[], accounts: AssistantAccoun
       ? `${valid.length} recorded transactions this month.`
       : `این ماه ${valid.length} تراکنش معتبر ثبت شده است.`);
     insights.push(en
-      ? `Recorded income: ${income.toLocaleString(en ? "en-US" : "fa-IR")} · Expenses: ${expense.toLocaleString(en ? "en-US" : "fa-IR")}`
-      : `درآمد ثبت‌شده: ${income.toLocaleString("fa-IR")} · هزینه ثبت‌شده: ${expense.toLocaleString("fa-IR")}`);
+      ? `Recorded income: ${income.toLocaleString(en ? "en-US" : "fa-IR")} ${currency} · Expenses: ${expense.toLocaleString(en ? "en-US" : "fa-IR")} ${currency}`
+      : `درآمد ثبت‌شده: ${income.toLocaleString("fa-IR")} ${currency} · هزینه ثبت‌شده: ${expense.toLocaleString("fa-IR")} ${currency}`);
   }
   if (balanceCount) insights.push(en ? `${balanceCount} accounts have available balance data.` : `اطلاعات موجودی ${balanceCount} حساب در دسترس است.`);
   return { hasData, insights: insights.slice(0, 3), income, expense, transactionCount: valid.length, balanceCount, month };
@@ -160,7 +160,7 @@ export default function NovyraAssistantCenter(props: Props) {
 
   const activeConversation = conversations.find(item => item.id === activeId) || null;
   const messages = activeConversation?.messages || [];
-  const financeSummary = useMemo(() => summarizeToday(props.items, props.accounts, en), [props.items, props.accounts, en]);
+  const financeSummary = useMemo(() => summarizeToday(props.items, props.accounts, en, props.currency), [props.items, props.accounts, en, props.currency]);
   const financialContext = useMemo(() => buildAssistantFinanceContext({
     accountType: props.accountType, currency: props.currency, items: props.items, accounts: props.accounts, now: new Date()
   }), [props.accountType, props.currency, props.items, props.accounts]);
@@ -214,7 +214,8 @@ export default function NovyraAssistantCenter(props: Props) {
     const userMessage: ChatMessage = retry && conversationMessages.length && conversationMessages[conversationMessages.length - 1].role === "user"
       ? conversationMessages[conversationMessages.length - 1]
       : { id: makeId(), role: "user", content, createdAt: now };
-    const next = retry ? conversationMessages : [...conversationMessages, userMessage].slice(-40);
+    const next = retry && conversationMessages.length && conversationMessages[conversationMessages.length - 1].role === "user"
+      ? conversationMessages : [...conversationMessages, userMessage].slice(-40);
     setConversations(current => current.map(item => item.id === conversationId
       ? { ...item, title: item.title || content.slice(0, 56), messages: next, updatedAt: now } : item));
     setDraft(""); setError(""); setRetryPrompt(content); setSending(true);
@@ -237,7 +238,7 @@ export default function NovyraAssistantCenter(props: Props) {
       setConnection("ready");
     } catch (cause) {
       setConnection("error");
-      setError(!navigator.onLine ? copy.offline : cause instanceof Error && cause.name === "AbortError" ? copy.unavailable : copy.unavailable);
+      setError(!navigator.onLine ? copy.offline : cause instanceof Error && cause.name !== "AbortError" ? cause.message : copy.unavailable);
       setRetryPrompt(content);
     } finally {
       window.clearTimeout(timeout);
@@ -387,7 +388,7 @@ export default function NovyraAssistantCenter(props: Props) {
                     ) : <div className="nva-message-content">{message.content}</div>}
                     {message.role === "assistant" && <div className="nva-message-actions">
                       <button type="button" onClick={() => void copyMessage(message)}><Copy size={13}/>{lastCopied === message.id ? copy.copied : copy.copy}</button>
-                      <button type="button" onClick={() => void sendMessage(retryPrompt || (messages.filter(m => m.role === "user").slice(-1)[0]?.content || ""), true)} disabled={sending}><MoreHorizontal size={13}/>{copy.regenerate}</button>
+                      <button type="button" onClick={() => { const before = messages.slice(0, messages.findIndex(m => m.id === message.id)); const prompt = before.filter(m => m.role === "user").slice(-1)[0]?.content || retryPrompt; if (prompt) void sendMessage(prompt); }} disabled={sending}><MoreHorizontal size={13}/>{copy.regenerate}</button>
                     </div>}
                   </div>
                 </article>
