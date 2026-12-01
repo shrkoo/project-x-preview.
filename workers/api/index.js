@@ -1863,14 +1863,14 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
       const mime=String(item?.mime||"").toLowerCase();
       if(mime==="application/pdf") {
         const dataUrl=String(item?.dataUrl||"");
-        const pdfMatch=dataUrl.match(/^data:application\\/pdf;base64,([A-Za-z0-9+/=]+)$/);
+        const pdfMatch=dataUrl.match(/^data:application\/pdf;base64,([A-Za-z0-9+/=]+)$/);
         if(xaiKey&&pdfMatch&&pdfMatch[1].length<=11_300_000) {
           const binary=atob(pdfMatch[1]),bytes=new Uint8Array(binary.length);
           for(let index=0;index<binary.length;index++) bytes[index]=binary.charCodeAt(index);
           const form=new FormData();
           form.append("expires_after","86400");
           form.append("purpose","assistants");
-          const filename=String(item?.name||"invoice.pdf").replace(/[\\/\\\\]/g,"_").slice(0,120)||"invoice.pdf";
+          const filename=String(item?.name||"invoice.pdf").replace(/[^A-Za-z0-9._-]/g,"_").slice(0,120)||"invoice.pdf";
           form.append("file",new Blob([bytes],{type:"application/pdf"}),filename);
           const upload=await fetch("https://api.x.ai/v1/files",{method:"POST",headers:{Authorization:"Bearer "+xaiKey},body:form});
           if(!upload.ok) {
@@ -1885,7 +1885,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
         }
         const extracted=typeof item?.text==="string"?item.text.trim().slice(0,18000):"";
         if(!extracted) return fail("این PDF متن قابل‌خواندن ندارد و سرویس تحلیل فایل در دسترس نیست. عکس صفحه‌ها را ارسال کن.",415);
-        const addition="\\n\\nPDF TEXT ("+String(item?.name||"document").slice(0,100)+"):\\n"+extracted;
+        const addition="\n\nPDF TEXT ("+String(item?.name||"document").slice(0,100)+"):\n"+extracted;
         const content=messages[lastUser].content;
         messages[lastUser].content=typeof content==="string"?content+addition:[...content,{type:"text",text:addition}];
         continue;
