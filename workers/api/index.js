@@ -382,7 +382,7 @@ export default {
       GOOGLE_CLIENT_ID: Boolean(env.GOOGLE_CLIENT_ID),
       GOOGLE_CLIENT_SECRET: Boolean(env.GOOGLE_CLIENT_SECRET),
       TURNSTILE_SECRET_KEY: Boolean(env.TURNSTILE_SECRET_KEY),
-      XAI_API_KEY: Boolean(env.XAI_API_KEY),
+      GROQ_API_KEY: Boolean(env.GROQ_API_KEY || env.XAI_API_KEY),
       RESEND_API_KEY: Boolean(env.RESEND_API_KEY),
       EMAIL_BRIDGE_URL: Boolean(env.EMAIL_BRIDGE_URL),
       EMAIL_BRIDGE_SECRET: Boolean(env.EMAIL_BRIDGE_SECRET),
