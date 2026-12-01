@@ -144,3 +144,13 @@ test("assistant provider selection never reuses an xAI key for Groq and has real
   assert.match(worker, /AI_TEXT_FALLBACK/);
   assert.match(worker, /provider:groqKey\?"groq":"workers-ai"/);
 });
+
+
+test("preview health checks every required table with matching placeholders and validates assistant schema", () => {
+  const health = worker.slice(worker.indexOf('if ((path === "/api/health"'), worker.indexOf('if(path==="/auth/email-check"'));
+  assert.match(health, /requiredTables\.map\(\(\) => "\?"\)\.join\(","\)/);
+  for (const table of ["ai_daily_usage", "ai_conversations", "ai_projects"]) {
+    assert.match(health, new RegExp(table + ": \\["));
+  }
+  assert.match(health, /databaseOk = requiredTables\.every\(name => tables\[name\] && columns\[name\]\)/);
+});

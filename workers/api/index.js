@@ -411,13 +411,17 @@ export default {
       finance_transactions: ["id","workspace_id","owner_id","title","category","amount","kind","transaction_date","note","account","updated_at","deleted_at"],
       accounts: ["id","workspace_id","owner_id","name","currency","type","initial_balance","updated_at","deleted_at"],
       custom_categories: ["id","workspace_id","owner_id","name","kind","updated_at","deleted_at"],
-      recurring: ["id","workspace_id","owner_id","data_json","updated_at","deleted_at"]
+      recurring: ["id","workspace_id","owner_id","data_json","updated_at","deleted_at"],
+      ai_daily_usage: ["user_id","usage_day","request_count","updated_at"],
+      ai_conversations: ["user_id","id","title","project_id","messages_json","updated_at","created_at"],
+      ai_projects: ["user_id","id","name","created_at","updated_at"]
     };
     let columns = Object.fromEntries(Object.keys(expectedColumns).map(name => [name, false]));
     let databaseOk = false;
     if (env.DB) {
       try {
-        const rows = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name IN (?,?,?,?,?,?,?,?,?)").bind(...requiredTables).all();
+        const tablePlaceholders = requiredTables.map(() => "?").join(",");
+        const rows = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name IN (" + tablePlaceholders + ")").bind(...requiredTables).all();
         for (const row of rows.results || []) tables[row.name] = true;
         for (const [table, expected] of Object.entries(expectedColumns)) {
           if (!tables[table]) continue;
