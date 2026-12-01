@@ -50,7 +50,7 @@ test("assistant presentation follows Homa's blue palette and responsive mobile l
 test("assistant exposes real attachment, voice, project and settings controls", () => {
   for (const marker of [
     "handleFiles", "application/pdf", "image/webp", "startDictation", "speechSynthesis",
-    "nva-drawer-backdrop", "nva-settings-backdrop", "nva-live-voice", "startRealtimeVoice", "createProject", "assignProject",
+    "nva-drawer-backdrop", "nva-settings-backdrop", "startDictation", "speakText", "createProject", "assignProject",
     "exportHistory", "clearHistory", "remainingToday", "assistantStyle"
   ]) assert.ok(component.includes(marker), `Missing assistant capability: ${marker}`);
 });
@@ -80,12 +80,13 @@ test("assistant backend supports authenticated cloud history, projects, attachme
   for (const route of [
     'path==="/ai/conversations" && request.method==="GET"',
     'path==="/ai/conversations" && request.method==="POST"',
-    'path==="/ai/realtime-token"',
+    'path==="/ai/stt"',
+    'path==="/ai/tts"',
     'path==="/ai/stt"',
     'path==="/ai/tts"',
     'path==="/ai/chat"'
   ]) assert.ok(worker.includes(route), `Missing Worker route: ${route}`);
-  for (const feature of ["XAI_API_KEY", "input_image", "input_file", "prepare_expense_draft", "ai_conversations", "ai_projects"]) {
+  for (const feature of ["GROQ_API_KEY", "qwen/qwen3.8-27b", "whisper-large-v3", "canopylabs/orpheus-v1-english", "image_url", "prepare_expense_draft", "ai_conversations", "ai_projects"]) {
     assert.ok(worker.includes(feature) || assistantMigration.includes(feature), `Missing backend capability: ${feature}`);
   }
   assert.match(assistantMigration, /REFERENCES users\(id\) ON DELETE CASCADE/);
