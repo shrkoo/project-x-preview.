@@ -1,0 +1,42 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const component = await readFile(new URL("./NovyraAssistantCenter.tsx", import.meta.url), "utf8");
+const styles = await readFile(new URL("../homai-responsive.css", import.meta.url), "utf8");
+
+test("assistant home exposes clear, useful finance tasks in Persian and English", () => {
+  for (const label of [
+    "تحلیل وضعیت مالی", "پیداکردن هزینه‌های اضافی", "بررسی موجودی حساب‌ها",
+    "گزارش این ماه", "بررسی جریان پول", "پیداکردن تراکنش",
+    "راهنمای حسابداری", "مشاوره کسب‌وکار",
+    "Analyze my finances", "Find avoidable spending", "Check account balances"
+  ]) assert.ok(component.includes(label), `Missing assistant task: ${label}`);
+});
+
+test("assistant actions use the existing chat service and real workspace context", () => {
+  assert.match(component, /buildAssistantFinanceContext\(/);
+  assert.match(component, /apiRequest<\{ reply\?: string; remainingToday\?: number \}>\("\/ai\/chat"/);
+  assert.match(component, /financialContext/);
+  assert.match(component, /onClick=\{\(\) => void sendMessage\(action\.prompt\)\}/);
+  assert.match(component, /onAddTransaction/);
+  assert.match(component, /onOpenTransactions/);
+  assert.match(component, /onOpenReports/);
+});
+
+test("assistant keeps the primary chat, task cards and workspace shortcuts distinct", () => {
+  for (const selector of ["nva-composer-section", "nva-quick-section", "nva-tools-section", "nva-chat-panel", "nva-privacy-note"]) {
+    assert.ok(component.includes(selector), `Missing page section: ${selector}`);
+  }
+  assert.match(component, /nva-suggestion-chips/);
+  assert.match(component, /nva-context-pills/);
+  assert.match(component, /nva-action-grid/);
+});
+
+test("assistant presentation follows Homa's blue palette and responsive mobile layout", () => {
+  assert.match(styles, /\.nv-finance\.nv-assistant-active \.nva-page/);
+  assert.match(styles, /#2879c4/);
+  assert.match(styles, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(styles, /@media\(max-width:390px\)/);
+  assert.match(styles, /prefers-reduced-motion/);
+});
