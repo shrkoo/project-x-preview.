@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import {
   ArrowLeft, ArrowRight, ArrowUp, BookOpen, ChartNoAxesCombined,
-  ClipboardList, FileChartColumnIncreasing, Plus, ReceiptText,
+  ClipboardList, ReceiptText, Plus, ReceiptText,
   ShieldCheck, Sparkles, TrendingDown, Wallet, X
 } from "lucide-react";
 import { apiRequest } from "../lib/api";
@@ -29,7 +29,7 @@ const faActions: Action[] = [
   { title: "تحلیل وضعیت مالی", description: "درآمد، هزینه و مانده را یکجا بررسی کن", prompt: "وضعیت مالی من را بر اساس تراکنش‌ها و حساب‌های ثبت‌شده تحلیل کن. نکته‌های مهم، محدودیت داده‌ها و سه پیشنهاد عملی را بگو.", icon: ChartNoAxesCombined },
   { title: "بررسی هزینه‌ها", description: "افزایش هزینه و مخارج قابل‌کاهش را پیدا کن", prompt: "هزینه‌های ثبت‌شده من را بررسی کن. دسته‌های پرهزینه و تغییرات مهم را مشخص کن و راهکارهای عملی پیشنهاد بده.", icon: TrendingDown },
   { title: "بررسی حساب‌ها", description: "موجودی و گردش حساب‌ها را توضیح بده", prompt: "حساب‌های موجود در اطلاعات ارسالی و تراکنش‌های مرتبط را بررسی کن. جمع موجودی حساب‌های ارائه‌شده و نکته‌های مهم را توضیح بده؛ اگر اطلاعات ناقص است واضح بگو.", icon: Wallet },
-  { title: "خلاصه ماهانه", description: "جمع‌بندی روشن و ساده از این ماه", prompt: "یک خلاصه مدیریتی از وضعیت مالی ماه جاری بر اساس داده‌های موجود تهیه کن: درآمد، هزینه، خالص، دسته‌های مهم و پیشنهادهای بعدی.", icon: FileChartColumnIncreasing },
+  { title: "خلاصه ماهانه", description: "جمع‌بندی روشن و ساده از این ماه", prompt: "یک خلاصه مدیریتی از وضعیت مالی ماه جاری بر اساس داده‌های موجود تهیه کن: درآمد، هزینه، خالص، دسته‌های مهم و پیشنهادهای بعدی.", icon: ReceiptText },
   { title: "جریان نقدی", description: "ورود و خروج پول را بررسی کن", prompt: "جریان نقدی ثبت‌شده من را تحلیل کن و درباره روند، فشار احتمالی هزینه‌ها و مواردی که باید پیگیری کنم توضیح بده. پیش‌بینی را قطعی جلوه نده.", icon: ClipboardList },
   { title: "راهنمای حسابداری", description: "موضوعات مالی را ساده و قابل‌فهم بپرس", prompt: "می‌خواهم یک موضوع حسابداری یا مالی را ساده و با مثال یاد بگیرم. به زبان ساده راهنمایی‌ام کن و اگر اطلاعات من برای پاسخ شخصی کافی نیست، آن را مشخص کن.", icon: BookOpen }
 ];
@@ -37,7 +37,7 @@ const enActions: Action[] = [
   { title: "Analyze my finances", description: "Review income, spending and balances", prompt: "Analyze my financial position using recorded transactions and accounts. Explain key findings, data limitations and three practical next steps.", icon: ChartNoAxesCombined },
   { title: "Review spending", description: "Find rising costs and savings opportunities", prompt: "Review my recorded expenses. Identify the largest categories and meaningful changes, then suggest practical ways to reduce unnecessary costs.", icon: TrendingDown },
   { title: "Check my accounts", description: "Explain balances and account activity", prompt: "Review the accounts and transactions supplied. Explain the total of the supplied account balances and important observations. Clearly state if information is incomplete.", icon: Wallet },
-  { title: "Monthly summary", description: "Get a clear summary of this month", prompt: "Prepare a management summary for the current month using available data: income, expenses, net, important categories and suggested next steps.", icon: FileChartColumnIncreasing },
+  { title: "Monthly summary", description: "Get a clear summary of this month", prompt: "Prepare a management summary for the current month using available data: income, expenses, net, important categories and suggested next steps.", icon: ReceiptText },
   { title: "Cash-flow review", description: "Understand money coming in and going out", prompt: "Analyze my recorded cash flow and explain trends, potential expense pressure and items I should follow up. Do not present a forecast as certain.", icon: ClipboardList },
   { title: "Accounting help", description: "Ask finance questions in plain language", prompt: "Help me understand an accounting or finance topic in simple language with an example. Make clear when my records are insufficient for a personalized answer.", icon: BookOpen }
 ];

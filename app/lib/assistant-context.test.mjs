@@ -27,7 +27,7 @@ test("assistant context calculates recorded totals and excludes transfers from i
 
 test("assistant context sorts recent records, applies caps and reports omitted records", () => {
   const items = Array.from({ length: 6 }, (_, index) => ({
-    kind: "expense" as const,
+    kind: "expense",
     amount: index + 1,
     date: "2026-11-" + String(index + 1).padStart(2, "0"),
     title: "Expense " + index
