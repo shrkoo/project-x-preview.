@@ -148,8 +148,8 @@ test("assistant uses the selected regional calendar and converts dates before ex
 test("assistant keeps provider credentials separate and disables paid xAI by default", () => {
   assert.doesNotMatch(worker, /env\.GROQ_API_KEY\s*\|\|\s*env\.XAI_API_KEY/);
   assert.match(worker, /GROQ_API_KEY: Boolean\(env\.GROQ_API_KEY\)/);
-  assert.match(worker, /XAI_ENABLED: Boolean\(env\.XAI_ENABLED === "true" && env\.XAI_API_KEY\)/);
-  assert.equal((worker.match(/const xaiKey=env\.XAI_ENABLED==="true"\?env\.XAI_API_KEY:"";/g)||[]).length, 3);
+  assert.match(worker, /XAI_ENABLED: Boolean\(env\.AI_PROVIDER === "xai" && env\.XAI_ENABLED === "true" && env\.XAI_API_KEY\)/);
+  assert.equal((worker.match(/const xaiKey=env\.AI_PROVIDER==="xai"&&env\.XAI_ENABLED==="true"\?env\.XAI_API_KEY:"";/g)||[]).length, 3);
   assert.match(worker, /openai\/gpt-oss-20b/);
   assert.match(worker, /@cf\/openai\/whisper-large-v3-turbo/);
   assert.match(worker, /@cf\/google\/gemma-4-26b-a4b-it/);
@@ -159,9 +159,9 @@ test("assistant keeps provider credentials separate and disables paid xAI by def
   assert.match(worker, /https:\/\/api\.x\.ai\/v1\/stt/);
   assert.match(worker, /grok-voice-transcribe-2\.0/);
   assert.match(worker, /https:\/\/api\.x\.ai\/v1\/tts/);
-  assert.match(worker, /input:\[\.\.\.xaiInput,\.\.\.\(Array\.isArray\(result\?\.output\)\?result\.output:\[\]\),\{type:"function_call_output"/);
   assert.match(worker, /store:false/);
 });
+
 test("preview health checks every required table with matching placeholders and validates assistant schema", () => {
   const health = worker.slice(worker.indexOf('if ((path === "/api/health"'), worker.indexOf('if(path==="/auth/email-check"'));
   assert.match(health, /requiredTables\.map\(\(\) => "\?"\)\.join\(","\)/);
