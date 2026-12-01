@@ -1790,7 +1790,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
           const followup=await fetch("https://api.x.ai/v1/responses",{
             method:"POST",
             headers:{"Authorization":"Bearer "+env.XAI_API_KEY,"Content-Type":"application/json"},
-            body:JSON.stringify({model:"grok-4.7",input:[...messages,...result.output,{type:"function_call_output",call_id:draftCall.call_id,output:JSON.stringify(toolOutput)}],tools:draftTools,parallel_tool_calls:false,include:["reasoning.encrypted_content"],max_output_tokens:1200,store:false})
+            body:JSON.stringify({model:"grok-4.7",input:[{role:"system",content:systemPrompt},...messages,...result.output,{type:"function_call_output",call_id:draftCall.call_id,output:JSON.stringify(toolOutput)}],tools:draftTools,parallel_tool_calls:false,include:["reasoning.encrypted_content"],max_output_tokens:1200,store:false})
           });
           if(followup.ok) result=await followup.json();
           else {
@@ -1804,6 +1804,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
             .filter(item=>item?.type==="output_text"&&typeof item.text==="string").map(item=>item.text).join("\\n").trim();
         }
         if(expenseDraft) body._assistantExpenseDraft=expenseDraft;
+        if(!reply && expenseDraft) reply="پیش‌نویس هزینه آماده بررسی است. برای تکمیل و ثبت نهایی، آن را در فرم برنامه بازبینی کن.";
       } else if(env.AI && typeof env.AI.run==="function" && !attachments.length) {
         const result=await env.AI.run("@cf/google/gemma-4-26b-a4b-it",{
           messages:[{role:"system",content:systemPrompt},...safeMessages],
