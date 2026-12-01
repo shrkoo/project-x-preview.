@@ -10,7 +10,8 @@ import {
 import { apiRequest } from "../lib/api";
 import { buildAssistantFinanceContext, type AssistantAccount, type AssistantTransaction } from "../lib/assistant-context";
 
-type ChatMessage = { id: string; role: "user" | "assistant"; content: string; createdAt: number };
+type ExpenseDraft = { kind: "expense"; title: string; amount: number; date: string; category: string; account?: string; note?: string };
+type ChatMessage = { id: string; role: "user" | "assistant"; content: string; createdAt: number; draft?: ExpenseDraft };
 type Conversation = { id: string; title: string; updatedAt: number; messages: ChatMessage[]; projectId?: string | null };
 type PendingAttachment = { id: string; name: string; mime: string; size: number; dataUrl: string };
 type AssistantProject = { id: string; name: string; createdAt: number };
@@ -25,7 +26,7 @@ type Props = {
   accounts: AssistantAccount[];
   periodStart: string;
   periodEnd: string;
-  onAddTransaction: () => void;
+  onAddTransaction: (draft?: ExpenseDraft) => void;
   onOpenTransactions: () => void;
   onOpenReports: () => void;
 };
@@ -282,7 +283,7 @@ export default function NovyraAssistantCenter(props: Props) {
     abortRef.current = controller;
     const timeout = window.setTimeout(() => controller.abort(), 30000);
     try {
-      const result = await apiRequest<{ reply?: string; remainingToday?: number }>("/ai/chat", {
+      const result = await apiRequest<{ reply?: string; remainingToday?: number; draft?: ExpenseDraft | null }>("/ai/chat", {
         method: "POST",
         body: JSON.stringify({
           messages: next.slice(-12).map(message => ({ role: message.role, content: message.content })),
@@ -293,7 +294,7 @@ export default function NovyraAssistantCenter(props: Props) {
         signal: controller.signal
       } as RequestInit);
       if (!result.reply || !result.reply.trim()) throw new Error(copy.unavailable);
-      const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: result.reply.trim(), createdAt: Date.now() };
+      const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: result.reply.trim(), createdAt: Date.now(), ...(result.draft ? { draft: result.draft } : {}) };
       setConversations(current => current.map(item => item.id === conversationId
         ? { ...item, messages: [...next, assistantMessage].slice(-40), updatedAt: Date.now() } : item));
       setConnection("ready");
@@ -543,6 +544,7 @@ export default function NovyraAssistantCenter(props: Props) {
                       <div className="nva-answer-card">
                         <b className="nva-answer-label">{copy.result}</b>
                         <div className="nva-message-content">{message.content}</div>
+                        {message.draft && <div className="nva-expense-draft"><div><b>{en ? "Expense draft" : "پیش‌نویس هزینه"}</b><strong>{message.draft.amount.toLocaleString(en ? "en-US" : "fa-IR")} {props.currency}</strong></div><p>{message.draft.title} · {message.draft.category} · {message.draft.date}</p>{message.draft.account && <small>{en ? "Account: " : "حساب: "}{message.draft.account}</small>}<button type="button" onClick={() => props.onAddTransaction(message.draft)}>{en ? "Review in transaction form" : "بازبینی در فرم تراکنش"}</button><small>{en ? "Nothing has been saved yet." : "هنوز هیچ چیزی ثبت نشده است."}</small></div>}
                         <div className="nva-answer-meta"><b>{copy.method}</b><span>{copy.methodText}</span><b>{copy.source}</b><span>{copy.sourceText}</span><b>{copy.next}</b><span>{copy.nextText}</span></div>
                       </div>
                     ) : <div className="nva-message-content">{message.content}</div>}
