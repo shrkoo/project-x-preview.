@@ -1225,7 +1225,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
       // Temporary compatibility for already-published clients: decode in memory, never persist payload in D1.
       const body=await readBody(request),dataUrl=String(body?.mediaData||"");
       type=body?.type==="video"?"video":"image";
-      const match=dataUrl.match(/^data:(image\/(?:jpeg|png|webp)|video\/(?:mp4|webm|quicktime));base64,([A-Za-z0-9+/=]+)$/);
+        const match=dataUrl.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
       if(match && ((type==="image"&&match[1].startsWith("image/"))||(type==="video"&&match[1].startsWith("video/")))) {
         const binary=atob(match[2]),bytes=new Uint8Array(binary.length);
         for(let i=0;i<binary.length;i++) bytes[i]=binary.charCodeAt(i);
@@ -1723,12 +1723,12 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
     await db.prepare("DELETE FROM ai_conversations WHERE user_id=?").bind(user.id).run();
     return json({deleted:true});
    }
-   const aiConversationMatch=path.match(/^\\/ai\\/conversations\\/([A-Za-z0-9_-]{1,80})$/);
+   const aiConversationMatch=path.match(/^\/ai\/conversations\/([A-Za-z0-9_-]{1,80})$/);
    if(aiConversationMatch && request.method==="DELETE") {
     await db.prepare("DELETE FROM ai_conversations WHERE user_id=? AND id=?").bind(user.id,aiConversationMatch[1]).run();
     return json({deleted:true});
    }
-   const aiProjectMatch=path.match(/^\\/ai\\/projects\\/([A-Za-z0-9_-]{1,80})$/);
+   const aiProjectMatch=path.match(/^\/ai\/projects\/([A-Za-z0-9_-]{1,80})$/);
    if(aiProjectMatch && request.method==="DELETE") {
     await db.prepare("DELETE FROM ai_projects WHERE user_id=? AND id=?").bind(user.id,aiProjectMatch[1]).run();
     await db.prepare("UPDATE ai_conversations SET project_id=NULL WHERE user_id=? AND project_id=?").bind(user.id,aiProjectMatch[1]).run();
@@ -1828,11 +1828,11 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
     if(!safeMessages.length || safeMessages[safeMessages.length-1].role!=="user") return fail("پیام معتبر وارد کن.");
     const attachments=[];
     for(const item of rawAttachments) {
-      const name=String(item?.name||"attachment").replace(/[\\/\\0-\\x1f]/g,"_").slice(0,120);
+      const name=String(item?.name||"attachment").replace(/[^A-Za-z0-9._ -]/g,"_").slice(0,120);
       const mime=String(item?.mime||"").toLowerCase();
       const dataUrl=String(item?.dataUrl||"");
       if(mime==="application/pdf") {
-        const match=dataUrl.match(/^data:application\\/pdf;base64,([A-Za-z0-9+/=]+)$/);
+        const match=dataUrl.match(/^data:application\/pdf;base64,([A-Za-z0-9+/=]+)$/);
         if(!match || match[1].length>14_000_000) return fail("فایل PDF معتبر نیست یا بیش از حد بزرگ است.",413);
         if(!env.XAI_API_KEY) return fail("برای بررسی PDF، اتصال Grok فعال نیست.",503);
         const binary=atob(match[1]), bytes=new Uint8Array(binary.length);
@@ -1851,7 +1851,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
         if(!uploaded?.id) return fail("شناسه فایل از سرویس دریافت نشد.",502);
         attachments.push({type:"input_file",file_id:uploaded.id,name});
       } else if(["image/jpeg","image/png","image/webp"].includes(mime)) {
-        const match=dataUrl.match(/^data:(image\\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+        const match=dataUrl.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
         if(!match || match[1]!==mime || match[2].length>14_000_000) return fail("عکس معتبر نیست یا بیش از حد بزرگ است.",413);
         if(!env.XAI_API_KEY) return fail("برای بررسی عکس، اتصال Grok فعال نیست.",503);
         attachments.push({type:"input_image",image_url:dataUrl,detail:"high",name});
@@ -1927,7 +1927,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
           const category=String(args.category||"").trim().slice(0,48);
           const account=String(args.account||"").trim().slice(0,48);
           const note=String(args.note||"").trim().slice(0,300);
-          const valid=title && Number.isFinite(amount) && amount>0 && amount<=1e15 && /^\\d{4}-\\d{2}-\\d{2}$/.test(date) && category;
+          const valid=title && Number.isFinite(amount) && amount>0 && amount<=1e15 && /^\d{4}-\d{2}-\d{2}$/.test(date) && category;
           const toolOutput=valid
             ? {status:"draft_ready",message:"Expense draft prepared for user review only. Nothing was saved.",draft:{kind:"expense",title,amount,date,category,account:account||undefined,note:note||undefined}}
             : {status:"missing_or_invalid_fields",message:"No draft was created. Ask the user for missing or valid title, amount, date and category."};
