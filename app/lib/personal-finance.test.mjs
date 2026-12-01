@@ -175,3 +175,19 @@ test("shared money formatter keeps signs, grouping, and Toman after the amount",
   assert.ok(positiveUsd.includes("+1,234,567") && positiveUsd.includes("$"));
   assert.ok(negativeUsd.includes("−1,234,567") && negativeUsd.includes("$"));
 });
+
+
+test("RTL cumulative chart geometry keeps ascending dates and values aligned right-to-left", () => {
+  const dates = Array.from({length: 10}, (_, index) => `2026-11-${String(index + 1).padStart(2, "0")}`);
+  const transactions = [{date:"2026-11-07",amount:1_270_010},{date:"2026-11-10",amount:50_000}];
+  const series = buildCumulativeExpenseSeries(dates, transactions);
+  assert.deepEqual(series.cumulativeValues, [0,0,0,0,0,0,1_270_010,1_270_010,1_270_010,1_320_010]);
+  const points = series.cumulativeValues.map((value,index)=>pointFor(index,series.dates,value,1_320_010,"rtl"));
+  assert.equal(points[0].x,292); assert.equal(points[0].value,0);
+  assert.equal(points[9].x,20); assert.equal(points[9].value,1_320_010);
+  assert.ok(points.every((point,index)=>index===0||point.x<points[index-1].x));
+  assert.ok(points.every((point,index)=>index===0||point.y<=points[index-1].y));
+  assert.deepEqual(series.cumulativeValues.slice(-7), [0,0,0,1_270_010,1_270_010,1_270_010,1_320_010]);
+  assert.equal(series.dates.slice(-7).length,7); assert.equal(series.dates.slice(-30).length,10);
+  assert.equal(series.dailyValues[6],1_270_010); assert.equal(series.dailyValues[9],50_000);
+});
