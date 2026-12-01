@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { calculateAccountBalances, buildCumulativeExpenseSeries, localDateKey, localDateOffset, isValidTransfer, parseBankSms, summarizeTransactions, validatePersonalTransaction, resolvePersonalTransactionTitle, transferValidationMessage, nextRecurringDate } from "./personal-finance.ts";
+import { calculateAccountBalances, collectAccountNames, buildCumulativeExpenseSeries, localDateKey, localDateOffset, isValidTransfer, parseBankSms, summarizeTransactions, validatePersonalTransaction, resolvePersonalTransactionTitle, transferValidationMessage, nextRecurringDate } from "./personal-finance.ts";
 import { parseMoney, formatMoney as formatSharedMoney, formatMoneyInput } from "./money.ts";
 import { profilePreferences, localeForPreferences, formatDate } from "./regional-preferences.ts";
 import { pointFor } from "./chart-geometry.ts";
@@ -197,4 +197,16 @@ test("RTL cumulative chart geometry keeps ascending dates and values aligned rig
   assert.deepEqual(last7Daily,[0,1_270_010,0,0,0,0,50_000]);
   assert.deepEqual(last7Cumulative,[0,1_270_010,1_270_010,1_270_010,1_270_010,1_270_010,1_320_010]);
   assert.equal(series.dailyValues.reduce((sum,value)=>sum+value,0),1_320_010);
+});
+
+
+test("account list includes every account referenced by income, expense and transfers", () => {
+  const events = [
+    {id:"1",kind:"income",amount:100,date:"2026-11-01",account:"بلو بانک"},
+    {id:"2",kind:"expense",amount:50,date:"2026-11-02",account:"نقدی"},
+    {id:"3",kind:"transfer",amount:25,date:"2026-11-03",fromAccount:"بلو بانک",toAccount:"حساب سوم"},
+  ];
+  assert.deepEqual(collectAccountNames(events,["بلو بانک"]),["بلو بانک","نقدی","حساب سوم"]);
+  const balances=calculateAccountBalances(events,{ "بلو بانک":0,"نقدی":0,"حساب سوم":0 });
+  assert.deepEqual(balances,{"بلو بانک":75,"نقدی":-50,"حساب سوم":25});
 });
