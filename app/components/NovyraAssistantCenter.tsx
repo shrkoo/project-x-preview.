@@ -50,6 +50,20 @@ const makeId = () => Date.now().toString(36) + "-" + Math.random().toString(36).
 const historyKey = (id: string, type: string) => "homai-assistant-conversations-v2:" + id + ":" + type;
 const legacyKey = (id: string, type: string) => "homai-assistant-history-v1:" + id + ":" + type;
 
+function normalizeExpenseDraft(value: any): ExpenseDraft | undefined {
+  if (!value || value.kind !== "expense") return undefined;
+  const title = typeof value.title === "string" ? value.title.trim().slice(0, 100) : "";
+  const amount = Number(value.amount);
+  const date = typeof value.date === "string" ? value.date : "";
+  const category = typeof value.category === "string" ? value.category.trim().slice(0, 48) : "";
+  if (!title || !Number.isFinite(amount) || amount <= 0 || amount > 1e15 ||
+      !/^\\d{4}-\\d{2}-\\d{2}$/.test(date) ||
+      Number.isNaN(Date.parse(date + "T12:00:00Z")) || !category) return undefined;
+  const account = typeof value.account === "string" ? value.account.trim().slice(0, 48) : "";
+  const note = typeof value.note === "string" ? value.note.trim().slice(0, 300) : "";
+  return { kind: "expense", title, amount, date, category, ...(account ? { account } : {}), ...(note ? { note } : {}) };
+}
+
 function readConversations(accountId: string, accountType: "personal" | "business"): Conversation[] {
   try {
     const raw = localStorage.getItem(historyKey(accountId, accountType));
@@ -61,8 +75,11 @@ function readConversations(accountId: string, accountType: "personal" | "busines
           updatedAt: Number(item.updatedAt) || Date.now(),
           projectId: typeof item.projectId === "string" ? item.projectId : null,
           messages: item.messages.filter((m: any) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
-            .slice(-40).map((m: any) => ({ id: typeof m.id === "string" ? m.id : makeId(), role: m.role, content: m.content.slice(0, 8000), createdAt: Number(m.createdAt) || Date.now(), ...(m.draft && m.draft.kind === "expense" && Number.isFinite(Number(m.draft.amount)) ? { draft: { kind: "expense" as const, title: String(m.draft.title || "").slice(0, 100), amount: Number(m.draft.amount), date: String(m.draft.date || ""), category: String(m.draft.category || "").slice(0, 48), account: String(m.draft.account || "").slice(0, 48), note: String(m.draft.note || "").slice(0, 300) } } : {}) }))
-        })).slice(0, 100);
+            .slice(-40).map((m: any) => {
+              const normalized = { id: typeof m.id === "string" ? m.id : makeId(), role: m.role, content: m.content.slice(0, 8000), createdAt: Number(m.createdAt) || Date.now() };
+              const draft = normalizeExpenseDraft(m.draft);
+              return draft ? { ...normalized, draft } : normalized;
+            }).slice(0, 100);
     }
     const old = JSON.parse(localStorage.getItem(legacyKey(accountId, accountType)) || "[]");
     if (Array.isArray(old) && old.length) {
