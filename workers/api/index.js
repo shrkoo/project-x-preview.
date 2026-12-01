@@ -1966,9 +1966,10 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
           tool_choice:"auto",
           max_completion_tokens:1800
         });
-        const draftCall=Array.isArray(result?.tool_calls)?result.tool_calls.find(item=>item?.name==="prepare_expense_draft"):null;
+        const toolCalls=Array.isArray(result?.tool_calls)?result.tool_calls:Array.isArray(result?.choices?.[0]?.message?.tool_calls)?result.choices[0].message.tool_calls:[];
+        const draftCall=toolCalls.find(item=>item?.name==="prepare_expense_draft"||item?.function?.name==="prepare_expense_draft")||null;
         if(draftCall) {
-          let args=draftCall.arguments||{};
+          let args=draftCall.arguments??draftCall.function?.arguments??{};
           if(typeof args==="string") { try { args=JSON.parse(args); } catch { args={}; } }
           const title=String(args.title||"").trim().slice(0,100);
           const amount=Number(args.amount);
@@ -1982,13 +1983,12 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
             ? {status:"draft_ready",message:"Expense draft prepared for user review only. Nothing was saved.",draft:{kind:"expense",title,amount,date,category,account:account||undefined,note:note||undefined}}
             : {status:"missing_or_invalid_fields",message:"No draft was created. Ask the user for missing or valid title, amount, date and category."};
           if(valid) expenseDraft=toolOutput.draft;
+          const assistantToolMessage=Array.isArray(result?.choices?.[0]?.message?.tool_calls)
+            ? result.choices[0].message
+            : {role:"assistant",content:JSON.stringify({name:"prepare_expense_draft",arguments:args})};
+          const toolMessage={role:"tool",...(draftCall.id?{tool_call_id:draftCall.id}:{}),content:JSON.stringify(toolOutput)};
           const followup=await env.AI.run("@cf/google/gemma-4-26b-a4b-it",{
-            messages:[
-              {role:"system",content:systemPrompt},
-              ...messages,
-              {role:"assistant",content:JSON.stringify({name:"prepare_expense_draft",arguments:args})},
-              {role:"tool",name:"prepare_expense_draft",content:JSON.stringify(toolOutput)}
-            ],
+            messages:[{role:"system",content:systemPrompt},...messages,assistantToolMessage,toolMessage],
             tools:cloudflareDraftTools,
             tool_choice:"none",
             max_completion_tokens:1200
