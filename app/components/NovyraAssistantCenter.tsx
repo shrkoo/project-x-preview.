@@ -51,27 +51,6 @@ const makeId = () => Date.now().toString(36) + "-" + Math.random().toString(36).
 
 function normalizeExpenseDraft(value: any): ExpenseDraft | undefined {
   if (!value || value.kind !== "expense") return undefined;
-  const title = String(value.title || "").trim().slice(0, 100);
-  const amount = Number(value.amount);
-  const date = String(value.date || "");
-  const category = String(value.category || "").trim().slice(0, 48);
-  if (!title || !Number.isFinite(amount) || amount <= 0 || amount > 1e15 || !category || !/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date + "T12:00:00Z"))) return undefined;
-  return {
-    kind: "expense",
-    title,
-    amount,
-    date,
-    category,
-    ...(typeof value.account === "string" && value.account.trim() ? { account: value.account.trim().slice(0, 48) } : {}),
-    ...(typeof value.note === "string" && value.note.trim() ? { note: value.note.trim().slice(0, 300) } : {})
-  };
-}
-
-const historyKey = (id: string, type: string) => "homai-assistant-conversations-v2:" + id + ":" + type;
-const legacyKey = (id: string, type: string) => "homai-assistant-history-v1:" + id + ":" + type;
-
-function normalizeExpenseDraft(value: any): ExpenseDraft | undefined {
-  if (!value || value.kind !== "expense") return undefined;
   const title = typeof value.title === "string" ? value.title.trim().slice(0, 100) : "";
   const amount = Number(value.amount);
   const date = typeof value.date === "string" ? value.date : "";
