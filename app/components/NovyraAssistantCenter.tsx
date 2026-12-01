@@ -70,23 +70,48 @@ function readConversations(accountId: string, accountType: "personal" | "busines
     const raw = localStorage.getItem(historyKey(accountId, accountType));
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return parsed.filter((item: any) => item && typeof item.id === "string" && Array.isArray(item.messages))
-        .map((item: any) => ({
-          id: item.id, title: typeof item.title === "string" ? item.title.slice(0, 80) : "گفت‌وگوی جدید",
-          updatedAt: Number(item.updatedAt) || Date.now(),
-          projectId: typeof item.projectId === "string" ? item.projectId : null,
-          messages: item.messages.filter((m: any) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
-            .slice(-40).map((m: any) => {
-              const normalized = { id: typeof m.id === "string" ? m.id : makeId(), role: m.role, content: m.content.slice(0, 8000), createdAt: Number(m.createdAt) || Date.now() };
-              const draft = normalizeExpenseDraft(m.draft);
-              return draft ? { ...normalized, draft } : normalized;
-            }).slice(0, 100);
+      if (Array.isArray(parsed)) {
+        return parsed
+          .filter((item: any) => item && typeof item.id === "string" && Array.isArray(item.messages))
+          .map((item: any) => ({
+            id: item.id,
+            title: typeof item.title === "string" ? item.title.slice(0, 80) : "گفت‌وگوی جدید",
+            updatedAt: Number(item.updatedAt) || Date.now(),
+            projectId: typeof item.projectId === "string" ? item.projectId : null,
+            messages: item.messages
+              .filter((message: any) => message && (message.role === "user" || message.role === "assistant") && typeof message.content === "string")
+              .slice(-40)
+              .map((message: any) => {
+                const normalized: ChatMessage = {
+                  id: typeof message.id === "string" ? message.id : makeId(),
+                  role: message.role,
+                  content: message.content.slice(0, 8000),
+                  createdAt: Number(message.createdAt) || Date.now()
+                };
+                const draft = normalizeExpenseDraft(message.draft);
+                return draft ? { ...normalized, draft } : normalized;
+              })
+          }))
+          .slice(0, 100);
+      }
     }
     const old = JSON.parse(localStorage.getItem(legacyKey(accountId, accountType)) || "[]");
     if (Array.isArray(old) && old.length) {
-      const messages: ChatMessage[] = old.filter((m: any) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
-        .slice(-40).map((m: any) => ({ id: typeof m.id === "string" ? m.id : makeId(), role: m.role, content: m.content.slice(0, 8000), createdAt: Date.now() }));
-      if (messages.length) return [{ id: makeId(), title: messages.find(m => m.role === "user")?.content.slice(0, 56) || "گفت‌وگوی قبلی", updatedAt: Date.now(), messages }];
+      const messages: ChatMessage[] = old
+        .filter((message: any) => message && (message.role === "user" || message.role === "assistant") && typeof message.content === "string")
+        .slice(-40)
+        .map((message: any) => ({
+          id: typeof message.id === "string" ? message.id : makeId(),
+          role: message.role,
+          content: message.content.slice(0, 8000),
+          createdAt: Date.now()
+        }));
+      if (messages.length) return [{
+        id: makeId(),
+        title: messages.find(message => message.role === "user")?.content.slice(0, 56) || "گفت‌وگوی قبلی",
+        updatedAt: Date.now(),
+        messages
+      }];
     }
   } catch { /* Corrupt local history is ignored; no remote data is affected. */ }
   return [];
