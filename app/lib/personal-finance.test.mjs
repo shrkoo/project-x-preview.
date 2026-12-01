@@ -198,7 +198,7 @@ test("ten Azar chart points share RTL x/y/date labels from 1 Azar right to 10 Az
     {x:201.333,y:168,label:"۴ آذر"},
     {x:171.111,y:168,label:"۵ آذر"},
     {x:140.889,y:168,label:"۶ آذر"},
-    {x:110.667,y:21.76,label:"۷ آذر"},
+    {x:110.667,y:21.758,label:"۷ آذر"},
     {x:80.444,y:16,label:"۸ آذر"},
     {x:50.222,y:16,label:"۹ آذر"},
     {x:20,y:16,label:"۱۰ آذر"},
@@ -266,6 +266,7 @@ test("account and category horizontal carousels keep end padding and scroll snap
   assert.match(source,/\.nv-p-account-cards::after/);
   assert.match(source,/\.nv-p-category-strip::after/);
   assert.match(source,/scroll-snap-type:\s*x mandatory/);
+  assert.match(source,/scroll-snap-stop:\s*always/);
   assert.match(source,/scroll-padding-inline:\s*16px/);
   assert.match(source,/mask-image:\s*none!important/);
 });
