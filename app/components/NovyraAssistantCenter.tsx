@@ -14,7 +14,7 @@ type ExpenseDraft = { kind: "expense"; title: string; amount: number; date: stri
 type ChatMessage = { id: string; role: "user" | "assistant"; content: string; createdAt: number; draft?: ExpenseDraft };
 type Conversation = { id: string; title: string; updatedAt: number; messages: ChatMessage[]; projectId?: string | null };
 type PendingAttachment = { id: string; name: string; mime: string; size: number; dataUrl: string };
-type AssistantProject = { id: string; name: string; createdAt: number };
+type AssistantProject = { id: string; name: string; createdAt: number; updatedAt?: number };
 type Props = {
   accountId: string;
   accountName: string;
@@ -170,6 +170,8 @@ export default function NovyraAssistantCenter(props: Props) {
   const [liveVoiceActive, setLiveVoiceActive] = useState(false);
   const [remainingToday, setRemainingToday] = useState<number | null>(null);
   const [assistantStorageReadyKey, setAssistantStorageReadyKey] = useState("");
+  const [cloudHistoryReadyKey, setCloudHistoryReadyKey] = useState("");
+  const [cloudSyncStatus, setCloudSyncStatus] = useState<"syncing" | "ready" | "offline">("syncing");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const recognitionRef = useRef<any>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -195,6 +197,9 @@ export default function NovyraAssistantCenter(props: Props) {
   useEffect(() => {
     setHistoryReady(false);
     setAssistantStorageReadyKey("");
+    setCloudHistoryReadyKey("");
+    setCloudSyncStatus("syncing");
+    setProjectFilter(null);
     const loaded = readConversations(props.accountId, props.accountType);
     setConversations(loaded);
     setActiveId(null);
@@ -209,7 +214,37 @@ export default function NovyraAssistantCenter(props: Props) {
       setReadAloud(savedPreferences.readAloud === true);
     } catch { setProjects([]); setAssistantStyle("balanced"); setReadAloud(false); }
     setAssistantStorageReadyKey(preferencesKey);
-  }, [props.accountId, props.accountType, projectsKey, preferencesKey]);
+    let cancelled = false;
+    void apiRequest<{ conversations?: Conversation[]; projects?: AssistantProject[] }>("/ai/conversations")
+      .then(remote => {
+        if (cancelled) return;
+        const byId = new Map(loaded.map(item => [item.id, item]));
+        for (const item of remote.conversations || []) {
+          const local = byId.get(item.id);
+          if (!local || Number(item.updatedAt) >= Number(local.updatedAt)) byId.set(item.id, item);
+        }
+        const merged = Array.from(byId.values()).sort((a,b)=>b.updatedAt-a.updatedAt).slice(0,100);
+        setConversations(merged);
+        setActiveId(merged[0]?.id || null);
+        if (Array.isArray(remote.projects)) {
+          const projectMap = new Map<string, AssistantProject>();
+          for (const project of projects) projectMap.set(project.id, project);
+          for (const project of remote.projects) {
+            const local = projectMap.get(project.id);
+            if (!local || Number(project.updatedAt || project.createdAt) >= Number(local.updatedAt || local.createdAt)) projectMap.set(project.id, project);
+          }
+          setProjects(Array.from(projectMap.values()).slice(0,30));
+        }
+        setCloudSyncStatus("ready");
+        setCloudHistoryReadyKey(storageKey);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setCloudSyncStatus("offline");
+        setCloudHistoryReadyKey(storageKey);
+      });
+    return () => { cancelled = true; };
+  }, [props.accountId, props.accountType, projectsKey, preferencesKey, storageKey]);
 
   useEffect(() => {
     if (!historyReady) return;
@@ -228,6 +263,28 @@ export default function NovyraAssistantCenter(props: Props) {
     try { localStorage.setItem(preferencesKey, JSON.stringify({ style: assistantStyle, readAloud })); }
     catch { /* Preferences remain available for this session. */ }
   }, [assistantStyle, readAloud, preferencesKey, assistantStorageReadyKey]);
+
+  useEffect(() => {
+    if (!historyReady || cloudHistoryReadyKey !== storageKey) return;
+    const timeout = window.setTimeout(async () => {
+      setCloudSyncStatus("syncing");
+      try {
+        const compactConversations = conversations.slice().sort((a,b)=>b.updatedAt-a.updatedAt).slice(0,30).map(item => ({
+          id: item.id, title: item.title, projectId: item.projectId || null, updatedAt: item.updatedAt,
+          messages: item.messages.slice(-20).map(message => ({
+            id: message.id, role: message.role, content: message.content.slice(0,4000), createdAt: message.createdAt,
+            ...(message.draft ? { draft: message.draft } : {})
+          }))
+        }));
+        await apiRequest<{ saved?: number }>("/ai/conversations", {
+          method: "POST",
+          body: JSON.stringify({ conversations: compactConversations, projects: projects.slice(0,30).map(project => ({ ...project, updatedAt: project.updatedAt || project.createdAt })) })
+        });
+        setCloudSyncStatus("ready");
+      } catch { setCloudSyncStatus("offline"); }
+    }, 900);
+    return () => window.clearTimeout(timeout);
+  }, [conversations, projects, historyReady, cloudHistoryReadyKey, storageKey]);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
@@ -354,6 +411,7 @@ export default function NovyraAssistantCenter(props: Props) {
     if (!window.confirm(copy.confirmDelete)) return;
     setConversations(current => current.filter(item => item.id !== id));
     if (activeId === id) setActiveId(null);
+    void apiRequest("/ai/conversations/" + encodeURIComponent(id), { method: "DELETE" }).catch(() => setCloudSyncStatus("offline"));
   }
 
   function renameConversation(id: string) {
@@ -696,6 +754,7 @@ export default function NovyraAssistantCenter(props: Props) {
   function clearHistory() {
     if (!window.confirm(en ? "Delete all assistant conversations on this device for this account?" : "همه گفتگوهای دستیار این حساب از این دستگاه حذف شود؟")) return;
     setConversations([]); setActiveId(null); localStorage.removeItem(storageKey);
+    void apiRequest("/ai/conversations", { method: "DELETE" }).then(() => setCloudSyncStatus("ready")).catch(() => setCloudSyncStatus("offline"));
   }
 
   async function copyMessage(message: ChatMessage) {
@@ -867,9 +926,10 @@ export default function NovyraAssistantCenter(props: Props) {
             <label>{en ? "Response detail" : "میزان جزئیات پاسخ"}<select value={assistantStyle} onChange={event => setAssistantStyle(event.target.value as "balanced" | "concise" | "detailed")}><option value="balanced">{en ? "Balanced" : "متعادل"}</option><option value="concise">{en ? "Concise" : "خلاصه"}</option><option value="detailed">{en ? "Detailed" : "با جزئیات"}</option></select></label>
             <label className="nva-setting-toggle"><span>{en ? "Read answers aloud" : "خواندن پاسخ‌ها با صدا"}</span><input type="checkbox" checked={readAloud} onChange={event => setReadAloud(event.target.checked)}/></label>
           </section>
+          <section className="nva-settings-group"><h3>{en ? "Cloud sync" : "همگام‌سازی ابری"}</h3><p>{cloudSyncStatus === "ready" ? (en ? "Assistant history is synced." : "تاریخچه دستیار همگام‌سازی شده است.") : cloudSyncStatus === "syncing" ? (en ? "Syncing assistant history…" : "همگام‌سازی تاریخچه…") : (en ? "Cloud sync is offline; local history remains available." : "همگام‌سازی ابری موقتاً قطع است؛ تاریخچه محلی در دسترس می‌ماند.")}</p></section>
           <section className="nva-settings-group"><h3>{en ? "Usage" : "میزان استفاده"}</h3><p>{remainingToday === null ? (en ? "Usage is shown after the next successful reply." : "میزان باقی‌مانده پس از دریافت پاسخ موفق نمایش داده می‌شود.") : (en ? remainingToday + " messages remaining today." : remainingToday + " پیام تا پایان سهمیه امروز باقی مانده است.")}</p></section>
           <section className="nva-settings-group"><h3>{en ? "History and data" : "تاریخچه و داده‌ها"}</h3><p>{copy.privacy}</p><div className="nva-settings-actions"><button type="button" onClick={exportHistory}><Download size={15}/>{en ? "Export history" : "خروجی تاریخچه"}</button><button type="button" className="is-danger" onClick={clearHistory}><Trash2 size={15}/>{en ? "Delete all history" : "حذف همه گفتگوها"}</button></div></section>
-          <section className="nva-settings-group"><h3>{en ? "Security and privacy" : "امنیت و حریم خصوصی"}</h3><p>{en ? "Assistant chat history is stored locally in this browser and scoped to the signed-in account. Attachments are sent only with the message and are not stored in local conversation history." : "تاریخچه دستیار در همین مرورگر و جداگانه برای حساب واردشده ذخیره می‌شود. فایل‌های پیوست فقط همراه همان پیام ارسال می‌شوند و در تاریخچه محلی ذخیره نمی‌شوند."}</p></section>
+          <section className="nva-settings-group"><h3>{en ? "Security and privacy" : "امنیت و حریم خصوصی"}</h3><p>{en ? "History is stored locally and the latest 30 conversations sync to this signed-in account. Attachments are sent only with the message and are not stored in conversation history." : "تاریخچه روی دستگاه ذخیره می‌شود و ۳۰ گفتگوی اخیر با حساب واردشده همگام می‌شوند. فایل‌های پیوست فقط همراه پیام ارسال می‌شوند و در تاریخچه گفتگو ذخیره نمی‌شوند."}</p></section>
         </section>
       </div>}
       {historyOpen && (
