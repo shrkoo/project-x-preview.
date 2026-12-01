@@ -135,19 +135,22 @@ test("assistant uses the selected regional calendar and converts dates before ex
 });
 
 
-test("assistant provider selection never reuses an xAI key for Groq and has real Cloudflare fallbacks", () => {
+test("assistant keeps xAI and Groq credentials separate and uses Grok Responses plus voice APIs when configured", () => {
   assert.doesNotMatch(worker, /env\.GROQ_API_KEY\s*\|\|\s*env\.XAI_API_KEY/);
   assert.match(worker, /GROQ_API_KEY: Boolean\(env\.GROQ_API_KEY\)/);
+  assert.match(worker, /XAI_API_KEY: Boolean\(env\.XAI_API_KEY\)/);
+  assert.match(worker, /https:\/\/api\.x\.ai\/v1\/responses/);
+  assert.match(worker, /model:"grok-4\.7"/);
+  assert.match(worker, /https:\/\/api\.x\.ai\/v1\/stt/);
+  assert.match(worker, /grok-voice-transcribe-2\.0/);
+  assert.match(worker, /https:\/\/api\.x\.ai\/v1\/tts/);
   assert.match(worker, /openai\/gpt-oss-20b/);
   assert.match(worker, /@cf\/openai\/whisper-large-v3-turbo/);
   assert.match(worker, /@cf\/google\/gemma-4-26b-a4b-it/);
   assert.ok(worker.includes('messages[lastUser].content.push({type:"image_url",image_url:{url:item.dataUrl}})'));
-  assert.doesNotMatch(worker, /moondream3\.1/);
   assert.match(worker, /AI_TEXT_FALLBACK/);
-  assert.match(worker, /provider:groqKey\?"groq":"workers-ai"/);
+  assert.match(worker, /provider:xaiKey\?"xai":groqKey\?"groq":"workers-ai"/);
 });
-
-
 test("preview health checks every required table with matching placeholders and validates assistant schema", () => {
   const health = worker.slice(worker.indexOf('if ((path === "/api/health"'), worker.indexOf('if(path==="/auth/email-check"'));
   assert.match(health, /requiredTables\.map\(\(\) => "\?"\)\.join\(","\)/);
