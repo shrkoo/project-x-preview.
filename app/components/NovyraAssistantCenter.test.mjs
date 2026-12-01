@@ -4,6 +4,8 @@ import { readFile } from "node:fs/promises";
 
 const component = await readFile(new URL("./NovyraAssistantCenter.tsx", import.meta.url), "utf8");
 const styles = await readFile(new URL("../homai-responsive.css", import.meta.url), "utf8");
+const worker = await readFile(new URL("../../workers/api/index.js", import.meta.url), "utf8");
+const assistantMigration = await readFile(new URL("../../workers/api/migrations/0009_assistant_history.sql", import.meta.url), "utf8");
 
 test("assistant home exposes clear, useful finance tasks in Persian and English", () => {
   for (const label of [
@@ -53,7 +55,8 @@ test("assistant exposes real attachment, voice, project and settings controls", 
 test("assistant sends attachments with the current message and persists only attachment names", () => {
   assert.match(component, /attachments: sendAttachments\.map\(\(\{ name, mime, dataUrl \}\) => \(\{ name, mime, dataUrl \}\)\)/);
   assert.match(component, /displayContent = userPrompt \+ \(sendAttachments\.length/);
-  assert.doesNotMatch(component, /localStorage\.setItem\([^,]+,\s*JSON\.stringify\(.*dataUrl/s);
+  assert.match(component, /messages: item\.messages\.filter/);
+  assert.doesNotMatch(component.slice(component.indexOf("function readConversations"), component.indexOf("function dayGroup")), /dataUrl/);
 });
 
 test("assistant receives the selected regional calendar period for all month summaries", () => {
@@ -68,4 +71,20 @@ test("assistant expense draft is returned for explicit review and opens the exis
   assert.match(component, /message\.draft &&/);
   assert.match(component, /props\.onAddTransaction\(message\.draft\)/);
   assert.match(component, /Nothing has been saved yet|هنوز هیچ چیزی ثبت نشده است/);
+});
+
+test("assistant backend supports authenticated cloud history, projects, attachments, voice and safe drafts", () => {
+  for (const route of [
+    'path==="/ai/conversations" && request.method==="GET"',
+    'path==="/ai/conversations" && request.method==="POST"',
+    'path==="/ai/realtime-token"',
+    'path==="/ai/stt"',
+    'path==="/ai/tts"',
+    'path==="/ai/chat"'
+  ]) assert.ok(worker.includes(route), `Missing Worker route: ${route}`);
+  for (const feature of ["XAI_API_KEY", "input_image", "input_file", "prepare_expense_draft", "ai_conversations", "ai_projects"]) {
+    assert.ok(worker.includes(feature) || assistantMigration.includes(feature), `Missing backend capability: ${feature}`);
+  }
+  assert.match(assistantMigration, /REFERENCES users\(id\) ON DELETE CASCADE/);
+  assert.match(worker, /WHERE user_id=\?/);
 });
