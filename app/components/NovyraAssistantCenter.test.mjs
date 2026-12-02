@@ -42,7 +42,7 @@ test("copy supports Clipboard API and textarea fallback with delegated handling"
   assert.match(component, /navigator\.clipboard\?\.writeText/);
   assert.match(component, /document\.execCommand\("copy"\)/);
   assert.match(component, /document\.addEventListener\("click", handleAction\)/);
-  assert.match(component, /new Check size=\{18\}/);
+  assert.match(component, /Check size=\{18\}/);
   assert.match(component, /2000\)/);
   assert.match(component, /کپی شد/);
 });
