@@ -59,7 +59,7 @@ const makeId = () => Date.now().toString(36) + "-" + Math.random().toString(36).
 
 async function typeAssistantText(value: string, update: (partial: string) => void, signal: AbortSignal) {
   const text = stripAssistantEmoji(toLatinDigits(value || "پاسخ آماده است."));
-  const words = text.match(/\\S+\\s*/gu) || [text];
+  const words = text.match(/\S+\s*/gu) || [text];
   let partial = "";
   for (const word of words) {
     if (signal.aborted) return;
@@ -125,7 +125,7 @@ async function extractInvoiceText(file: File, mime: string): Promise<string> {
     const pageText = String(result.data?.text || "").trim();
     if (pageText) pages.push(pageText);
   }
-  return toLatinDigits(stripAssistantEmoji(pages.join("\\n"))).slice(0, 14000);
+  return toLatinDigits(stripAssistantEmoji(pages.join("\n"))).slice(0, 14000);
 }
 
 
@@ -605,12 +605,12 @@ export default function NovyraAssistantCenter(props: Props) {
     requestAbortRef.current = requestController;
     const timeout = window.setTimeout(() => requestController.abort(), 15000);
     const deepStages = deepThinking ? animateDeepStages() : Promise.resolve();
-    const extra = sendAttachments.map(item => item.text || "").filter(Boolean).join("\\n");
-    const modelPrompt = deepThinking ? prompt + "\\n\\nپاسخ را با تحلیل مالی دقیق، جدول خلاصه، محاسبات مرحله‌ای، سود و زیان، نقطه سربه‌سر در صورت امکان، ریسک‌ها و اقدام بعدی ارائه کن. داده ناموجود را حدس نزن و زنجیره تفکر پنهان را افشا نکن." : prompt;
+    const extra = sendAttachments.map(item => item.text || "").filter(Boolean).join("\n");
+    const modelPrompt = deepThinking ? prompt + "\n\nپاسخ را با تحلیل مالی دقیق، جدول خلاصه، محاسبات مرحله‌ای، سود و زیان، نقطه سربه‌سر در صورت امکان، ریسک‌ها و اقدام بعدی ارائه کن. داده ناموجود را حدس نزن و زنجیره تفکر پنهان را افشا نکن." : prompt;
     const requestPromise = apiRequest<{ reply?: string; usageCount?: number }>("/ai/chat", {
       method: "POST",
       body: JSON.stringify({
-        messages: next.slice(-12).map((message, index, list) => ({ role: message.role, content: index === list.length - 1 ? modelPrompt + (extra ? "\\n\\nمتن استخراج‌شده از پیوست:\\n" + extra : "") : message.content })),
+        messages: next.slice(-12).map((message, index, list) => ({ role: message.role, content: index === list.length - 1 ? modelPrompt + (extra ? "\n\nمتن استخراج‌شده از پیوست:\n" + extra : "") : message.content })),
         ...(temporaryPersonalized ? { financialContext: getFinancialContext(), assistantStyle: deepThinking ? "detailed" : assistantStyle } : {}),
         ...(sendAttachments.length ? { attachments: sendAttachments.map(({ name, mime, dataUrl, text }) => ({ name, mime, dataUrl, text })) } : {}),
         temporary: true
@@ -628,7 +628,7 @@ export default function NovyraAssistantCenter(props: Props) {
       reply = stripAssistantEmoji(toLatinDigits(String(result.reply).trim()));
       usage = typeof result.usageCount === "number" ? result.usageCount : null;
     } else {
-      reply = buildOfflineAccountingReply(prompt + (extra ? "\\n" + extra : ""), temporaryPersonalized ? { items: props.items, accounts: props.accounts, currency: props.currency, periodStart: props.periodStart, periodEnd: props.periodEnd } : {});
+      reply = buildOfflineAccountingReply(prompt + (extra ? "\n" + extra : ""), temporaryPersonalized ? { items: props.items, accounts: props.accounts, currency: props.currency, periodStart: props.periodStart, periodEnd: props.periodEnd } : {});
     }
     await deepStages;
     setDeepStage("");    if (!reply || /دوباره تلاش کنید|تلاش مجدد|خطا رخ داد|try again|temporarily unavailable|request failed/i.test(reply)) reply = buildOfflineAccountingReply(prompt, temporaryPersonalized ? { items: props.items, accounts: props.accounts, currency: props.currency } : {});
@@ -671,13 +671,13 @@ export default function NovyraAssistantCenter(props: Props) {
     requestAbortRef.current = requestController;
     const timeout = window.setTimeout(() => requestController.abort(), 15000);
     const deepStages = deepThinking ? animateDeepStages() : Promise.resolve();
-    const extra = sendAttachments.map(item => item.text || "").filter(Boolean).join("\\n");
-    const modelPrompt = deepThinking ? userPrompt + "\\n\\nپاسخ را با تحلیل مالی دقیق، جدول خلاصه، محاسبات مرحله‌ای، سود و زیان، نقطه سربه‌سر در صورت امکان، ریسک‌ها و اقدام بعدی ارائه کن. داده ناموجود را حدس نزن و زنجیره تفکر پنهان را افشا نکن." : userPrompt;
+    const extra = sendAttachments.map(item => item.text || "").filter(Boolean).join("\n");
+    const modelPrompt = deepThinking ? userPrompt + "\n\nپاسخ را با تحلیل مالی دقیق، جدول خلاصه، محاسبات مرحله‌ای، سود و زیان، نقطه سربه‌سر در صورت امکان، ریسک‌ها و اقدام بعدی ارائه کن. داده ناموجود را حدس نزن و زنجیره تفکر پنهان را افشا نکن." : userPrompt;
     const requestPromise = apiRequest<{ reply?: string; usageCount?: number; draft?: ExpenseDraft | null }>("/ai/chat", {
       method: "POST",
       body: JSON.stringify({
         ...(sendAttachments.length ? { attachments: sendAttachments.map(({ name, mime, dataUrl, text }) => ({ name, mime, dataUrl, text })) } : {}),
-        messages: next.slice(-12).map((message, index, list) => ({ role: message.role, content: index === list.length - 1 ? modelPrompt + (extra ? "\\n\\nمتن استخراج‌شده از پیوست:\\n" + extra : "") : message.content })),
+        messages: next.slice(-12).map((message, index, list) => ({ role: message.role, content: index === list.length - 1 ? modelPrompt + (extra ? "\n\nمتن استخراج‌شده از پیوست:\n" + extra : "") : message.content })),
         financialContext: getFinancialContext(),
         assistantStyle: deepThinking ? "detailed" : assistantStyle,
       }),
@@ -696,7 +696,7 @@ export default function NovyraAssistantCenter(props: Props) {
       safeDraft = normalizeExpenseDraft(result.draft);
       usage = typeof result.usageCount === "number" ? result.usageCount : null;
     } else {
-      reply = buildOfflineAccountingReply(userPrompt + (extra ? "\\n" + extra : ""), { items: props.items, accounts: props.accounts, currency: props.currency, periodStart: props.periodStart, periodEnd: props.periodEnd });
+      reply = buildOfflineAccountingReply(userPrompt + (extra ? "\n" + extra : ""), { items: props.items, accounts: props.accounts, currency: props.currency, periodStart: props.periodStart, periodEnd: props.periodEnd });
     }
     await deepStages;
     setDeepStage("");    if (!reply || /دوباره تلاش کنید|تلاش مجدد|خطا رخ داد|try again|temporarily unavailable|request failed/i.test(reply)) reply = buildOfflineAccountingReply(userPrompt, { items: props.items, accounts: props.accounts, currency: props.currency, periodStart: props.periodStart, periodEnd: props.periodEnd });
