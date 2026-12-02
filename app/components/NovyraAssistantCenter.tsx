@@ -998,8 +998,8 @@ export default function NovyraAssistantCenter(props: Props) {
 @media(max-width:380px){.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-mobile-topbar{grid-template-columns:44px auto minmax(0,1fr) 44px!important;column-gap:6px!important;padding-inline:10px!important}.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-mobile-topbar>.nva-menu-trigger,.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-mobile-topbar>.nva-header-left-actions,.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-mobile-topbar>.nva-header-left-actions .nva-temporary-trigger{width:44px!important;min-width:44px!important;max-width:44px!important;height:44px!important;flex-basis:44px!important}}
 
 
-.nva-page.nva-fullscreen.nva-redesign-v3 .nva-new-chat-trigger{width:48px!important;height:48px!important;min-width:48px!important;flex:0 0 48px!important;border-radius:50%!important;display:grid!important;place-items:center!important;background:#242426!important;border:1px solid #39393b!important;color:#f5f5f5!important;padding:0!important;margin:0!important}
-.nva-page.nva-fullscreen.nva-redesign-v3 .nva-message-actions{display:flex!important;align-items:center!important;justify-content:flex-start!important;direction:ltr!important;gap:7px!important;margin:12px 0 0!important;padding:0!important;flex-wrap:wrap!important}
+.nva-page.nva-fullscreen.nva-redesign-v3 .nva-new-chat-trigger{width:48px!important;height:48px!important;min-width:48px!important;flex:0 0 48px!important;border-radius:50%!important;display:grid!important;place-items:center!important;background:#242426!important;border:1px solid #39393b!important;color:#f5f5f5!important;padding:0!important;margin:0!important;box-shadow:none!important}
+.nva-page.nva-fullscreen.nva-redesign-v3 .nva-message-actions{display:flex!important;align-items:center!important;justify-content:flex-end!important;direction:ltr!important;gap:7px!important;margin:12px 0 0!important;padding:0!important;flex-wrap:wrap!important;width:100%!important}
 .nva-page.nva-fullscreen.nva-redesign-v3 .nva-message-actions button{width:36px!important;height:36px!important;min-width:36px!important;padding:0!important;border:0!important;border-radius:10px!important;background:transparent!important;color:#a6a6aa!important;display:grid!important;place-items:center!important;box-shadow:none!important;transition:background .16s ease,color .16s ease!important}
 .nva-page.nva-fullscreen.nva-redesign-v3 .nva-message-actions button:active,.nva-page.nva-fullscreen.nva-redesign-v3 .nva-message-actions button.is-selected{background:#24262b!important;color:#8abfff!important}
 .nva-page.nva-fullscreen.nva-redesign-v3 .nva-message-actions button svg{width:19px!important;height:19px!important;stroke-width:1.9!important}
@@ -1043,7 +1043,6 @@ export default function NovyraAssistantCenter(props: Props) {
               {visibleMessages.length === 0 && <p className="nva-chat-empty">{temporaryMode ? (en ? "Start a temporary conversation." : "گفتگوی موقت را شروع کن.") : copy.noMessages}</p>}
               {visibleMessages.map(message => (
                 <article key={message.id} className={"nva-message " + (message.role === "user" ? "from-user" : "from-assistant")}>
-                  {message.role === "assistant" && <span className="nva-message-avatar"><Sparkles size={15}/></span>}
                   <div className="nva-message-body">
                     {message.role === "assistant" ? (
                       <div className="nva-answer-card">
