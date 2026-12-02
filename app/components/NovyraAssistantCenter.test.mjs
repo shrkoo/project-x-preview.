@@ -29,13 +29,15 @@ test("assistant actions use the existing chat service and real workspace context
   assert.match(component, /onOpenReports/);
 });
 
-test("assistant keeps the primary chat, task cards and workspace shortcuts distinct", () => {
-  for (const selector of ["nva-composer-section", "nva-quick-section", "nva-tools-section", "nva-chat-panel", "nva-privacy-note"]) {
+test("assistant home is a focused Homa AI finance workspace without generic starter cards", () => {
+  for (const selector of ["nva-composer-section", "nva-home-hero", "nva-home-prompts", "nva-chat-panel", "nva-privacy-note"]) {
     assert.ok(component.includes(selector), `Missing page section: ${selector}`);
   }
-  assert.match(component, /nva-suggestion-chips/);
-  assert.match(component, /nva-context-pills/);
-  assert.match(component, /nva-action-grid/);
+  assert.match(component, /از Homa AI بپرس/);
+  assert.match(component, /nva-plus-trigger/);
+  assert.match(component, /nva-drawer-history-footer/);
+  assert.doesNotMatch(component, /nva-quick-section/);
+  assert.doesNotMatch(component, /nva-action-grid/);
 });
 
 test("assistant presentation follows Homa's blue palette and responsive mobile layout", () => {
