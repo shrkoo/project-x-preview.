@@ -103,3 +103,16 @@ test("offline invoice analysis warns when the stated total does not reconcile", 
   assert.match(reply, /هشدار مغایرت/);
   assert.match(reply, /40/);
 });
+
+test("offline accounting immediately provides a labeled sample analysis when no amounts are supplied", () => {
+  const reply = buildOfflineAccountingReply("برو تحلیل ثبت درآمد هزینه بکن");
+  assert.match(reply, /مبلغ نمونه/);
+  assert.match(reply, /100,000/);
+  assert.match(reply, /65,000/);
+  assert.match(reply, /35,000/);
+  assert.match(reply, /بدهکار/);
+  assert.match(reply, /بستانکار/);
+  assert.match(reply, /1\./);
+  assert.match(reply, /2\./);
+  assert.doesNotMatch(reply, /پرسش دریافت شد/);
+});
