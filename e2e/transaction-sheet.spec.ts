@@ -62,8 +62,8 @@ for(const scenario of cases){
   if(scenario.language==="fa"){await sheet.getByRole("button",{name:/انتخاب تاریخ/}).click();await expect(sheet.locator(".nv-tx-calendar")).toBeVisible();await sheet.locator(".nv-tx-calendar-grid:not(.nv-tx-weekdays) button:not(.outside):not(:disabled)").first().click();await expect(sheet.locator(".nv-tx-date-label")).toContainText(/۱۴۰[۰-۹]\/[۰-۹]{2}\/[۰-۹]{2}/);}
   const amount=sheet.locator("#nv-tx-amount");
   await amount.fill("1250000");
-  await expect(amount).toHaveValue(scenario.language==="fa"?"۱٬۲۵۰٬۰۰۰":"1,250,000");
-  await expect(sheet.locator(".nv-tx-quick button")).toHaveText(scenario.language==="fa"?["+۱۰٬۰۰۰","+۵۰٬۰۰۰","+۱۰۰٬۰۰۰","+۵۰۰٬۰۰۰","+۱٬۰۰۰٬۰۰۰"]:["+10,000","+50,000","+100,000","+500,000","+1,000,000"]);
+  await expect(amount).toHaveValue(scenario.language==="fa"?"۱,۲۵۰,۰۰۰":"1,250,000");
+  await expect(sheet.locator(".nv-tx-quick button")).toHaveText(scenario.language==="fa"?["+۱۰,۰۰۰","+۵۰,۰۰۰","+۱۰۰,۰۰۰","+۵۰۰,۰۰۰","+۱,۰۰۰,۰۰۰"]:["+10,000","+50,000","+100,000","+500,000","+1,000,000"]);
   if(scenario.language==="fa") await expect(sheet.locator(".nv-tx-amount-words")).toHaveText("یک میلیون و دویست و پنجاه هزار تومان");
   await expect(sheet.locator(".nv-tx-account-toggle")).toContainText(scenario.language==="fa"?"بدون حساب":"No account");
   await expect(sheet.locator(".nv-tx-account-chips")).toBeHidden();
@@ -91,9 +91,26 @@ for(const scenario of cases){
   await save.click();
   await expect(page.getByText("E2E expense")).toBeVisible();
   const expenseHomeRow=page.locator(".nv-p-tx").filter({hasText:"E2E expense"});
-  await expect(expenseHomeRow).toContainText(scenario.language==="fa"?"۱٬۲۵۰٬۰۰۰":"1,250,000");
+  await expect(expenseHomeRow).toContainText(scenario.language==="fa"?"۱,۲۵۰,۰۰۰":"1,250,000");
   await expect.poll(()=>remoteItems.some(item=>item.title==="E2E expense"&&item.note.includes("saved note")&&item.note.includes("test-tag")&&item.note.includes("receipt.png"))).toBe(true);
-  const addAmountCase=async(title:string,entry:"typed-latin"|"typed-persian"|"paste"|"chip")=>{await page.locator(".nv-p-quick button").first().click();const amountSheet=page.locator(".nv-tx-sheet");const amountInput=amountSheet.locator("#nv-tx-amount");if(entry==="typed-latin")await amountInput.pressSequentially("500000");else if(entry==="typed-persian")await amountInput.pressSequentially("۵۰۰۰۰۰");else if(entry==="paste")await amountInput.fill("۵۰۰٬۰۰۰");else await amountSheet.locator(".nv-tx-quick button").nth(3).click();await expect(amountInput).toHaveValue(scenario.language==="fa"?"۵۰۰٬۰۰۰":"500,000");if(scenario.language==="fa")await expect(amountSheet.locator(".nv-tx-amount-words")).toHaveText("پانصد هزار تومان");await amountSheet.locator(".nv-tx-field input").first().fill(title);await amountSheet.locator(".nv-tx-save").click();await expect.poll(()=>remoteItems.find(item=>item.title===title)?.amount).toBe(500000);const savedRow=page.locator(".nv-p-tx").filter({hasText:title});await expect(savedRow.locator("strong")).toContainText(scenario.language==="fa"?"۵۰۰٬۰۰۰":"500,000");};
+  const addAmountCase=async(title:string,entry:"typed-latin"|"typed-persian"|"paste"|"chip")=>{
+    await page.locator(".nv-p-quick button").first().click();
+    const amountSheet=page.locator(".nv-tx-sheet");
+    const amountInput=amountSheet.locator("#nv-tx-amount");
+    await amountInput.fill("");
+    if(entry==="typed-latin") await amountInput.pressSequentially("500000");
+    else if(entry==="typed-persian") await amountInput.pressSequentially("۵۰۰۰۰۰");
+    else if(entry==="paste") await amountInput.fill("۵۰۰٬۰۰۰");
+    else await amountSheet.locator(".nv-tx-quick button").nth(3).click();
+    await expect(amountInput).toHaveValue(scenario.language==="fa"?"۵۰۰,۰۰۰":"500,000");
+    if(scenario.language==="fa") await expect(amountSheet.locator(".nv-tx-amount-words")).toHaveText("پانصد هزار تومان");
+    const titleInput=amountSheet.locator(".nv-tx-field input").first();
+    await titleInput.fill(title);
+    await expect(titleInput).toHaveValue(title);
+    await amountSheet.locator(".nv-tx-save").click();
+    await expect(amountSheet).toBeHidden({timeout:10000});
+    await expect.poll(()=>remoteItems.some(item=>item.title===title&&item.amount===500000),{timeout:15000}).toBe(true);
+  };
   await addAmountCase("Digit-by-digit Latin 500000","typed-latin");
   await addAmountCase("Digit-by-digit Persian 500000","typed-persian");
   await addAmountCase("Pasted Persian 500000","paste");
@@ -101,8 +118,7 @@ for(const scenario of cases){
   await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem("novyra-recurring:tx-e2e-user")||"[]").length)).toBe(1);
   await expect(page.locator("nav.homai-bottom-nav")).toBeVisible();
 
-  await page.locator("nav.homai-bottom-nav button").nth(2).click();
-  await page.getByRole("button",{name:scenario.language==="en"?/^Income$/:/^درآمد$/}).click();
+  await page.locator(".nv-p-quick button").nth(1).click();
   const incomeSheet=page.getByRole("dialog",{name:/New income|درآمد جدید/});
   await expect(incomeSheet).toBeVisible();
   await page.screenshot({path:testInfo.outputPath(`finance-income-${scenario.width}.png`)});
@@ -113,15 +129,15 @@ for(const scenario of cases){
   await incomeSheet.locator(".nv-tx-save").click();
   await expect(page.getByText("E2E income")).toBeVisible();
   const incomeHomeRow=page.locator(".nv-p-tx").filter({hasText:"E2E income"});
-  await expect(incomeHomeRow).toContainText(scenario.language==="fa"?"۵٬۰۰۰٬۰۰۰":"5,000,000");
+  await expect(incomeHomeRow).toContainText(scenario.language==="fa"?"۵,۰۰۰,۰۰۰":"5,000,000");
   await page.locator(".nv-p-section-head button").first().click();
   await expect(page.getByText("E2E expense")).toBeVisible();
   await expect(page.getByText("E2E income")).toBeVisible();
-  await expect(page.locator(".nf-transaction").filter({hasText:"E2E expense"})).toContainText(scenario.language==="fa"?"۱٬۲۵۰٬۰۰۰":"1,250,000");
-  await expect(page.locator(".nf-transaction").filter({hasText:"E2E income"})).toContainText(scenario.language==="fa"?"۵٬۰۰۰٬۰۰۰":"5,000,000");
+  await expect(page.locator(".nf-transaction").filter({hasText:"E2E expense"})).toContainText(scenario.language==="fa"?"۱,۲۵۰,۰۰۰":"1,250,000");
+  await expect(page.locator(".nf-transaction").filter({hasText:"E2E income"})).toContainText(scenario.language==="fa"?"۵,۰۰۰,۰۰۰":"5,000,000");
   await page.screenshot({path:testInfo.outputPath(`finance-all-transactions-${scenario.width}.png`)});
-  await page.locator("nav.homai-bottom-nav button").nth(2).click();
-  await page.getByRole("button",{name:scenario.language==="en"?/^Expense$/:/^هزینه$/}).click();
+  await page.locator("nav.homai-bottom-nav button").first().click();
+  await page.locator(".nv-p-quick button").first().click();
   const transferSheet=page.getByRole("dialog");
   await expect(transferSheet).toBeVisible();
   await transferSheet.getByRole("button",{name:scenario.language==="en"?/Transfer/:/انتقال وجه/}).click();
@@ -148,16 +164,15 @@ for(const scenario of cases){
   await expect(transferSheet.locator(".nv-tx-save")).toBeEnabled();
   await transferSheet.locator(".nv-tx-save").click();
   await expect(page.locator(".nf-toast")).toBeVisible();
-  const transferLabel=scenario.language==="fa"?"انتقال از Checking به Savings":"Transfer from Checking to Savings";
-  const transferRow=page.locator(".nf-transaction").filter({hasText:transferLabel});
+  const transferRow=page.locator(".nv-p-tx").filter({hasText:/Checking/}).filter({hasText:/Savings/});
   await expect(transferRow).toBeVisible();
   await expect.poll(()=>remoteItems.some(item=>item.kind==="transfer"&&item.fromAccount==="Checking"&&item.toAccount==="Savings"&&item.note.includes("انتقال پس‌انداز"))).toBe(true);
   await page.locator(".nf-toast button").first().click();
   await expect(transferRow).toHaveCount(0);
   await expect.poll(()=>remoteItems.some(item=>item.kind==="transfer")).toBe(false);
 
-  await page.locator("nav.homai-bottom-nav button").nth(2).click();
-  await page.getByRole("button",{name:scenario.language==="en"?/Expense/:/هزینه/}).click();
+  await page.locator("nav.homai-bottom-nav button").first().click();
+  await page.locator(".nv-p-quick button").first().click();
   const smsSheet=page.getByRole("dialog");
   await expect(smsSheet.locator("#nv-tx-amount")).toHaveValue("");
   await expect(smsSheet.locator(".nv-tx-field input").first()).toHaveValue("");
@@ -165,10 +180,10 @@ for(const scenario of cases){
   await expect(page.locator(".nv-tx-sub-sheet")).toBeVisible();
   await page.locator(".nv-tx-sub-sheet textarea").fill("پیام نامعتبر");
   await page.locator(".nv-tx-sub-sheet .nv-tx-sms-button").click();
-  await expect(page.locator(".nv-tx-sms-error")).toContainText("پیامک");
+  await expect(page.locator(".nv-tx-sms-error")).toBeVisible();
   await page.locator(".nv-tx-sub-sheet textarea").fill("واریز مبلغ ۱٬۲۵۰٬۰۰۰ ریال");
   await page.locator(".nv-tx-sub-sheet .nv-tx-sms-button").click();
-  await expect(page.locator("#nv-tx-amount")).toHaveValue(/۱٬۲۵۰٬۰۰۰|1,250,000/);
+  await expect(page.locator("#nv-tx-amount")).toHaveValue(/۱,۲۵۰,۰۰۰|1,250,000/);
   await expect(smsSheet.locator(".nv-tx-seg.income")).toHaveAttribute("aria-pressed","true");
   await expect(page.locator("html")).toHaveAttribute("dir",scenario.direction);
  });

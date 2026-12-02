@@ -1,6 +1,6 @@
 import {numberSystems} from "../data/number-systems.ts";
 /** Money display/input helpers. Stored values remain exactly in the selected major unit. */
-export type MoneyOptions = { hidden?: boolean };
+export type MoneyOptions = { hidden?: boolean; showSign?: boolean };
 export const MONEY_HIDDEN_TEXT = "••••";
 const ZERO_DECIMAL = new Set(["IRR","IRT","TOMAN","BIF","CLP","DJF","GNF","ISK","JPY","KRW","PYG","RWF","UGX","VND","VUV","XAF","XOF","XPF"]);
 const DIGITS:Record<string,string>=Object.fromEntries(numberSystems.flatMap(system=>Array.from(system.digits).map((digit,index)=>[digit,String(index)])));
@@ -20,19 +20,24 @@ export const CURRENCY_DISPLAY_LABELS:Record<string,Record<string,string>>={
  CAD:{fa:"دلار کانادا",en:"CA$",ar:"دولار كندي",tr:"CA$",de:"CA$",fr:"CA$",hi:"CA$",tg:"CA$",ps:"CA$"},AUD:{fa:"دلار استرالیا",en:"A$",ar:"دولار أسترالي",tr:"A$",de:"A$",fr:"A$",hi:"A$",tg:"A$",ps:"A$"},
  IQD:{fa:"دینار",en:"IQD",ar:"دينار",tr:"IQD",de:"Irakischer Dinar",fr:"dinar irakien",hi:"इराकी दीनार",tg:"динори Ироқ",ps:"عراقي دینار"},TJS:{fa:"سامانی",en:"TJS",ar:"ساموني",tr:"TJS",de:"Somoni",fr:"somoni",hi:"सोमोनी",tg:"сомонӣ",ps:"ساماني"},INR:{fa:"روپیه",en:"₹",ar:"روبية",tr:"₹",de:"₹",fr:"₹",hi:"₹",tg:"₹",ps:"₹"}
 };
+function formatMoneyNumber(value:number,locale:string,language:string,options:Intl.NumberFormatOptions):string {
+ const formatted=new Intl.NumberFormat(language==="fa"?"en-US":locale,options).format(value);
+ if(language!=="fa")return formatted;
+ let system="arabext";
+ try{system=new Intl.Locale(locale).numberingSystem||"arabext"}catch{}
+ const digits=numberSystems.find(item=>item.code===system)?.digits||"۰۱۲۳۴۵۶۷۸۹";
+ return formatted.replace(/[0-9]/g,digit=>digits[Number(digit)]);
+}
 export function formatMoney(amount:number,currency:string,locale:string,options:MoneyOptions={}):string {
  if(options.hidden)return MONEY_HIDDEN_TEXT;
  const value=Number(amount);if(!Number.isFinite(value))return "—";
  const code=codeOf(currency),language=String(locale||"en").split("-")[0].toLowerCase(),digits=currencyDigits(code);
  const labels=CURRENCY_DISPLAY_LABELS[code];
- if(!labels)return "\u2066"+new Intl.NumberFormat(locale,{style:"currency",currency:code,minimumFractionDigits:digits,maximumFractionDigits:digits}).format(value)+"\u2069";
- const label=labels[language]||labels.en||code,absolute=Math.abs(value),symbolOnly=/^(\$|CA\$|A\$|£|€|₺|₹)$/.test(label);
- const minimumFractionDigits=digits;
- const number=new Intl.NumberFormat(locale,{minimumFractionDigits,maximumFractionDigits:digits,useGrouping:true}).format(absolute);
- const negative=value<0?"−":"";
- const placeBefore=currencySymbolBefore(code,language,locale);
- const rendered=placeBefore?negative+label+(symbolOnly?"":" ")+number:negative+number+" "+label;
- return ["fa","ar","ckb","ps"].includes(language)?"\u2066"+rendered+"\u2069":rendered;
+ const label=labels?.[language]||labels?.en||code,absolute=Math.abs(value);
+ const number=formatMoneyNumber(absolute,locale,language,{minimumFractionDigits:digits,maximumFractionDigits:digits,useGrouping:true});
+ const sign=options.showSign&&value<0?"−":"";
+ const rendered=sign+number+" "+label;
+ return "\u2066"+rendered+"\u2069";
 }
 export function currencyDisplayLabel(currency:string,language:string):string {const code=codeOf(currency),labels=CURRENCY_DISPLAY_LABELS[code];if(labels)return labels[language]||labels.en||code;try{return new Intl.DisplayNames([language],{type:"currency"}).of(code)||code}catch{return code}}
 export function currencySymbolBefore(currency:string,language:string,locale:string):boolean {
@@ -81,5 +86,6 @@ export function parseMoney(input:string,currency:string):number {
 export const formatLegacyMoney = formatMoney;
 export function formatMoneyInput(amount:number,locale:string,maximumFractionDigits=2):string {
   if(!Number.isFinite(amount))return "";
-  return new Intl.NumberFormat(locale,{maximumFractionDigits,useGrouping:true}).format(amount);
+  const language=String(locale||"en").split("-")[0].toLowerCase();
+  return formatMoneyNumber(amount,locale,language,{maximumFractionDigits,useGrouping:true});
 }

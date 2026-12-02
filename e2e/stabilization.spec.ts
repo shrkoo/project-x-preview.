@@ -201,18 +201,12 @@ for (const language of ["fa", "en"] as const) {
           await expect(nav.nth(4)).toHaveClass(/active/);
         }
 
-        const quick = page.locator(".homai-ai-button");
-        await quick.click();
-        if (accountType === "business") {
-          await expect(page.getByText(language === "fa" ? "افزودن سریع" : "Quick add")).toBeVisible();
-          const expenseChoice = page.getByRole("button", { name: language === "fa" ? "هزینه" : "Expense" });
-          await expenseChoice.click();
-          await expect(page.locator(".nbo-root")).toBeVisible();
-          await expect(page.locator(".nbo-card")).toBeVisible();
-        } else {
-          await expect(page.locator(".nf-modal")).toBeVisible();
-          await page.locator(".nf-modal-head button").click();
-        }
+        const assistantButton = page.locator(".homai-ai-button");
+        await assistantButton.click();
+        const assistantPage = page.locator(".nva-page");
+        await expect(assistantPage).toBeVisible();
+        await expect(assistantPage.locator(".nva-action-grid")).toBeVisible();
+        await expect(assistantPage.locator(".nva-composer")).toBeVisible();
 
         await page.locator("#profileBtn").click();
         await expect(page.locator(".nvsh-root")).toBeVisible();
@@ -250,14 +244,13 @@ for (const viewport of [{ width: 360, height: 640 }, { width: 390, height: 844 }
       ]));
     });
     await page.goto("/");
-    const link = page.locator(".nv-p-account-link");
+    const link = page.locator(".nv-p-account-card").first();
     await expect(link).toBeVisible({ timeout: 30_000 });
     const text = (await link.locator("strong").innerText()).replace(/[\u2066-\u2069]/g, "");
-    expect(text).toContain("−۱۰۰٬۰۰۰\u00A0تومان");
+    expect(text).toContain("۱۰۰,۰۰۰\u00A0تومان");
     const geometry = await link.evaluate(element => {
-      const label = element.querySelector("span")!.getBoundingClientRect();
+      const label = element.querySelector("b")!.getBoundingClientRect();
       const amount = element.querySelector("strong")!.getBoundingClientRect();
-      const icon = element.querySelector("svg")!.getBoundingClientRect();
       return { labelBottom: label.bottom, amountTop: amount.top, amountBottom: amount.bottom, linkBottom: element.getBoundingClientRect().bottom, width: element.getBoundingClientRect().width, scrollWidth: element.scrollWidth, clientWidth: element.clientWidth };
     });
     expect(geometry.amountTop).toBeGreaterThanOrEqual(geometry.labelBottom);
@@ -334,49 +327,17 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 1440, height: 900
     await expect(page.locator(".nv-finance.nv-personal-v1.nv-home-active")).toBeVisible({ timeout: 30_000 });
     const measurements = await page.evaluate(() => {
       const app = document.querySelector<HTMLElement>(".nv-finance.nv-personal-v1.nv-home-active")!;
-      const dock = document.querySelector<HTMLElement>(".nv-finance.nv-personal-v1.nv-home-active .nv-p-dock")!;
-      const appRect = app.getBoundingClientRect();
-      const dockRect = dock.getBoundingClientRect();
-      const properties = ["position","left","right","inset","width","maxWidth","transform","filter","backdropFilter","contain","willChange"];
-      const ancestors = [];
-      let node: HTMLElement | null = dock;
-      while (node) {
-        const style = getComputedStyle(node);
-        const rect = node.getBoundingClientRect();
-        ancestors.push({
-          tag: node.tagName, id: node.id, className: String(node.className || ""),
-          box: {x: rect.x, y: rect.y, width: rect.width, height: rect.height, top: rect.top, right: rect.right, bottom: rect.bottom, left: rect.left},
-          computed: Object.fromEntries(properties.map(key => [key, (style as any)[key] || style.getPropertyValue(key.replace(/[A-Z]/g, m => "-" + m.toLowerCase()))]))
-        });
-        node = node.parentElement;
-      }
-      const matchedRules: string[] = [];
-      const walkRules = (rules: CSSRuleList, prefix = "") => {
-        for (const rule of Array.from(rules)) {
-          if (rule instanceof CSSStyleRule) {
-            try { if (dock.matches(rule.selectorText)) matchedRules.push(prefix + rule.cssText); } catch {}
-          } else if (rule instanceof CSSMediaRule && matchMedia(rule.conditionText).matches) {
-            walkRules(rule.cssRules, prefix + "@media " + rule.conditionText + " ");
-          }
-        }
-      };
-      for (const sheet of Array.from(document.styleSheets)) {
-        try { if (sheet.cssRules) walkRules(sheet.cssRules); } catch {}
-      }
-      return {
-        appBox: {x:appRect.x,y:appRect.y,width:appRect.width,height:appRect.height,left:appRect.left,right:appRect.right},
-        dockBox: {x:dockRect.x,y:dockRect.y,width:dockRect.width,height:dockRect.height,left:dockRect.left,right:dockRect.right},
-        appWidth: appRect.width, appLeft: appRect.left, dockWidth: dockRect.width,
-        dockCenter: dockRect.left + dockRect.width / 2, viewportCenter: window.innerWidth / 2,
-        background: getComputedStyle(document.body).backgroundImage, ancestors, matchedRules
-      };
+      const rect = app.getBoundingClientRect();
+      const nav = document.querySelector<HTMLElement>(".homai-bottom-nav");
+      return { appWidth: rect.width, appLeft: rect.left, viewportCenter: window.innerWidth / 2,
+        background: getComputedStyle(document.body).backgroundImage, navDisplay: nav ? getComputedStyle(nav).display : "none" };
     });
     console.log("DESKTOP_DOCK_LAYOUT", JSON.stringify(measurements));
     await page.screenshot({ path: testInfo.outputPath(`personal-home-${viewport.width}x${viewport.height}.png`), fullPage: false });
     expect(measurements.appWidth).toBeLessThanOrEqual(480);
     expect(Math.abs(measurements.appLeft + measurements.appWidth / 2 - viewport.width / 2)).toBeLessThanOrEqual(1);
-    expect(measurements.dockWidth).toBeLessThanOrEqual(480);
-    expect(Math.abs(measurements.dockCenter - measurements.viewportCenter)).toBeLessThanOrEqual(1);
+    expect(measurements.navDisplay).toBe("none");
+
     expect(measurements.background).toContain("gradient");
   });
 }
@@ -389,13 +350,19 @@ for (const viewport of [{ width: 768, height: 900 }, { width: 390, height: 844 }
     await expect(page.locator(".nv-finance.nv-personal-v1.nv-home-active")).toBeVisible({ timeout: 30_000 });
     const result = await page.evaluate(() => {
       const app = document.querySelector<HTMLElement>(".nv-finance.nv-personal-v1.nv-home-active")!;
-      const dock = app.querySelector<HTMLElement>(".nv-p-dock")!;
-      const a = app.getBoundingClientRect(), d = dock.getBoundingClientRect();
-      return { appCenter: a.left + a.width / 2, dockCenter: d.left + d.width / 2, dockWidth: d.width, position: getComputedStyle(dock).position };
+      const nav = app.querySelector<HTMLElement>(".homai-bottom-nav");
+      const a = app.getBoundingClientRect(), d = nav?.getBoundingClientRect();
+      return { appCenter: a.left + a.width / 2, navDisplay: nav ? getComputedStyle(nav).display : "none",
+        navCenter: d ? d.left + d.width / 2 : 0, navWidth: d?.width || 0, position: nav ? getComputedStyle(nav).position : "none" };
     });
-    expect(result.position).toBe("fixed");
-    expect(result.dockWidth).toBeLessThanOrEqual(480);
-    expect(Math.abs(result.dockCenter - result.appCenter)).toBeLessThanOrEqual(1);
+    if (viewport.width <= 760) {
+      expect(result.navDisplay).not.toBe("none");
+      expect(result.position).toBe("fixed");
+      expect(result.navWidth).toBeLessThanOrEqual(480);
+      expect(Math.abs(result.navCenter - result.appCenter)).toBeLessThanOrEqual(1);
+    } else {
+      expect(result.navDisplay).toBe("none");
+    }
   });
 }
 
@@ -406,6 +373,13 @@ for (const viewport of [{ width: 360, height: 760 }, { width: 390, height: 844 }
       await page.setViewportSize(viewport);
       await prepare(page, "fa", "personal");
       await page.addInitScript(({ dataSize }) => {
+        localStorage.setItem("homai-debug-chart","1");
+        (window as any).__homaChartLogs = [];
+        const originalConsoleLog = console.log.bind(console);
+        console.log = (...args: unknown[]) => {
+          if (args[0] === "[HomaAi chart source]") (window as any).__homaChartLogs.push(args[1]);
+          originalConsoleLog(...args);
+        };
         const today = new Date();
         const key = (date: Date) => [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
         const todayKey = key(today);
@@ -446,6 +420,11 @@ for (const viewport of [{ width: 360, height: 760 }, { width: 390, height: 844 }
       const nav=page.locator(".homai-bottom-nav button");
       await nav.nth(1).click();
       await expect(page.locator(".nvd-chart-card")).toBeVisible();
+      await expect.poll(async()=>page.evaluate(()=>(window as any).__homaChartLogs?.length||0)).toBeGreaterThan(0);
+      const sourceRows=await page.evaluate(()=>(window as any).__homaChartLogs?.[0]||[]);
+      expect(sourceRows.map((row:any)=>row.date)).toEqual(sourceRows.map((row:any)=>row.date).slice().sort());
+      expect(sourceRows.reduce((sum:number,row:any)=>sum+row.transactions,0)).toBe(sourceRows.reduce((sum:number,row:any)=>sum+row.daily,0));
+      expect(sourceRows.every((row:any,index:number,rows:any[])=>index===0||row.cumulative>=rows[index-1].cumulative)).toBeTruthy();
       const geometry=await page.evaluate(()=>{
         const rect=(selector:string)=>{const el=document.querySelector(selector);if(!el)return null;const r=el.getBoundingClientRect();return{left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}};
         const root=document.querySelector("main.nv-finance")!,main=root.querySelector(".nf-main")!,dock=root.querySelector(".homai-bottom-nav")!,center=dock.querySelector(".homai-ai-button")!;
@@ -471,6 +450,18 @@ for (const viewport of [{ width: 360, height: 760 }, { width: 390, height: 844 }
       expect(geometry.highlightRatio).toBeLessThanOrEqual(0.86);
       expect(geometry.carouselBackground).toBe("rgba(0, 0, 0, 0)");
       expect(geometry.selectedDay).toBe(geometry.selectedDayMax);
+      const chartSeries = await page.locator(".nvd-svg").evaluate(svg => ({
+        dates: (svg.getAttribute("data-chart-dates") || "").split(",").filter(Boolean),
+        daily: (svg.getAttribute("data-daily-values") || "").split(",").map(Number),
+        cumulative: (svg.getAttribute("data-cumulative-values") || "").split(",").map(Number),
+        direction: getComputedStyle(svg).direction,
+        mode: svg.getAttribute("data-chart-mode"),
+      }));
+      expect(chartSeries.direction).toBe("ltr");
+      expect(chartSeries.dates).toEqual([...chartSeries.dates].sort());
+      expect(chartSeries.cumulative.every((value,index,values)=>index===0||value>=values[index-1])).toBeTruthy();
+      expect(await page.locator(".nvd-point-tooltip bdi").innerText()).toBe(await page.locator(".nvd-selection bdi").innerText());
+      expect(chartSeries.mode).toBe("cumulative");
       expect(geometry.centerOffset).toBeLessThanOrEqual(2);
       expect(geometry.heading!.bottom).toBeLessThanOrEqual(geometry.chart!.top+2);
       expect(geometry.chart!.bottom).toBeLessThanOrEqual(geometry.controls!.top+2);
@@ -480,9 +471,16 @@ for (const viewport of [{ width: 360, height: 760 }, { width: 390, height: 844 }
       expect(geometry.changeCount).toBeLessThanOrEqual(1);
       await page.screenshot({path:`test-results/homai-analytics-${viewport.width}.png`,fullPage:true});
       await page.locator(".nvd-range button").nth(0).click();
+      await expect.poll(async()=> (await page.locator(".nvd-svg").getAttribute("data-chart-dates")||"").split(",").filter(Boolean).length).toBe(Math.min(7,chartSeries.dates.length));
       await page.locator(".nvd-range button").nth(1).click();
+      await expect.poll(async()=> (await page.locator(".nvd-svg").getAttribute("data-chart-dates")||"").split(",").filter(Boolean).length).toBe(chartSeries.dates.length);
       await page.locator(".nvd-mode button").nth(1).click();
       await expect(page.locator(".nvd-mode button").nth(1)).toHaveAttribute("aria-pressed","true");
+      await expect(page.locator(".nvd-svg")).toHaveAttribute("data-chart-mode","daily");
+      const dailySeries = (await page.locator(".nvd-svg").getAttribute("data-daily-values")||"").split(",").map(Number);
+      expect(dailySeries.some(value=>value>0)).toBeTruthy();
+      await page.locator(".nvd-mode button").nth(0).click();
+      await expect(page.locator(".nvd-svg")).toHaveAttribute("data-chart-mode","cumulative");
       await page.locator(".homai-bottom-nav button").nth(0).click();
       await expect(page.locator(".nv-p-home")).toBeVisible();
       await page.locator(".nv-p-home .nv-p-section").last().locator(".nv-p-section-head button").click();
@@ -553,4 +551,95 @@ test("country changes rebuild the shared HomaAi locale without stale chart forma
     const width = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, page: document.documentElement.scrollWidth }));
     expect(width.page).toBeLessThanOrEqual(width.viewport + 1);
   }
+});
+
+test("financial calendar stores monthly installments and restores them after reload", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await prepare(page, "fa", "personal");
+  await page.goto("/");
+  await expect(page.locator(".nv-finance[data-account-type]")).toBeVisible({ timeout: 30_000 });
+  await page.locator(".homai-bottom-nav button").nth(1).click();
+  await page.getByRole("button", { name: /تقویم مالی/ }).click();
+  await expect(page.locator(".cal-screen")).toBeVisible();
+
+  const dueDate = await page.evaluate(() => {
+    const date = new Date();
+    date.setDate(date.getDate() + 2);
+    return [date.getFullYear(), String(date.getMonth()+1).padStart(2,"0"), String(date.getDate()).padStart(2,"0")].join("-");
+  });
+  await page.locator(".cal-events-head button").click();
+  const modal = page.locator(".cal-commitment-modal");
+  await expect(modal).toBeVisible();
+  await modal.locator("input").nth(0).fill("قسط آزمایشی");
+  await modal.locator("input").nth(1).fill("125000");
+  await modal.locator('input[type="date"]').fill(dueDate);
+  await modal.locator("input").nth(3).fill("وام");
+  await modal.locator("input").nth(4).fill("3");
+  await modal.locator("select").selectOption("3");
+  await modal.getByRole("button", { name: "ذخیره سررسید" }).click();
+
+  await expect.poll(() => page.evaluate(() => {
+    const rows = JSON.parse(localStorage.getItem("novyra-finance-commitments-v1:pw-user:personal") || "[]");
+    return rows.length;
+  })).toBe(3);
+  await expect(page.locator(".cal-upcoming-reminders")).toContainText("قسط آزمایشی");
+  await page.reload();
+  await expect(page.locator(".nv-finance[data-account-type]")).toBeVisible({ timeout: 30_000 });
+  await page.locator(".homai-bottom-nav button").nth(1).click();
+  await page.getByRole("button", { name: /تقویم مالی/ }).click();
+  await expect(page.locator(".cal-upcoming-reminders")).toContainText("قسط آزمایشی");
+  await page.locator(".cal-upcoming-reminders button").first().click();
+  await expect(page.locator(".cal-commitment-event")).toHaveCount(1);
+  await page.locator(".cal-commitment-toggle").click();
+  await expect(page.locator(".cal-commitment-event")).toHaveClass(/is-paid/);
+});
+
+
+for (const width of [360, 412]) {
+  test(`shared HomaAi header keeps the complete brand visible at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await prepare(page, "fa", "personal");
+    await page.goto("/");
+    const brand = page.locator(".homai-header-brand .nf-brand-wordmark");
+    await expect(brand).toHaveText("HomaAi");
+    for (const tabIndex of [0, 1, 3, 4]) {
+      if (tabIndex !== 0) await page.locator(".homai-bottom-nav button").nth(tabIndex).click();
+      await expect(brand).toBeVisible();
+      const geometry = await brand.evaluate(el => { const r=el.getBoundingClientRect(); const s=getComputedStyle(el); return {left:r.left,right:r.right,width:r.width,scrollWidth:el.scrollWidth,clientWidth:el.clientWidth,direction:s.direction,unicodeBidi:s.unicodeBidi,whiteSpace:s.whiteSpace}; });
+      expect(geometry.width).toBeGreaterThan(35);
+      expect(geometry.scrollWidth).toBeLessThanOrEqual(geometry.clientWidth + 1);
+      expect(geometry.direction).toBe("ltr");
+      expect(geometry.unicodeBidi).toBe("isolate");
+      expect(geometry.whiteSpace).toBe("nowrap");
+      expect(geometry.left).toBeGreaterThanOrEqual(0);
+      expect(geometry.right).toBeLessThanOrEqual(width);
+    }
+  });
+}
+
+test("transaction edit and confirmed delete work from the full transaction list", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await prepare(page, "fa", "personal");
+  await page.addInitScript(() => {
+    localStorage.setItem("novyra-finance-transactions-v1:pw-user:personal", JSON.stringify([
+      { id: "edit-delete-e2e", title: "Original expense", amount: 1000, kind: "expense", category: "خوراک", date: "2026-12-01", note: "" }
+    ]));
+  });
+  await page.goto("/");
+  await expect(page.locator(".nv-p-home")).toBeVisible({ timeout: 30000 });
+  await page.getByRole("button", { name: /مشاهده همه/ }).click();
+  const row = page.locator(".nf-transaction").filter({ hasText: "Original expense" });
+  await expect(row).toBeVisible();
+  await row.getByRole("button", { name: "ویرایش تراکنش" }).click();
+  const sheet = page.locator(".nv-tx-sheet");
+  await expect(sheet).toBeVisible();
+  await sheet.locator(".nv-tx-field input").first().fill("Edited expense");
+  await sheet.locator("#nv-tx-amount").fill("2000");
+  await sheet.locator(".nv-tx-save").click();
+  await expect(sheet).toBeHidden({timeout:15000});
+  await expect(page.locator(".nf-transaction").filter({ hasText: "Edited expense" })).toBeVisible({timeout:15000});
+  const edited = page.locator(".nf-transaction").filter({ hasText: "Edited expense" });
+  page.once("dialog", dialog => dialog.accept());
+  await edited.locator('button[title="حذف"]').click();
+  await expect(edited).toHaveCount(0);
 });

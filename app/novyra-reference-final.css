@@ -2899,15 +2899,7 @@
     radial-gradient(circle at 92% 18%,rgba(255,255,255,.9) 0 1px,transparent 1.7px),
     linear-gradient(180deg,#f7fbfd 0%,#f2f7fa 310px,#f5f8fa 100%)!important;
 }
-.nv-finance.nv-home-active[dir]::before{
-  content:""!important;position:absolute!important;inset:0 0 auto!important;
-  height:300px!important;pointer-events:none!important;z-index:0!important;
-  background:
-    radial-gradient(circle at 13% 28%,rgba(255,255,255,.9) 0 1px,transparent 1.8px),
-    radial-gradient(circle at 39% 17%,rgba(111,153,177,.14) 0 1px,transparent 1.7px),
-    radial-gradient(circle at 66% 31%,rgba(255,255,255,.95) 0 1px,transparent 1.8px),
-    radial-gradient(circle at 87% 43%,rgba(111,153,177,.13) 0 1px,transparent 1.7px);
-}
+.nv-finance.nv-home-active[dir]::before{content:none!important;display:none!important;background:none!important;}
 .nv-finance.nv-home-active[dir] .nf-topbar,
 .nv-finance.nv-home-active[dir] .nf-shell{position:relative!important;z-index:2!important}
 
@@ -5428,3 +5420,43 @@ main#analytics-screen.nv-finance.an-screen-active nav.nf-mobile-dock.nv-ref-dock
  main#analytics-screen.nv-finance.an-screen-active .nv-spend-month-summary article{padding-inline:7px!important}
 }
 
+
+
+/* Homa finance responsive fixes: scoped to personal finance and spending screens */
+.nvd-carousel{
+  display:flex!important;gap:14px!important;overflow-x:auto!important;overflow-y:hidden!important;
+  padding:4px 16px 12px!important;scroll-padding-inline:16px!important;
+  scroll-snap-type:x mandatory!important;overscroll-behavior-inline:contain;
+  -webkit-overflow-scrolling:touch;scrollbar-width:none;
+}
+.nvd-carousel::-webkit-scrollbar{display:none}
+.nvd-carousel>.nvd-highlight{flex:0 0 min(88%,360px)!important;min-width:0!important;scroll-snap-align:start!important}
+.nvd-carousel-dots{gap:6px!important}
+.nvd-carousel-dots button{
+  width:8px!important;height:8px!important;min-width:8px!important;min-height:8px!important;
+  max-width:8px!important;max-height:8px!important;flex:0 0 8px!important;padding:0!important;
+  border-radius:50%!important;line-height:0!important;
+}
+.nvd-stat{min-width:0!important}
+.nvd-stat bdi{display:block;max-width:100%;white-space:normal!important;overflow-wrap:anywhere;font-size:clamp(10px,3.1vw,14px);line-height:1.65}
+.nvd-category-row>div:first-child{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}
+.nvd-category-row>div:first-child>span{min-width:0;overflow-wrap:anywhere}
+.nvd-category-row>div:first-child>bdi{min-width:0;max-width:58%;white-space:normal;overflow-wrap:anywhere;font-size:clamp(10px,3vw,13px)}
+.nv-personal-v1 .nv-p-account-cards{
+  display:flex!important;gap:10px!important;overflow-x:auto!important;overflow-y:hidden!important;
+  padding:4px 16px 10px!important;scroll-padding-inline:16px!important;
+  scroll-snap-type:x mandatory!important;overscroll-behavior-inline:contain;
+  -webkit-overflow-scrolling:touch;scrollbar-width:none;
+}
+.nv-personal-v1 .nv-p-account-cards::-webkit-scrollbar{display:none}
+.nv-personal-v1 .nv-p-account-card{flex:0 0 min(76%,260px)!important;min-width:0!important;scroll-snap-align:start!important}
+.nv-personal-v1 .nv-p-account-card strong{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;font-size:clamp(11px,3.1vw,14px)}
+.nv-personal-v1 .nv-p-insight-action{min-height:44px!important;display:inline-flex!important;align-items:center;justify-content:center;gap:8px}
+.nv-personal-v1 .nv-p-section-head{margin-bottom:8px!important}
+.nv-personal-v1 .nv-p-section-head h2{margin-bottom:0!important}
+.nv-personal-v1 .nf-main{padding-bottom:calc(82px + env(safe-area-inset-bottom))!important}
+@media(max-width:380px){
+  .nvd-stat bdi{font-size:10px}
+  .nvd-carousel>.nvd-highlight{flex-basis:90%!important}
+  .nv-personal-v1 .nv-p-account-card{flex-basis:82%!important}
+}

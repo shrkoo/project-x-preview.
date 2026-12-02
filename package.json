@@ -22,7 +22,8 @@
     "test:email-normalization": "node --test shared/email.test.mjs",
     "test:personal-finance": "node --experimental-strip-types --test app/lib/personal-finance.test.mjs",
     "test:finance-sync": "node --experimental-strip-types --test app/lib/finance-sync.test.mjs app/lib/finance-collections-sync.test.mjs",
-    "test:amount-words": "node --experimental-strip-types --test app/lib/amount-to-persian-words.test.ts"
+    "test:amount-words": "node --experimental-strip-types --test app/lib/amount-to-persian-words.test.ts",
+    "test:assistant": "node --experimental-strip-types --test app/lib/assistant-context.test.mjs && node --test app/components/NovyraAssistantCenter.test.mjs"
   },
   "dependencies": {
     "next": "15.5.28",

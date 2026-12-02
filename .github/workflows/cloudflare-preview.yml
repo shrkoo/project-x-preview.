@@ -8,6 +8,7 @@ on:
       - fix/shared-calendar-picker-all-pages
       - fix/persistent-login-and-device-unlock
       - fix/homa-mobile-ux-root-causes
+      - fix/homa-finance-ux-deep
   workflow_dispatch:
 
 permissions:
@@ -95,9 +96,17 @@ jobs:
           PREVIEW_WORKER_URL: https://novyra-preview-api.projectx-novyratam.workers.dev
         run: |
           set -euo pipefail
-          response="$(curl --fail --silent --show-error "$PREVIEW_WORKER_URL/api/health")"
+          response=""
+          for attempt in $(seq 1 12); do
+            response="$(curl --fail --silent --show-error "$PREVIEW_WORKER_URL/api/health" || true)"
+            if [ -n "$response" ] && node -e 'try{const d=JSON.parse(process.argv[1]);process.exit(d.ok===true&&d.database==="connected"?0:1)}catch{process.exit(1)}' "$response"; then
+              break
+            fi
+            sleep 5
+          done
+          test -n "$response"
           echo "Preview API health payload: $response"
-          node -e 'const d=JSON.parse(process.argv[1]);const required=["users","sessions","auth_rate_limits","signup_verification_codes","finance_transfers","finance_transactions","accounts","custom_categories","recurring"];const columnTables=["finance_transfers","finance_transactions","accounts","custom_categories","recurring"];if(d.ok!==true||d.service!=="novyra-api"||d.database!=="connected"||required.some(k=>d.tables?.[k]!==true)||columnTables.some(k=>d.columns?.[k]!==true)||d.bindings?.D1!==true||typeof d.secrets?.TURNSTILE!=="boolean"||typeof d.secrets?.EMAIL_PROVIDER!=="boolean"||typeof d.secrets?.GOOGLE_OAUTH!=="boolean"||d.configuration?.SESSION_SECRET_REQUIRED!==false)process.exit(1);console.log("Auth readiness:",JSON.stringify({D1:d.bindings.D1,Turnstile:d.secrets.TURNSTILE,EmailProvider:d.secrets.EMAIL_PROVIDER,GoogleOAuth:d.secrets.GOOGLE_OAUTH,SessionSecretRequired:d.configuration.SESSION_SECRET_REQUIRED}))' "$response"
+          node -e 'const d=JSON.parse(process.argv[1]);const required=["users","sessions","auth_rate_limits","signup_verification_codes","finance_transfers","finance_transactions","accounts","custom_categories","recurring"];const columnTables=["finance_transfers","finance_transactions","accounts","custom_categories","recurring"];if(d.ok!==true||d.service!=="novyra-api"||d.database!=="connected"||required.some(k=>d.tables?.[k]!==true)||columnTables.some(k=>d.columns?.[k]!==true)||d.bindings?.D1!==true||d.bindings?.AI!==true||typeof d.secrets?.AI_TEXT_FALLBACK!=="boolean"||typeof d.secrets?.TURNSTILE!=="boolean"||typeof d.secrets?.EMAIL_PROVIDER!=="boolean"||typeof d.secrets?.GOOGLE_OAUTH!=="boolean"||d.configuration?.SESSION_SECRET_REQUIRED!==false)process.exit(1);console.log("Auth readiness:",JSON.stringify({D1:d.bindings.D1,Turnstile:d.secrets.TURNSTILE,EmailProvider:d.secrets.EMAIL_PROVIDER,GoogleOAuth:d.secrets.GOOGLE_OAUTH,SessionSecretRequired:d.configuration.SESSION_SECRET_REQUIRED}))' "$response"
           options_status="$(curl --silent --output /dev/null --write-out '%{http_code}' --request OPTIONS "$PREVIEW_WORKER_URL/auth/login")"
           test "$options_status" = "204" -o "$options_status" = "200"
           echo "Preview API D1 schema health and auth CORS preflight checks passed."
@@ -130,6 +139,94 @@ jobs:
           test "$status" = "200"
           node -e 'const d=require("/tmp/login-response.json");if(!d.token||d.user?.email!=="novyra-preview-smoke@example.invalid"||!d.requestId&&d.code)process.exit(1);console.log("Preview login PASS for ephemeral user A; requestId:",d.requestId||"returned session")'
           token="$(node -e 'process.stdout.write(require("/tmp/login-response.json").token)')"
+          ai_status="$(curl --silent --show-error --output /tmp/assistant-chat.json --write-out '%{http_code}' \
+            --request POST "$PREVIEW_WORKER_URL/ai/chat" \
+            --header "Authorization: Bearer $token" \
+            --header 'Content-Type: application/json' \
+            --data '{"messages":[{"role":"user","content":"Reply with a short greeting."}]}')"
+          test "$ai_status" = "200"
+          node -e 'const d=require("/tmp/assistant-chat.json");if(typeof d.reply!=="string"||!d.reply.trim()||d.provider!=="workers-ai"||typeof d.usageCount!=="number")process.exit(1);console.log("Live Homa AI inference PASS; provider:",d.provider,"requests counted today:",d.usageCount)'
+          draft_status="$(curl --silent --show-error --output /tmp/assistant-draft.json --write-out '%{http_code}' \
+            --request POST "$PREVIEW_WORKER_URL/ai/chat" \
+            --header "Authorization: Bearer $token" \
+            --header 'Content-Type: application/json' \
+            --data '{"messages":[{"role":"user","content":"Prepare an expense draft for review only. Title: Smoke Test Lunch. Amount: 1250. Date: 2026-12-02. Category: Food. Do not save it."}]}')"
+          echo "Expense draft smoke HTTP status: $draft_status"
+          if [ "$draft_status" != "200" ]; then cat /tmp/assistant-draft.json; exit 1; fi
+          node -e 'const d=require("/tmp/assistant-draft.json");const x=d.draft;if(!x||x.kind!=="expense"||x.amount!==1250||x.date!=="2026-12-02"||!x.title||!x.category)process.exit(1);console.log("Live Homa AI expense-draft tool PASS; review-only draft returned.")'
+          history_status="$(curl --silent --show-error --output /tmp/assistant-history-save.json --write-out '%{http_code}' \
+            --request POST "$PREVIEW_WORKER_URL/ai/conversations" \
+            --header "Authorization: Bearer $token" \
+            --header 'Content-Type: application/json' \
+            --data '{"conversations":[{"id":"ai-smoke-conversation","title":"AI smoke history","projectId":"ai-smoke-project","updatedAt":1796190000000,"messages":[{"id":"ai-smoke-message","role":"assistant","content":"History sync smoke test."}]}],"projects":[{"id":"ai-smoke-project","name":"AI smoke project","createdAt":1796190000000,"updatedAt":1796190000000}]}')"
+          test "$history_status" = "200"
+          curl --silent --show-error "$PREVIEW_WORKER_URL/ai/conversations" \
+            --header "Authorization: Bearer $token" > /tmp/assistant-history-read.json
+          node -e 'const d=require("/tmp/assistant-history-read.json");if(!d.conversations?.some(x=>x.id==="ai-smoke-conversation"&&x.messages?.some(m=>m.content==="History sync smoke test."))||!d.projects?.some(x=>x.id==="ai-smoke-project"))process.exit(1);console.log("Live Homa AI cloud conversation and project sync PASS.")'
+          curl --silent --show-error --request DELETE "$PREVIEW_WORKER_URL/ai/conversations/ai-smoke-conversation" --header "Authorization: Bearer $token" > /dev/null
+          curl --silent --show-error --request DELETE "$PREVIEW_WORKER_URL/ai/projects/ai-smoke-project" --header "Authorization: Bearer $token" > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y espeak-ng
+          espeak-ng -v en-us -s 135 -w /tmp/assistant-speech.wav "The meeting starts at ten in the morning."
+          node <<'NODE'
+          const fs=require("node:fs");
+          const wav=fs.readFileSync("/tmp/assistant-speech.wav");
+          fs.writeFileSync("/tmp/assistant-stt-request.json",JSON.stringify({mime:"audio/wav",language:"en",dataUrl:"data:audio/wav;base64,"+wav.toString("base64")}));
+          NODE
+          stt_status="$(curl --silent --show-error --output /tmp/assistant-stt.json --write-out '%{http_code}' \
+            --request POST "$PREVIEW_WORKER_URL/ai/stt" \
+            --header "Authorization: Bearer $token" \
+            --header 'Content-Type: application/json' \
+            --data-binary @/tmp/assistant-stt-request.json)"
+          node -e 'const d=require("/tmp/assistant-stt.json");const status=Number(process.argv[1]);if(status!==200||typeof d.text!=="string"||!d.text.trim())process.exit(1);console.log("Live Homa AI speech-to-text inference PASS; transcript:",d.text.slice(0,100))' "$stt_status"
+          image_status="$(curl --silent --show-error --output /tmp/assistant-image.json --write-out '%{http_code}' \
+            --request POST "$PREVIEW_WORKER_URL/ai/chat" \
+            --header "Authorization: Bearer $token" \
+            --header 'Content-Type: application/json' \
+            --data '{"messages":[{"role":"user","content":"Describe this image in one short sentence."}],"attachments":[{"name":"vision-smoke.png","mime":"image/png","dataUrl":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAlElEQVR4nO3awQ1AQBBAUStKUYbGVKAxZehlNGCDTOKb5L8jl/2Zy2RpETFUNtIHyDKAZgDNANrUezGv+5fnuHVsy+Xz8hMwgGYAzQCaATQDaN1d6InefvJWZu8qPwEDaAbQDKAZQDOAZgDNAJoBNANoBtAMoKXuhf7wHa38BAygGUAzgGYAzQBa879RmAE0A2gG0E58pw3gEChVdwAAAABJRU5ErkJggg=="}]}')"
+          echo "Vision smoke HTTP status: $image_status"
+          if [ "$image_status" != "200" ]; then cat /tmp/assistant-image.json; exit 1; fi
+          node -e 'const d=require("/tmp/assistant-image.json");if(typeof d.reply!=="string"||!d.reply.trim()||d.provider!=="workers-ai")process.exit(1);console.log("Live Homa AI vision inference PASS; provider:",d.provider)'
+          node <<'NODE'
+          const fs=require("node:fs");
+          const zlib=require("node:zlib");
+          const width=64,height=64;
+          const pixels=Buffer.alloc(width*height*3,255);
+          for(let y=8;y<56;y++) for(let x=8;x<56;x++) {
+            if(y<14 || y>50 || (x>12&&x<17) || (x>23&&x<28) || (x>34&&x<39) || (x>45&&x<50)) {
+              const i=(y*width+x)*3;
+              pixels[i]=pixels[i+1]=pixels[i+2]=0;
+            }
+          }
+          const image=zlib.deflateSync(pixels);
+          const content=Buffer.from("q 64 0 0 64 0 0 cm /Im0 Do Q\n");
+          const objects=[
+            Buffer.from("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n"),
+            Buffer.from("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n"),
+            Buffer.from("3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 64 64] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n"),
+            Buffer.concat([Buffer.from("4 0 obj\n<< /Type /XObject /Subtype /Image /Width "+width+" /Height "+height+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /Length "+image.length+" >>\nstream\n"),image,Buffer.from("\nendstream\nendobj\n")]),
+            Buffer.concat([Buffer.from("5 0 obj\n<< /Length "+content.length+" >>\nstream\n"),content,Buffer.from("endstream\nendobj\n")])
+          ];
+          const header=Buffer.from("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n","binary");
+          const chunks=[header],offsets=[0];
+          let position=header.length;
+          for(const object of objects){offsets.push(position);chunks.push(object);position+=object.length;}
+          const xrefOffset=position;
+          const xref="xref\n0 6\n0000000000 65535 f \n"+offsets.slice(1).map(value=>String(value).padStart(10,"0")+" 00000 n \n").join("");
+          chunks.push(Buffer.from(xref+"trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n"+xrefOffset+"\n%%EOF"));
+          fs.writeFileSync("/tmp/scanned-invoice.pdf",Buffer.concat(chunks));
+          const request={messages:[{role:"user",content:"Read this scanned document and briefly describe what it contains."}],attachments:[{name:"scanned-invoice.pdf",mime:"application/pdf",dataUrl:"data:application/pdf;base64,"+fs.readFileSync("/tmp/scanned-invoice.pdf").toString("base64")}]};
+          fs.writeFileSync("/tmp/assistant-pdf-request.json",JSON.stringify(request));
+          NODE
+          pdf_status="$(curl --silent --show-error --output /tmp/assistant-pdf.json --write-out '%{http_code}' \
+            --request POST "$PREVIEW_WORKER_URL/ai/chat" \
+            --header "Authorization: Bearer $token" \
+            --header 'Content-Type: application/json' \
+            --data-binary @/tmp/assistant-pdf-request.json)"
+          echo "Scanned PDF smoke HTTP status: $pdf_status"
+          if [ "$pdf_status" != "200" ]; then cat /tmp/assistant-pdf.json; exit 1; fi
+          node -e 'const d=require("/tmp/assistant-pdf.json");if(typeof d.reply!=="string"||!d.reply.trim()||d.provider!=="workers-ai")process.exit(1);console.log("Live Homa AI scanned-PDF conversion PASS; provider:",d.provider)'
+
           status_b="$(curl --silent --show-error --output /tmp/login-response-b.json --write-out '%{http_code}' \
             --request POST "$PREVIEW_WORKER_URL/auth/login" \
             --header 'Content-Type: application/json' \

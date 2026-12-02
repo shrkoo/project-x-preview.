@@ -3713,7 +3713,7 @@ html.novyra-app-obscured body>*{filter:none!important;pointer-events:auto!import
 @media(min-width:760px){.nvbd-root{max-width:900px;margin:0 auto;padding:20px 24px 40px}.nvbd-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.nvbd-lists{grid-template-columns:1fr 1fr}.nvbd-quick>div{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.nvbd-root *,.nvsh-root *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 
-.nf-main{padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}.nf-shell{padding-bottom:env(safe-area-inset-bottom)}
+.nf-main{padding-bottom:calc(74px + env(safe-area-inset-bottom))!important}.nf-shell{padding-bottom:0!important}
 
 /* Business workspace and Settings polish — preview branch only */
 .nvsh-root{font-family:Inter,Vazirmatn,system-ui,sans-serif;color:var(--ink,#18324e);padding:12px 16px calc(116px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#eaf5ff 0%,rgba(255,255,255,.78) 42%,transparent 100%);min-height:100%;}
@@ -3865,3 +3865,70 @@ main.nv-business-workspace .profile-btn span{display:none!important}main.nv-busi
 .nv-finance .nvsh-header{justify-content:flex-start}
 .nv-finance .nvsh-header .nvsh-brand{display:none}
 .nv-finance .nvsh-header .nvsh-page-title{white-space:normal;min-width:0;overflow-wrap:anywhere}
+
+/* Keep the HomaAi brand button's own text inside its hit area on narrow screens. */
+@media (max-width: 430px) {
+  main.nv-finance .homai-header-brand {
+    display: inline-flex !important;
+    flex: 0 0 90px !important;
+    width: 90px !important;
+    min-width: 90px !important;
+    max-width: 90px !important;
+    gap: 4px !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+  }
+  main.nv-finance .homai-header-brand .nv-brand-mark {
+    flex: 0 0 28px !important;
+    width: 28px !important;
+    min-width: 28px !important;
+  }
+  main.nv-finance .homai-header-brand .nf-brand-wordmark {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: 54px !important;
+    white-space: nowrap !important;
+    letter-spacing: 0 !important;
+    font-size: 11px !important;
+    line-height: 1 !important;
+  }
+}
+
+/* HomaHeader is rendered outside the main finance content wrapper. */
+@media (max-width: 430px) {
+  header.homai-header > button.homai-header-brand {
+    display: inline-flex !important;
+    flex: 0 0 90px !important;
+    width: 90px !important;
+    min-width: 90px !important;
+    max-width: 90px !important;
+    box-sizing: border-box !important;
+    gap: 4px !important;
+    overflow: hidden !important;
+  }
+  header.homai-header > button.homai-header-brand .nf-brand-wordmark {
+    display: inline-block !important;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: 54px !important;
+    white-space: nowrap !important;
+    letter-spacing: 0 !important;
+    font-size: 11px !important;
+    line-height: 1 !important;
+  }
+}
+
+@media (max-width: 430px) {
+  main.nv-finance button[aria-label="HomaAi"] {
+    display: inline-flex !important;
+    flex: 0 0 90px !important;
+    width: 90px !important;
+    min-width: 90px !important;
+    max-width: 90px !important;
+    padding: 0 4px !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+  }
+}

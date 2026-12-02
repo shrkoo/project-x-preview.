@@ -37,6 +37,8 @@ jobs:
         run: npm run build
       - name: TypeScript typecheck
         run: npm run typecheck
+      - name: Run assistant context and UI tests
+        run: npm run test:assistant
       - name: Run auth API tests
         run: npm run test:auth-login
       - name: Run client auth hash tests
