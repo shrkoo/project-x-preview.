@@ -71,7 +71,7 @@ test("assistant composer and prompt cards remain inside 360, 390 and 412px viewp
     const page = await browser.newPage({ viewport: { width: 360, height: 800 } });
     const markup = "<style>" + styles + "</style>" +
       '<main class="nv-finance nv-assistant-active" dir="rtl"><section class="nva-page nva-fullscreen assistant-theme-dark">' +
-      '<section class="nva-home-prompts"><button>ثبت یک هزینه</button><button>وضعیت این ماه</button><button>هزینه‌های این ماه را دسته‌بندی کن</button><button>چرا پول کمتری مانده؟</button></section>' +
+      '<section class="nva-home-prompts"><button>ثبت سند و هزینه را شروع کنید</button><button>تحلیل فاکتور یا ترازنامه</button><button>محاسبه مالیات یا سود خالص</button></section>' +
       '<form class="nva-composer nva-composer-fixed nva-composer-section"><button class="nva-attach">+</button><textarea></textarea><button class="nva-mic">mic</button><button class="nva-voice-chat">voice</button></form></section></main>';
     await page.setContent(markup);
     for (const width of [360, 390, 412]) {
