@@ -399,7 +399,7 @@ test("assistant attachment menu has four real inputs/actions, closes on outside 
 });
 
 test("assistant voice action uses waveform, stop really aborts, and suggestion text stays neutral", () => {
-  assert.match(component, /<AudioWaveform size=\{19\}\/\>/);
+  assert.match(component, /<Phone size=\{19\}\/\>/);
   assert.match(component, /className=\"nva-stop\" onClick=\{stopResponse\}/);
   assert.match(component, /className=\{isRecording \? "nva-mic/);
   assert.match(styles, /\.nva-composer-section \.nva-attach,[\s\S]*?color:#E5E5EA!important/);
