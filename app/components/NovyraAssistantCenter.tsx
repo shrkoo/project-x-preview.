@@ -555,7 +555,10 @@ export default function NovyraAssistantCenter(props: Props) {
       const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: result.reply.trim(), createdAt: Date.now() };
       setTemporaryMessages(current => [...current, assistantMessage].slice(-40));
       setConnection("ready"); setUsageCount(typeof result.usageCount === "number" ? result.usageCount : null);
+      if (readAloud || voiceTurnRef.current) void speakText(result.reply.trim());
+      voiceTurnRef.current = false;
     } catch (cause) {
+      voiceTurnRef.current = false;
       setConnection("error");
       setError(!navigator.onLine ? copy.offline : cause instanceof Error && cause.name === "AbortError" ? copy.timeout : cause instanceof Error ? cause.message : copy.unavailable);
     } finally {
