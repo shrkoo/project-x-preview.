@@ -25,7 +25,7 @@ test("header contains only menu and new-chat pencil controls", () => {
 
 test("failed, empty or slow API responses fall back to local accounting calculations", () => {
   assert.match(component, /buildOfflineAccountingReply/);
-  assert.match(component, /requestController\.abort\(\), 850/);
+  assert.match(component, /requestController\.abort\(\), 2500/);
   assert.match(component, /typeAssistantText/);
   assert.doesNotMatch(component, /setError\(copy\.unavailable\)|setError\(copy\.timeout\)/);
 });
@@ -122,7 +122,7 @@ test("assistant mobile layout keeps the composer inside narrow viewports", async
 
 
 test("fixed number-writing instructions are absent from prompts", () => {
-  assert.doesNotMatch(component, /همه اعداد را فقط با رقم لاتین|digitInstruction/);
+  assert.doesNotMatch(component, /Write every number|Latin digits 0-9/);
 });
 
 test("toast is centered, dark and disappears after exactly two seconds", () => {
