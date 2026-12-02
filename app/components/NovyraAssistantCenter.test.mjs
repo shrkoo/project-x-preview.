@@ -36,6 +36,7 @@ test("assistant home is a focused Homa AI finance workspace without generic star
   assert.match(component, /از Homa AI بپرس/);
   assert.match(component, /nva-plus-trigger/);
   assert.match(component, /nva-drawer-history-footer/);
+  assert.match(component, /props\.onOpenSettings\(\)/);
   assert.doesNotMatch(component, /nva-quick-section/);
   assert.doesNotMatch(component, /nva-action-grid/);
 });
@@ -234,7 +235,7 @@ test("Homa AI settings hub has branded navigation, real sections and searchable 
     "nvsh-homa-settings", "nvsh-homa-help", "nvsh-homa-back",
     "تنظیمات", "ارتقا به Homa AI Plus", "جستجوی تنظیمات",
     "حساب کاربری", "تغییر فضای کاری", "فضای ذخیره‌سازی و تاریخچه داده‌ها",
-    "ایمنی و مرکز حریم خصوصی", "settingsSearch", "onBack"
+    "ایمنی و مرکز حریم خصوصی", "settingsSearch", "onBack", "onOpenSettings"
   ]) assert.ok(settings.includes(marker), `Missing Homa AI settings feature: ${marker}`);
   assert.match(styles, /\.nvsh-homa-settings/);
   assert.match(styles, /@media\(max-width:390px\)/);
