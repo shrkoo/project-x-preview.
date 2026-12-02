@@ -339,7 +339,8 @@ export default function NovyraAssistantCenter(props: Props) {
       setProjects(localProjects);
       const savedPreferences = JSON.parse(localStorage.getItem(preferencesKey) || "{}");
       setAssistantStyle(savedPreferences.style === "concise" || savedPreferences.style === "detailed" ? savedPreferences.style : "balanced");
-      setReadAloud(savedPreferences.readAloud === true);\n      setAssistantPersona(savedPreferences.persona === "friendly" || savedPreferences.persona === "professional" ? savedPreferences.persona : "professional");\n      setAssistantMemory(typeof savedPreferences.memory === "string" ? savedPreferences.memory.slice(0, 1200) : "");
+      setReadAloud(savedPreferences.readAloud === true);
+      setAssistantPersona(savedPreferences.persona === "friendly" || savedPreferences.persona === "professional" ? savedPreferences.persona : "professional");\n      setAssistantMemory(typeof savedPreferences.memory === "string" ? savedPreferences.memory.slice(0, 1200) : "");
     } catch { setProjects([]); setAssistantStyle("balanced"); setReadAloud(false); setAssistantPersona("professional"); setAssistantMemory(""); }
     setAssistantStorageReadyKey(preferencesKey);
     let cancelled = false;
