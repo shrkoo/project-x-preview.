@@ -27,7 +27,7 @@ test("assistant header uses the exact RTL order and an actual two-line menu icon
   assert.match(component, /\.nva-mobile-topbar\{[^}]*display:grid!important[^}]*grid-template-columns:48px auto minmax\(0,1fr\) 48px!important[^}]*direction:rtl!important/);
   assert.match(component, /grid-template-areas:"menu plus spacer temp"/);
   assert.match(component, /\.nva-header-left-actions \.nva-temporary-trigger\{[^}]*width:48px!important[^}]*transform:none!important/);
-  assert.match(component, /\.nva-composer-section \.nva-mic\{background:#fff!important;color:#252629!important/);
+  assert.match(component, /\.nva-composer-section \.nva-mic\{background:transparent!important;color:#fff!important;border:0!important;box-shadow:none!important/);
   assert.doesNotMatch(component, /<Menu size=\{21\} \/>/);
 });
 
