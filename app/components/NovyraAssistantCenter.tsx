@@ -237,7 +237,6 @@ export default function NovyraAssistantCenter(props: Props) {
   const [projects, setProjects] = useState<AssistantProject[]>([]);
   const [projectFilter, setProjectFilter] = useState<string | null>(null);
   const [assistantStyle, setAssistantStyle] = useState<"balanced" | "concise" | "detailed">("balanced");
-  const [readAloud, setReadAloud] = useState(false);
   const [assistantPersona, setAssistantPersona] = useState("professional");
   const [assistantMemory, setAssistantMemory] = useState("");
   const [assistantTheme, setAssistantTheme] = useState<"dark" | "light" | "system">("dark");
@@ -321,10 +320,9 @@ export default function NovyraAssistantCenter(props: Props) {
       setAssistantThemeReadyKey(assistantThemeKey);
       const savedPreferences = JSON.parse(localStorage.getItem(preferencesKey) || "{}");
       setAssistantStyle(savedPreferences.style === "concise" || savedPreferences.style === "detailed" ? savedPreferences.style : "balanced");
-      setReadAloud(savedPreferences.readAloud === true);
       setAssistantPersona(savedPreferences.persona === "friendly" || savedPreferences.persona === "professional" ? savedPreferences.persona : "professional");
       setAssistantMemory(typeof savedPreferences.memory === "string" ? savedPreferences.memory.slice(0, 1200) : "");
-    } catch { setProjects([]); setAssistantStyle("balanced"); setReadAloud(false); setAssistantPersona("professional"); setAssistantMemory(""); setAssistantTheme("dark"); setAssistantThemeReadyKey(assistantThemeKey); }
+    } catch { setProjects([]); setAssistantStyle("balanced"); setAssistantPersona("professional"); setAssistantMemory(""); setAssistantTheme("dark"); setAssistantThemeReadyKey(assistantThemeKey); }
     setAssistantStorageReadyKey(preferencesKey);
     let cancelled = false;
     void apiRequest<{ conversations?: Conversation[]; projects?: AssistantProject[] }>("/ai/conversations")
@@ -373,9 +371,9 @@ export default function NovyraAssistantCenter(props: Props) {
 
   useEffect(() => {
     if (assistantStorageReadyKey !== preferencesKey) return;
-    try { localStorage.setItem(preferencesKey, JSON.stringify({ style: assistantStyle, readAloud, persona: assistantPersona, memory: assistantMemory })); }
+    try { localStorage.setItem(preferencesKey, JSON.stringify({ style: assistantStyle, persona: assistantPersona, memory: assistantMemory })); }
     catch { /* Preferences remain available for this session. */ }
-  }, [assistantStyle, readAloud, assistantPersona, assistantMemory, preferencesKey, assistantStorageReadyKey]);
+  }, [assistantStyle, assistantPersona, assistantMemory, preferencesKey, assistantStorageReadyKey]);
 
   useEffect(() => {
     if (assistantThemeReadyKey !== assistantThemeKey) return;
@@ -1198,7 +1196,6 @@ export default function NovyraAssistantCenter(props: Props) {
               <label>{en ? "Personality" : "شخصیت"}<select value={assistantPersona} onChange={event => setAssistantPersona(event.target.value)}><option value="professional">{en ? "Professional" : "حرفه‌ای"}</option><option value="friendly">{en ? "Friendly" : "دوستانه"}</option></select></label>
               <label>{en ? "Response detail" : "میزان جزئیات پاسخ"}<select value={assistantStyle} onChange={event => setAssistantStyle(event.target.value as "balanced" | "concise" | "detailed")}><option value="balanced">{en ? "Balanced" : "متعادل"}</option><option value="concise">{en ? "Concise" : "خلاصه"}</option><option value="detailed">{en ? "Detailed" : "با جزئیات"}</option></select></label>
               <label>{en ? "Memory for this account" : "حافظه برای این حساب"}<textarea value={assistantMemory} maxLength={1200} rows={3} onChange={event => setAssistantMemory(event.target.value)} placeholder={en ? "Add details Homa should remember for this account…" : "نکاتی را بنویس که هما برای این حساب در نظر بگیرد…"} /></label>
-              <label className="nva-setting-toggle"><span>{en ? "Read answers aloud" : "خواندن پاسخ‌ها با صدا"}</span><input type="checkbox" checked={readAloud} onChange={event => setReadAloud(event.target.checked)}/></label>
             </section>
             <section className="nva-settings-group nva-settings-list">
               <h3>{en ? "General" : "عمومی"}</h3>
