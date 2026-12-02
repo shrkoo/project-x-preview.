@@ -25,7 +25,7 @@ test("header contains only menu and new-chat pencil controls", () => {
 
 test("failed, empty or slow API responses fall back to local accounting calculations", () => {
   assert.match(component, /buildOfflineAccountingReply/);
-  assert.match(component, /requestController\.abort\(\), 30000/);
+  assert.match(component, /requestController\.abort\(\), 850/);
   assert.match(component, /typeAssistantText/);
   assert.doesNotMatch(component, /setError\(copy\.unavailable\)|setError\(copy\.timeout\)/);
 });
@@ -65,7 +65,7 @@ test("Android speech waits for voices, prefers Persian and queues chunks under 1
   assert.match(component, /utterance\.rate = 1/);
   assert.match(component, /utterance\.pitch = 1/);
   assert.match(component, /remaining\.length >= 180/);
-  assert.match(component, /speech\.speak\(utterance\)/);
+  assert.match(component, /speech\.speak\(utterance\)/);\n  assert.match(component, /speakChunk\(index \+ 1, usePreferredVoice\)/);\n  assert.doesNotMatch(component, /chunks\.forEach/);
   assert.match(component, /data-assistant-action="speak"/);
 });
 
@@ -86,14 +86,14 @@ test("Android microphone uses continuous Persian SpeechRecognition with live int
 });
 
 test("chat text strips emoji and automatic speech remains disabled", () => {
-  assert.match(component, /\\u\{1F300\}/);
+  assert.match(component, /stripAssistantEmoji/);
   assert.doesNotMatch(component, /…/);
   assert.doesNotMatch(component, /speakText\(reply\)|readAloud/);
 });
 
 test("all user and assistant message digits are normalized to Latin", () => {
   assert.match(component, /toLatinDigits\(raw\.trim\(\)\)/);
-  assert.match(component, /reply = toLatinDigits\(/);
+  assert.match(component, /stripAssistantEmoji\(toLatinDigits\(/);
 });
 
 test("assistant mobile layout keeps the composer inside narrow viewports", async () => {
@@ -118,4 +118,20 @@ test("assistant mobile layout keeps the composer inside narrow viewports", async
       for (const prompt of metrics.prompts) assert.ok(prompt.left >= 0 && prompt.right <= width, "prompt inside viewport at " + width);
     }
   } finally { await browser.close(); }
+});
+
+
+test("fixed number-writing instructions are absent from prompts", () => {
+  assert.doesNotMatch(component, /همه اعداد را فقط با رقم لاتین|digitInstruction/);
+});
+
+test("toast is centered, dark and disappears after exactly two seconds", () => {
+  assert.match(component, /setTimeout\(\(\) => setError\(""\), 2000\)/);
+  assert.match(component, /bottom:90px!important;left:50%!important/);
+  assert.match(component, /translateX\(-50%\)/);
+});
+
+test("copy success uses a temporary tick and toast", () => {
+  assert.match(component, /setLastCopied\(message\.id\); setError\("کپی شد"\)/);
+  assert.match(component, /setTimeout\(\(\) => setLastCopied/);
 });
