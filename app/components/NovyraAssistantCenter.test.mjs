@@ -225,3 +225,18 @@ test("image questions bypass the text-only Groq model when Workers AI vision is 
   assert.match(worker, /image_url/);
   assert.match(worker, /provider:xaiKey\?"xai":groqKey&&\!\(imageCount>0&&env\.AI&&typeof env\.AI\.run==="function"\)\?"groq":"workers-ai"/);
 });
+
+
+test("Homa AI settings hub has branded navigation, real sections and searchable settings", async () => {
+  const settings = await readFile(new URL("./NovyraSettingsHub.tsx", import.meta.url), "utf8");
+  const styles = await readFile(new URL("../homai-responsive.css", import.meta.url), "utf8");
+  for (const marker of [
+    "nvsh-homa-settings", "nvsh-homa-help", "nvsh-homa-back",
+    "تنظیمات", "ارتقا به Homa AI Plus", "جستجوی تنظیمات",
+    "حساب کاربری", "تغییر فضای کاری", "فضای ذخیره‌سازی و تاریخچه داده‌ها",
+    "ایمنی و مرکز حریم خصوصی", "settingsSearch", "onBack"
+  ]) assert.ok(settings.includes(marker), `Missing Homa AI settings feature: ${marker}`);
+  assert.match(styles, /\.nvsh-homa-settings/);
+  assert.match(styles, /@media\(max-width:390px\)/);
+  assert.doesNotMatch(settings, /تأیید سن/);
+});
