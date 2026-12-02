@@ -43,7 +43,7 @@ test("assistant home is a focused Homa AI finance workspace without generic star
   assert.doesNotMatch(component, /nva-answer-meta/);
   assert.doesNotMatch(component, /nva-response-skeleton/);
   assert.doesNotMatch(component, /nva-privacy-note/);
-  assert.match(component, /setTimeout\(\(\) => controller\.abort\(\), 30000\)/);
+  assert.match(component, /setTimeout\(\(\) => controller\.abort\(\), deepThinking \? 60000 : 30000\)/);
   assert.match(component, /cause\.name === "AbortError" \? copy\.timeout/);
   assert.match(component, /finally \{[\s\S]*setSending\(false\)/);
   assert.match(component, /props\.onOpenSettings\(\)/);
@@ -427,7 +427,7 @@ test("assistant attachment menu stays above the composer and within 360px and 41
           composer: { top: composer.top, bottom: composer.bottom }, rows: rows.map(r => ({height:r.height,left:r.left,right:r.right})) };
       });
       assert.ok(metrics.menu.left >= 0 && metrics.menu.right <= width, "menu stays within viewport at " + width);
-      assert.ok(metrics.menu.right <= width - 11, "menu aligns with right composer edge at " + width);
+      assert.ok(metrics.menu.right <= width - 19, "menu aligns with the plus button at " + width);
       assert.ok(metrics.menu.bottom < metrics.composer.top, "menu stays above composer at " + width);
       assert.equal(metrics.rows.length, 4);
       for (const row of metrics.rows) assert.ok(row.height >= 64, "menu row remains 64px at " + width);

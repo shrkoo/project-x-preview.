@@ -2062,7 +2062,7 @@ main.nv-finance .homai-header-brand .nf-brand-wordmark{
   animation:nva-attach-backdrop-in 180ms ease-out both!important;
 }
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen .nva-attach-menu{
-  position:fixed!important;z-index:10055!important;right:12px!important;
+  position:fixed!important;z-index:10055!important;right:20px!important;
   bottom:calc(78px + env(safe-area-inset-bottom) + var(--nva-keyboard-inset,0px))!important;
   width:300px!important;max-width:calc(100vw - 24px)!important;max-height:min(280px,calc(100dvh - 140px))!important;
   overflow-y:auto!important;box-sizing:border-box!important;padding:8px!important;
@@ -2145,5 +2145,5 @@ main.nv-finance .homai-header-brand .nf-brand-wordmark{
   .nv-finance.nv-assistant-active .nva-page.nva-fullscreen .nva-attach-menu-backdrop{animation:none!important}
 }
 @media(max-width:390px){
-  .nv-finance.nv-assistant-active .nva-page.nva-fullscreen .nva-attach-menu{right:12px!important;width:300px!important;max-width:calc(100vw - 24px)!important}
+  .nv-finance.nv-assistant-active .nva-page.nva-fullscreen .nva-attach-menu{right:20px!important;width:300px!important;max-width:calc(100vw - 24px)!important}
 }
