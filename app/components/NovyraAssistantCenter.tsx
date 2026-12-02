@@ -531,12 +531,13 @@ export default function NovyraAssistantCenter(props: Props) {
     setDraft(""); setError(""); setRetryPrompt(""); setSending(false); setAttachments([]); setHistoryOpen(false); setDrawerOpen(false); setSettingsOpen(false); setAttachMenuOpen(false);
   }
 
-  async function sendTemporaryMessage(raw: string) {
+  async function sendTemporaryMessage(raw: string, retry = false) {
     const content = raw.trim().slice(0, 4000);
     if (!content || sending) return;
+    const lastMessage = temporaryMessages[temporaryMessages.length - 1];
     const userMessage: ChatMessage = { id: makeId(), role: "user", content, createdAt: Date.now() };
-    const next = [...temporaryMessages, userMessage].slice(-40);
-    setTemporaryMessages(next); setDraft(""); setError(""); setSending(true);
+    const next = retry && lastMessage?.role === "user" ? temporaryMessages : [...temporaryMessages, userMessage].slice(-40);
+    setTemporaryMessages(next); setDraft(""); setError(""); setRetryPrompt(content); setSending(true);
     const controller = new AbortController(); abortRef.current = controller;
     const timeout = window.setTimeout(() => controller.abort(), deepThinking ? 60000 : 30000);
     try {
@@ -563,7 +564,7 @@ export default function NovyraAssistantCenter(props: Props) {
 
   async function sendMessage(raw: string, retry = false, baseOverride?: ChatMessage[], sendAttachments: PendingAttachment[] = []) {
     const content = raw.trim().slice(0, 4000);
-    if (temporaryMode) { if (content) await sendTemporaryMessage(content); else setError(en ? "File extraction is coming soon." : "استخراج واقعی فایل به‌زودی فعال می‌شود."); return; }
+    if (temporaryMode) { if (content) await sendTemporaryMessage(content, retry); else setError(en ? "File extraction is coming soon." : "استخراج واقعی فایل به‌زودی فعال می‌شود."); return; }
     if ((!content && !sendAttachments.length) || sending) return;
     const userPrompt = content || (en ? "Please review the attached file(s) and explain what you can extract." : "لطفاً فایل‌های پیوست‌شده را بررسی کن و اطلاعات قابل استخراج را توضیح بده.");
     const deepInstruction = en
