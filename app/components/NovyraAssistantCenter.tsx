@@ -761,6 +761,7 @@ export default function NovyraAssistantCenter(props: Props) {
           <div className="nva-heading-copy"><h1>Homa AI</h1><p>{en ? "Your intelligent finance assistant" : "دستیار هوشمند مالی و حسابداری"}</p></div>
         </div>
         <button type="button" className="nva-plus-trigger" onClick={props.onUpgrade}><Sparkles size={16}/>{en ? "Get Plus" : "دریافت Plus"}</button>
+        <button type="button" className="nva-new-chat-trigger" onClick={startNewChat} aria-label={en ? "New conversation" : "گفتگوی جدید"} title={en ? "New conversation" : "گفتگوی جدید"}><Pencil size={18}/></button>
       </header>
 
       {!activeId ? (
