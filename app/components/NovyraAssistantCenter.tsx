@@ -622,6 +622,7 @@ export default function NovyraAssistantCenter(props: Props) {
       if (requestAbortRef.current === requestController) requestAbortRef.current = null;
     });
     const result = await raceWithFastFallback(requestPromise, 650);
+    if (manualAbortRef.current) { setTypingVisible(false); setSending(false); setDeepStage(""); return; }
     let reply = "";
     let usage: number | null = null;
     if (result && result.reply) {
@@ -687,6 +688,7 @@ export default function NovyraAssistantCenter(props: Props) {
       if (requestAbortRef.current === requestController) requestAbortRef.current = null;
     });
     const result = await raceWithFastFallback(requestPromise, 650);
+    if (manualAbortRef.current) { setTypingVisible(false); setSending(false); setDeepStage(""); return; }
     let reply = "";
     let safeDraft: ExpenseDraft | undefined;
     let usage: number | null = null;
