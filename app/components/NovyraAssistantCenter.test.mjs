@@ -55,7 +55,7 @@ test("chat replies use compact native actions and the header exposes only a new-
   assert.match(component, /ThumbsDown size=\{18\}/);
   assert.match(component, /Share2 size=\{18\}/);
   assert.match(component, /navigator\.share\(\{ title, text: message\.content \}\)/);
-  assert.match(component, /void speakText\(message\.content\)/);
+  assert.match(component, /void speakText\\(message\\.content, message\\.id\\)/);
   assert.doesNotMatch(component.match(/nva-message-actions[\s\S]*?<\/div>/)?.[0] || "", /regenerateMessage|MoreHorizontal/);
   assert.match(component, /\.nva-message-actions button\{width:36px!important/);
   assert.match(component, /message\.from-assistant/);
