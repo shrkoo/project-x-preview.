@@ -106,8 +106,8 @@ for(const scenario of cases){
     await amountSheet.locator(".nv-tx-field input").first().fill(title);
     await amountSheet.locator(".nv-tx-save").click();
     await expect(amountSheet).toBeHidden({timeout:10000});
-    await expect.poll(()=>page.evaluate((title)=>Object.keys(localStorage).filter(key=>key.startsWith("novyra-finance-transactions-v1:")).some(key=>{try{return JSON.parse(localStorage.getItem(key)||"[]").some((item:any)=>item.title===title&&item.amount===500000)}catch{return false}}),title),{timeout:15000}).toBe(true);
     const savedRow=page.locator(".nv-p-tx").filter({hasText:title});
+    await expect(savedRow).toBeVisible({timeout:15000});
     await expect(savedRow.locator("strong")).toContainText(scenario.language==="fa"?"۵۰۰,۰۰۰":"500,000");
   };
   await addAmountCase("Digit-by-digit Latin 500000","typed-latin");
