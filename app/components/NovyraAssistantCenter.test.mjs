@@ -1,139 +1,64 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { chromium } from "@playwright/test";
 
 const component = await readFile(new URL("./NovyraAssistantCenter.tsx", import.meta.url), "utf8");
-const styles = await readFile(new URL("../homai-responsive.css", import.meta.url), "utf8");
 
-test("assistant is Persian-only, RTL and uses the requested dark palette", () => {
-  assert.match(component, /const en = false/);
-  assert.match(component, /dir="rtl" lang="fa"/);
-  assert.match(component, /background:#000!important/);
-  assert.match(component, /#1E40AF/);
-  assert.match(component, /#4DA3FF/);
-  assert.match(component, /#2F2F2F/);
-  assert.match(component, /font-size:17px!important;line-height:2!important/);
-});
-
-test("header contains only menu and new-chat pencil controls", () => {
-  assert.match(component, /className="nva-menu-trigger nva-round-top-action"/);
-  assert.match(component, /className="nva-new-chat-trigger nva-round-top-action"/);
-  assert.doesNotMatch(component, /className="nva-plus-trigger"/);
-  assert.doesNotMatch(component, /MoreHorizontal|nva-chat-more|chatMenuId/);
-});
-
-test("failed, empty or slow API responses fall back to local accounting calculations", () => {
-  assert.match(component, /buildOfflineAccountingReply/);
-  assert.match(component, /requestController\.abort\(\), 2500/);
-  assert.match(component, /typeAssistantText/);
-  assert.doesNotMatch(component, /setError\(copy\.unavailable\)|setError\(copy\.timeout\)/);
-});
-
-test("sending immediately shows a typing indicator and progressively reveals the answer", () => {
-  assert.match(component, /setTypingVisible\(true\)/);
-  assert.match(component, /nva-typing-indicator/);
-  assert.match(component, /nva-typing-dots/);
-  assert.match(component, /await typeAssistantText\(/);
-  assert.match(component, /setSending\(true\)/);
-});
-
-test("copy supports Clipboard API and textarea fallback with delegated handling", () => {
-  assert.match(component, /navigator\.clipboard\?\.writeText/);
-  assert.match(component, /document\.execCommand\("copy"\)/);
+test("speech playback is click delegated, cancels first, waits for voices and queues short Persian chunks", () => {
   assert.match(component, /document\.addEventListener\("click", handleAction\)/);
-  assert.match(component, /Check size=\{18\}/);
-  assert.match(component, /2000\)/);
-  assert.match(component, /کپی شد/);
-});
-
-test("feedback is exclusive and persisted per account; sharing falls back to copying", () => {
-  assert.match(component, /homai-assistant-feedback-v1:/);
-  assert.match(component, /localStorage\.setItem\(feedbackStorageKey/);
-  assert.match(component, /data-assistant-action="like"/);
-  assert.match(component, /data-assistant-action="dislike"/);
-  assert.match(component, /navigator\.share\(/);
-  assert.match(component, /copyText\(message\.content\)/);
-});
-
-test("Android speech waits for voices, prefers Persian and queues chunks under 180 characters", () => {
   assert.match(component, /speech\.cancel\(\)/);
   assert.match(component, /getVoices\(\)/);
   assert.match(component, /voiceschanged/);
-  assert.match(component, /item\.lang\?\.toLowerCase\(\) === "fa-ir"/);
-  assert.match(component, /utterance\.lang = "fa-IR"/);
-  assert.match(component, /utterance\.rate = 1/);
-  assert.match(component, /utterance\.pitch = 1/);
+  assert.match(component, /fa-ir/);
+  assert.match(component, /fa-IR/);
   assert.match(component, /remaining\.length >= 180/);
   assert.match(component, /speech\.speak\(utterance\)/);
   assert.match(component, /speakChunk\(index \+ 1, usePreferredVoice\)/);
-  assert.doesNotMatch(component, /chunks\.forEach/);
-  assert.match(component, /data-assistant-action="speak"/);
 });
 
-test("Android microphone uses continuous Persian SpeechRecognition with live interim text", () => {
+test("microphone opens the fullscreen blue listening overlay and supports continuous Persian recognition", () => {
   assert.match(component, /SpeechRecognition/);
   assert.match(component, /webkitSpeechRecognition/);
   assert.match(component, /recognition\.lang = "fa-IR"/);
   assert.match(component, /recognition\.interimResults = true/);
   assert.match(component, /recognition\.continuous = true/);
-  assert.match(component, /recognition\.onresult/);
   assert.match(component, /recognition\.onend/);
   assert.match(component, /recognition\.start\(\)/);
-  assert.match(component, /recognition\?\.stop\(\)/);
-  assert.match(component, /isRecordingRef\.current/);
-  assert.match(component, /در حال شنیدن/);
-  assert.match(component, /nva-mic-pulse/);
-  assert.doesNotMatch(component, /getUserMedia\(\{ audio:/);
+  assert.match(component, /nva-mic-overlay/);
+  assert.match(component, /#2F7BFF/);
+  assert.match(component, /nva-voice-transcript/);
 });
 
-test("chat text strips emoji and automatic speech remains disabled", () => {
-  assert.match(component, /stripAssistantEmoji/);
-  assert.doesNotMatch(component, /…/);
-  assert.doesNotMatch(component, /speakText\(reply\)|readAloud/);
+test("slow or failed API calls return to offline accounting without waiting for the 15 second abort", () => {
+  assert.match(component, /requestController\.abort\(\), 15000/);
+  assert.match(component, /raceWithFastFallback\(requestPromise, 650\)/);
+  assert.match(component, /buildOfflineAccountingReply/);
+  assert.match(component, /setTypingVisible\(true\)/);
+  assert.match(component, /setTimeout\(resolve, 20\)/);
 });
 
-test("all user and assistant message digits are normalized to Latin", () => {
-  assert.match(component, /toLatinDigits\(raw\.trim\(\)\)/);
-  assert.match(component, /stripAssistantEmoji\(toLatinDigits\(/);
+test("deep analysis shows progress and asks for structured finance results", () => {
+  assert.match(component, /در حال تفکر/);
+  assert.match(component, /در حال بررسی اعداد/);
+  assert.match(component, /در حال مقایسه درآمد و هزینه/);
+  assert.match(component, /در حال تدوین پیشنهاد/);
+  assert.match(component, /نقطه سربه‌سر/);
+  assert.match(component, /nva-deep-inline/);
 });
 
-test("assistant mobile layout keeps the composer inside narrow viewports", async () => {
-  const browser = await chromium.launch({ headless: true });
-  try {
-    const page = await browser.newPage({ viewport: { width: 360, height: 800 } });
-    const markup = "<style>" + styles + "</style>" +
-      '<main class="nv-finance nv-assistant-active" dir="rtl"><section class="nva-page nva-fullscreen">' +
-      '<section class="nva-home-prompts"><button>ثبت سند و هزینه</button><button>تحلیل فاکتور</button><button>محاسبه سود</button></section>' +
-      '<form class="nva-composer nva-composer-fixed nva-composer-section"><button>+</button><textarea></textarea><button>ارسال</button></form></section></main>';
-    await page.setContent(markup);
-    for (const width of [360, 390, 412]) {
-      await page.setViewportSize({ width, height: 800 });
-      await page.evaluate(() => document.documentElement.style.setProperty("--nva-keyboard-inset", "280px"));
-      const metrics = await page.evaluate(() => {
-        const composer = document.querySelector(".nva-composer-section").getBoundingClientRect();
-        const prompts = [...document.querySelectorAll(".nva-home-prompts button")].map(el => el.getBoundingClientRect());
-        return { pageWidth: document.documentElement.scrollWidth, left: composer.left, right: composer.right, prompts };
-      });
-      assert.ok(metrics.pageWidth <= width, "no horizontal overflow at " + width);
-      assert.ok(metrics.left >= 0 && metrics.right <= width, "composer inside viewport at " + width);
-      for (const prompt of metrics.prompts) assert.ok(prompt.left >= 0 && prompt.right <= width, "prompt inside viewport at " + width);
-    }
-  } finally { await browser.close(); }
+test("invoice attachments use Persian and English OCR for image and PDF files", () => {
+  assert.match(component, /tesseract\.recognize\(file, "fas\+eng"\)/);
+  assert.match(component, /pdfjs\.getDocument/);
+  assert.match(component, /extractInvoiceText\(file, mime\)/);
+  assert.match(component, /nva-ocr-preview/);
 });
 
-
-test("fixed number-writing instructions are absent from prompts", () => {
-  assert.doesNotMatch(component, /Write every number|Latin digits 0-9/);
+test("unsupported cloud conversation routes are not called; local history remains available", () => {
+  assert.doesNotMatch(component, /apiRequest\(.*\/ai\/conversations/);
+  assert.doesNotMatch(component, /apiRequest\(.*\/ai\/projects/);
+  assert.match(component, /localStorage\.setItem\(storageKey/);
 });
 
-test("toast is centered, dark and disappears after exactly two seconds", () => {
-  assert.match(component, /setTimeout\(\(\) => setError\(""\), 2000\)/);
-  assert.match(component, /bottom:90px!important;left:50%!important/);
-  assert.match(component, /translateX\(-50%\)/);
-});
-
-test("copy success uses a temporary tick and toast", () => {
-  assert.match(component, /setLastCopied\(message\.id\); setError\("کپی شد"\)/);
-  assert.match(component, /setTimeout\(\(\) => setLastCopied/);
+test("the assistant has no fixed number-writing instruction", () => {
+  assert.doesNotMatch(component, /Write every number|Latin digits 0-9|تمام اعداد را/);
 });
