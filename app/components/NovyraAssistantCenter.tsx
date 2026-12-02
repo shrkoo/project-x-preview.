@@ -284,7 +284,7 @@ export default function NovyraAssistantCenter(props: Props) {
   const [assistantStyle, setAssistantStyle] = useState<"balanced" | "concise" | "detailed">("balanced");
   const [readAloud, setReadAloud] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
-  const [remainingToday, setRemainingToday] = useState<number | null>(null);
+  const [usageCount, setRemainingToday] = useState<number | null>(null);
   const [assistantStorageReadyKey, setAssistantStorageReadyKey] = useState("");
   const [cloudHistoryReadyKey, setCloudHistoryReadyKey] = useState("");
   const [cloudSyncStatus, setCloudSyncStatus] = useState<"syncing" | "ready" | "offline">("syncing");
@@ -477,7 +477,7 @@ export default function NovyraAssistantCenter(props: Props) {
     abortRef.current = controller;
     const timeout = window.setTimeout(() => controller.abort(), 30000);
     try {
-      const result = await apiRequest<{ reply?: string; remainingToday?: number }>("/ai/chat", {
+      const result = await apiRequest<{ reply?: string; usageCount?: number }>("/ai/chat", {
         method: "POST",
         body: JSON.stringify({
           messages: next.slice(-12).map(message => ({ role: message.role, content: message.content })),
@@ -486,14 +486,14 @@ export default function NovyraAssistantCenter(props: Props) {
           attachments: sendAttachments.map(({ name, mime, dataUrl, text }) => ({ name, mime, dataUrl, ...(text ? { text } : {}) }))
         }),
         signal: controller.signal
-      } as RequestInit) as { reply?: string; remainingToday?: number; draft?: ExpenseDraft | null };
+      } as RequestInit) as { reply?: string; usageCount?: number; draft?: ExpenseDraft | null };
       if (!result.reply || !result.reply.trim()) throw new Error(copy.unavailable);
       const safeDraft = normalizeExpenseDraft(result.draft);
       const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: result.reply.trim(), createdAt: Date.now(), ...(safeDraft ? { draft: safeDraft } : {}) };
       setConversations(current => current.map(item => item.id === conversationId
         ? { ...item, messages: [...next, assistantMessage].slice(-40), updatedAt: Date.now() } : item));
       setConnection("ready");
-      setRemainingToday(typeof result.remainingToday === "number" ? result.remainingToday : null);
+      setRemainingToday(typeof result.usageCount === "number" ? result.usageCount : null);
       setAttachments([]);
       retryAttachmentsRef.current = [];
       if (readAloud || voiceTurnRef.current) void speakText(result.reply.trim());
@@ -890,7 +890,7 @@ export default function NovyraAssistantCenter(props: Props) {
             <label className="nva-setting-toggle"><span>{en ? "Read answers aloud" : "خواندن پاسخ‌ها با صدا"}</span><input type="checkbox" checked={readAloud} onChange={event => setReadAloud(event.target.checked)}/></label>
           </section>
           <section className="nva-settings-group"><h3>{en ? "Cloud sync" : "همگام‌سازی ابری"}</h3><p>{cloudSyncStatus === "ready" ? (en ? "Assistant history is synced." : "تاریخچه دستیار همگام‌سازی شده است.") : cloudSyncStatus === "syncing" ? (en ? "Syncing assistant history…" : "همگام‌سازی تاریخچه…") : (en ? "Cloud sync is offline; local history remains available." : "همگام‌سازی ابری موقتاً قطع است؛ تاریخچه محلی در دسترس می‌ماند.")}</p></section>
-          <section className="nva-settings-group"><h3>{en ? "Usage" : "میزان استفاده"}</h3><p>{remainingToday === null ? (en ? "Usage is shown after the next successful reply." : "میزان باقی‌مانده پس از دریافت پاسخ موفق نمایش داده می‌شود.") : (en ? remainingToday + " messages remaining today." : remainingToday + " پیام تا پایان سهمیه امروز باقی مانده است.")}</p></section>
+          <section className="nva-settings-group"><h3>{en ? "Usage" : "میزان استفاده"}</h3><p>{usageCount === null ? (en ? "Usage is shown after the next successful reply." : "میزان باقی‌مانده پس از دریافت پاسخ موفق نمایش داده می‌شود.") : (en ? usageCount + " messages remaining today." : usageCount + " پیام تا پایان سهمیه امروز باقی مانده است.")}</p></section>
           <section className="nva-settings-group"><h3>{en ? "History and data" : "تاریخچه و داده‌ها"}</h3><p>{copy.privacy}</p><div className="nva-settings-actions"><button type="button" onClick={exportHistory}><Download size={15}/>{en ? "Export history" : "خروجی تاریخچه"}</button><button type="button" className="is-danger" onClick={clearHistory}><Trash2 size={15}/>{en ? "Delete all history" : "حذف همه گفتگوها"}</button></div></section>
           <section className="nva-settings-group"><h3>{en ? "Security and privacy" : "امنیت و حریم خصوصی"}</h3><p>{en ? "History is stored locally and the latest 30 conversations sync to this signed-in account. Attachments are sent only with the message and are not stored in conversation history." : "تاریخچه روی دستگاه ذخیره می‌شود و ۳۰ گفتگوی اخیر با حساب واردشده همگام می‌شوند. فایل‌های پیوست فقط همراه پیام ارسال می‌شوند و در تاریخچه گفتگو ذخیره نمی‌شوند."}</p></section>
         </section>
