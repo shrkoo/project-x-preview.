@@ -2121,8 +2121,34 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
           });
           if(followup) result=followup;
         }
+        if(!draftCall && /(?:prepare|create|make|draft)\\s+(?:an?\\s+)?(?:expense|cost)|پیش[‌ ]?نویس|ثبت\\s+هزینه|آماده\\s+ثبت\\s+هزینه/i.test(messages[lastUser].content)) {
+          try {
+            const extraction=await env.AI.run("@cf/google/gemma-4-26b-a4b-it",{
+              messages:[
+                {role:"system",content:"Extract an expense draft only from explicit user-provided details. Return ONLY one JSON object with keys title, amount, date, category, account, note. amount must be a positive number and date Gregorian YYYY-MM-DD. Do not invent missing fields. If any required field is missing, return {}. No markdown."},
+                {role:"user",content:messages[lastUser].content}
+              ],
+              max_completion_tokens:500
+            });
+            const raw=String(extraction?.response||extraction?.choices?.[0]?.message?.content||extraction?.result?.response||"").trim();
+            const jsonText=raw.match(/\\{[\\s\\S]*\\}/)?.[0]||"{}";
+            const args=JSON.parse(jsonText);
+            const title=String(args.title||"").trim().slice(0,100);
+            const amount=Number(args.amount);
+            const date=String(args.date||"");
+            const category=String(args.category||"").trim().slice(0,48);
+            const account=String(args.account||"").trim().slice(0,48);
+            const note=String(args.note||"").trim().slice(0,300);
+            const parsedDate=new Date(date+"T12:00:00Z");
+            const valid=title&&Number.isFinite(amount)&&amount>0&&amount<=1e15&&/^\\d{4}-\\d{2}-\\d{2}$/.test(date)&&!Number.isNaN(parsedDate.getTime())&&parsedDate.toISOString().slice(0,10)===date&&category;
+            if(valid) expenseDraft={kind:"expense",title,amount,date,category,...(account?{account}:{}),...(note?{note}:{})};
+          } catch(error) {
+            console.error("novyra-ai-expense-draft-extraction-error",String(error?.message||error).slice(0,120));
+          }
+        }
         reply=String(result?.response||result?.choices?.[0]?.message?.content||result?.result?.response||"").trim();
         if(!reply&&draftCall) reply=expenseDraft?"پیش‌نویس هزینه آماده بررسی است. برای تکمیل و ثبت نهایی، آن را در فرم برنامه بازبینی کن.":"برای ساخت پیش‌نویس، عنوان، مبلغ، تاریخ و دسته هزینه باید مشخص باشند. اطلاعات ناقص را بفرست.";
+        if(!reply&&expenseDraft) reply="Expense draft prepared for review only. Nothing has been saved.";
       } else {
         return fail("کلید xAI/Groq یا سرویس جایگزین هوش مصنوعی روی Worker تنظیم نشده است.",503);
       }
