@@ -259,7 +259,7 @@ export function buildOfflineAccountingReply(prompt: string, context: OfflineFina
   if (/ترازنامه چیست/.test(text)) return "ترازنامه وضعیت مالی در یک تاریخ مشخص را نشان می‌دهد و بر پایه معادله دارایی = بدهی + حقوق مالکانه تنظیم می‌شود.";
 
   const accountingIntent = /تحلیل|ثبت درآمد|ثبت هزینه|درآمد|هزینه|سود|زیان|فاکتور|مالیات|حقوق|ثبت سند|تراز|مانده/.test(text);
-  if (accountingIntent && values.length === 0 && income === null && expense === null) {
+  if (accountingIntent && income === null && expense === null) {
     if (items.length) {
       const net=totalsAll.income-totalsAll.expense, expenseCount=items.filter(item=>item.kind==="expense").length;
       const averageExpense=expenseCount?totalsAll.expense/expenseCount:0;
