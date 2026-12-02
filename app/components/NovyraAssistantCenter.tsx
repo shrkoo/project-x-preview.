@@ -560,57 +560,62 @@ export default function NovyraAssistantCenter(props: Props) {
   async function sendTemporaryMessage(raw: string, retry = false, sendAttachments: PendingAttachment[] = []) {
     const content = raw.trim().slice(0, 4000);
     if ((!content && !sendAttachments.length) || sending) return;
-    const prompt = content || (en ? "Please review the attached accounting document or invoice." : "لطفاً تصویر یا فایل حسابداری پیوست‌شده را بررسی کن و اطلاعات آن را استخراج و تحلیل کن.");
+    const prompt = content || "لطفاً فایل حسابداری پیوست‌شده را بررسی کن.";
     const lastMessage = temporaryMessages[temporaryMessages.length - 1];
     const userMessage: ChatMessage = { id: makeId(), role: "user", content: prompt + (sendAttachments.length ? "\n\n" + sendAttachments.map(item => item.name).join("، ") : ""), createdAt: Date.now() };
     const next = retry && lastMessage?.role === "user" ? temporaryMessages : [...temporaryMessages, userMessage].slice(-40);
-    setTemporaryMessages(next); setDraft(""); setError(""); setRetryPrompt(prompt); setSending(true);
-    const controller = new AbortController(); abortRef.current = controller;
-    const timeout = window.setTimeout(() => controller.abort(), deepThinking ? 60000 : 30000);
+    setTemporaryMessages(next); setDraft(""); setError(""); setRetryPrompt(prompt); setSending(true); setTypingVisible(true);
+    manualAbortRef.current = false;
+    const requestController = new AbortController(); abortRef.current = requestController;
+    const timeout = window.setTimeout(() => requestController.abort(), 30000);
+    let reply = "";
+    let usage: number | null = null;
     try {
       const result = await apiRequest<{ reply?: string; usageCount?: number }>("/ai/chat", {
         method: "POST",
         body: JSON.stringify({
-          messages: next.slice(-12).map((message, index, list) => ({ role: message.role, content: (message.role === "user" && index === list.length - 1 ? message.content + "\\n\\n" + digitInstruction + (deepThinking ? (en ? "\\n\\nUse a transparent calculation summary, but do not reveal private internal reasoning." : "\\n\\nمحاسبات قابل‌بررسی را خلاصه کن، اما استدلال خصوصی درونی را نمایش نده.") : "") : message.content) + (temporaryPersonalized && index === list.length - 1 && (assistantMemory.trim() || assistantPersona) ? (en ? "\\n\\nPersonalization preferences: " : "\\n\\nترجیحات شخصی‌سازی: ") + [assistantPersona, assistantMemory].filter(Boolean).join(" · ") : "") })),
+          messages: next.slice(-12).map((message, index, list) => ({ role: message.role, content: message.role === "user" && index === list.length - 1 ? message.content + "\n\n" + digitInstruction : message.content })),
           ...(temporaryPersonalized ? { financialContext: getFinancialContext(), assistantStyle } : {}),
           ...(sendAttachments.length ? { attachments: sendAttachments.map(({ name, mime, dataUrl, text }) => ({ name, mime, dataUrl, text })) } : {}),
           temporary: true
         }),
-        signal: controller.signal
+        signal: requestController.signal
       } as RequestInit) as { reply?: string; usageCount?: number };
-      if (!result.reply?.trim()) throw new Error(copy.unavailable);
-      const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: result.reply.trim(), createdAt: Date.now() };
-      setTemporaryMessages(current => [...current, assistantMessage].slice(-40));
-      setConnection("ready"); setUsageCount(typeof result.usageCount === "number" ? result.usageCount : null);
-      if (readAloud || voiceTurnRef.current) void speakText(result.reply.trim());
-      voiceTurnRef.current = false;
-    } catch (cause) {
-      voiceTurnRef.current = false;
-      setConnection("error");
-      setError(!navigator.onLine ? copy.offline : cause instanceof Error && cause.name === "AbortError" ? copy.timeout : cause instanceof Error ? cause.message : copy.unavailable);
+      reply = String(result.reply || "").trim();
+      usage = typeof result.usageCount === "number" ? result.usageCount : null;
+    } catch {
+      if (manualAbortRef.current) { setTypingVisible(false); setSending(false); voiceTurnRef.current = false; return; }
+      const extra = sendAttachments.map(item => item.text || "").filter(Boolean).join("\n");
+      reply = buildOfflineAccountingReply(prompt + (extra ? "\n" + extra : ""), temporaryPersonalized ? { items: props.items, accounts: props.accounts, currency: props.currency, periodStart: props.periodStart, periodEnd: props.periodEnd } : {});
     } finally {
-      window.clearTimeout(timeout); if (abortRef.current === controller) abortRef.current = null; setSending(false);
+      window.clearTimeout(timeout);
+      if (abortRef.current === requestController) abortRef.current = null;
     }
+    if (!reply) reply = buildOfflineAccountingReply(prompt, temporaryPersonalized ? { items: props.items, accounts: props.accounts, currency: props.currency } : {});
+    setConnection("ready"); setUsageCount(usage); setTypingVisible(false);
+    const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: "", createdAt: Date.now() };
+    setTemporaryMessages(current => [...current, assistantMessage].slice(-40));
+    const streamController = new AbortController(); abortRef.current = streamController;
+    await typeAssistantText(reply, partial => setTemporaryMessages(current => current.map(item => item.id === assistantMessage.id ? { ...item, content: partial } : item)), streamController.signal);
+    if (readAloud || voiceTurnRef.current) void speakText(reply);
+    voiceTurnRef.current = false;
+    if (abortRef.current === streamController) abortRef.current = null;
+    manualAbortRef.current = false; setSending(false); setTypingVisible(false);
   }
-
   async function sendMessage(raw: string, retry = false, baseOverride?: ChatMessage[], sendAttachments: PendingAttachment[] = []) {
     const content = raw.trim().slice(0, 4000);
     if (temporaryMode) { if (content || sendAttachments.length) await sendTemporaryMessage(content, retry, sendAttachments); return; }
     if ((!content && !sendAttachments.length) || sending) return;
-    const userPrompt = content || (en ? "Please review the attached file(s) and explain what you can extract." : "لطفاً فایل‌های پیوست‌شده را بررسی کن و اطلاعات قابل استخراج را توضیح بده.");
-    const deepInstruction = en
-      ? "Use a transparent, concise calculation breakdown. Show the data fields and records used as sources, identify missing inputs, and check for contradictions or arithmetic mismatches. Do not invent sources or expose private internal reasoning."
-      : "پاسخ را با محاسبه‌های قابل‌بررسی و مرحله‌به‌مرحله ارائه کن؛ فیلدها و رکوردهای واقعیِ استفاده‌شده را به‌عنوان منبع داده نام ببر؛ ورودی‌های ناقص را مشخص کن؛ تناقض‌ها و اختلاف‌های محاسباتی را بررسی کن. منبع نساز و زنجیرهٔ استدلال خصوصی درونی را نمایش نده.";
+    const userPrompt = content || "لطفاً فایل‌های پیوست‌شده را بررسی کن و اطلاعات قابل استخراج را توضیح بده.";
     const displayContent = userPrompt + (sendAttachments.length ? "\n\n" + sendAttachments.map(item => item.name).join("، ") : "");
     const now = Date.now();
     let conversationId = activeId;
-    let conversationMessages = baseOverride || messages;
+    const conversationMessages = baseOverride || messages;
     if (!conversationId) {
       conversationId = makeId();
       const created: Conversation = { id: conversationId, title: userPrompt.slice(0, 56), updatedAt: now, messages: [], projectId: projectFilter };
       setConversations(current => [created, ...current].slice(0, 100));
       setActiveId(conversationId);
-      conversationMessages = [];
     }
     const userMessage: ChatMessage = retry && conversationMessages.length && conversationMessages[conversationMessages.length - 1].role === "user"
       ? conversationMessages[conversationMessages.length - 1]
@@ -618,58 +623,51 @@ export default function NovyraAssistantCenter(props: Props) {
     const next = retry && conversationMessages.length && conversationMessages[conversationMessages.length - 1].role === "user"
       ? conversationMessages : [...conversationMessages, userMessage].slice(-40);
     setConversations(current => current.map(item => item.id === conversationId
-      ? { ...item, title: item.title || content.slice(0, 56), messages: next, updatedAt: now } : item));
-    setDraft(""); setError(""); setRetryPrompt(userPrompt); setSending(true);
+      ? { ...item, title: item.title || userPrompt.slice(0, 56), messages: next, updatedAt: now } : item));
+    setDraft(""); setError(""); setRetryPrompt(userPrompt); setSending(true); setTypingVisible(true);
     retryAttachmentsRef.current = sendAttachments;
-    const controller = new AbortController();
-    abortRef.current = controller;
     manualAbortRef.current = false;
-    const timeout = window.setTimeout(() => controller.abort(), deepThinking ? 60000 : 30000);
+    const requestController = new AbortController();
+    abortRef.current = requestController;
+    const timeout = window.setTimeout(() => requestController.abort(), 30000);
+    let reply = "";
+    let safeDraft: ExpenseDraft | undefined;
+    let usage: number | null = null;
     try {
-      const result = await apiRequest<{ reply?: string; usageCount?: number }>("/ai/chat", {
+      const result = await apiRequest<{ reply?: string; usageCount?: number; draft?: ExpenseDraft | null }>("/ai/chat", {
         method: "POST",
         body: JSON.stringify({
           ...(sendAttachments.length ? { attachments: sendAttachments.map(({ name, mime, dataUrl, text }) => ({ name, mime, dataUrl, text })) } : {}),
-          messages: next.slice(-12).map((message, index, list) => ({
-            role: message.role,
-            content: message.role === "user" && index === list.length - 1
-              ? message.content + "\n\n" + digitInstruction + (deepThinking ? "\n\n" + deepInstruction : "")
-              : message.content
-          })),
+          messages: next.slice(-12).map((message, index, list) => ({ role: message.role, content: message.role === "user" && index === list.length - 1 ? message.content + "\n\n" + digitInstruction : message.content })),
           financialContext: getFinancialContext(),
           assistantStyle,
         }),
-        signal: controller.signal
+        signal: requestController.signal
       } as RequestInit) as { reply?: string; usageCount?: number; draft?: ExpenseDraft | null };
-      if (!result.reply || !result.reply.trim()) throw new Error(copy.unavailable);
-      const safeDraft = normalizeExpenseDraft(result.draft);
-      const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: result.reply.trim(), createdAt: Date.now(), ...(safeDraft ? { draft: safeDraft } : {}) };
-      setConversations(current => current.map(item => item.id === conversationId
-        ? { ...item, messages: [...next, assistantMessage].slice(-40), updatedAt: Date.now() } : item));
-      setConnection("ready");
-      setUsageCount(typeof result.usageCount === "number" ? result.usageCount : null);
-      setAttachments([]);
-      retryAttachmentsRef.current = [];
-      if (readAloud || voiceTurnRef.current) void speakText(result.reply.trim());
-      voiceTurnRef.current = false;
-    } catch (cause) {
-      voiceTurnRef.current = false;
-      setRetryPrompt(content);
-      if (cause instanceof Error && cause.name === "AbortError" && manualAbortRef.current) {
-        setError("");
-        setConnection("unknown");
-      } else {
-        setConnection("error");
-        setError(!navigator.onLine ? copy.offline : cause instanceof Error && cause.name === "AbortError" ? copy.timeout : cause instanceof Error ? cause.message : copy.unavailable);
-      }
+      reply = String(result.reply || "").trim();
+      safeDraft = normalizeExpenseDraft(result.draft);
+      usage = typeof result.usageCount === "number" ? result.usageCount : null;
+    } catch {
+      if (manualAbortRef.current) { setTypingVisible(false); setSending(false); setError(""); return; }
+      const extra = sendAttachments.map(item => item.text || "").filter(Boolean).join("\n");
+      reply = buildOfflineAccountingReply(userPrompt + (extra ? "\n" + extra : ""), { items: props.items, accounts: props.accounts, currency: props.currency, periodStart: props.periodStart, periodEnd: props.periodEnd });
     } finally {
       window.clearTimeout(timeout);
-      if (abortRef.current === controller) abortRef.current = null;
-      manualAbortRef.current = false;
-      setSending(false);
+      if (abortRef.current === requestController) abortRef.current = null;
     }
+    if (!reply) reply = buildOfflineAccountingReply(userPrompt, { items: props.items, accounts: props.accounts, currency: props.currency, periodStart: props.periodStart, periodEnd: props.periodEnd });
+    setConnection("ready"); setUsageCount(usage); setAttachments([]); retryAttachmentsRef.current = []; setTypingVisible(false);
+    const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: "", createdAt: Date.now(), ...(safeDraft ? { draft: safeDraft } : {}) };
+    setConversations(current => current.map(item => item.id === conversationId
+      ? { ...item, messages: [...item.messages.filter(message => message.id !== assistantMessage.id), assistantMessage].slice(-40), updatedAt: Date.now() } : item));
+    const streamController = new AbortController(); abortRef.current = streamController;
+    await typeAssistantText(reply, partial => setConversations(current => current.map(item => item.id === conversationId
+      ? { ...item, messages: item.messages.map(message => message.id === assistantMessage.id ? { ...message, content: partial } : message) } : item)), streamController.signal);
+    if (readAloud || voiceTurnRef.current) void speakText(reply);
+    voiceTurnRef.current = false;
+    if (abortRef.current === streamController) abortRef.current = null;
+    manualAbortRef.current = false; setSending(false); setTypingVisible(false); setError("");
   }
-
   function regenerateMessage(messageId: string) {
     const targetIndex = messages.findIndex(message => message.id === messageId);
     if (targetIndex < 0) return;
