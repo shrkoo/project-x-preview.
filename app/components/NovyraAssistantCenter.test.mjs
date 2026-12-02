@@ -48,6 +48,17 @@ test("plus menu provides camera, photos, files and deeper-thinking controls", ()
   assert.doesNotMatch(component, /File extraction: coming soon|استخراج واقعی فایل به‌زودی فعال می‌شود/);
 });
 
+test("chat replies use compact native actions and the header exposes only a new-chat pencil", () => {
+  assert.match(component, /nva-new-chat-trigger[^]*onClick=\{startNewChat\}[^]*<Pencil size=\{20\}\/>/);
+  assert.match(component, /ThumbsUp size=\{18\}/);
+  assert.match(component, /ThumbsDown size=\{18\}/);
+  assert.match(component, /Share2 size=\{18\}/);
+  assert.match(component, /navigator\.share\(\{ title, text: message\.content \}\)/);
+  assert.match(component, /void speakText\(message\.content\)/);
+  assert.doesNotMatch(component, /nva-message-actions[^]*regenerateMessage/);
+  assert.match(component, /\.nva-message-actions button\{width:36px!important/);
+});
+
 test("temporary chat intro and personalization are present and temporary chats are not persisted", () => {
   assert.match(component, /homai-temporary-intro-seen/);
   assert.match(component, /چت موقت/);
