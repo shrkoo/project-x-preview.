@@ -36,6 +36,12 @@ test("assistant home is a focused Homa AI finance workspace without generic star
   assert.match(component, /از Homa AI بپرس/);
   assert.match(component, /nva-plus-trigger/);
   assert.match(component, /nva-drawer-history-footer/);
+  assert.match(component, /nva-new-chat-trigger/);
+  assert.match(component, /actions\.slice\(0, 4\)/);
+  assert.doesNotMatch(component, /nva-chat-toolbar/);
+  assert.doesNotMatch(component, /nva-answer-meta/);
+  assert.doesNotMatch(component, /nva-response-skeleton/);
+  assert.doesNotMatch(component, /nva-privacy-note/);
   assert.match(component, /props\.onOpenSettings\(\)/);
   assert.doesNotMatch(component, /nva-quick-section/);
   assert.doesNotMatch(component, /nva-action-grid/);
@@ -47,6 +53,8 @@ test("assistant presentation follows Homa's blue palette and responsive mobile l
   assert.match(styles, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
   assert.match(styles, /@media\(max-width:390px\)/);
   assert.match(styles, /prefers-reduced-motion/);
+  assert.match(styles, /bottom:calc\(78px \+ env\(safe-area-inset-bottom\)\)/);
+  assert.match(styles, /nva-chat-panel\{flex:1 1 auto!important;min-height:calc\(100dvh - 250px\)!important;max-height:none!important;border:0!important/);
 });
 
 
