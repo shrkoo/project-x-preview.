@@ -93,7 +93,8 @@ test("assistant uses opt-in xAI file uploads and Workers AI conversion for scann
   assert.match(worker, /form\.append\("purpose","assistants"\)/);
   assert.match(worker, /type:"input_file",file_id:String\(uploaded\.id\)/);
   assert.match(worker, /lastInput\.content=\[\.\.\.currentContent,\.\.\.xaiFileInputs\]/);
-  assert.match(worker, /env\.AI\.toMarkdown\(\{name:filename,blob:new Blob\(\[bytes\],\{type:"application\/pdf"\}\)\}\)/);
+  assert.match(worker, /env\.AI\.toMarkdown\(\{name:filename,blob:new Blob\(\[pdfBytes\],\{type:"application\/pdf"\}\)\}\)/);
+  assert.match(worker, /let pdfBytes=null;[\s\S]*?if\(xaiKey&&pdfBytes\)/);
   assert.match(worker, /novyra-workers-ai-pdf-conversion-error/);
 });
 
