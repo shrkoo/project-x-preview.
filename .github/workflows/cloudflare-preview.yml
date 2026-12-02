@@ -150,7 +150,7 @@ jobs:
             --request POST "$PREVIEW_WORKER_URL/ai/chat" \
             --header "Authorization: Bearer $token" \
             --header 'Content-Type: application/json' \
-            --data '{"messages":[{"role":"user","content":"Describe this image in one short sentence."}],"attachments":[{"name":"vision-smoke.png","mime":"image/png","dataUrl":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="}]}')"
+            --data '{"messages":[{"role":"user","content":"Describe this image in one short sentence."}],"attachments":[{"name":"vision-smoke.png","mime":"image/png","dataUrl":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAlElEQVR4nO3awQ1AQBBAUStKUYbGVKAxZehlNGCDTOKb5L8jl/2Zy2RpETFUNtIHyDKAZgDNANrUezGv+5fnuHVsy+Xz8hMwgGYAzQCaATQDaN1d6InefvJWZu8qPwEDaAbQDKAZQDOAZgDNAJoBNANoBtAMoKXuhf7wHa38BAygGUAzgGYAzQBa879RmAE0A2gG0E58pw3gEChVdwAAAABJRU5ErkJggg=="}]}')"
           echo "Vision smoke HTTP status: $image_status"
           if [ "$image_status" != "200" ]; then cat /tmp/assistant-image.json; exit 1; fi
           node -e 'const d=require("/tmp/assistant-image.json");if(typeof d.reply!=="string"||!d.reply.trim()||d.provider!=="workers-ai")process.exit(1);console.log("Live Homa AI vision inference PASS; provider:",d.provider)'
