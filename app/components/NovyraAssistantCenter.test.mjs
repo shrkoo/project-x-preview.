@@ -254,3 +254,24 @@ test("Homa AI settings hub has branded navigation, real sections and searchable 
   assert.match(styles, /@media\(max-width:390px\)/);
   assert.doesNotMatch(settings, /تأیید سن/);
 });
+
+
+test("assistant drawer has the requested navigation, recent-chat actions and fixed footer", () => {
+  for (const marker of ["سفارشی‌سازی", "پروژه‌ها", "کنترل از راه دور", "مشاهده همه…", "nva-chat-more", "nva-chat-menu", "nva-drawer-footer", "ن به‌زودی"]) {
+    if (marker !== "ن به‌زودی") assert.ok(component.includes(marker), "Missing drawer feature: " + marker);
+  }
+  assert.match(component, /window\.confirm\(copy\.confirmDelete\)/);
+  assert.match(component, /slice\(0,5\)/);
+  assert.doesNotMatch(component, /Images|Library|Explore|تصاویر|کتابخانه|کاوش/);
+});
+
+test("assistant settings are isolated, account-scoped and searchable", () => {
+  for (const marker of ["حساب کاربری", "تغییر حساب کاربری", "ارتقا به Homa AI Plus", "سفارشی‌سازی Homa AI", "شخصیت، حافظه و موارد دیگر", "میزان استفاده و محدودیت‌ها", "اعلان‌ها", "ایمنی", "امنیت و ورود", "فضای ذخیره‌سازی", "مرکز حریم خصوصی", "تاریخچه و داده‌ها", "جستجوی تنظیمات", "assistantMemory", "assistantPersona"]) {
+    assert.ok(component.includes(marker), "Missing assistant setting: " + marker);
+  }
+  assert.match(component, /homai-assistant-preferences-v1:/);
+  assert.match(component, /props\.accountName/);
+  assert.doesNotMatch(component, /تأیید سن|Codex|کنترل‌های تبلیغات/);
+  assert.match(styles, /nva-settings-fullscreen/);
+  assert.match(styles, /nva-drawer-v2/);
+});
