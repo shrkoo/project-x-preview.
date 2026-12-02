@@ -146,8 +146,8 @@ function summarizeToday(items: AssistantTransaction[], accounts: AssistantAccoun
       ? `${valid.length} recorded transactions this month.`
       : `این ماه ${valid.length} تراکنش معتبر ثبت شده است.`);
     insights.push(en
-      ? `Recorded income: ${income.toLocaleString(en ? "en-US" : "fa-IR")} ${currency} · Expenses: ${expense.toLocaleString(en ? "en-US" : "fa-IR")} ${currency}`
-      : `درآمد ثبت‌شده: ${income.toLocaleString("fa-IR")} ${currency} · هزینه ثبت‌شده: ${expense.toLocaleString("fa-IR")} ${currency}`);
+      ? `Recorded income: ${income.toLocaleString("en-US")} ${currency} · Expenses: ${expense.toLocaleString("en-US")} ${currency}`
+      : `درآمد ثبت‌شده: ${income.toLocaleString("en-US")} ${currency} · هزینه ثبت‌شده: ${expense.toLocaleString("en-US")} ${currency}`);
   }
   if (balanceCount) insights.push(en ? `${balanceCount} accounts have available balance data.` : `اطلاعات موجودی ${balanceCount} حساب در دسترس است.`);
   return { hasData, insights: insights.slice(0, 3), income, expense, transactionCount: valid.length, balanceCount, month };
@@ -376,7 +376,7 @@ export default function NovyraAssistantCenter(props: Props) {
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
-  }, [messages.length, sending, activeId]);
+  }, [visibleMessages.length, sending, activeId]);
 
   useEffect(() => () => {
     abortRef.current?.abort();
@@ -543,7 +543,7 @@ export default function NovyraAssistantCenter(props: Props) {
         method: "POST",
         body: JSON.stringify({
           messages: next.slice(-12).map((message, index, list) => ({ role: message.role, content: deepThinking && message.role === "user" && index === list.length - 1 ? message.content + (en ? "\\n\\nUse a transparent calculation summary, but do not reveal private internal reasoning." : "\\n\\nمحاسبات قابل‌بررسی را خلاصه کن، اما استدلال خصوصی درونی را نمایش نده.") : message.content })),
-          ...(temporaryPersonalized ? { financialContext: getFinancialContext(), assistantStyle } : {}),
+          ...(temporaryPersonalized ? { financialContext: getFinancialContext(), assistantStyle, personalization: { persona: assistantPersona, memory: assistantMemory } } : {}),
           temporary: true
         }),
         signal: controller.signal
@@ -657,6 +657,7 @@ export default function NovyraAssistantCenter(props: Props) {
   function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); if (attachments.length && !attachmentsConfirmed) { setError(en ? "Review and confirm the attachment preview first." : "ابتدا پیش‌نمایش پیوست را بررسی و تأیید کن."); return; } if (attachments.length) { setError(en ? "File extraction is coming soon. Your attachment has not been sent." : "استخراج واقعی فایل به‌زودی فعال می‌شود؛ پیوست هنوز ارسال نشده است."); if (draft.trim()) { void sendMessage(draft); setAttachments([]); setAttachmentsConfirmed(false); } return; } void sendMessage(draft); }
 
   function selectConversation(id: string) {
+    setTemporaryMode(false); setTemporaryMessages([]); setTemporarySettingsOpen(false);
     setActiveId(id); setHistoryOpen(false); setError(""); setDraft("");
   }
 
@@ -884,7 +885,7 @@ export default function NovyraAssistantCenter(props: Props) {
       ) : draft.trim() || attachments.length ? (
         <button type="submit" className="nva-send" aria-label={copy.send} title={copy.send}><Send size={18}/></button>
       ) : (
-        <button type="button" className="nva-voice-chat" onClick={() => void startDictation()} disabled={isRecording} aria-label={en ? "Voice conversation" : "مکالمه صوتی"} title={en ? "Voice conversation" : "مکالمه صوتی"}><Phone size={19}/></button>
+        <button type="button" className="nva-voice-chat" onClick={() => void startDictation()} disabled={isRecording} aria-label={en ? "Voice conversation" : "گفتگوی صوتی"} title={en ? "Voice conversation" : "گفتگوی صوتی"}><Phone size={19}/><span>{en ? "Voice chat" : "گفتگوی صوتی"}</span></button>
       )}
       {deepThinking && <span className="nva-deep-badge"><Sparkles size={11}/>{en ? "Deeper analysis" : "تحلیل عمیق"}</span>}
       {attachments.length > 0 && <div className="nva-pending-attachments">{attachments.map(item => <span className="nva-attachment-preview" key={item.id}>
@@ -934,8 +935,8 @@ export default function NovyraAssistantCenter(props: Props) {
                     {message.role === "assistant" ? (
                       <div className="nva-answer-card">
                         <b className="nva-answer-label">{copy.result}</b>
-                        <div className="nva-message-content">{message.content}</div>
-                        {message.draft && <div className="nva-expense-draft"><div><b>{en ? "Expense draft" : "پیش‌نویس هزینه"}</b><strong>{message.draft.amount.toLocaleString(en ? "en-US" : "fa-IR")} {props.currency}</strong></div><p>{message.draft.title} · {message.draft.category} · {message.draft.date}</p>{message.draft.account && <small>{en ? "Account: " : "حساب: "}{message.draft.account}</small>}<button type="button" onClick={() => props.onAddTransaction(message.draft)}>{en ? "Review in transaction form" : "بازبینی در فرم تراکنش"}</button><small>{en ? "Nothing has been saved yet." : "هنوز هیچ چیزی ثبت نشده است."}</small></div>}
+                        <div className="nva-message-content">{message.content}</div><small className="nva-source-basis">{temporaryMode ? (temporaryPersonalized ? (financeSummary.transactionCount ? (en ? `Based on ${financeSummary.transactionCount} transactions` : `بر اساس ${financeSummary.transactionCount} تراکنش`) : (en ? "Not enough data" : "داده‌ی کافی ندارم")) : (en ? "General answer · no account data used" : "پاسخ عمومی؛ بدون استفاده از اطلاعات حساب")) : (financeSummary.transactionCount ? (en ? `Based on ${financeSummary.transactionCount} transactions` : `بر اساس ${financeSummary.transactionCount} تراکنش`) : (en ? "Not enough data" : "داده‌ی کافی ندارم"))}</small>
+                        {message.draft && <div className="nva-expense-draft"><div><b>{en ? "Expense draft" : "پیش‌نویس هزینه"}</b><strong>{message.draft.amount.toLocaleString("en-US")} {props.currency}</strong></div><p>{message.draft.title} · {message.draft.category} · {message.draft.date}</p>{message.draft.account && <small>{en ? "Account: " : "حساب: "}{message.draft.account}</small>}<div className="nva-expense-draft-actions"><button type="button" onClick={() => props.onAddTransaction(message.draft)}>{en ? "Edit" : "ویرایش"}</button><button type="button" onClick={() => props.onAddTransaction(message.draft)}>{en ? "Confirm in entry form" : "تأیید در فرم ثبت"}</button><button type="button" onClick={() => { if (temporaryMode) setTemporaryMessages(current => current.map(item => item.id === message.id ? { ...item, draft: undefined } : item)); else setConversations(current => current.map(item => ({ ...item, messages: item.messages.map(entry => entry.id === message.id ? { ...entry, draft: undefined } : entry) }))); }}>{en ? "Cancel" : "لغو"}</button></div><small>{en ? "Nothing is saved until you confirm in the transaction form." : "تا زمانی که در فرم تراکنش تأیید نکنی، چیزی ثبت نمی‌شود."}</small></div>}
                        </div>
                     ) : <div className="nva-message-content">{message.content}</div>}
                     {message.role === "assistant" && !temporaryMode && <div className="nva-message-actions">
@@ -1027,7 +1028,7 @@ export default function NovyraAssistantCenter(props: Props) {
                 [en ? "Notifications" : "اعلان‌ها", en ? "Managed by app settings" : "مدیریت از تنظیمات برنامه"],
                 [en ? "Safety" : "ایمنی", en ? "Assistant safety information" : "اطلاعات ایمنی دستیار"],
                 [en ? "Security and sign-in" : "امنیت و ورود", en ? "Open existing account settings" : "رفتن به تنظیمات موجود حساب"],
-                [en ? "Storage" : "فضای ذخیره‌سازی", new Intl.NumberFormat(en ? "en-US" : "fa-IR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(JSON.stringify(conversations).length / 1024) + " KB"],
+                [en ? "Storage" : "فضای ذخیره‌سازی", new Intl.NumberFormat("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(JSON.stringify(conversations).length / 1024) + " KB"],
                 [en ? "Privacy center" : "مرکز حریم خصوصی", en ? "Local assistant data" : "داده‌های محلی دستیار"],
                 [en ? "History and data" : "تاریخچه و داده‌ها", en ? "Export or delete assistant history" : "خروجی یا حذف تاریخچه دستیار"]
               ].filter(([label, detail]) => !settingsSearch.trim() || (label + " " + detail).toLowerCase().includes(settingsSearch.toLowerCase())).map(([label, detail]) => <div className="nva-settings-row" key={label}><div><b>{label}</b><small>{detail}</small></div>
