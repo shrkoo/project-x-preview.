@@ -379,3 +379,58 @@ test("assistant composer stays fully visible at 360, 390 and 412px widths", asyn
     await browser.close();
   }
 });
+
+
+test("assistant attachment menu has four real inputs/actions, closes on outside and Back, and deep mode is explicit", () => {
+  for (const marker of [
+    'capture="environment"', "nva-attach-menu-backdrop", "nva-attach-menu-row",
+    "دوربین", "عکس‌ها", "فایل‌ها", "تفکر عمیق‌تر", "nva-deep-switch",
+    "image/jpeg,image/png,image/webp", "application/pdf", "reader.readAsDataURL(file)",
+    "nva-attachment-preview", "setAttachments(current => current.filter",
+    "window.addEventListener(\"popstate\", closeOnBack)", 'event.key === "Escape"',
+    "deepInstruction", "60000 : 30000", "manualAbortRef.current", "abortRef.current.abort()"
+  ]) assert.ok(component.includes(marker), "Missing attachment/deep-mode behavior: " + marker);
+  assert.match(component, /Show the data fields and records used as sources/);
+  assert.match(component, /منبع داده نام ببر/);
+  assert.match(component, /attachments: sendAttachments\.map/);
+  assert.match(worker, /image_url/);
+  assert.match(worker, /mime===\"application\/pdf\"/);
+});
+
+test("assistant voice action uses waveform, stop really aborts, and suggestion text stays neutral", () => {
+  assert.match(component, /<AudioWaveform size=\{19\}\/\>/);
+  assert.match(component, /className=\"nva-stop\" onClick=\{stopResponse\}/);
+  assert.match(component, /className=\"nva-mic/);
+  assert.match(styles, /\.nva-composer-section \.nva-attach,[\s\S]*?color:#E5E5EA!important/);
+  assert.match(styles, /assistant-theme-dark \.nva-home-prompts>button,[\s\S]*?color:#E5E5EA!important/);
+  assert.match(styles, /assistant-theme-dark \.nva-home-prompts>button \.nva-home-prompt-icon,[\s\S]*?color:#5AA9F0!important/);
+});
+
+test("assistant attachment menu stays above the composer and within 360px and 412px viewports", async () => {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 360, height: 800 } });
+    const markup = "<style>" + styles + "</style>" +
+      '<div class="nv-finance nv-assistant-active"><section class="nva-page nva-fullscreen assistant-theme-dark">' +
+      '<div class="nva-attach-menu-backdrop"></div><div class="nva-attach-menu">' +
+      '<div class="nva-attach-menu-row">camera</div><div class="nva-attach-menu-row">photos</div>' +
+      '<div class="nva-attach-menu-row">files</div><div class="nva-attach-menu-row">deep</div>' +
+      '</div><form class="nva-composer-section"></form></section></div>';
+    await page.setContent(markup);
+    for (const width of [360, 412]) {
+      await page.setViewportSize({ width, height: 800 });
+      const metrics = await page.evaluate(() => {
+        const menu = document.querySelector(".nva-attach-menu").getBoundingClientRect();
+        const composer = document.querySelector(".nva-composer-section").getBoundingClientRect();
+        const rows = [...document.querySelectorAll(".nva-attach-menu-row")].map(node => node.getBoundingClientRect());
+        return { menu: { left: menu.left, right: menu.right, top: menu.top, bottom: menu.bottom, width: menu.width, height: menu.height },
+          composer: { top: composer.top, bottom: composer.bottom }, rows: rows.map(r => ({height:r.height,left:r.left,right:r.right})) };
+      });
+      assert.ok(metrics.menu.left >= 0 && metrics.menu.right <= width, "menu stays within viewport at " + width);
+      assert.ok(metrics.menu.right <= width - 11, "menu aligns with right composer edge at " + width);
+      assert.ok(metrics.menu.bottom < metrics.composer.top, "menu stays above composer at " + width);
+      assert.equal(metrics.rows.length, 4);
+      for (const row of metrics.rows) assert.ok(row.height >= 64, "menu row remains 64px at " + width);
+    }
+  } finally { await browser.close(); }
+});

@@ -5,7 +5,7 @@ import {
   ArrowLeft, ArrowRight, BookOpen, ChartNoAxesCombined, ClipboardList, Copy, FileText,
   History, MessageCircle, Plus, ReceiptText, Search, Send, ShieldCheck, Sparkles,
   TrendingDown, Wallet, X, MoreHorizontal, Pencil, Trash2, Paperclip, Mic, Volume2,
-  Menu, Settings, FolderPlus, Folder, SlidersHorizontal, Download, Radio
+  Menu, Settings, FolderPlus, Folder, SlidersHorizontal, Download, Radio, Camera, Image as ImageIcon, Gauge, AudioWaveform, Square
 } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { buildAssistantFinanceContext, type AssistantAccount, type AssistantTransaction } from "../lib/assistant-context";
@@ -280,6 +280,8 @@ export default function NovyraAssistantCenter(props: Props) {
   const [retryPrompt, setRetryPrompt] = useState("");
   const [lastCopied, setLastCopied] = useState("");
   const [attachments, setAttachments] = useState<PendingAttachment[]>([]);
+  const [attachMenuOpen, setAttachMenuOpen] = useState(false);
+  const [deepThinking, setDeepThinking] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [projects, setProjects] = useState<AssistantProject[]>([]);
@@ -300,6 +302,8 @@ export default function NovyraAssistantCenter(props: Props) {
   const [cloudHistoryReadyKey, setCloudHistoryReadyKey] = useState("");
   const [cloudSyncStatus, setCloudSyncStatus] = useState<"syncing" | "ready" | "offline">("syncing");
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
   const recognitionRef = useRef<any>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
@@ -310,6 +314,7 @@ export default function NovyraAssistantCenter(props: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const manualAbortRef = useRef(false);
 
   const activeConversation = conversations.find(item => item.id === activeId) || null;
   const messages = activeConversation?.messages || [];
@@ -470,6 +475,24 @@ export default function NovyraAssistantCenter(props: Props) {
     return () => { meta.content = previousColor; };
   }, []);
 
+  useEffect(() => {
+    if (!attachMenuOpen) return;
+    const previousState = window.history.state;
+    window.history.pushState({ ...(previousState && typeof previousState === "object" ? previousState : {}), __nvaAssistantAttachMenu: true }, "", window.location.href);
+    const closeOnBack = () => setAttachMenuOpen(false);
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setAttachMenuOpen(false);
+    };
+    window.addEventListener("popstate", closeOnBack);
+    window.addEventListener("keydown", closeOnEscape);
+    return () => {
+      window.removeEventListener("popstate", closeOnBack);
+      window.removeEventListener("keydown", closeOnEscape);
+      if (window.history.state?.__nvaAssistantAttachMenu) window.history.replaceState(previousState, "", window.location.href);
+    };
+  }, [attachMenuOpen]);
+
+
   function updateActiveMessages(next: ChatMessage[]) {
     if (!activeId) return;
     setConversations(current => current.map(item => item.id === activeId
@@ -485,6 +508,9 @@ export default function NovyraAssistantCenter(props: Props) {
     const content = raw.trim().slice(0, 4000);
     if ((!content && !sendAttachments.length) || sending) return;
     const userPrompt = content || (en ? "Please review the attached file(s) and explain what you can extract." : "لطفاً فایل‌های پیوست‌شده را بررسی کن و اطلاعات قابل استخراج را توضیح بده.");
+    const deepInstruction = en
+      ? "Use a transparent, concise calculation breakdown. Show the data fields and records used as sources, identify missing inputs, and check for contradictions or arithmetic mismatches. Do not invent sources or expose private internal reasoning."
+      : "پاسخ را با محاسبه‌های قابل‌بررسی و مرحله‌به‌مرحله ارائه کن؛ فیلدها و رکوردهای واقعیِ استفاده‌شده را به‌عنوان منبع داده نام ببر؛ ورودی‌های ناقص را مشخص کن؛ تناقض‌ها و اختلاف‌های محاسباتی را بررسی کن. منبع نساز و زنجیرهٔ استدلال خصوصی درونی را نمایش نده.";
     const displayContent = userPrompt + (sendAttachments.length ? "\n\n" + sendAttachments.map(item => item.name).join("، ") : "");
     const now = Date.now();
     let conversationId = activeId;
@@ -507,12 +533,18 @@ export default function NovyraAssistantCenter(props: Props) {
     retryAttachmentsRef.current = sendAttachments;
     const controller = new AbortController();
     abortRef.current = controller;
-    const timeout = window.setTimeout(() => controller.abort(), 30000);
+    manualAbortRef.current = false;
+    const timeout = window.setTimeout(() => controller.abort(), deepThinking ? 60000 : 30000);
     try {
       const result = await apiRequest<{ reply?: string; usageCount?: number }>("/ai/chat", {
         method: "POST",
         body: JSON.stringify({
-          messages: next.slice(-12).map(message => ({ role: message.role, content: message.content })),
+          messages: next.slice(-12).map((message, index, list) => ({
+            role: message.role,
+            content: deepThinking && message.role === "user" && index === list.length - 1
+              ? message.content + "\n\n" + deepInstruction
+              : message.content
+          })),
           financialContext: getFinancialContext(),
           assistantStyle,
           attachments: sendAttachments.map(({ name, mime, dataUrl, text }) => ({ name, mime, dataUrl, ...(text ? { text } : {}) }))
@@ -532,12 +564,18 @@ export default function NovyraAssistantCenter(props: Props) {
       voiceTurnRef.current = false;
     } catch (cause) {
       voiceTurnRef.current = false;
-      setConnection("error");
-      setError(!navigator.onLine ? copy.offline : cause instanceof Error && cause.name === "AbortError" ? copy.timeout : cause instanceof Error ? cause.message : copy.unavailable);
       setRetryPrompt(content);
+      if (cause instanceof Error && cause.name === "AbortError" && manualAbortRef.current) {
+        setError("");
+        setConnection("unknown");
+      } else {
+        setConnection("error");
+        setError(!navigator.onLine ? copy.offline : cause instanceof Error && cause.name === "AbortError" ? copy.timeout : cause instanceof Error ? cause.message : copy.unavailable);
+      }
     } finally {
       window.clearTimeout(timeout);
       if (abortRef.current === controller) abortRef.current = null;
+      manualAbortRef.current = false;
       setSending(false);
     }
   }
@@ -553,6 +591,12 @@ export default function NovyraAssistantCenter(props: Props) {
     if (!prompt || !activeId) return;
     setConversations(current => current.map(item => item.id === activeId ? { ...item, messages: base, updatedAt: Date.now() } : item));
     void sendMessage(prompt, true, base);
+  }
+
+  function stopResponse() {
+    if (!abortRef.current) return;
+    manualAbortRef.current = true;
+    abortRef.current.abort();
   }
 
   function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); void sendMessage(draft, false, undefined, attachments); }
@@ -577,6 +621,7 @@ export default function NovyraAssistantCenter(props: Props) {
 
   async function handleFiles(fileList: FileList | null) {
     if (!fileList?.length) return;
+    setAttachMenuOpen(false);
     const allowed = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
     const picked = Array.from(fileList).slice(0, Math.max(0, 3 - attachments.length));
     const next: PendingAttachment[] = [];
@@ -768,21 +813,28 @@ export default function NovyraAssistantCenter(props: Props) {
   ] as const;
 
   const composer = (
-    <form className="nva-composer nva-composer-fixed nva-composer-section" onSubmit={submit}>
+    <form className={"nva-composer nva-composer-fixed nva-composer-section" + (deepThinking ? " is-deep-thinking" : "")} onSubmit={submit}>
       <label className="nva-sr-only" htmlFor="nva-message">{en ? "Message Homa" : "پیام به هما"}</label>
-      <input ref={fileInputRef} className="nva-file-input" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple onChange={event => void handleFiles(event.target.files)}/>
-      <button type="button" className="nva-attach" onClick={() => fileInputRef.current?.click()} disabled={sending} aria-label={en ? "Add image, invoice or PDF" : "افزودن عکس، فایل یا PDF"} title={en ? "Add image, file or PDF" : "افزودن عکس، فایل یا PDF"}><Plus size={21}/></button>
+      <input ref={cameraInputRef} className="nva-file-input" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" onChange={event => void handleFiles(event.target.files)}/>
+      <input ref={imageInputRef} className="nva-file-input" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={event => void handleFiles(event.target.files)}/>
+      <input ref={fileInputRef} className="nva-file-input" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" multiple onChange={event => void handleFiles(event.target.files)}/>
+      <button type="button" className="nva-attach" onClick={() => setAttachMenuOpen(open => !open)} disabled={sending} aria-expanded={attachMenuOpen} aria-haspopup="dialog" aria-label={en ? "Add attachment" : "افزودن پیوست"} title={en ? "Add attachment" : "افزودن پیوست"}><Plus size={21}/></button>
       <textarea id="nva-message" ref={textareaRef} value={draft} onChange={event => { setDraft(event.target.value); event.currentTarget.style.setProperty("height", "auto", "important"); event.currentTarget.style.setProperty("height", Math.min(event.currentTarget.scrollHeight, 120) + "px", "important"); }}
         placeholder={en ? "Ask Homa AI…" : "از هما AI بپرس…"} rows={1} maxLength={4000} disabled={sending} />
       <button type="button" onClick={() => void startDictation()} disabled={sending} aria-label={isRecording ? (en ? "Stop microphone" : "توقف میکروفون") : (en ? "Microphone" : "میکروفون")} title={isRecording ? (en ? "Stop microphone" : "توقف میکروفون") : (en ? "Microphone" : "میکروفون")} className={isRecording ? "nva-mic is-recording" : "nva-mic"}><Mic size={18}/></button>
-      {draft.trim() || attachments.length ? (
-        <button type="submit" className="nva-send" disabled={sending} aria-label={copy.send} title={copy.send}>
-          {sending ? <span className="nva-spinner" aria-hidden="true"/> : <Send size={18}/>}
-        </button>
+      {sending ? (
+        <button type="button" className="nva-stop" onClick={stopResponse} aria-label={en ? "Stop response" : "توقف پاسخ"} title={en ? "Stop response" : "توقف پاسخ"}><Square size={16} fill="currentColor"/></button>
+      ) : draft.trim() || attachments.length ? (
+        <button type="submit" className="nva-send" aria-label={copy.send} title={copy.send}><Send size={18}/></button>
       ) : (
-        <button type="button" className="nva-voice-chat" onClick={() => void startDictation()} disabled={sending || isRecording} aria-label={en ? "Voice conversation" : "مکالمه صوتی"} title={en ? "Voice conversation" : "مکالمه صوتی"}><Mic size={18}/></button>
+        <button type="button" className="nva-voice-chat" onClick={() => void startDictation()} disabled={isRecording} aria-label={en ? "Voice conversation" : "مکالمه صوتی"} title={en ? "Voice conversation" : "مکالمه صوتی"}><AudioWaveform size={19}/></button>
       )}
-      {attachments.length > 0 && <div className="nva-pending-attachments">{attachments.map(item => <span key={item.id}><FileText size={13}/>{item.name}<button type="button" onClick={() => setAttachments(current => current.filter(file => file.id !== item.id))} aria-label={en ? "Remove attachment" : "حذف پیوست"}><X size={13}/></button></span>)}</div>}
+      {deepThinking && <span className="nva-deep-badge"><Sparkles size={11}/>{en ? "Deeper analysis" : "تحلیل عمیق"}</span>}
+      {attachments.length > 0 && <div className="nva-pending-attachments">{attachments.map(item => <span className="nva-attachment-preview" key={item.id}>
+        {item.mime.startsWith("image/") ? <img src={item.dataUrl} alt={item.name}/> : <span className="nva-attachment-file-icon"><FileText size={18}/></span>}
+        <span className="nva-attachment-name">{item.name}</span>
+        <button type="button" onClick={() => setAttachments(current => current.filter(file => file.id !== item.id))} aria-label={en ? "Remove attachment" : "حذف پیوست"}><X size={14}/></button>
+      </span>)}</div>}
     </form>
   );
 
@@ -836,6 +888,25 @@ export default function NovyraAssistantCenter(props: Props) {
          </>
       )}
 
+      {attachMenuOpen && <>
+        <div className="nva-attach-menu-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setAttachMenuOpen(false); }}/>
+        <div className="nva-attach-menu" role="dialog" aria-modal="true" aria-label={en ? "Add to message" : "افزودن به پیام"} dir="rtl">
+          <button type="button" className="nva-attach-menu-row" onClick={() => cameraInputRef.current?.click()}>
+            <span className="nva-attach-menu-icon"><Camera size={22}/></span><span className="nva-attach-menu-copy">{en ? "Camera" : "دوربین"}</span>
+          </button>
+          <button type="button" className="nva-attach-menu-row" onClick={() => imageInputRef.current?.click()}>
+            <span className="nva-attach-menu-icon"><ImageIcon size={22}/></span><span className="nva-attach-menu-copy">{en ? "Photos" : "عکس‌ها"}</span>
+          </button>
+          <button type="button" className="nva-attach-menu-row" onClick={() => fileInputRef.current?.click()}>
+            <span className="nva-attach-menu-icon"><Paperclip size={22}/></span><span className="nva-attach-menu-copy">{en ? "Files" : "فایل‌ها"}</span>
+          </button>
+          <button type="button" className={"nva-attach-menu-row nva-deep-toggle" + (deepThinking ? " is-active" : "")} onClick={() => setDeepThinking(value => !value)} aria-pressed={deepThinking}>
+            <span className="nva-attach-menu-icon"><Gauge size={22}/></span>
+            <span className="nva-attach-menu-copy"><b>{en ? "Deeper thinking" : "تفکر عمیق‌تر"}</b><small>{en ? "Show calculations, sources and contradictions" : "محاسبه مرحله‌ای، منبع داده و بررسی تناقض‌ها"}</small></span>
+            <span className="nva-deep-switch" aria-hidden="true"><i/></span>
+          </button>
+        </div>
+      </>}
       {composer}
       {drawerOpen && <div className="nva-drawer-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setDrawerOpen(false); }}>
         <aside className="nva-drawer nva-drawer-v2" role="dialog" aria-modal="true" aria-label={en ? "Homa AI menu" : "منوی هما AI"}>
