@@ -112,6 +112,14 @@ export function buildOfflineAccountingReply(prompt: string, context: OfflineFina
       + "پس از دریافت اطلاعات، پیش‌نویس بدهکار و بستانکار را برای بررسی آماده می‌کنم. هیچ سندی بدون تأیید تو در حساب‌ها ثبت نمی‌شود.";
   }
 
+  if (/درآمد/.test(normalized) && /هزینه/.test(normalized) && values.length >= 2) {
+    const net = values[0] - values[1];
+    return "محاسبه خالص درآمد پس از هزینه:\n"
+      + "درآمد: " + money(values[0], currency) + "\n"
+      + "هزینه: " + money(values[1], currency) + "\n"
+      + "مانده خالص: " + money(net, currency);
+  }
+
   if (/سود|زیان|درآمد خالص|حاشیه سود/.test(normalized)) {
     if (values.length >= 2) {
       const revenue = values[0];
