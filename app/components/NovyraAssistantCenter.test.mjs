@@ -56,12 +56,33 @@ test("feedback is exclusive and persisted per account; sharing falls back to cop
   assert.match(component, /copyText\(message\.content\)/);
 });
 
-test("Android speech uses direct tap, Persian voice and queued short utterances", () => {
+test("Android speech waits for voices, prefers Persian and queues chunks under 180 characters", () => {
   assert.match(component, /speech\.cancel\(\)/);
+  assert.match(component, /getVoices\(\)/);
+  assert.match(component, /voiceschanged/);
+  assert.match(component, /item\.lang\?\.toLowerCase\(\) === "fa-ir"/);
   assert.match(component, /utterance\.lang = "fa-IR"/);
-  assert.match(component, /remaining\.length > 190/);
+  assert.match(component, /utterance\.rate = 1/);
+  assert.match(component, /utterance\.pitch = 1/);
+  assert.match(component, /remaining\.length >= 180/);
   assert.match(component, /speech\.speak\(utterance\)/);
   assert.match(component, /data-assistant-action="speak"/);
+});
+
+test("Android microphone uses continuous Persian SpeechRecognition with live interim text", () => {
+  assert.match(component, /SpeechRecognition/);
+  assert.match(component, /webkitSpeechRecognition/);
+  assert.match(component, /recognition\.lang = "fa-IR"/);
+  assert.match(component, /recognition\.interimResults = true/);
+  assert.match(component, /recognition\.continuous = true/);
+  assert.match(component, /recognition\.onresult/);
+  assert.match(component, /recognition\.onend/);
+  assert.match(component, /recognition\.start\(\)/);
+  assert.match(component, /recognition\.stop\(\)/);
+  assert.match(component, /isRecordingRef\.current/);
+  assert.match(component, /در حال شنیدن/);
+  assert.match(component, /nva-mic-pulse/);
+  assert.doesNotMatch(component, /getUserMedia\(\{ audio:/);
 });
 
 test("chat text strips emoji and automatic speech remains disabled", () => {
