@@ -5,7 +5,7 @@ import {
   ArrowLeft, ArrowRight, BookOpen, ChartNoAxesCombined, ClipboardList, Copy, FileText,
   History, MessageCircle, Plus, ReceiptText, Search, Send, ShieldCheck, Sparkles,
   TrendingDown, Wallet, X, MoreHorizontal, Pencil, Trash2, Paperclip, Mic, Volume2,
-  Menu, Settings, FolderPlus, Folder, SlidersHorizontal, Download, Radio, Camera, Image as ImageIcon, Gauge, Phone, Square
+  Menu, Settings, FolderPlus, Folder, SlidersHorizontal, Download, Radio, Camera, Image as ImageIcon, Gauge, Phone, Square, Home
 } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { buildAssistantFinanceContext, type AssistantAccount, type AssistantTransaction } from "../lib/assistant-context";
@@ -315,6 +315,9 @@ export default function NovyraAssistantCenter(props: Props) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const manualAbortRef = useRef(false);
+  const assistantOverlayRef = useRef<string | null>(null);
+  const assistantBaseHistoryStateRef = useRef<any>(null);
+  const assistantEntryHistoryStateRef = useRef<any>(null);
 
   const activeConversation = conversations.find(item => item.id === activeId) || null;
   const messages = activeConversation?.messages || [];
@@ -475,22 +478,83 @@ export default function NovyraAssistantCenter(props: Props) {
     return () => { meta.content = previousColor; };
   }, []);
 
+  function returnToApp() {
+    setDrawerOpen(false); setHistoryOpen(false); setSettingsOpen(false); setAttachMenuOpen(false);
+    const homeButton = document.querySelector<HTMLButtonElement>(".homai-header-brand");
+    if (homeButton) homeButton.click();
+  }
+
+  const activeAssistantOverlay = settingsOpen ? "settings" : historyOpen ? "history" : drawerOpen ? "drawer" : attachMenuOpen ? "attachment" : null;
+
   useEffect(() => {
-    if (!attachMenuOpen) return;
     const previousState = window.history.state;
-    window.history.pushState({ ...(previousState && typeof previousState === "object" ? previousState : {}), __nvaAssistantAttachMenu: true }, "", window.location.href);
-    const closeOnBack = () => setAttachMenuOpen(false);
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setAttachMenuOpen(false);
+    assistantEntryHistoryStateRef.current = previousState;
+    window.history.pushState({ ...(previousState && typeof previousState === "object" ? previousState : {}), __nvaAssistant: true }, "", window.location.href);
+    const onBack = () => {
+      if (assistantOverlayRef.current) {
+        assistantOverlayRef.current = null;
+        setDrawerOpen(false); setHistoryOpen(false); setSettingsOpen(false); setAttachMenuOpen(false);
+        return;
+      }
+      returnToApp();
     };
-    window.addEventListener("popstate", closeOnBack);
-    window.addEventListener("keydown", closeOnEscape);
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (settingsOpen) setSettingsOpen(false);
+      else if (historyOpen) setHistoryOpen(false);
+      else if (drawerOpen) setDrawerOpen(false);
+      else if (attachMenuOpen) setAttachMenuOpen(false);
+    };
+    window.addEventListener("popstate", onBack);
+    window.addEventListener("keydown", onEscape);
     return () => {
-      window.removeEventListener("popstate", closeOnBack);
-      window.removeEventListener("keydown", closeOnEscape);
-      if (window.history.state?.__nvaAssistantAttachMenu) window.history.replaceState(previousState, "", window.location.href);
+      window.removeEventListener("popstate", onBack);
+      window.removeEventListener("keydown", onEscape);
+      if (window.history.state?.__nvaAssistant) window.history.replaceState(assistantEntryHistoryStateRef.current, "", window.location.href);
     };
-  }, [attachMenuOpen]);
+  }, []);
+
+  useEffect(() => {
+    const previousOverlay = assistantOverlayRef.current;
+    if (activeAssistantOverlay && !previousOverlay) {
+      assistantBaseHistoryStateRef.current = window.history.state;
+      window.history.pushState({ ...(window.history.state && typeof window.history.state === "object" ? window.history.state : {}), __nvaAssistantOverlay: activeAssistantOverlay }, "", window.location.href);
+    } else if (activeAssistantOverlay && previousOverlay) {
+      window.history.replaceState({ ...(window.history.state && typeof window.history.state === "object" ? window.history.state : {}), __nvaAssistantOverlay: activeAssistantOverlay }, "", window.location.href);
+    } else if (!activeAssistantOverlay && previousOverlay && window.history.state?.__nvaAssistantOverlay) {
+      window.history.replaceState(assistantBaseHistoryStateRef.current, "", window.location.href);
+    }
+    assistantOverlayRef.current = activeAssistantOverlay;
+  }, [activeAssistantOverlay]);
+
+  useEffect(() => {
+    let start: { x: number; y: number } | null = null;
+    const onTouchStart = (event: TouchEvent) => {
+      const touch = event.changedTouches[0];
+      if (!touch || (event.target instanceof HTMLElement && event.target.closest("input,textarea,select,[contenteditable=true]"))) { start = null; return; }
+      start = touch.clientX <= 24 || touch.clientX >= window.innerWidth - 24 ? { x: touch.clientX, y: touch.clientY } : null;
+    };
+    const onTouchEnd = (event: TouchEvent) => {
+      if (!start) return;
+      const touch = event.changedTouches[0];
+      const dx = touch ? touch.clientX - start.x : 0;
+      const dy = touch ? touch.clientY - start.y : 999;
+      const inward = (start.x <= 24 && dx >= 80) || (start.x >= window.innerWidth - 24 && dx <= -80);
+      start = null;
+      if (!inward || Math.abs(dy) >= 56) return;
+      event.stopImmediatePropagation();
+      if (window.history.state?.__nvaAssistantOverlay || window.history.state?.__nvaAssistant) window.history.back();
+      else if (assistantOverlayRef.current) {
+        setDrawerOpen(false); setHistoryOpen(false); setSettingsOpen(false); setAttachMenuOpen(false);
+      } else returnToApp();
+    };
+    window.addEventListener("touchstart", onTouchStart, { capture: true, passive: true });
+    window.addEventListener("touchend", onTouchEnd, true);
+    return () => {
+      window.removeEventListener("touchstart", onTouchStart, true);
+      window.removeEventListener("touchend", onTouchEnd, true);
+    };
+  }, []);
 
 
   function updateActiveMessages(next: ChatMessage[]) {
@@ -844,7 +908,6 @@ export default function NovyraAssistantCenter(props: Props) {
         <button type="button" className="nva-menu-trigger nva-round-top-action" onClick={() => setDrawerOpen(true)} aria-label={en ? "Open menu" : "باز کردن منو"}><Menu size={20}/></button>
         <button type="button" className="nva-plus-trigger" onClick={props.onUpgrade}><Sparkles size={16}/>{en ? "Get Plus" : "دریافت Plus"}</button>
         <button type="button" className="nva-new-chat-trigger nva-round-top-action" onClick={startNewChat} aria-label={en ? "New conversation" : "گفتگوی جدید"} title={en ? "New conversation" : "گفتگوی جدید"}><Pencil size={18}/></button>
-        <button type="button" className="nva-back-trigger nva-round-top-action" onClick={() => { const homeButton = document.querySelector<HTMLButtonElement>(".homai-header-brand"); if (homeButton) homeButton.click(); else if (window.history.length > 1) window.history.back(); }} aria-label={en ? "Back to home" : "بازگشت به خانه"} title={en ? "Back" : "بازگشت"}><ArrowRight size={18}/></button>
       </header>
 
       {!activeId ? (
@@ -911,6 +974,7 @@ export default function NovyraAssistantCenter(props: Props) {
       {drawerOpen && <div className="nva-drawer-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setDrawerOpen(false); }}>
         <aside className="nva-drawer nva-drawer-v2" role="dialog" aria-modal="true" aria-label={en ? "Homa AI menu" : "منوی هما AI"}>
           <div className="nva-drawer-head"><strong>Homa AI</strong><div><button type="button" className="nva-round-action" onClick={() => { setDrawerOpen(false); setHistoryOpen(true); setHistorySearch(""); }} aria-label={en ? "Search conversations" : "جست‌وجو در گفتگوها"}><Search size={18}/></button><button type="button" className="nva-round-action" onClick={() => setDrawerOpen(false)} aria-label={en ? "Close menu" : "بستن منو"}><X size={19}/></button></div></div>
+          <button type="button" className="nva-drawer-return" onClick={returnToApp}><Home size={16}/><span>{en ? "Back to app" : "بازگشت به برنامه"}</span></button>
           <div className="nva-drawer-links">
             <button type="button" onClick={() => { setDrawerOpen(false); setSettingsOpen(true); }}><SlidersHorizontal size={18}/><span>{en ? "Customize" : "سفارشی‌سازی"}</span></button>
             <button type="button" onClick={() => { setProjectFilter(null); setDrawerOpen(false); }}><Folder size={18}/><span>{en ? "Projects" : "پروژه‌ها"}</span></button>
