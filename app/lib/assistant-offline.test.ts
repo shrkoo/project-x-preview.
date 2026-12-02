@@ -1,15 +1,37 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildOfflineAccountingReply } from "./assistant-offline.ts";
+import { buildOfflineAccountingReply, toLatinDigits } from "./assistant-offline.ts";
 
-test("offline engine calculates sums using Latin digits", () => {
-  const reply = buildOfflineAccountingReply("جمع 1200 و 300");
-  assert.match(reply, /1,500/);
+test("toLatinDigits silently normalizes Persian and Arabic digits", () => {
+  assert.equal(toLatinDigits("۱۲۳۴۵۶۷۸۹۰ ٠١٢٣"), "1234567890 0123");
+});
+
+test("offline engine calculates sums", () => {
+  assert.match(buildOfflineAccountingReply("جمع 1200 و 300"), /1,500/);
 });
 
 test("offline engine calculates subtraction", () => {
-  const reply = buildOfflineAccountingReply("1000 منهای 250");
-  assert.match(reply, /750/);
+  assert.match(buildOfflineAccountingReply("1000 منهای 250"), /750/);
+});
+
+test("offline engine calculates average", () => {
+  const reply = buildOfflineAccountingReply("میانگین 10 و 20 و 30");
+  assert.match(reply, /20/);
+  assert.match(reply, /60/);
+});
+
+test("offline engine separates income, expense and net profit with Persian digits", () => {
+  const reply = buildOfflineAccountingReply("درآمد ۱۲۰۰ و هزینه ۳۰۰");
+  assert.match(reply, /درآمد: 1,200/);
+  assert.match(reply, /هزینه: 300/);
+  assert.match(reply, /سود خالص: 900/);
+});
+
+test("offline engine handles reversed income and expense labels", () => {
+  const reply = buildOfflineAccountingReply("هزینه 250 درآمد 900");
+  assert.match(reply, /درآمد: 900/);
+  assert.match(reply, /هزینه: 250/);
+  assert.match(reply, /سود خالص: 650/);
 });
 
 test("offline engine calculates a stated tax rate without guessing", () => {
@@ -18,9 +40,24 @@ test("offline engine calculates a stated tax rate without guessing", () => {
   assert.match(reply, /1,090/);
 });
 
+test("offline engine calculates payroll totals", () => {
+  const reply = buildOfflineAccountingReply("حقوق 2,000,000 برای 3 نفر");
+  assert.match(reply, /6,000,000/);
+});
+
+test("offline engine checks trial balance totals", () => {
+  const reply = buildOfflineAccountingReply("تراز بدهکار 1500 بستانکار 1500");
+  assert.match(reply, /تراز است/);
+});
+
+test("offline engine reads an explicit invoice total", () => {
+  const reply = buildOfflineAccountingReply("فاکتور جمع کل 1250");
+  assert.match(reply, /1,250/);
+});
+
 test("offline engine requests the required details before preparing a journal entry", () => {
-  const reply = buildOfflineAccountingReply("ثبت سند و هزینه را شروع کنید");
-  assert.match(reply, /شرح سند/);
+  const reply = buildOfflineAccountingReply("ثبت سند هزینه");
+  assert.match(reply, /شرح معامله/);
   assert.match(reply, /بدون تأیید/);
 });
 
@@ -46,9 +83,8 @@ test("offline engine totals account balances", () => {
   assert.match(reply, /350/);
 });
 
-test("offline engine normalizes Persian digits and calculates net income", () => {
-  const reply = buildOfflineAccountingReply("درآمد ۱۲۰۰ و هزینه ۳۰۰");
-  assert.match(reply, /1,200/);
-  assert.match(reply, /300/);
-  assert.match(reply, /900/);
+test("offline engine returns a useful non-empty fallback for general questions", () => {
+  const reply = buildOfflineAccountingReply("چطور برای درس خواندن برنامه‌ریزی کنم؟");
+  assert.ok(reply.trim().length > 20);
+  assert.doesNotMatch(reply, /دوباره تلاش کنید|تلاش مجدد/);
 });
