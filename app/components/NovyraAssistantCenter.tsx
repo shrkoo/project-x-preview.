@@ -843,6 +843,7 @@ export default function NovyraAssistantCenter(props: Props) {
       recognitionRef.current = null;
     }
     setIsRecording(false);
+    setVoiceMode(false);
   }
 
   function startDictation() {
@@ -894,6 +895,7 @@ export default function NovyraAssistantCenter(props: Props) {
         recognitionSessionRef.current += 1;
         recognitionRef.current = null;
         setIsRecording(false);
+        setVoiceMode(false);
         const messages: Record<string, string> = {
           "audio-capture": "میکروفون پیدا نشد یا در دسترس نیست.",
           "not-allowed": "اجازه استفاده از میکروفون داده نشده است.",
@@ -907,6 +909,7 @@ export default function NovyraAssistantCenter(props: Props) {
         if (!isRecordingRef.current) {
           recognitionRef.current = null;
           recognitionSessionRef.current += 1;
+          setVoiceMode(false);
           return;
         }
         // Chrome may end a continuous session after silence; resume until the user taps again.
@@ -930,6 +933,7 @@ export default function NovyraAssistantCenter(props: Props) {
       isRecordingRef.current = false;
       recognitionRef.current = null;
       setIsRecording(false);
+      setVoiceMode(false);
       setError("شروع میکروفون ممکن نشد؛ مجوز میکروفون را بررسی کن.");
     }
   }
@@ -1176,8 +1180,9 @@ export default function NovyraAssistantCenter(props: Props) {
       <input ref={fileInputRef} className="nva-file-input" type="file" accept=".csv,.pdf,text/csv,application/pdf" multiple onChange={event => void handleFiles(event.target.files)}/>
       <button type="button" className="nva-attach" onClick={() => setAttachMenuOpen(open => !open)} disabled={sending} aria-expanded={attachMenuOpen} aria-haspopup="dialog" aria-label={en ? "Add attachment" : "افزودن پیوست"} title={en ? "افزودن پیوست" : "افزودن پیوست"}><Plus size={21}/></button>
       <textarea id="nva-message" ref={textareaRef} value={draft} onChange={event => { setDraft(event.target.value); event.currentTarget.style.setProperty("height", "auto", "important"); event.currentTarget.style.setProperty("height", Math.min(event.currentTarget.scrollHeight, 120) + "px", "important"); }}
-        placeholder={isRecording ? "در حال شنیدن... دوباره بزن تا تمام شود" : (temporaryMode ? (en ? "Temporary chat" : "چت موقت") : (en ? "Ask HomaAi" : "از HomaAi بپرس"))} rows={1} maxLength={4000} disabled={sending} />
-      <button type="button" onClick={() => void startDictation()} disabled={sending} aria-label={isRecording ? "توقف میکروفون" : "میکروفون"} title={isRecording ? "توقف میکروفون" : "میکروفون"} className={isRecording ? "nva-mic is-recording" : "nva-mic"}><Mic size={18}/></button>
+        placeholder={isRecording ? "در حال شنیدن..." : (temporaryMode ? (en ? "Temporary chat" : "چت موقت") : (en ? "Ask HomaAi" : "از HomaAi بپرس"))} rows={1} maxLength={4000} />
+      <button type="button" className={"nva-deep-inline" + (deepThinking ? " is-active" : "")} onClick={() => setDeepThinking(value => !value)} aria-pressed={deepThinking} aria-label={en ? "Deep analysis" : "تحلیل عمیق"} title={en ? "Deep analysis" : "تحلیل عمیق"}><Gauge size={18}/></button>
+      <button type="button" onClick={() => { if (!isRecordingRef.current) setVoiceMode(true); void startDictation(); }} disabled={sending} aria-label={isRecording ? "توقف میکروفون" : "میکروفون"} title={isRecording ? "توقف میکروفون" : "میکروفون"} className={isRecording ? "nva-mic is-recording" : "nva-mic"}><Mic size={18}/></button>
       {sending ? (
         <button type="button" className="nva-stop" onClick={stopResponse} aria-label={en ? "Stop response" : "توقف پاسخ"} title={en ? "Stop response" : "توقف پاسخ"}><Square size={16} fill="currentColor"/></button>
       ) : draft.trim() || attachments.length ? (
@@ -1238,6 +1243,20 @@ export default function NovyraAssistantCenter(props: Props) {
 .nva-voice-end{position:absolute;top:calc(16px + env(safe-area-inset-top));right:18px;display:flex;gap:8px;align-items:center;border:1px solid #444;background:#242426;color:#fff;border-radius:24px;padding:12px 18px}
 .nva-voice-orb{width:132px;height:132px;border-radius:50%;display:grid;place-items:center;color:#8cc8ff;background:radial-gradient(circle,#234f79,#101a29 72%);box-shadow:0 0 60px #24629a55}
 .nva-voice-fullscreen h2{font-size:24px;font-weight:600}.nva-voice-fullscreen p{color:#999}
+.nva-voice-fullscreen.nva-mic-overlay{z-index:12000;background:rgba(0,0,0,.92);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);gap:24px;padding:calc(30px + env(safe-area-inset-top)) 24px calc(30px + env(safe-area-inset-bottom))}
+.nva-voice-listening{font:600 19px/1.8 Vazirmatn,sans-serif;color:#fff}
+.nva-voice-orb.nva-mic-orb{width:190px;height:190px;border:0;background:#2F7BFF;color:#fff;box-shadow:0 0 0 0 #2F7BFF66;animation:nva-mic-orb-pulse 1.35s ease-in-out infinite;cursor:pointer}
+.nva-voice-wave{height:56px;display:flex;align-items:center;justify-content:center;gap:6px;direction:ltr}
+.nva-voice-wave i{display:block;width:5px;height:14px;border-radius:8px;background:#2F7BFF;animation:nva-voice-wave .8s ease-in-out infinite alternate}
+.nva-voice-wave i:nth-child(3n){animation-delay:.18s}.nva-voice-wave i:nth-child(3n+1){animation-delay:.34s}.nva-voice-wave i:nth-child(3n+2){animation-delay:.08s}
+.nva-voice-transcript{width:min(560px,100%);min-height:84px;max-height:28vh;overflow:auto;text-align:center;direction:rtl;color:#fff;font:17px/2 Vazirmatn,sans-serif;white-space:pre-wrap}
+@keyframes nva-mic-orb-pulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 #2F7BFF66}50%{transform:scale(1.055);box-shadow:0 0 0 22px #2F7BFF00}}
+@keyframes nva-voice-wave{from{height:10px;opacity:.5}to{height:44px;opacity:1}}
+.nv-finance.nv-assistant-active .nva-deep-inline{width:38px;height:38px;border:1px solid #343943;border-radius:50%;background:#17191e;color:#a8b4c6;display:grid;place-items:center}
+.nv-finance.nv-assistant-active .nva-deep-inline.is-active{background:#173d79;color:#4DA3FF;border-color:#2F7BFF}
+.nv-finance.nv-assistant-active .nva-deep-stage{width:100%;padding:4px 12px;color:#9bbfff;font:12px/1.8 Vazirmatn,sans-serif;text-align:right}
+.nv-finance.nv-assistant-active .nva-ocr-preview{display:block;max-width:180px;color:#aab3c0;font-size:10px;white-space:normal;overflow:hidden}
+.nv-finance.nv-assistant-active .nva-pdf-preview{width:58px;height:72px;border:0;border-radius:6px;background:#fff}
 @media(max-width:390px){.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-home-prompts{padding-inline:22px!important}.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-composer-section{left:12px!important;right:12px!important}}
 /* Final mobile header geometry: fixed RTL columns prevent the temporary-chat control from being clipped. */
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-mobile-topbar{display:grid!important;grid-template-columns:48px auto minmax(0,1fr) 48px!important;grid-template-rows:48px!important;grid-template-areas:"menu plus spacer temp"!important;direction:rtl!important;justify-content:stretch!important;align-items:center!important;column-gap:8px!important;width:calc(100% - 48px)!important;min-width:0!important;margin-left:24px!important;margin-right:24px!important;padding:0!important;overflow:visible!important;box-sizing:border-box!important}
@@ -1338,6 +1357,7 @@ export default function NovyraAssistantCenter(props: Props) {
               ))}
 
               {typingVisible && <div className="nva-typing-indicator" role="status" aria-label="در حال نوشتن"><span className="nva-typing-logo"><Sparkles size={17}/></span><span className="nva-typing-dots"><i/><i/><i/></span></div>}
+              {deepThinking && deepStage && <div className="nva-deep-stage" role="status">{deepStage}</div>}
               <div className="nva-scroll-anchor"/>
             </div>
           </section>
@@ -1345,7 +1365,12 @@ export default function NovyraAssistantCenter(props: Props) {
          </>
       )}
 
-      {voiceMode && <div className="nva-voice-fullscreen" role="dialog" aria-modal="true" aria-label={en ? "Voice conversation" : "گفتگوی صوتی"}><button type="button" className="nva-voice-end" onClick={endVoiceMode}><X size={20}/>{en ? "End" : "پایان"}</button><div className="nva-voice-orb"><Sparkles size={48}/></div><h2>{sending ? (en ? "Thinking" : "فکر می‌کنم") : isRecording ? (en ? "Listening" : "گوش می‌دهم") : (en ? "Speaking" : "صحبت می‌کنم")}</h2><p>{en ? "HomaAi voice conversation" : "گفتگوی صوتی HomaAi"}</p></div>}
+      {voiceMode && <div className="nva-voice-fullscreen nva-mic-overlay" role="dialog" aria-modal="true" aria-label={en ? "Listening" : "در حال شنیدن"}>
+        <div className="nva-voice-listening">{en ? "Listening..." : "در حال شنیدن..."}</div>
+        <div className="nva-voice-orb nva-mic-orb" role="button" tabIndex={0} aria-label={en ? "Stop microphone" : "توقف میکروفون"} onClick={() => { stopDictation(); setVoiceMode(false); }} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); stopDictation(); setVoiceMode(false); } }}><Mic size={58}/></div>
+        <div className="nva-voice-wave" aria-hidden="true">{Array.from({ length: 25 }, (_, index) => <i key={index}/>)}</div>
+        <p className="nva-voice-transcript">{draft || (en ? "Speak now" : "متن گفتار شما اینجا نمایش داده می‌شود")}</p>
+      </div>}
       {temporaryIntroOpen && <div className="nva-temporary-settings-backdrop" role="presentation"><section className="nva-temporary-settings nva-temporary-intro" role="dialog" aria-modal="true"><button type="button" onClick={() => setTemporaryIntroOpen(false)} aria-label="Close"><X size={18}/></button><span className="nva-temporary-intro-icon"><MessageCircleDashed size={30}/></span><h2>{en ? "Temporary chat" : "چت موقت"}</h2><p>{en ? "This chat will not appear in history and will be cleared when you leave." : "این گفتگو در تاریخچه ذخیره نمی‌شود و با خروج از آن پاک خواهد شد."}</p><button type="button" className="nva-temporary-done" onClick={() => { try { localStorage.setItem("homai-temporary-intro-seen", "1"); } catch {} setTemporaryIntroOpen(false); }}>{en ? "Continue" : "ادامه"}</button></section></div>}
       {proSheetOpen && <div className="nva-temporary-settings-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setProSheetOpen(false); }}><section className="nva-temporary-settings nva-pro-sheet" role="dialog" aria-modal="true"><button type="button" onClick={() => setProSheetOpen(false)} aria-label="Close"><X size={18}/></button><span className="nva-temporary-intro-icon"><Sparkles size={30}/></span><h2>HomaAi Pro</h2><p>{en ? "Advanced financial insights and more detailed assistant responses." : "بینش‌های پیشرفته مالی و پاسخ‌های دقیق‌تر دستیار."}</p><button type="button" className="nva-temporary-done" onClick={() => { setProSheetOpen(false); window.alert(en ? "Pro notifications are not available yet." : "سامانه ثبت درخواست اطلاع‌رسانی هنوز فعال نشده است."); }}>{en ? "Notify me" : "اطلاع بده"}</button><small>{en ? "Payments are not available yet." : "پرداخت هنوز فعال نیست."}</small></section></div>}
       {temporarySettingsOpen && <div className="nva-temporary-settings-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setTemporarySettingsOpen(false); }}><section className="nva-temporary-settings" role="dialog" aria-modal="true" aria-label={en ? "Temporary chat settings" : "تنظیمات چت موقت"}><div className="nva-temporary-settings-handle"/><h2>{en ? "Temporary chat settings" : "تنظیمات چت موقت"}</h2><label className="nva-temporary-choice"><input type="radio" name="temporary-personalization" checked={temporaryPersonalized} onChange={() => setTemporaryPersonalized(true)}/><span><b>{en ? "Personalized" : "شخصی‌سازی‌شده"}</b><small>{en ? "Homa can use your financial information, preferences and memory." : "هما می‌تواند از اطلاعات مالی شما، ترجیحات و حافظه استفاده کند."}</small></span></label><label className="nva-temporary-choice"><input type="radio" name="temporary-personalization" checked={!temporaryPersonalized} onChange={() => setTemporaryPersonalized(false)}/><span><b>{en ? "Without personalization" : "بدون شخصی‌سازی"}</b><small>{en ? "Homa ignores your memory and account information and gives general answers only." : "هما حافظه و اطلاعات حساب شما را نادیده می‌گیرد و فقط پاسخ عمومی می‌دهد."}</small></span></label><button type="button" className="nva-temporary-done" onClick={() => setTemporarySettingsOpen(false)}>{en ? "Done" : "انجام شد"}</button></section></div>}
