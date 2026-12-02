@@ -2179,7 +2179,7 @@ main.nv-finance .homai-header-brand .nf-brand-wordmark{
   width:16px!important;height:16px!important;stroke:#5AA9F0!important;
 }
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen .nva-home-prompts{
-  width:100%!important;margin: auto 0 calc(75px + env(safe-area-inset-bottom)) 0!important;
+  width:100%!important;margin: auto 0 calc(63px + env(safe-area-inset-bottom)) 0!important;
   align-self:stretch!important;gap:0!important;
 }
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen .nva-home-prompts>button{
