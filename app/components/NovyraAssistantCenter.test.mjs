@@ -100,6 +100,14 @@ test("voice input uses STT and TTS endpoints; message read-aloud has a device vo
   assert.match(component, /microphoneAvailable &&/);
 });
 
+test("message read-aloud starts synchronously on tap and no typing status is rendered", () => {
+  const speechFn = component.slice(component.indexOf("async function speakText"), component.indexOf("function createProject"));
+  assert.match(speechFn, /speech\.speak\(utterance\)/);
+  assert.ok(speechFn.indexOf("speech.speak(utterance)") < speechFn.indexOf("await apiRequest"), "device speech must start before awaiting network TTS");
+  assert.match(speechFn, /utterance\.lang = language/);
+  assert.match(speechFn, /speech\.getVoices\(\)/);
+  assert.doesNotMatch(component, /در حال نوشتن|Writing…|className="nva-thinking"/);
+});
 test("Pro uses a separate informational sheet and does not simulate payment", () => {
   assert.match(component, /nva-pro-sheet/);
   assert.match(component, /اطلاع بده/);
