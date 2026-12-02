@@ -830,7 +830,7 @@ export default function NovyraAssistantCenter(props: Props) {
     } catch {
       // The API intentionally delegates Persian/Kurdish read-aloud to the device voice engine.
       const speech = typeof window !== "undefined" && "speechSynthesis" in window ? window.speechSynthesis : null;
-      const Utterance = typeof window !== "undefined" ? window.SpeechSynthesisUtterance : undefined;
+      const Utterance = typeof SpeechSynthesisUtterance !== "undefined" ? SpeechSynthesisUtterance : undefined;
       if (speech && typeof Utterance === "function") {
         const utterance = new Utterance(value.slice(0, 5000));
         utterance.lang = en ? "en-US" : (props.language === "ku" ? "ku-TR" : "fa-IR");
