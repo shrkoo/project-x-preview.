@@ -51,6 +51,11 @@ const enActions: Action[] = [
   { title: "Categorize my expenses", description: "Group recorded spending by category and period", prompt: "Group recorded expenses by category and period. Calculate totals from the supplied data and do not count transfers as expenses.", icon: ChartNoAxesCombined },
   { title: "Why is less money left?", description: "Compare cash flow across comparable periods", prompt: "Explain why less money is left by comparing comparable periods. Use only available records and separate unknowns.", icon: TrendingDown }
 ];
+const toLatinDigits = (value: string) => value.replace(/[۰-۹٠-٩]/g, digit => {
+  const persian = "۰۱۲۳۴۵۶۷۸۹".indexOf(digit);
+  return String(persian >= 0 ? persian : "٠١٢٣٤٥٦٧٨٩".indexOf(digit));
+});
+
 const makeId = () => Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 9);
 
 async function typeAssistantText(value: string, update: (partial: string) => void, signal: AbortSignal) {
@@ -558,7 +563,7 @@ export default function NovyraAssistantCenter(props: Props) {
   }
 
   async function sendTemporaryMessage(raw: string, retry = false, sendAttachments: PendingAttachment[] = []) {
-    const content = raw.trim().slice(0, 4000);
+    const content = toLatinDigits(raw.trim()).slice(0, 4000);
     if ((!content && !sendAttachments.length) || sending) return;
     const prompt = content || "لطفاً فایل حسابداری پیوست‌شده را بررسی کن.";
     const lastMessage = temporaryMessages[temporaryMessages.length - 1];
@@ -581,7 +586,7 @@ export default function NovyraAssistantCenter(props: Props) {
         }),
         signal: requestController.signal
       } as RequestInit) as { reply?: string; usageCount?: number };
-      reply = String(result.reply || "").trim();
+      reply = toLatinDigits(String(result.reply || "").trim());
       usage = typeof result.usageCount === "number" ? result.usageCount : null;
     } catch {
       if (manualAbortRef.current) { setTypingVisible(false); setSending(false); voiceTurnRef.current = false; return; }
@@ -591,7 +596,7 @@ export default function NovyraAssistantCenter(props: Props) {
       window.clearTimeout(timeout);
       if (abortRef.current === requestController) abortRef.current = null;
     }
-    if (!reply) reply = buildOfflineAccountingReply(prompt, temporaryPersonalized ? { items: props.items, accounts: props.accounts, currency: props.currency } : {});
+    if (!reply || /دوباره تلاش کنید|تلاش مجدد|خطا رخ داد|try again|temporarily unavailable|request failed/i.test(reply)) reply = buildOfflineAccountingReply(prompt, temporaryPersonalized ? { items: props.items, accounts: props.accounts, currency: props.currency } : {});
     setConnection("ready"); setUsageCount(usage); setTypingVisible(false);
     const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: "", createdAt: Date.now() };
     setTemporaryMessages(current => [...current, assistantMessage].slice(-40));
@@ -655,7 +660,7 @@ export default function NovyraAssistantCenter(props: Props) {
       window.clearTimeout(timeout);
       if (abortRef.current === requestController) abortRef.current = null;
     }
-    if (!reply) reply = buildOfflineAccountingReply(userPrompt, { items: props.items, accounts: props.accounts, currency: props.currency, periodStart: props.periodStart, periodEnd: props.periodEnd });
+    if (!reply || /دوباره تلاش کنید|تلاش مجدد|خطا رخ داد|try again|temporarily unavailable|request failed/i.test(reply)) reply = buildOfflineAccountingReply(userPrompt, { items: props.items, accounts: props.accounts, currency: props.currency, periodStart: props.periodStart, periodEnd: props.periodEnd });
     setConnection("ready"); setUsageCount(usage); setAttachments([]); retryAttachmentsRef.current = []; setTypingVisible(false);
     const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: "", createdAt: Date.now(), ...(safeDraft ? { draft: safeDraft } : {}) };
     setConversations(current => current.map(item => item.id === conversationId
