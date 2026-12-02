@@ -275,3 +275,35 @@ test("assistant settings are isolated, account-scoped and searchable", () => {
   assert.match(styles, /nva-settings-fullscreen/);
   assert.match(styles, /nva-drawer-v2/);
 });
+
+
+test("assistant opens as a fixed full-screen mobile layer and never restores an old chat on entry", () => {
+  assert.match(component, /position:fixed/);
+  assert.match(component, /setActiveId\(null\)/);
+  assert.match(component, /homai-header-brand/);
+  assert.match(component, /nva-fullscreen/);
+  assert.match(styles, /inset:0!important;z-index:10050!important/);
+  assert.match(styles, /env\(safe-area-inset-top\)/);
+  assert.match(styles, /env\(safe-area-inset-bottom\)/);
+  assert.match(styles, /--nva-keyboard-inset/);
+});
+test("assistant mobile header contains menu, Plus, new chat and a home back action", () => {
+  assert.match(component, /nva-menu-trigger nva-round-top-action/);
+  assert.match(component, /nva-plus-trigger/);
+  assert.match(component, /nva-new-chat-trigger nva-round-top-action/);
+  assert.match(component, /nva-back-trigger/);
+  assert.match(styles, /height:40px!important/);
+});
+test("assistant home shows only four exact accounting prompts and a compact composer", () => {
+  for (const prompt of ["فاکتور را نگاه کن و اقلامش را استخراج کن","این هزینه را در حساب ثبت کن","هزینه‌های این ماه را دسته‌بندی کن","چرا این ماه پول کمتری برایم مانده؟"]) assert.ok(component.includes(prompt));
+  assert.match(component, /onClick=\{\(\) => void sendMessage\(question\)\}/);
+  assert.match(component, /nva-voice-chat/);
+  assert.match(component, /nva-attach/);
+  assert.match(component, /nva-mic/);
+  assert.match(styles, /bottom:calc\(12px \+ env\(safe-area-inset-bottom\) \+ var\(--nva-keyboard-inset,0px\)\)/);
+  assert.match(styles, /min-height:44px!important/);
+});
+test("assistant viewport overlay does not alter shared Homa header or bottom navigation source", () => {
+  assert.match(styles, /\.nva-page\.nva-fullscreen/);
+  assert.doesNotMatch(component, /HomaHeader|HomaBottomNav/);
+});
