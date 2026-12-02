@@ -162,7 +162,7 @@ export default function NovyraAssistantCenter(props: Props) {
     welcome: "Good to see you", summary: "Today’s smart summary", summaryEmpty: "I don’t have enough recorded information to prepare a reliable summary yet.",
     actions: "What can I help with?", accounting: "Accounting guide", questions: "Quick questions",
     recent: "Recent conversations", all: "View all", newChat: "New chat", input: "Ask Homa AI", send: "Send",
-    thinking: "Homa is reviewing your request…", retry: "Try again", noHistory: "No conversations yet",
+    thinking: "Writing…", retry: "Try again", noHistory: "No conversations yet",
     history: "Conversation history", search: "Search conversations", today: "Today", yesterday: "Yesterday", week: "This week", older: "Older",
     rename: "Rename", delete: "Delete", confirmDelete: "Delete this conversation?", cancel: "Cancel", save: "Save",
     result: "Response", method: "Basis", source: "Data source", next: "Next step",
@@ -179,7 +179,7 @@ export default function NovyraAssistantCenter(props: Props) {
     welcome: "خوش آمدی", summary: "خلاصه هوشمند امروز", summaryEmpty: "اطلاعات کافی برای تهیه یک خلاصه قابل‌اعتماد ندارم.",
     actions: "چه کمکی از من برمی‌آید؟", accounting: "راهنمای حسابداری", questions: "سؤال‌های سریع",
     recent: "گفتگوهای اخیر", all: "مشاهده همه", newChat: "گفتگوی جدید", input: "از هما AI بپرس…", send: "ارسال",
-    thinking: "هما در حال بررسی درخواست توست…", retry: "تلاش دوباره", noHistory: "هنوز گفتگویی ثبت نشده است",
+    thinking: "در حال نوشتن…", retry: "تلاش دوباره", noHistory: "هنوز گفتگویی ثبت نشده است",
     history: "تاریخچه گفتگوها", search: "جست‌وجوی گفتگوها", today: "امروز", yesterday: "دیروز", week: "این هفته", older: "قدیمی‌تر",
     rename: "تغییر نام", delete: "حذف", confirmDelete: "این گفتگو حذف شود؟", cancel: "انصراف", save: "ذخیره",
     result: "پاسخ", method: "روش و مبنا", source: "منبع داده", next: "قدم بعدی",
@@ -771,6 +771,8 @@ export default function NovyraAssistantCenter(props: Props) {
       setIsRecording(true);
     } catch {
       setError(en ? "Microphone permission was denied or unavailable." : "اجازه دسترسی به میکروفون داده نشد یا میکروفون در دسترس نیست.");
+      setMicrophoneAvailable(false);
+      if (voiceMode) setVoiceMode(false);
       mediaStreamRef.current?.getTracks().forEach(track => track.stop());
       mediaStreamRef.current = null;
     }
