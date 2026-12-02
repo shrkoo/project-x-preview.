@@ -146,10 +146,10 @@ jobs:
             --data '{"messages":[{"role":"user","content":"Reply with a short greeting."}]}')"
           test "$ai_status" = "200"
           node -e 'const d=require("/tmp/assistant-chat.json");if(typeof d.reply!=="string"||!d.reply.trim()||d.provider!=="workers-ai"||typeof d.usageCount!=="number")process.exit(1);console.log("Live Homa AI inference PASS; provider:",d.provider,"requests counted today:",d.usageCount)'
-          image_status="$(curl --silent --show-error --output /tmp/assistant-image.json --write-out '%{http_code}' \\
-            --request POST "$PREVIEW_WORKER_URL/ai/chat" \\
-            --header "Authorization: Bearer $token" \\
-            --header 'Content-Type: application/json' \\
+          image_status="$(curl --silent --show-error --output /tmp/assistant-image.json --write-out '%{http_code}' \
+            --request POST "$PREVIEW_WORKER_URL/ai/chat" \
+            --header "Authorization: Bearer $token" \
+            --header 'Content-Type: application/json' \
             --data '{"messages":[{"role":"user","content":"Describe this image in one short sentence."}],"attachments":[{"name":"vision-smoke.png","mime":"image/png","dataUrl":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC"}]}')"
           test "$image_status" = "200"
           node -e 'const d=require("/tmp/assistant-image.json");if(typeof d.reply!=="string"||!d.reply.trim()||d.provider!=="workers-ai")process.exit(1);console.log("Live Homa AI vision inference PASS; provider:",d.provider)'
