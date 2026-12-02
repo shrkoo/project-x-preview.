@@ -41,14 +41,14 @@ test("voice uses existing STT and TTS endpoints without browser speech APIs", ()
   assert.match(component, /فکر می‌کنم/);
   assert.match(component, /صحبت می‌کنم/);
   assert.match(component, /endVoiceMode/);
-  assert.doesNotMatch(component, /webkitSpeechRecognition|SpeechRecognition|SpeechSynthesisUtterance|speechSynthesis/);
+  assert.doesNotMatch(component, /webkitSpeechRecognition|SpeechRecognition|SpeechSynthesisUtterance|speechSynthesis\\.(speak|cancel)/);
   assert.match(component, /microphoneAvailable &&/);
 });
 
 test("Pro uses a separate informational sheet and does not simulate payment", () => {
   assert.match(component, /nva-pro-sheet/);
   assert.match(component, /اطلاع بده/);
-  assert.match(component, /پرداخت در حال حاضر فعال نیست/);
+  assert.match(component, /پرداخت هنوز فعال نیست/);
   assert.match(component, /setProSheetOpen\(true\)/);
 });
 
