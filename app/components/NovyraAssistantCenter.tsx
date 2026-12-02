@@ -285,6 +285,12 @@ export default function NovyraAssistantCenter(props: Props) {
   const [projectFilter, setProjectFilter] = useState<string | null>(null);
   const [assistantStyle, setAssistantStyle] = useState<"balanced" | "concise" | "detailed">("balanced");
   const [readAloud, setReadAloud] = useState(false);
+  const [assistantPersona, setAssistantPersona] = useState("professional");
+  const [assistantMemory, setAssistantMemory] = useState("");
+  const [settingsSearch, setSettingsSearch] = useState("");
+  const [drawerSearch, setDrawerSearch] = useState("");
+  const [chatMenuId, setChatMenuId] = useState<string | null>(null);
+
   const [isRecording, setIsRecording] = useState(false);
   const [usageCount, setUsageCount] = useState<number | null>(null);
   const [assistantStorageReadyKey, setAssistantStorageReadyKey] = useState("");
@@ -333,8 +339,8 @@ export default function NovyraAssistantCenter(props: Props) {
       setProjects(localProjects);
       const savedPreferences = JSON.parse(localStorage.getItem(preferencesKey) || "{}");
       setAssistantStyle(savedPreferences.style === "concise" || savedPreferences.style === "detailed" ? savedPreferences.style : "balanced");
-      setReadAloud(savedPreferences.readAloud === true);
-    } catch { setProjects([]); setAssistantStyle("balanced"); setReadAloud(false); }
+      setReadAloud(savedPreferences.readAloud === true);\n      setAssistantPersona(savedPreferences.persona === "friendly" || savedPreferences.persona === "professional" ? savedPreferences.persona : "professional");\n      setAssistantMemory(typeof savedPreferences.memory === "string" ? savedPreferences.memory.slice(0, 1200) : "");
+    } catch { setProjects([]); setAssistantStyle("balanced"); setReadAloud(false); setAssistantPersona("professional"); setAssistantMemory(""); }
     setAssistantStorageReadyKey(preferencesKey);
     let cancelled = false;
     void apiRequest<{ conversations?: Conversation[]; projects?: AssistantProject[] }>("/ai/conversations")
@@ -383,9 +389,9 @@ export default function NovyraAssistantCenter(props: Props) {
 
   useEffect(() => {
     if (assistantStorageReadyKey !== preferencesKey) return;
-    try { localStorage.setItem(preferencesKey, JSON.stringify({ style: assistantStyle, readAloud })); }
+    try { localStorage.setItem(preferencesKey, JSON.stringify({ style: assistantStyle, readAloud, persona: assistantPersona, memory: assistantMemory })); }
     catch { /* Preferences remain available for this session. */ }
-  }, [assistantStyle, readAloud, preferencesKey, assistantStorageReadyKey]);
+  }, [assistantStyle, readAloud, assistantPersona, assistantMemory, preferencesKey, assistantStorageReadyKey]);
 
   useEffect(() => {
     if (!historyReady || cloudHistoryReadyKey !== storageKey) return;
@@ -818,32 +824,66 @@ export default function NovyraAssistantCenter(props: Props) {
 
       {composer}
       {drawerOpen && <div className="nva-drawer-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setDrawerOpen(false); }}>
-        <aside className="nva-drawer" role="dialog" aria-modal="true" aria-label={en ? "Assistant menu" : "منوی دستیار"}>
-          <div className="nva-drawer-head"><span><Sparkles size={18}/>Homa AI</span><div><button type="button" onClick={() => { setDrawerOpen(false); setHistoryOpen(true); }} aria-label={en ? "Search conversations" : "جستجوی گفتگوها"}><Search size={18}/></button><button type="button" onClick={() => setDrawerOpen(false)} aria-label={en ? "Close menu" : "بستن منو"}><X size={19}/></button></div></div>
+        <aside className="nva-drawer nva-drawer-v2" role="dialog" aria-modal="true" aria-label={en ? "Homa AI menu" : "منوی هما AI"}>
+          <div className="nva-drawer-head"><strong>Homa AI</strong><div><button type="button" className="nva-round-action" onClick={() => { setDrawerOpen(false); setHistoryOpen(true); setHistorySearch(""); }} aria-label={en ? "Search conversations" : "جست‌وجو در گفتگوها"}><Search size={18}/></button><button type="button" className="nva-round-action" onClick={() => setDrawerOpen(false)} aria-label={en ? "Close menu" : "بستن منو"}><X size={19}/></button></div></div>
           <div className="nva-drawer-links">
-            <button type="button" onClick={() => { setDrawerOpen(false); setSettingsOpen(true); }}><SlidersHorizontal size={17}/>{en ? "Customize assistant" : "سفارشی‌سازی دستیار"}</button>
-            <button type="button" onClick={createProject}><FolderPlus size={17}/>{en ? "New project" : "پروژه جدید"}</button>
-            <button type="button" onClick={() => { setDrawerOpen(false); setSettingsOpen(true); }}><Radio size={17}/>{en ? "Sync across devices" : "همگام‌سازی بین دستگاه‌ها"}<small>{cloudSyncStatus === "ready" ? (en ? "Active" : "فعال") : cloudSyncStatus === "syncing" ? (en ? "Syncing" : "در حال همگام‌سازی") : (en ? "Offline" : "آفلاین")}</small></button>
+            <button type="button" onClick={() => { setDrawerOpen(false); setSettingsOpen(true); }}><SlidersHorizontal size={18}/><span>{en ? "Customize" : "سفارشی‌سازی"}</span></button>
+            <button type="button" onClick={() => { setProjectFilter(null); setDrawerOpen(false); }}><Folder size={18}/><span>{en ? "Projects" : "پروژه‌ها"}</span></button>
+            <button type="button" onClick={() => window.alert(en ? "Remote control is coming soon." : "قابلیت کنترل از راه دور به‌زودی در دسترس خواهد بود.")}><Radio size={18}/><span>{en ? "Remote control" : "کنترل از راه دور"}</span><small>{en ? "Coming soon" : "به‌زودی"}</small></button>
           </div>
-          <div className="nva-drawer-section-title"><Folder size={15}/>{en ? "Projects" : "پروژه‌ها"}</div>
-          <button type="button" className={!projectFilter ? "nva-project-row active" : "nva-project-row"} onClick={() => { setProjectFilter(null); setDrawerOpen(false); }}>{en ? "All conversations" : "همه گفتگوها"}</button>
+          <div className="nva-drawer-section-title"><Folder size={15}/>{en ? "Projects" : "پروژه‌ها"}<button type="button" onClick={createProject} aria-label={en ? "Create project" : "ساخت پروژه"}><Plus size={16}/></button></div>
           {projects.map(project => <div className="nva-project-row-wrap" key={project.id}><button type="button" className={projectFilter === project.id ? "nva-project-row active" : "nva-project-row"} onClick={() => { setProjectFilter(project.id); setDrawerOpen(false); }}><Folder size={14}/>{project.name}<small>{conversations.filter(item => item.projectId === project.id).length}</small></button><button type="button" className="nva-project-edit" onClick={() => renameProject(project.id)} aria-label={en ? "Rename project" : "تغییر نام پروژه"}><Pencil size={13}/></button><button type="button" className="nva-project-delete" onClick={() => deleteProject(project.id)} aria-label={en ? "Delete project" : "حذف پروژه"}><Trash2 size={13}/></button></div>)}
-          <div className="nva-drawer-section-title"><History size={15}/>{copy.recent}</div>
-          {conversations.filter(item => !projectFilter || item.projectId === projectFilter).slice().sort((a,b)=>b.updatedAt-a.updatedAt).slice(0,5).map(item => <button type="button" className="nva-drawer-chat" key={item.id} onClick={() => { selectConversation(item.id); setDrawerOpen(false); }}>{item.title}</button>)}\n          <div className="nva-drawer-history-footer"><button type="button" onClick={() => { setDrawerOpen(false); setHistoryOpen(true); }}>{en ? "View all conversations" : "مشاهده همه گفتگوها"}<ArrowLeft size={14}/></button><button type="button" className="nva-drawer-compose" onClick={() => { startNewChat(); setDrawerOpen(false); }} aria-label={en ? "New chat" : "گفتگوی جدید"}><Pencil size={17}/></button></div>
-          <button type="button" className="nva-drawer-settings" onClick={() => { setDrawerOpen(false); props.onOpenSettings(); }}><Settings size={17}/>{en ? "Settings" : "تنظیمات"}</button>
+          <div className="nva-drawer-divider"/>
+          <div className="nva-drawer-section-title"><History size={15}/>{en ? "Recent conversations" : "گفتگوهای اخیر"}</div>
+          <div className="nva-drawer-chat-list">
+            {conversations.filter(item => !projectFilter || item.projectId === projectFilter).slice().sort((a,b)=>b.updatedAt-a.updatedAt).slice(0,5).map(item => <div className="nva-drawer-chat-row" key={item.id}>
+              <button type="button" className="nva-drawer-chat" onClick={() => { selectConversation(item.id); setDrawerOpen(false); }}>{item.title}</button>
+              <button type="button" className="nva-chat-more" aria-label={en ? "Conversation options" : "گزینه‌های گفتگو"} onClick={() => setChatMenuId(current => current === item.id ? null : item.id)}><MoreHorizontal size={18}/></button>
+              {chatMenuId === item.id && <div className="nva-chat-menu"><button type="button" onClick={() => { setRenameId(item.id); setRenameValue(item.title); setDrawerOpen(false); setHistoryOpen(true); setChatMenuId(null); }}>{en ? "Rename" : "تغییر نام"}</button><button type="button" onClick={() => { setChatMenuId(null); if (window.confirm(copy.confirmDelete)) deleteConversation(item.id); }}>{en ? "Delete" : "حذف"}</button></div>}
+            </div>)}
+            {!conversations.length && <p className="nva-drawer-empty">{copy.noHistory}</p>}
+          </div>
+          <button type="button" className="nva-drawer-all" onClick={() => { setDrawerOpen(false); setHistoryOpen(true); }}>{en ? "View all…" : "مشاهده همه…"}<ArrowLeft size={15}/></button>
+          <div className="nva-drawer-footer">
+            <button type="button" className="nva-drawer-compose" onClick={() => { startNewChat(); setDrawerOpen(false); }}><Pencil size={17}/>{en ? "Chat" : "چت"}</button>
+            <button type="button" className="nva-drawer-settings" onClick={() => { setDrawerOpen(false); setSettingsOpen(true); }} aria-label={en ? "Settings" : "تنظیمات"}><Settings size={19}/></button>
+          </div>
         </aside>
       </div>}
-      {settingsOpen && <div className="nva-settings-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setSettingsOpen(false); }}>
-        <section className="nva-settings-sheet" role="dialog" aria-modal="true" aria-label={en ? "Assistant settings" : "تنظیمات دستیار"}>
-          <div className="nva-settings-head"><button type="button" onClick={() => setSettingsOpen(false)} aria-label={en ? "Back" : "بازگشت"}><ArrowLeft size={18}/></button><h2>{en ? "Settings" : "تنظیمات"}</h2><span className="nva-settings-help" aria-hidden="true">?</span></div>\n          <button type="button" className="nva-settings-plus" onClick={props.onUpgrade}><Sparkles size={17}/><span>{en ? "Upgrade to Homa AI Plus" : "ارتقا به Homa AI Plus"}</span><ArrowLeft size={15}/></button>
-          <section className="nva-settings-group"><h3>{en ? "Personalization" : "سفارشی‌سازی"}</h3>
-            <label>{en ? "Response detail" : "میزان جزئیات پاسخ"}<select value={assistantStyle} onChange={event => setAssistantStyle(event.target.value as "balanced" | "concise" | "detailed")}><option value="balanced">{en ? "Balanced" : "متعادل"}</option><option value="concise">{en ? "Concise" : "خلاصه"}</option><option value="detailed">{en ? "Detailed" : "با جزئیات"}</option></select></label>
-            <label className="nva-setting-toggle"><span>{en ? "Read answers aloud" : "خواندن پاسخ‌ها با صدا"}</span><input type="checkbox" checked={readAloud} onChange={event => setReadAloud(event.target.checked)}/></label>
-          </section>
-          <section className="nva-settings-group"><h3>{en ? "Cloud sync" : "همگام‌سازی ابری"}</h3><p>{cloudSyncStatus === "ready" ? (en ? "Assistant history is synced." : "تاریخچه دستیار همگام‌سازی شده است.") : cloudSyncStatus === "syncing" ? (en ? "Syncing assistant history…" : "همگام‌سازی تاریخچه…") : (en ? "Cloud sync is offline; local history remains available." : "همگام‌سازی ابری موقتاً قطع است؛ تاریخچه محلی در دسترس می‌ماند.")}</p></section>
-          <section className="nva-settings-group"><h3>{en ? "Usage" : "میزان استفاده"}</h3><p>{usageCount === null ? (en ? "No app-imposed daily message cap. Provider availability and fair-use limits may apply." : "سقف روزانهٔ داخلی برای پیام‌ها نداریم؛ ظرفیت و قوانین استفادهٔ منصفانهٔ سرویس‌دهنده همچنان برقرار است.") : (en ? "No app-imposed daily cap. Requests used today: " + usageCount + "." : "سقف روزانهٔ داخلی نداریم. تعداد درخواست‌های امروز: " + usageCount + " مورد.")}</p></section>
-          <section className="nva-settings-group"><h3>{en ? "History and data" : "تاریخچه و داده‌ها"}</h3><p>{copy.privacy}</p><div className="nva-settings-actions"><button type="button" onClick={exportHistory}><Download size={15}/>{en ? "Export history" : "خروجی تاریخچه"}</button><button type="button" className="is-danger" onClick={clearHistory}><Trash2 size={15}/>{en ? "Delete all history" : "حذف همه گفتگوها"}</button></div></section>
-          <section className="nva-settings-group"><h3>{en ? "Security and privacy" : "امنیت و حریم خصوصی"}</h3><p>{en ? "History is stored locally and the latest 30 conversations sync to this signed-in account. Attachments are sent only with the message and are not stored in conversation history." : "تاریخچه روی دستگاه ذخیره می‌شود و ۳۰ گفتگوی اخیر با حساب واردشده همگام می‌شوند. فایل‌های پیوست فقط همراه پیام ارسال می‌شوند و در تاریخچه گفتگو ذخیره نمی‌شوند."}</p></section>
+      {settingsOpen && <div className="nva-settings-backdrop nva-settings-fullscreen" role="presentation">
+        <section className="nva-settings-sheet nva-settings-v2" role="dialog" aria-modal="true" aria-label={en ? "Assistant settings" : "تنظیمات دستیار"}>
+          <div className="nva-settings-head"><button type="button" className="nva-round-action" onClick={() => setSettingsOpen(false)} aria-label={en ? "Back" : "بازگشت"}><ArrowRight size={18}/></button><h2>{en ? "Settings" : "تنظیمات"}</h2><button type="button" className="nva-round-action" onClick={() => window.alert(en ? "These settings apply only to Homa AI assistant." : "این تنظیمات فقط مربوط به دستیار هما AI است.")} aria-label={en ? "Help" : "راهنما"}>?</button></div>
+          <div className="nva-settings-scroll">
+            <section className="nva-settings-account-card">
+              <div className="nva-settings-account-title"><span className="nva-settings-account-icon"><Settings size={20}/></span><div><b>{en ? "Account" : "حساب کاربری"}</b><small>{props.accountName || (en ? "Signed-in account" : "کاربر واردشده")}</small></div></div>
+              <button type="button" onClick={() => { setSettingsOpen(false); props.onOpenSettings(); }}>{en ? "Change account" : "تغییر حساب کاربری"}<ArrowLeft size={15}/></button>
+              <button type="button" className="nva-settings-upgrade" onClick={props.onUpgrade}>{en ? "Upgrade to Homa AI Plus" : "ارتقا به Homa AI Plus"}<ArrowLeft size={15}/></button>
+            </section>
+            <section className="nva-settings-group nva-settings-personalization">
+              <h3>{en ? "Customize Homa AI" : "سفارشی‌سازی Homa AI"}</h3><p>{en ? "Personality, memory and more" : "شخصیت، حافظه و موارد دیگر"}</p>
+              <label>{en ? "Personality" : "شخصیت"}<select value={assistantPersona} onChange={event => setAssistantPersona(event.target.value)}><option value="professional">{en ? "Professional" : "حرفه‌ای"}</option><option value="friendly">{en ? "Friendly" : "دوستانه"}</option></select></label>
+              <label>{en ? "Response detail" : "میزان جزئیات پاسخ"}<select value={assistantStyle} onChange={event => setAssistantStyle(event.target.value as "balanced" | "concise" | "detailed")}><option value="balanced">{en ? "Balanced" : "متعادل"}</option><option value="concise">{en ? "Concise" : "خلاصه"}</option><option value="detailed">{en ? "Detailed" : "با جزئیات"}</option></select></label>
+              <label>{en ? "Memory for this account" : "حافظه برای این حساب"}<textarea value={assistantMemory} maxLength={1200} rows={3} onChange={event => setAssistantMemory(event.target.value)} placeholder={en ? "Add details Homa should remember for this account…" : "نکاتی را بنویس که هما برای این حساب در نظر بگیرد…"} /></label>
+              <label className="nva-setting-toggle"><span>{en ? "Read answers aloud" : "خواندن پاسخ‌ها با صدا"}</span><input type="checkbox" checked={readAloud} onChange={event => setReadAloud(event.target.checked)}/></label>
+            </section>
+            <section className="nva-settings-group nva-settings-list">
+              <h3>{en ? "General" : "عمومی"}</h3>
+              {[
+                [en ? "Usage and limits" : "میزان استفاده و محدودیت‌ها", usageCount === null ? (en ? "Usage data unavailable" : "داده استفاده در دسترس نیست") : String(usageCount)],
+                [en ? "Notifications" : "اعلان‌ها", en ? "Managed by app settings" : "مدیریت از تنظیمات برنامه"],
+                [en ? "Safety" : "ایمنی", en ? "Assistant safety information" : "اطلاعات ایمنی دستیار"],
+                [en ? "Security and sign-in" : "امنیت و ورود", en ? "Open existing account settings" : "رفتن به تنظیمات موجود حساب"],
+                [en ? "Storage" : "فضای ذخیره‌سازی", (JSON.stringify(conversations).length / 1024).toFixed(1) + " KB"],
+                [en ? "Privacy center" : "مرکز حریم خصوصی", en ? "Local assistant data" : "داده‌های محلی دستیار"],
+                [en ? "History and data" : "تاریخچه و داده‌ها", en ? "Export or delete assistant history" : "خروجی یا حذف تاریخچه دستیار"]
+              ].filter(([label, detail]) => !settingsSearch.trim() || (label + " " + detail).toLowerCase().includes(settingsSearch.toLowerCase())).map(([label, detail]) => <div className="nva-settings-row" key={label}><div><b>{label}</b><small>{detail}</small></div>
+                {label === (en ? "Storage" : "فضای ذخیره‌سازی") ? <button type="button" className="is-danger" onClick={() => { if (window.confirm(en ? "Clear local assistant history for this account?" : "تاریخچه محلی دستیار این حساب پاک شود؟")) { setConversations([]); setActiveId(null); localStorage.removeItem(storageKey); } }}>{en ? "Clear" : "پاک‌کردن"}</button>
+                : label === (en ? "History and data" : "تاریخچه و داده‌ها") ? <span className="nva-settings-inline-actions"><button type="button" onClick={exportHistory}>{en ? "Export" : "خروجی"}</button><button type="button" className="is-danger" onClick={clearHistory}>{en ? "Delete" : "حذف"}</button></span>
+                : label === (en ? "Security and sign-in" : "امنیت و ورود") || label === (en ? "Notifications" : "اعلان‌ها") ? <button type="button" onClick={() => { setSettingsOpen(false); props.onOpenSettings(); }}>{en ? "Open" : "بازکردن"}</button> : null}
+              </div>)}
+            </section>
+          </div>
+          <div className="nva-settings-search"><Search size={17}/><input value={settingsSearch} onChange={event => setSettingsSearch(event.target.value)} placeholder={en ? "Search settings" : "جستجوی تنظیمات"}/></div>
         </section>
       </div>}
       {historyOpen && (
