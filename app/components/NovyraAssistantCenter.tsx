@@ -768,9 +768,10 @@ export default function NovyraAssistantCenter(props: Props) {
   }
 
   function stopResponse() {
-    if (!abortRef.current) return;
+    if (!abortRef.current && !requestAbortRef.current) return;
     manualAbortRef.current = true;
-    abortRef.current.abort();
+    requestAbortRef.current?.abort();
+    abortRef.current?.abort();
     setTypingVisible(false);
   }
 
@@ -778,6 +779,7 @@ export default function NovyraAssistantCenter(props: Props) {
 
   function selectConversation(id: string) {
     abortRef.current?.abort();
+    requestAbortRef.current?.abort();
     setTemporaryMode(false); setTemporaryMessages([]); setTemporarySettingsOpen(false);
     setActiveId(id); setHistoryOpen(false); setError(""); setDraft("");
   }
@@ -857,6 +859,7 @@ export default function NovyraAssistantCenter(props: Props) {
     };
     const Recognition = speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition;
     if (!Recognition) {
+      setVoiceMode(false);
       setError("تشخیص گفتار در این مرورگر پشتیبانی نمی‌شود.");
       return;
     }
@@ -1367,7 +1370,7 @@ export default function NovyraAssistantCenter(props: Props) {
 
       {voiceMode && <div className="nva-voice-fullscreen nva-mic-overlay" role="dialog" aria-modal="true" aria-label={en ? "Listening" : "در حال شنیدن"}>
         <div className="nva-voice-listening">{en ? "Listening..." : "در حال شنیدن..."}</div>
-        <div className="nva-voice-orb nva-mic-orb" role="button" tabIndex={0} aria-label={en ? "Stop microphone" : "توقف میکروفون"} onClick={() => { stopDictation(); setVoiceMode(false); }} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); stopDictation(); setVoiceMode(false); } }}><Mic size={58}/></div>
+        <button type="button" className="nva-voice-orb nva-mic-orb" aria-label={en ? "Stop microphone" : "توقف میکروفون"} onClick={() => { stopDictation(); setVoiceMode(false); }}><Mic size={58}/></button>
         <div className="nva-voice-wave" aria-hidden="true">{Array.from({ length: 25 }, (_, index) => <i key={index}/>)}</div>
         <p className="nva-voice-transcript">{draft || (en ? "Speak now" : "متن گفتار شما اینجا نمایش داده می‌شود")}</p>
       </div>}
