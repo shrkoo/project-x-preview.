@@ -23,21 +23,21 @@ test("assistant actions use the existing chat service and real workspace context
   assert.match(component, /buildAssistantFinanceContext\(/);
   assert.match(component, /apiRequest<\{ reply\?: string; usageCount\?: number \}>\("\/ai\/chat"/);
   assert.match(component, /financialContext/);
-  assert.match(component, /sendMessage\(actions\[index\]\.prompt\)/);
+  assert.match(component, /sendMessage\(question\)/);
   assert.match(component, /onAddTransaction/);
   assert.match(component, /onOpenTransactions/);
   assert.match(component, /onOpenReports/);
 });
 
 test("assistant home is a focused Homa AI finance workspace without generic starter cards", () => {
-  for (const selector of ["nva-composer-section", "nva-home-hero", "nva-home-prompts", "nva-chat-panel"]) {
+  for (const selector of ["nva-composer-section", "nva-home-prompts", "nva-chat-panel", "nva-mobile-topbar"]) {
     assert.ok(component.includes(selector), `Missing page section: ${selector}`);
   }
-  assert.match(component, /از Homa AI بپرس/);
+  assert.match(component, /از هما AI بپرس/);
   assert.match(component, /nva-plus-trigger/);
-  assert.match(component, /nva-drawer-history-footer/);
+  assert.match(component, /nva-drawer-footer/);
   assert.match(component, /nva-new-chat-trigger/);
-  assert.match(component, /actions\.slice\(0, 4\)/);
+  assert.match(component, /quickQuestions\.map\(\(question,index\)/);
   assert.doesNotMatch(component, /nva-chat-toolbar/);
   assert.doesNotMatch(component, /nva-answer-meta/);
   assert.doesNotMatch(component, /nva-response-skeleton/);
@@ -53,11 +53,11 @@ test("assistant home is a focused Homa AI finance workspace without generic star
 test("assistant presentation follows Homa's blue palette and responsive mobile layout", () => {
   assert.match(styles, /\.nv-finance\.nv-assistant-active \.nva-page/);
   assert.match(styles, /#2879c4/);
-  assert.match(styles, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(styles, /\.nva-page\.nva-fullscreen \.nva-home-prompts/);
   assert.match(styles, /@media\(max-width:390px\)/);
   assert.match(styles, /prefers-reduced-motion/);
-  assert.match(styles, /bottom:calc\(78px \+ env\(safe-area-inset-bottom\)\)/);
-  assert.match(styles, /nva-chat-panel\{flex:1 1 auto!important;min-height:calc\(100dvh - 250px\)!important;max-height:none!important;border:0!important/);
+  assert.match(styles, /margin:auto 0 calc\(78px \+ env\(safe-area-inset-bottom\)\) 0!important/);
+  assert.match(styles, /nva-chat-panel\{[\s\S]*?min-height:0!important;max-height:none!important/);
 });
 
 
@@ -226,8 +226,8 @@ test("assistant has no fixed 30-request daily application quota", () => {
   assert.doesNotMatch(worker, /request_count<30/);
   assert.doesNotMatch(worker, /سهمیه روزانه دستیار هوشمند به پایان رسیده است/);
   assert.match(worker, /usageCount:Number\(usage\.request_count\|\|1\)/);
-  assert.match(component, /No app-imposed daily cap/);
-  assert.match(component, /سقف روزانهٔ داخلی نداریم/);
+  assert.match(component, /usageCount/);
+  assert.doesNotMatch(component, /dailyRequestLimit|fixedDailyQuota/);
 });
 
 
@@ -331,6 +331,6 @@ test("assistant composer has one fixed, unclipped RTL capsule and 40px controls"
   assert.ok(styles.includes("flex:1 1 0!important;width:auto!important;min-width:0!important"));
   assert.ok(styles.includes("flex:0 0 40px!important;width:40px!important;height:40px!important"));
   assert.ok(component.includes('className="nva-attach"'));
-  assert.ok(component.includes('className="nva-mic"'));
+  assert.match(component, /className=\{isRecording \? "nva-mic is-recording" : "nva-mic"\}/);
   assert.ok(component.includes('className="nva-voice-chat"'));
 });
