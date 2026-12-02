@@ -101,8 +101,7 @@ for(const scenario of cases){
   await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem("novyra-recurring:tx-e2e-user")||"[]").length)).toBe(1);
   await expect(page.locator("nav.homai-bottom-nav")).toBeVisible();
 
-  await page.locator("nav.homai-bottom-nav button").nth(2).click();
-  await page.getByRole("button",{name:scenario.language==="en"?/^Income$/:/^درآمد$/}).click();
+  await page.locator(".nv-p-quick button").nth(1).click();
   const incomeSheet=page.getByRole("dialog",{name:/New income|درآمد جدید/});
   await expect(incomeSheet).toBeVisible();
   await page.screenshot({path:testInfo.outputPath(`finance-income-${scenario.width}.png`)});
@@ -120,8 +119,7 @@ for(const scenario of cases){
   await expect(page.locator(".nf-transaction").filter({hasText:"E2E expense"})).toContainText(scenario.language==="fa"?"۱,۲۵۰,۰۰۰":"1,250,000");
   await expect(page.locator(".nf-transaction").filter({hasText:"E2E income"})).toContainText(scenario.language==="fa"?"۵,۰۰۰,۰۰۰":"5,000,000");
   await page.screenshot({path:testInfo.outputPath(`finance-all-transactions-${scenario.width}.png`)});
-  await page.locator("nav.homai-bottom-nav button").nth(2).click();
-  await page.getByRole("button",{name:scenario.language==="en"?/^Expense$/:/^هزینه$/}).click();
+  await page.locator(".nv-p-quick button").first().click();
   const transferSheet=page.getByRole("dialog");
   await expect(transferSheet).toBeVisible();
   await transferSheet.getByRole("button",{name:scenario.language==="en"?/Transfer/:/انتقال وجه/}).click();

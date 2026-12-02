@@ -201,18 +201,12 @@ for (const language of ["fa", "en"] as const) {
           await expect(nav.nth(4)).toHaveClass(/active/);
         }
 
-        const quick = page.locator(".homai-ai-button");
-        await quick.click();
-        if (accountType === "business") {
-          await expect(page.getByText(language === "fa" ? "افزودن سریع" : "Quick add")).toBeVisible();
-          const expenseChoice = page.getByRole("button", { name: language === "fa" ? "هزینه" : "Expense" });
-          await expenseChoice.click();
-          await expect(page.locator(".nbo-root")).toBeVisible();
-          await expect(page.locator(".nbo-card")).toBeVisible();
-        } else {
-          await expect(page.locator(".nf-modal")).toBeVisible();
-          await page.locator(".nf-modal-head button").click();
-        }
+        const assistantButton = page.locator(".homai-ai-button");
+        await assistantButton.click();
+        const assistantPage = page.locator(".nva-page");
+        await expect(assistantPage).toBeVisible();
+        await expect(assistantPage.locator(".nva-action-grid")).toBeVisible();
+        await expect(assistantPage.locator(".nva-composer")).toBeVisible();
 
         await page.locator("#profileBtn").click();
         await expect(page.locator(".nvsh-root")).toBeVisible();
