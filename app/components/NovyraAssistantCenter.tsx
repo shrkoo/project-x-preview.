@@ -5,7 +5,7 @@ import {
   ArrowLeft, ArrowRight, BookOpen, ChartNoAxesCombined, ClipboardList, Copy, FileText,
   History, MessageCircle, Plus, ReceiptText, Search, Send, ShieldCheck, Sparkles,
   TrendingDown, Wallet, X, MoreHorizontal, Pencil, Trash2, Paperclip, Mic, Volume2,
-  Menu, Settings, FolderPlus, Folder, SlidersHorizontal, Download, Radio, Camera, Image as ImageIcon, Gauge, AudioWaveform, Square
+  Menu, Settings, FolderPlus, Folder, SlidersHorizontal, Download, Radio, Camera, Image as ImageIcon, Gauge, Phone, Square
 } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { buildAssistantFinanceContext, type AssistantAccount, type AssistantTransaction } from "../lib/assistant-context";
@@ -827,7 +827,7 @@ export default function NovyraAssistantCenter(props: Props) {
       ) : draft.trim() || attachments.length ? (
         <button type="submit" className="nva-send" aria-label={copy.send} title={copy.send}><Send size={18}/></button>
       ) : (
-        <button type="button" className="nva-voice-chat" onClick={() => void startDictation()} disabled={isRecording} aria-label={en ? "Voice conversation" : "مکالمه صوتی"} title={en ? "Voice conversation" : "مکالمه صوتی"}><AudioWaveform size={19}/></button>
+        <button type="button" className="nva-voice-chat" onClick={() => void startDictation()} disabled={isRecording} aria-label={en ? "Voice conversation" : "مکالمه صوتی"} title={en ? "Voice conversation" : "مکالمه صوتی"}><Phone size={19}/></button>
       )}
       {deepThinking && <span className="nva-deep-badge"><Sparkles size={11}/>{en ? "Deeper analysis" : "تحلیل عمیق"}</span>}
       {attachments.length > 0 && <div className="nva-pending-attachments">{attachments.map(item => <span className="nva-attachment-preview" key={item.id}>
