@@ -544,7 +544,7 @@ export default function NovyraAssistantCenter(props: Props) {
       const result = await apiRequest<{ reply?: string; usageCount?: number }>("/ai/chat", {
         method: "POST",
         body: JSON.stringify({
-          messages: next.slice(-12).map((message, index, list) => ({ role: message.role, content: (deepThinking && message.role === "user" && index === list.length - 1 ? message.content + (en ? "\\n\\nUse a transparent calculation summary, but do not reveal private internal reasoning." : "\\n\\nمحاسبات قابل‌بررسی را خلاصه کن، اما استدلال خصوصی درونی را نمایش نده.") : message.content) + (temporaryPersonalized && index === list.length - 1 && (assistantMemory.trim() || assistantPersona) ? (en ? "\\n\\nPersonalization preferences: " : "\\n\\nترجیحات شخصی‌سازی: ") + [assistantPersona, assistantMemory].filter(Boolean).join(" · ") : "") })),
+          messages: next.slice(-12).map((message, index, list) => ({ role: message.role, content: (message.role === "user" && index === list.length - 1 ? message.content + "\\n\\n" + digitInstruction + (deepThinking ? (en ? "\\n\\nUse a transparent calculation summary, but do not reveal private internal reasoning." : "\\n\\nمحاسبات قابل‌بررسی را خلاصه کن، اما استدلال خصوصی درونی را نمایش نده.") : "") : message.content) + (temporaryPersonalized && index === list.length - 1 && (assistantMemory.trim() || assistantPersona) ? (en ? "\\n\\nPersonalization preferences: " : "\\n\\nترجیحات شخصی‌سازی: ") + [assistantPersona, assistantMemory].filter(Boolean).join(" · ") : "") })),
           ...(temporaryPersonalized ? { financialContext: getFinancialContext(), assistantStyle } : {}),
           temporary: true
         }),
@@ -570,6 +570,7 @@ export default function NovyraAssistantCenter(props: Props) {
     const deepInstruction = en
       ? "Use a transparent, concise calculation breakdown. Show the data fields and records used as sources, identify missing inputs, and check for contradictions or arithmetic mismatches. Do not invent sources or expose private internal reasoning."
       : "پاسخ را با محاسبه‌های قابل‌بررسی و مرحله‌به‌مرحله ارائه کن؛ فیلدها و رکوردهای واقعیِ استفاده‌شده را به‌عنوان منبع داده نام ببر؛ ورودی‌های ناقص را مشخص کن؛ تناقض‌ها و اختلاف‌های محاسباتی را بررسی کن. منبع نساز و زنجیرهٔ استدلال خصوصی درونی را نمایش نده.";
+    const digitInstruction = en ? "Write every number using Latin digits 0-9." : "همه اعداد را فقط با رقم لاتین 0 تا 9 بنویس.";
     const displayContent = userPrompt + (sendAttachments.length ? "\n\n" + sendAttachments.map(item => item.name).join("، ") : "");
     const now = Date.now();
     let conversationId = activeId;
@@ -600,8 +601,8 @@ export default function NovyraAssistantCenter(props: Props) {
         body: JSON.stringify({
           messages: next.slice(-12).map((message, index, list) => ({
             role: message.role,
-            content: deepThinking && message.role === "user" && index === list.length - 1
-              ? message.content + "\n\n" + deepInstruction
+            content: message.role === "user" && index === list.length - 1
+              ? message.content + "\n\n" + digitInstruction + (deepThinking ? "\n\n" + deepInstruction : "")
               : message.content
           })),
           financialContext: getFinancialContext(),
