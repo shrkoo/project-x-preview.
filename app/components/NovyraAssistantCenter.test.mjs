@@ -478,6 +478,7 @@ test("temporary chat is in-memory only and separates personalized from general c
 test("assistant redesign uses the NOVYRA dark-blue palette without editing shared styles", () => {
   for (const color of ["#0B0F17", "#151B26", "#3B8FDD", "#E8EEF7", "#8A97AB"]) assert.ok(component.includes(color));
   assert.match(component, /nva-redesign-v3/);
+  assert.match(component, /NOVYRA/);
   assert.match(component, /nva-temporary-trigger nva-round-top-action/);
   assert.match(component, /Upgrade to Pro/);
   assert.match(component, /گفتگوی صوتی/);
