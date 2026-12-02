@@ -13,11 +13,20 @@ test("HomaAi assistant landing matches the black minimalist accounting layout", 
   for (const prompt of ["ثبت سند و هزینه را شروع کنید", "تحلیل فاکتور یا ترازنامه", "محاسبه مالیات یا سود خالص"]) {
     assert.ok(component.includes(prompt), "Missing accounting prompt: " + prompt);
   }
-  assert.match(component, /از دستیار حسابداری بپرس/);
+  assert.match(component, /از HomaAi بپرس/);
   assert.match(component, /nva-menu-trigger/);
   assert.match(component, /MessageCircleDashed size=\{21\}/);
   assert.doesNotMatch(component, /nva-redesign-brand">HomaAi/);
   assert.doesNotMatch(component, /چت صوتی را شروع کنید|ایجاد تصویر یا استیکر|بنویسید یا ویرایش کنید/);
+});
+
+test("assistant header uses the exact RTL order and an actual two-line menu icon", () => {
+  assert.match(component, /nva-mobile-topbar[^\n]*dir="rtl"/);
+  assert.match(component, /nva-header-spacer/);
+  assert.match(component, /M2 4H20 M2 14H20/);
+  assert.match(component, /\.nva-mobile-topbar\{[^}]*display:flex!important[^}]*direction:rtl!important/);
+  assert.match(component, /\.nva-mobile-topbar>\.nva-header-spacer\{[^}]*flex:1 1 auto!important/);
+  assert.doesNotMatch(component, /<Menu size=\{21\} \/>/);
 });
 
 test("plus menu excludes camera and images and only accepts CSV or PDF", () => {
