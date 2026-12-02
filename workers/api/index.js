@@ -1864,14 +1864,18 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
       if(mime==="application/pdf") {
         const dataUrl=String(item?.dataUrl||"");
         const pdfMatch=dataUrl.match(/^data:application\/pdf;base64,([A-Za-z0-9+/=]+)$/);
-        if(xaiKey&&pdfMatch&&pdfMatch[1].length<=11_300_000) {
-          const binary=atob(pdfMatch[1]),bytes=new Uint8Array(binary.length);
-          for(let index=0;index<binary.length;index++) bytes[index]=binary.charCodeAt(index);
+        let pdfBytes=null;
+        if(pdfMatch&&pdfMatch[1].length<=11_300_000) {
+          const binary=atob(pdfMatch[1]);
+          pdfBytes=new Uint8Array(binary.length);
+          for(let index=0;index<binary.length;index++) pdfBytes[index]=binary.charCodeAt(index);
+        }
+        if(xaiKey&&pdfBytes) {
           const form=new FormData();
           form.append("expires_after","86400");
           form.append("purpose","assistants");
           const filename=String(item?.name||"invoice.pdf").replace(/[^A-Za-z0-9._-]/g,"_").slice(0,120)||"invoice.pdf";
-          form.append("file",new Blob([bytes],{type:"application/pdf"}),filename);
+          form.append("file",new Blob([pdfBytes],{type:"application/pdf"}),filename);
           const upload=await fetch("https://api.x.ai/v1/files",{method:"POST",headers:{Authorization:"Bearer "+xaiKey},body:form});
           if(!upload.ok) {
             const detail=(await upload.text()).slice(0,240);
@@ -1884,7 +1888,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
           continue;
         }
         let extracted=typeof item?.text==="string"?item.text.trim().slice(0,18000):"";
-        if(!extracted&&env.AI&&typeof env.AI.toMarkdown==="function") {
+        if(!extracted&&pdfBytes&&env.AI&&typeof env.AI.toMarkdown==="function") {
           try {
             const filename=String(item?.name||"invoice.pdf").replace(/[^A-Za-z0-9._-]/g,"_").slice(0,120)||"invoice.pdf";
             const converted=await env.AI.toMarkdown({name:filename,blob:new Blob([bytes],{type:"application/pdf"})});
