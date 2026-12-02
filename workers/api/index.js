@@ -2145,6 +2145,22 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
           } catch(error) {
             console.error("novyra-ai-expense-draft-extraction-error",String(error?.message||error).slice(0,120));
           }
+          if(!expenseDraft) {
+            const source=String(messages[lastUser].content||"");
+            const field=names=>{
+              const pattern=new RegExp("(?:^|[\\n;])\\s*(?:"+names.join("|")+")\\s*[:：]\\s*([^\\n;]+)","i");
+              return source.match(pattern)?.[1]?.trim()||"";
+            };
+            const title=field(["title","عنوان"]);
+            const amountText=field(["amount","مبلغ"]);
+            const date=field(["date","تاریخ"]);
+            const category=field(["category","دسته"]);
+            const amount=Number(amountText.replace(/[,_،\\s]/g,""));
+            const parsedDate=new Date(date+"T12:00:00Z");
+            if(title&&Number.isFinite(amount)&&amount>0&&amount<=1e15&&/^\\d{4}-\\d{2}-\\d{2}$/.test(date)&&!Number.isNaN(parsedDate.getTime())&&parsedDate.toISOString().slice(0,10)===date&&category) {
+              expenseDraft={kind:"expense",title:title.slice(0,100),amount,date,category:category.slice(0,48)};
+            }
+          }
         }
         reply=String(result?.response||result?.choices?.[0]?.message?.content||result?.result?.response||"").trim();
         if(!reply&&draftCall) reply=expenseDraft?"پیش‌نویس هزینه آماده بررسی است. برای تکمیل و ثبت نهایی، آن را در فرم برنامه بازبینی کن.":"برای ساخت پیش‌نویس، عنوان، مبلغ، تاریخ و دسته هزینه باید مشخص باشند. اطلاعات ناقص را بفرست.";
