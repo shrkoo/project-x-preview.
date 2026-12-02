@@ -429,7 +429,7 @@ export default function NovyraAssistantCenter(props: Props) {
 
   useEffect(() => {
     if (historyReady && cloudHistoryReadyKey === storageKey) setCloudSyncStatus("offline");
-  }, [historyReady, cloudHistoryReadyKey, storageKey]);  }, [conversations, projects, historyReady, cloudHistoryReadyKey, storageKey]);
+  }, [historyReady, cloudHistoryReadyKey, storageKey]);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
