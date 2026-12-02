@@ -2200,7 +2200,7 @@ main.nv-finance .homai-header-brand .nf-brand-wordmark{
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen .nva-home-prompts>button>span:last-child{
   flex:1 1 auto!important;min-width:0!important;white-space:normal!important;overflow-wrap:anywhere!important;
 }
-.nv-finance.nv-assistant-active .nva-page.nva-fullscreen .nva-composer-section{
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.assistant-theme-dark .nva-composer-section{
   left:12px!important;right:12px!important;bottom:calc(12px + env(safe-area-inset-bottom) + var(--nva-keyboard-inset,0px))!important;
   min-height:47px!important;height:47px!important;padding:2px 4px!important;gap:4px!important;
   border:1px solid #3A3A3C!important;border-radius:999px!important;
