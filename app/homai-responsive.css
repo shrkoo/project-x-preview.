@@ -2337,3 +2337,30 @@ main.nv-finance .homai-header-brand .nf-brand-wordmark{
   .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.assistant-theme-system .nva-composer-section .nva-send,
   .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.assistant-theme-system .nva-composer-section .nva-stop{width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;flex:0 0 32px!important;background:#2F6FE0!important;box-shadow:none!important}
 }
+
+
+/* Assistant-only header layout: menu and Plus stay grouped on the RTL right. */
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen .nva-mobile-topbar{
+  display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;
+  direction:rtl!important;width:calc(100% + 32px)!important;margin-left:-16px!important;margin-right:-16px!important;
+  padding:0 16px!important;gap:8px!important;box-sizing:border-box!important;
+}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen .nva-mobile-topbar .nva-menu-trigger{order:0!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen .nva-mobile-topbar .nva-plus-trigger{
+  order:1!important;margin:0!important;flex:0 0 auto!important;
+}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen .nva-mobile-topbar .nva-new-chat-trigger{
+  order:2!important;margin-inline-start:auto!important;margin-inline-end:0!important;
+}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen .nva-mobile-topbar .nva-round-top-action{
+  width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;flex:0 0 44px!important;
+}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen .nva-drawer-return{
+  display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;
+  width:100%!important;min-height:36px!important;padding:4px 18px 8px!important;
+  border:0!important;background:transparent!important;color:#9A9AA0!important;
+  font-size:12px!important;font-weight:450!important;text-align:right!important;
+}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen .nva-drawer-return svg{
+  width:16px!important;height:16px!important;stroke:currentColor!important;opacity:.8!important;
+}
