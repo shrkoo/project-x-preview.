@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { chromium } from "@playwright/test";
 
 const component = await readFile(new URL("./NovyraAssistantCenter.tsx", import.meta.url), "utf8");
@@ -381,6 +381,59 @@ test("assistant composer stays fully visible at 360, 392 and 412px widths", asyn
   }
 });
 
+
+
+test("assistant home captures unclipped 360, 392 and 412px visual renders", async () => {
+  const browser = await chromium.launch({ headless: true });
+  const output = new URL("../../test-results/", import.meta.url);
+  await mkdir(output, { recursive: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 360, height: 844 }, deviceScaleFactor: 1 });
+    const markup = "<style>" + styles + "</style>" +
+      '<main class="nv-finance nv-assistant-active" dir="rtl">' +
+      '<section class="nva-page nva-fullscreen assistant-theme-dark" dir="rtl">' +
+      '<header class="nva-mobile-topbar">' +
+      '<button class="nva-menu-trigger nva-round-top-action"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>' +
+      '<button class="nva-plus-trigger">✦ دریافت Plus</button>' +
+      '<button class="nva-new-chat-trigger nva-round-top-action"><svg viewBox="0 0 24 24"><path d="M4 16.5V20h3.5L19 8.5 15.5 5 4 16.5Z"/></svg></button>' +
+      '<button class="nva-back-trigger nva-round-top-action"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>' +
+      '</header><section class="nva-home-prompts">' +
+      '<button><span class="nva-home-prompt-icon"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM15 3v5h4"/></svg></span><span>فاکتور را نگاه کن و اقلامش را استخراج کن</span></button>' +
+      '<button><span class="nva-home-prompt-icon"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 9h8M8 13h5"/></svg></span><span>این هزینه را در حساب ثبت کن</span></button>' +
+      '<button><span class="nva-home-prompt-icon"><svg viewBox="0 0 24 24"><path d="M4 19V5m0 14h16M8 15l3-4 3 2 5-7"/></svg></span><span>هزینه‌های این ماه را دسته‌بندی کن</span></button>' +
+      '<button><span class="nva-home-prompt-icon"><svg viewBox="0 0 24 24"><path d="M4 5v14h16M8 9l4 4 4-5"/></svg></span><span>چرا این ماه پول کمتری برایم مانده؟</span></button>' +
+      '</section><form class="nva-composer-section">' +
+      '<button class="nva-attach">+</button><textarea placeholder="از هما AI بپرس…"></textarea>' +
+      '<button class="nva-mic"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>' +
+      '<button class="nva-voice-chat"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-3 2a14 14 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2Z"/></svg></button>' +
+      '</form></section></main>';
+    await page.setContent(markup);
+    for (const width of [360, 392, 412]) {
+      await page.setViewportSize({ width, height: 844 });
+      const metrics = await page.evaluate(() => {
+        const box = selector => {
+          const r = document.querySelector(selector).getBoundingClientRect();
+          return { left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height };
+        };
+        const rows = [...document.querySelectorAll(".nva-home-prompts>button")].map(node => {
+          const r=node.getBoundingClientRect(); return {left:r.left,right:r.right,width:r.width,height:r.height};
+        });
+        return { pageWidth:document.documentElement.scrollWidth, header:box(".nva-mobile-topbar"),
+          menu:box(".nva-menu-trigger"),plus:box(".nva-plus-trigger"),newChat:box(".nva-new-chat-trigger"),back:box(".nva-back-trigger"),
+          prompts:box(".nva-home-prompts"),composer:box(".nva-composer-section"),rows };
+      });
+      assert.ok(metrics.pageWidth <= width, "no page clipping at " + width);
+      for (const button of [metrics.menu,metrics.newChat,metrics.back]) assert.equal(Math.round(button.width),44);
+      assert.equal(Math.round(metrics.plus.height),44);
+      assert.equal(Math.round(metrics.composer.height),47);
+      assert.ok(metrics.composer.left >= 0 && metrics.composer.right <= width);
+      assert.equal(metrics.rows.length,4);
+      for (const row of metrics.rows) { assert.equal(Math.round(row.height),50); assert.ok(row.left >= 0 && row.right <= width); }
+      assert.ok(Math.abs((metrics.composer.top - metrics.prompts.bottom) - 16) <= 2, "16px suggestion/composer gap at " + width);
+      await page.screenshot({ path: new URL("assistant-polish-" + width + ".png", output).pathname, fullPage: false });
+    }
+  } finally { await browser.close(); }
+});
 
 test("assistant attachment menu has four real inputs/actions, closes on outside and Back, and deep mode is explicit", () => {
   for (const marker of [
