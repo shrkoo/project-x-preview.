@@ -23,7 +23,7 @@ test("assistant actions use the existing chat service and real workspace context
   assert.match(component, /buildAssistantFinanceContext\(/);
   assert.match(component, /apiRequest<\{ reply\?: string; usageCount\?: number \}>\("\/ai\/chat"/);
   assert.match(component, /financialContext/);
-  assert.match(component, /onClick=\{\(\) => void sendMessage\(action\.prompt\)\}/);
+  assert.match(component, /sendMessage\(actions\[index\]\.prompt\)/);
   assert.match(component, /onAddTransaction/);
   assert.match(component, /onOpenTransactions/);
   assert.match(component, /onOpenReports/);
