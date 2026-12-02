@@ -808,7 +808,7 @@ export default function NovyraAssistantCenter(props: Props) {
     setSpeakingMessageId(null);
   }
 
-  async function speakText(value: string, messageId: string) {
+  async function speakText(value: string, messageId = "voice-turn") {
     if (speakingMessageId === messageId) { stopSpeaking(); return; }
     stopSpeaking();
     setError("");
