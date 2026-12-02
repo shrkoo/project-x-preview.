@@ -65,7 +65,9 @@ test("Android speech waits for voices, prefers Persian and queues chunks under 1
   assert.match(component, /utterance\.rate = 1/);
   assert.match(component, /utterance\.pitch = 1/);
   assert.match(component, /remaining\.length >= 180/);
-  assert.match(component, /speech\.speak\(utterance\)/);\n  assert.match(component, /speakChunk\(index \+ 1, usePreferredVoice\)/);\n  assert.doesNotMatch(component, /chunks\.forEach/);
+  assert.match(component, /speech\.speak\(utterance\)/);
+  assert.match(component, /speakChunk\(index \+ 1, usePreferredVoice\)/);
+  assert.doesNotMatch(component, /chunks\.forEach/);
   assert.match(component, /data-assistant-action="speak"/);
 });
 
