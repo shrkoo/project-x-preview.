@@ -2147,15 +2147,16 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
           }
           if(!expenseDraft) {
             const source=String(messages[lastUser].content||"");
+            const allLabels="title|عنوان|amount|مبلغ|date|تاریخ|category|دسته|account|حساب|note|یادداشت";
             const field=names=>{
-              const pattern=new RegExp("(?:^|[\\n;])\\s*(?:"+names.join("|")+")\\s*[:：]\\s*([^\\n;]+)","i");
+              const pattern=new RegExp("(?:^|[\\n;.!?]\\s*)(?:"+names.join("|")+")\\s*[:：]\\s*([\\s\\S]*?)(?=\\s+(?:"+allLabels+")\\s*[:：]|$)","i");
               return source.match(pattern)?.[1]?.trim()||"";
             };
-            const title=field(["title","عنوان"]);
-            const amountText=field(["amount","مبلغ"]);
-            const date=field(["date","تاریخ"]);
-            const category=field(["category","دسته"]);
-            const amount=Number(amountText.replace(/[,_،\\s]/g,""));
+            const title=field(["title","عنوان"]).replace(/[.!?]+$/,"");
+            const amountText=field(["amount","مبلغ"]).match(/[0-9۰-۹٠-٩][0-9۰-۹٠-٩,،._]*/)?.[0]||"";
+            const date=field(["date","تاریخ"]).match(/\\d{4}-\\d{2}-\\d{2}/)?.[0]||"";
+            const category=field(["category","دسته"]).replace(/[.!?]\\s*(?:do not save it|don't save it).*$/i,"").replace(/[.!?]+$/,"").trim();
+            const amount=Number(amountText.replace(/[,_،\\s]/g,"").replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))));
             const parsedDate=new Date(date+"T12:00:00Z");
             if(title&&Number.isFinite(amount)&&amount>0&&amount<=1e15&&/^\\d{4}-\\d{2}-\\d{2}$/.test(date)&&!Number.isNaN(parsedDate.getTime())&&parsedDate.toISOString().slice(0,10)===date&&category) {
               expenseDraft={kind:"expense",title:title.slice(0,100),amount,date,category:category.slice(0,48)};
