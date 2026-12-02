@@ -55,7 +55,7 @@ test("chat replies use compact native actions and the header exposes only a new-
   assert.match(component, /Share2 size=\{18\}/);
   assert.match(component, /navigator\.share\(\{ title, text: message\.content \}\)/);
   assert.match(component, /void speakText\(message\.content\)/);
-  assert.doesNotMatch(component.match(/nva-message-actions[\\s\\S]*?<\\/div>/)?.[0] || "", /regenerateMessage|MoreHorizontal/);
+  assert.doesNotMatch(component.match(/nva-message-actions[\s\S]*?<\/div>/)?.[0] || "", /regenerateMessage|MoreHorizontal/);
   assert.match(component, /\.nva-message-actions button\{width:36px!important/);
 });
 
@@ -77,7 +77,7 @@ test("voice uses existing STT and TTS endpoints without browser speech APIs", ()
   assert.match(component, /فکر می‌کنم/);
   assert.match(component, /صحبت می‌کنم/);
   assert.match(component, /endVoiceMode/);
-  assert.doesNotMatch(component, /webkitSpeechRecognition|SpeechRecognition|SpeechSynthesisUtterance|speechSynthesis\\.(speak|cancel)/);
+  assert.doesNotMatch(component, /webkitSpeechRecognition|SpeechRecognition|SpeechSynthesisUtterance|speechSynthesis\.(speak|cancel)/);
   assert.match(component, /microphoneAvailable &&/);
 });
 
