@@ -1829,6 +1829,7 @@ main.nv-finance .homai-header-brand .nf-brand-wordmark{
   min-width:40px!important;min-height:40px!important;padding:0!important;border:0!important;border-radius:50%!important;
   background:rgba(255,255,255,.82)!important;color:#2879c4!important;box-shadow:0 3px 12px rgba(35,105,158,.08)!important;
 }
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen .nva-new-chat-trigger{background:linear-gradient(135deg,#3B82F6,#2F6FE0)!important;color:#fff!important;box-shadow:0 4px 14px rgba(47,111,224,.28)!important}
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen .nva-plus-trigger{
   display:flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;
   flex:0 1 auto!important;height:40px!important;min-height:40px!important;padding:0 16px!important;
