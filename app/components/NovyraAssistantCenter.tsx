@@ -398,7 +398,7 @@ export default function NovyraAssistantCenter(props: Props) {
     } catch { setProjects([]); setAssistantStyle("balanced"); setAssistantPersona("professional"); setAssistantMemory(""); setAssistantTheme("dark"); setAssistantThemeReadyKey(assistantThemeKey); }
     setAssistantStorageReadyKey(preferencesKey);
     setCloudSyncStatus("offline");
-    setCloudHistoryReadyKey(storageKey);    return () => { cancelled = true; };
+    setCloudHistoryReadyKey(storageKey);
   }, [props.accountId, props.accountType, projectsKey, preferencesKey, assistantThemeKey, storageKey]);
 
   useEffect(() => {
