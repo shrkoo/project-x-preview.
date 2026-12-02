@@ -63,7 +63,9 @@ test("chat replies use compact native actions and the header exposes only a new-
   assert.match(component, /onClick=\{\(\) => void shareMessage\(message\)\}/);
 });
 
-test("assistant reply layout has no sparkle avatar and action controls align to the right", () => {
+test("assistant replies show the subtle Homa sparkle mark and keep actions right-aligned", () => {
+  assert.match(component, /nva-message-mark/);
+  assert.match(component, /\.nva-message-actions\{justify-content:flex-end!important;direction:ltr!important/);
   assert.doesNotMatch(component, /nva-message-avatar/);
   assert.ok(component.includes("justify-content:flex-end!important;direction:ltr!important"));
   assert.ok(component.includes("nva-new-chat-trigger{width:48px!important;height:48px!important"));
