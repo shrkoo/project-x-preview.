@@ -817,6 +817,9 @@ export default function NovyraAssistantCenter(props: Props) {
   function stopDictation() {
     isRecordingRef.current = false;
     try { recognitionRef.current?.stop(); } catch { /* already stopped */ }
+    mediaStreamRef.current?.getTracks().forEach(track => track.stop()); mediaStreamRef.current = null;
+    if (waveformFrameRef.current !== null) cancelAnimationFrame(waveformFrameRef.current);
+    waveformFrameRef.current = null; audioContextRef.current?.close().catch(() => undefined); audioContextRef.current = null; analyserRef.current = null;
     setIsRecording(false); setVoiceMode(true);
   }
   function discardDictation() {
