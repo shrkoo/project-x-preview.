@@ -1749,8 +1749,8 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
     const match=dataUrl.match(/^data:audio\/[^;,]+(?:;[^,]*)?;base64,([A-Za-z0-9+/=]+)$/);
     if(!allowed.includes(mime)||!match||match[1].length>14_000_000) return fail("فایل صوتی معتبر نیست یا بیش از حد بزرگ است.",413);
     const day=new Date().toISOString().slice(0,10);
-    const usage=await db.prepare("INSERT INTO ai_daily_usage (user_id,usage_day,request_count,updated_at) VALUES (?,?,1,CURRENT_TIMESTAMP) ON CONFLICT(user_id,usage_day) DO UPDATE SET request_count=request_count+1,updated_at=CURRENT_TIMESTAMP WHERE request_count<30 RETURNING request_count").bind(user.id,day).first();
-    if(!usage) return fail("سهمیه روزانه دستیار هوشمند به پایان رسیده است.",429);
+    const usage=await db.prepare("INSERT INTO ai_daily_usage (user_id,usage_day,request_count,updated_at) VALUES (?,?,1,CURRENT_TIMESTAMP) ON CONFLICT(user_id,usage_day) DO UPDATE SET request_count=request_count+1,updated_at=CURRENT_TIMESTAMP RETURNING request_count").bind(user.id,day).first();
+    if(!usage) return fail("ثبت میزان استفادهٔ دستیار ناموفق بود؛ دوباره تلاش کن.",503);
     try {
       const binary=atob(match[1]), bytes=new Uint8Array(binary.length);
       for(let i=0;i<binary.length;i++) bytes[i]=binary.charCodeAt(i);
@@ -1793,7 +1793,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
         detectedLanguage=result?.language||detectedLanguage;
       }
       if(!textValue) return fail("گفتار قابل تشخیصی دریافت نشد.",422);
-      return json({text:textValue,language:detectedLanguage,provider:xaiKey?"xai":groqKey?"groq":"workers-ai",remainingToday:Math.max(0,30-Number(usage.request_count||1))});
+      return json({text:textValue,language:detectedLanguage,provider:xaiKey?"xai":groqKey?"groq":"workers-ai",usageCount:Number(usage.request_count||1)});
     } catch(error) {
       console.error("novyra-groq-stt-failure",String(error?.message||error).slice(0,160));
       return fail("تبدیل گفتار به متن موقتاً ناموفق بود.",502);
@@ -1808,8 +1808,8 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
     if(textValue.length>(xaiKey?5000:200)) return fail("متن برای سرویس صوتی بیش از حد طولانی است.",413);
     if(body?.language!=="en"&&!xaiKey) return fail("برای فارسی و کردی، پخش صدای دستگاه استفاده می‌شود.",501);
     const day=new Date().toISOString().slice(0,10);
-    const usage=await db.prepare("INSERT INTO ai_daily_usage (user_id,usage_day,request_count,updated_at) VALUES (?,?,1,CURRENT_TIMESTAMP) ON CONFLICT(user_id,usage_day) DO UPDATE SET request_count=request_count+1,updated_at=CURRENT_TIMESTAMP WHERE request_count<30 RETURNING request_count").bind(user.id,day).first();
-    if(!usage) return fail("سهمیه روزانه دستیار هوشمند به پایان رسیده است.",429);
+    const usage=await db.prepare("INSERT INTO ai_daily_usage (user_id,usage_day,request_count,updated_at) VALUES (?,?,1,CURRENT_TIMESTAMP) ON CONFLICT(user_id,usage_day) DO UPDATE SET request_count=request_count+1,updated_at=CURRENT_TIMESTAMP RETURNING request_count").bind(user.id,day).first();
+    if(!usage) return fail("ثبت میزان استفادهٔ دستیار ناموفق بود؛ دوباره تلاش کن.",503);
     try {
       if(xaiKey) {
         const language=String(body?.language||"auto").slice(0,16);
@@ -1822,7 +1822,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
         const audioBytes=new Uint8Array(await response.arrayBuffer());
         let binary="";
         for(let i=0;i<audioBytes.length;i+=0x8000) binary+=String.fromCharCode(...audioBytes.subarray(i,i+0x8000));
-        return json({audio:btoa(binary),contentType:response.headers.get("content-type")||"audio/mpeg",provider:"xai",remainingToday:Math.max(0,30-Number(usage.request_count||1))});
+        return json({audio:btoa(binary),contentType:response.headers.get("content-type")||"audio/mpeg",provider:"xai",usageCount:Number(usage.request_count||1)});
       }
       const response=await fetch("https://api.groq.com/openai/v1/audio/speech",{
         method:"POST",
@@ -1837,7 +1837,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
       const audioBytes=new Uint8Array(await response.arrayBuffer());
       let binary="";
       for(let i=0;i<audioBytes.length;i+=0x8000) binary+=String.fromCharCode(...audioBytes.subarray(i,i+0x8000));
-      return json({audio:btoa(binary),contentType:response.headers.get("content-type")||"audio/wav",remainingToday:Math.max(0,30-Number(usage.request_count||1))});
+      return json({audio:btoa(binary),contentType:response.headers.get("content-type")||"audio/wav",usageCount:Number(usage.request_count||1)});
     } catch(error) {
       console.error("novyra-groq-tts-failure",String(error?.message||error).slice(0,160));
       return fail("تولید صدای پاسخ موقتاً ناموفق بود.",502);
@@ -1855,8 +1855,8 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
     const messages=safeMessages.map(item=>({role:item.role,content:item.content}));
     const lastUser=messages.length-1;
     const day=new Date().toISOString().slice(0,10);
-    const usage=await db.prepare("INSERT INTO ai_daily_usage (user_id,usage_day,request_count,updated_at) VALUES (?,?,1,CURRENT_TIMESTAMP) ON CONFLICT(user_id,usage_day) DO UPDATE SET request_count=request_count+1,updated_at=CURRENT_TIMESTAMP WHERE request_count<30 RETURNING request_count").bind(user.id,day).first();
-    if(!usage) return fail("سهمیه روزانه دستیار هوشمند به پایان رسیده است.",429);
+    const usage=await db.prepare("INSERT INTO ai_daily_usage (user_id,usage_day,request_count,updated_at) VALUES (?,?,1,CURRENT_TIMESTAMP) ON CONFLICT(user_id,usage_day) DO UPDATE SET request_count=request_count+1,updated_at=CURRENT_TIMESTAMP RETURNING request_count").bind(user.id,day).first();
+    if(!usage) return fail("ثبت میزان استفادهٔ دستیار ناموفق بود؛ دوباره تلاش کن.",503);
     const xaiFileInputs=[];
     let imageCount=0;
     for(const item of rawAttachments) {
@@ -2112,7 +2112,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
         return fail("کلید xAI/Groq یا سرویس جایگزین هوش مصنوعی روی Worker تنظیم نشده است.",503);
       }
       if(!reply) throw new Error("empty_ai_response");
-      return json({reply,remainingToday:Math.max(0,30-Number(usage.request_count||1)),provider:xaiKey?"xai":groqKey?"groq":"workers-ai",draft:expenseDraft});
+      return json({reply,usageCount:Number(usage.request_count||1),provider:xaiKey?"xai":groqKey?"groq":"workers-ai",draft:expenseDraft});
     } catch(error) {
       console.error("novyra-ai-inference-error",String(error?.message||error).slice(0,160));
       return fail("پاسخ‌گویی هوش مصنوعی موقتاً ناموفق بود. دوباره تلاش کن.",502);
