@@ -73,7 +73,7 @@ test("temporary chat intro and personalization are present and temporary chats a
   assert.doesNotMatch(temporarySender, /setConversations|localStorage|\/ai\/conversations/);
 });
 
-test("voice uses existing STT and TTS endpoints without browser speech APIs", () => {
+test("voice input uses STT and TTS endpoints; message read-aloud has a device voice fallback", () => {
   assert.match(component, /"\/ai\/stt"/);
   assert.match(component, /"\/ai\/tts"/);
   assert.match(component, /nva-voice-fullscreen/);
@@ -82,7 +82,7 @@ test("voice uses existing STT and TTS endpoints without browser speech APIs", ()
   assert.match(component, /صحبت می‌کنم/);
   assert.match(component, /endVoiceMode/);
   assert.doesNotMatch(component, /webkitSpeechRecognition|SpeechRecognition/);
-  assert.match(component, /speechSynthesis\.speak\(utterance\)/);
+  assert.match(component, /speech\.speak\(utterance\)/);
   assert.match(component, /speechSynthesis\.cancel\(\)/);
   assert.match(component, /utterance\.lang = en \? "en-US" : \(props\.language === "ku" \? "ku-TR" : "fa-IR"\)/);
   assert.match(component, /microphoneAvailable &&/);
