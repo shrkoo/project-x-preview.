@@ -10,7 +10,6 @@ import {
 import { apiRequest } from "../lib/api";
 import { buildAssistantFinanceContext, type AssistantAccount, type AssistantTransaction } from "../lib/assistant-context";
 import { buildOfflineAccountingReply, toLatinDigits } from "../lib/assistant-offline";
-import { profilePreferences, readRegionalPreferences } from "../lib/regional-preferences";
 
 type ExpenseDraft = { kind: "expense"; title: string; amount: number; date: string; category: string; account?: string; note?: string };
 type ChatMessage = { id: string; role: "user" | "assistant"; content: string; createdAt: number; draft?: ExpenseDraft };
@@ -364,11 +363,10 @@ export default function NovyraAssistantCenter(props: Props) {
     for (const stage of stages) { setDeepStage(stage); await new Promise(resolve => window.setTimeout(resolve, 190)); }
   }
   function getFinancialContext() {
-    const regional = readRegionalPreferences(profilePreferences("US"));
     return buildAssistantFinanceContext({
       accountType: props.accountType, currency: props.currency, items: props.items, accounts: props.accounts, now: new Date(),
       periodStart: props.periodStart, periodEnd: props.periodEnd, asOfDate: props.asOfDate,
-      calendar: regional.calendar, dateFormat: regional.dateFormat
+      calendar: "gregorian", dateFormat: "YYYY-MM-DD"
     });
   }
 
@@ -400,8 +398,7 @@ export default function NovyraAssistantCenter(props: Props) {
     } catch { setProjects([]); setAssistantStyle("balanced"); setAssistantPersona("professional"); setAssistantMemory(""); setAssistantTheme("dark"); setAssistantThemeReadyKey(assistantThemeKey); }
     setAssistantStorageReadyKey(preferencesKey);
     setCloudSyncStatus("offline");
-    setCloudHistoryReadyKey(storageKey);
-    return () => { cancelled = true; };    return () => { cancelled = true; };
+    setCloudHistoryReadyKey(storageKey);    return () => { cancelled = true; };
   }, [props.accountId, props.accountType, projectsKey, preferencesKey, assistantThemeKey, storageKey]);
 
   useEffect(() => {
