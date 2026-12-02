@@ -173,29 +173,6 @@ export function buildOfflineAccountingReply(prompt: string, context: OfflineFina
     return "برای محاسبه حقوق، مبلغ پایه، مزایا، کسورات و تعداد کارکنان را وارد کن.";
   }
 
-  const financeReply = labeledFinanceReply(text, values, currency);
-  if (financeReply) return financeReply;
-
-  if (/موجودی|مانده حساب|حساب.?ها/.test(text)) {
-    if (accounts.length) {
-      const total = accounts.reduce((sum, account) => sum + Number(account.balance), 0);
-      return "خلاصه موجودی حساب‌ها:\n"
-        + accounts.map(account => "- " + account.name + ": " + money(Number(account.balance), currency)).join("\n")
-        + "\nجمع موجودی حساب‌ها: " + money(total, currency);
-    }
-    return "اطلاعات موجودی حساب‌ها در این گفتگو در دسترس نیست. نام هر حساب و مانده آن را بفرست تا جمع کل را محاسبه کنم.";
-  }
-
-  if (/ثبت سند|ثبت هزینه|پیش.?نویس سند|پیش.?نویس هزینه/.test(text)) {
-    return "برای آماده‌کردن پیش‌نویس سند، این اطلاعات را وارد کن:\n"
-      + "1. شرح معامله یا نام طرف حساب\n"
-      + "2. مبلغ و واحد پول\n"
-      + "3. تاریخ\n"
-      + "4. حساب بدهکار و حساب بستانکار\n"
-      + "5. دسته‌بندی یا مرکز هزینه\n\n"
-      + "پس از دریافت اطلاعات، توازن بدهکار و بستانکار را بررسی می‌کنم. هیچ سندی بدون تأیید تو ثبت نمی‌شود.";
-  }
-
   if (/فاکتور|صورتحساب/.test(text)) {
     const subtotal = labeledAmount(text, "جمع اقلام|جمع ردیف.?ها|مبلغ کالاها|مبلغ پایه|جمع قبل از مالیات");
     const statedDiscount = labeledAmount(text, "تخفیف|کسورات");
@@ -228,6 +205,31 @@ export function buildOfflineAccountingReply(prompt: string, context: OfflineFina
     }
     return reply;
   }
+
+  const financeReply = labeledFinanceReply(text, values, currency);
+  if (financeReply) return financeReply;
+
+  if (/موجودی|مانده حساب|حساب.?ها/.test(text)) {
+    if (accounts.length) {
+      const total = accounts.reduce((sum, account) => sum + Number(account.balance), 0);
+      return "خلاصه موجودی حساب‌ها:\n"
+        + accounts.map(account => "- " + account.name + ": " + money(Number(account.balance), currency)).join("\n")
+        + "\nجمع موجودی حساب‌ها: " + money(total, currency);
+    }
+    return "اطلاعات موجودی حساب‌ها در این گفتگو در دسترس نیست. نام هر حساب و مانده آن را بفرست تا جمع کل را محاسبه کنم.";
+  }
+
+  if (/ثبت سند|ثبت هزینه|پیش.?نویس سند|پیش.?نویس هزینه/.test(text)) {
+    return "برای آماده‌کردن پیش‌نویس سند، این اطلاعات را وارد کن:\n"
+      + "1. شرح معامله یا نام طرف حساب\n"
+      + "2. مبلغ و واحد پول\n"
+      + "3. تاریخ\n"
+      + "4. حساب بدهکار و حساب بستانکار\n"
+      + "5. دسته‌بندی یا مرکز هزینه\n\n"
+      + "پس از دریافت اطلاعات، توازن بدهکار و بستانکار را بررسی می‌کنم. هیچ سندی بدون تأیید تو ثبت نمی‌شود.";
+  }
+
+
 
   const arithmetic = arithmeticReply(text, values, currency);
   if (arithmetic) return arithmetic;
