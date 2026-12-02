@@ -356,7 +356,7 @@ export default function NovyraAssistantCenter(props: Props) {
         }
         const merged = Array.from(byId.values()).sort((a,b)=>b.updatedAt-a.updatedAt).slice(0,100);
         setConversations(merged);
-        setActiveId(merged[0]?.id || null);
+        setActiveId(null);
         if (Array.isArray(remote.projects)) {
           const projectMap = new Map<string, AssistantProject>();
           for (const project of localProjects) projectMap.set(project.id, project);
@@ -436,7 +436,7 @@ export default function NovyraAssistantCenter(props: Props) {
     if (!viewport || !root) return;
     const updateKeyboardInset = () => {
       const keyboardInset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
-      root.style.setProperty("--nva-composer-bottom", keyboardInset > 120 ? "12px" : "76px");
+      root.style.setProperty("--nva-keyboard-inset", keyboardInset > 120 ? `${keyboardInset}px` : "0px");
     };
     viewport.addEventListener("resize", updateKeyboardInset);
     viewport.addEventListener("scroll", updateKeyboardInset);
@@ -444,7 +444,7 @@ export default function NovyraAssistantCenter(props: Props) {
     return () => {
       viewport.removeEventListener("resize", updateKeyboardInset);
       viewport.removeEventListener("scroll", updateKeyboardInset);
-      root.style.removeProperty("--nva-composer-bottom");
+      root.style.removeProperty("--nva-keyboard-inset");
     };
   }, []);
 
@@ -456,7 +456,7 @@ export default function NovyraAssistantCenter(props: Props) {
 
   function startNewChat() {
     abortRef.current?.abort();
-    setActiveId(null); setDraft(""); setError(""); setRetryPrompt(""); setSending(false); setHistoryOpen(false);
+    setActiveId(null); setDraft(""); setError(""); setRetryPrompt(""); setSending(false); setHistoryOpen(false); setDrawerOpen(false); setSettingsOpen(false); setAttachments([]);
   }
 
   async function sendMessage(raw: string, retry = false, baseOverride?: ChatMessage[], sendAttachments: PendingAttachment[] = []) {
@@ -735,7 +735,7 @@ export default function NovyraAssistantCenter(props: Props) {
     catch { setError(en ? "Copy is not available in this browser." : "امکان کپی در این مرورگر فراهم نیست."); }
   }
 
-  const quickQuestions = actions.slice(0, 4).map(action => action.title);
+  const quickQuestions = en ? ["Review an invoice and extract its items", "Record this expense", "Categorize this month’s expenses", "Why do I have less money left this month?"] : ["فاکتور را نگاه کن و اقلامش را استخراج کن", "این هزینه را در حساب ثبت کن", "هزینه‌های این ماه را دسته‌بندی کن", "چرا این ماه پول کمتری برایم مانده؟"];
   const recent = conversations.slice().sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 3);
   const filteredHistory = conversations.filter(item => !historySearch.trim() || (item.title + " " + item.messages.map(m => m.content).join(" ")).toLowerCase().includes(historySearch.toLowerCase()));
   const grouped = [
@@ -748,47 +748,37 @@ export default function NovyraAssistantCenter(props: Props) {
   const composer = (
     <form className="nva-composer nva-composer-fixed nva-composer-section" onSubmit={submit}>
       <label className="nva-sr-only" htmlFor="nva-message">{en ? "Message Homa" : "پیام به هما"}</label>
-      <textarea id="nva-message" ref={textareaRef} value={draft} onChange={event => setDraft(event.target.value)}
-        placeholder={copy.input} rows={1} maxLength={4000} disabled={sending} />
-      {attachments.length > 0 && <div className="nva-pending-attachments">{attachments.map(item => <span key={item.id}><FileText size={13}/>{item.name}<button type="button" onClick={() => setAttachments(current => current.filter(file => file.id !== item.id))} aria-label={en ? "Remove attachment" : "حذف پیوست"}><X size={13}/></button></span>)}</div>}
       <input ref={fileInputRef} className="nva-file-input" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple onChange={event => void handleFiles(event.target.files)}/>
-      <button type="button" className="nva-attach" onClick={() => fileInputRef.current?.click()} disabled={sending} aria-label={en ? "Add image, invoice or PDF" : "افزودن تصویر، فاکتور یا PDF"} title={en ? "Add image, invoice or PDF" : "افزودن تصویر، فاکتور یا PDF"}><Plus size={21}/></button>
-      <button type="button" onClick={() => void startDictation()} disabled={sending} aria-label={isRecording ? (en ? "Stop recording" : "توقف ضبط") : (en ? "Voice input" : "ورودی صوتی")} title={isRecording ? (en ? "Stop recording" : "توقف ضبط") : (en ? "Voice input" : "ورودی صوتی")} className={isRecording ? "nva-mic is-recording" : "nva-mic"}><Mic size={18}/></button>
-      <button type="submit" className="nva-send" disabled={(!draft.trim() && !attachments.length) || sending} aria-label={copy.send} title={copy.send}>
-        {sending ? <span className="nva-spinner" aria-hidden="true"/> : <Send size={19}/>}
-      </button>
+      <button type="button" className="nva-attach" onClick={() => fileInputRef.current?.click()} disabled={sending} aria-label={en ? "Add image, invoice or PDF" : "افزودن عکس، فایل یا PDF"} title={en ? "Add image, file or PDF" : "افزودن عکس، فایل یا PDF"}><Plus size={21}/></button>
+      <textarea id="nva-message" ref={textareaRef} value={draft} onChange={event => { setDraft(event.target.value); event.currentTarget.style.height = "auto"; event.currentTarget.style.height = Math.min(event.currentTarget.scrollHeight, 120) + "px"; }}
+        placeholder={en ? "Ask Homa AI…" : "از هما AI بپرس…"} rows={1} maxLength={4000} disabled={sending} />
+      <button type="button" onClick={() => void startDictation()} disabled={sending} aria-label={isRecording ? (en ? "Stop microphone" : "توقف میکروفون") : (en ? "Microphone" : "میکروفون")} title={isRecording ? (en ? "Stop microphone" : "توقف میکروفون") : (en ? "Microphone" : "میکروفون")} className={isRecording ? "nva-mic is-recording" : "nva-mic"}><Mic size={18}/></button>
+      {draft.trim() || attachments.length ? (
+        <button type="submit" className="nva-send" disabled={sending} aria-label={copy.send} title={copy.send}>
+          {sending ? <span className="nva-spinner" aria-hidden="true"/> : <Send size={18}/>}
+        </button>
+      ) : (
+        <button type="button" className="nva-voice-chat" onClick={() => void startDictation()} disabled={sending || isRecording} aria-label={en ? "Voice conversation" : "مکالمه صوتی"} title={en ? "Voice conversation" : "مکالمه صوتی"}><Mic size={18}/></button>
+      )}
+      {attachments.length > 0 && <div className="nva-pending-attachments">{attachments.map(item => <span key={item.id}><FileText size={13}/>{item.name}<button type="button" onClick={() => setAttachments(current => current.filter(file => file.id !== item.id))} aria-label={en ? "Remove attachment" : "حذف پیوست"}><X size={13}/></button></span>)}</div>}
     </form>
   );
 
   return (
-    <section className={"nva-page" + (activeId ? " is-chatting" : "")} dir={props.direction} lang={props.language}>
-      <header className="nva-heading nva-heading-redesign">
-        <button type="button" className="nva-menu-trigger" onClick={() => setDrawerOpen(true)} aria-label={en ? "Open Homa AI menu" : "باز کردن منوی هما AI"}><Menu size={21}/></button>
-        <div className="nva-heading-brand">
-          <span className="nva-brand-icon"><Sparkles size={21}/></span>
-          <div className="nva-heading-copy"><h1>Homa AI</h1><p>{en ? "Your intelligent finance assistant" : "دستیار هوشمند مالی و حسابداری"}</p></div>
-        </div>
+    <section className={"nva-page nva-fullscreen" + (activeId ? " is-chatting" : "") + (draft.trim() ? " has-draft" : "")} dir={props.direction} lang={props.language}>
+      <header className="nva-heading nva-heading-redesign nva-mobile-topbar">
+        <button type="button" className="nva-menu-trigger nva-round-top-action" onClick={() => setDrawerOpen(true)} aria-label={en ? "Open menu" : "باز کردن منو"}><Menu size={20}/></button>
         <button type="button" className="nva-plus-trigger" onClick={props.onUpgrade}><Sparkles size={16}/>{en ? "Get Plus" : "دریافت Plus"}</button>
-        <button type="button" className="nva-new-chat-trigger" onClick={startNewChat} aria-label={en ? "New conversation" : "گفتگوی جدید"} title={en ? "New conversation" : "گفتگوی جدید"}><Pencil size={18}/></button>
+        <button type="button" className="nva-new-chat-trigger nva-round-top-action" onClick={startNewChat} aria-label={en ? "New conversation" : "گفتگوی جدید"} title={en ? "New conversation" : "گفتگوی جدید"}><Pencil size={18}/></button>
+        <button type="button" className="nva-back-trigger nva-round-top-action" onClick={() => { const homeButton = document.querySelector<HTMLButtonElement>(".homai-header-brand"); if (homeButton) homeButton.click(); else if (window.history.length > 1) window.history.back(); }} aria-label={en ? "Back to home" : "بازگشت به خانه"} title={en ? "Back" : "بازگشت"}><ArrowRight size={18}/></button>
       </header>
 
       {!activeId ? (
         <>
-          <section className="nva-home-hero">
-            <span className="nva-home-kicker"><Sparkles size={15}/>{en ? "FINANCIAL INTELLIGENCE" : "هوشمندی در هر تصمیم مالی"}</span>
-            <h2>{en ? "What would you like to work on?" : "امروز در چه کاری کمکت کنم؟"}</h2>
-
-            <div className="nva-home-context">
-              <span><Wallet size={14}/>{financeSummary.balanceCount} {en ? "accounts" : "حساب"}</span>
-              <span><ReceiptText size={14}/>{financeSummary.transactionCount} {en ? "transactions this period" : "تراکنش در این دوره"}</span>
-            </div>
-          </section>
-          <section className="nva-home-prompts" aria-label={en ? "Suggested finance questions" : "پیشنهادهای حسابداری"}>
-            <div className="nva-home-prompts-title">{en ? "Accounting suggestions" : "پیشنهادهای حسابداری"}</div>
-            {quickQuestions.map((question,index) => <button key={question} type="button" onClick={() => void sendMessage(actions[index].prompt)} disabled={sending}>
-              <span className="nva-home-prompt-icon">{index===0?<ChartNoAxesCombined size={17}/>:index===1?<Wallet size={17}/>:<ReceiptText size={17}/>}</span>
+          <section className="nva-home-prompts nva-accounting-suggestions" aria-label={en ? "Accounting suggestions" : "پیشنهادهای حسابداری"}>
+            {quickQuestions.map((question,index) => <button key={question} type="button" onClick={() => void sendMessage(question)} disabled={sending}>
+              <span className="nva-home-prompt-icon">{index===0?<ReceiptText size={20}/>:index===1?<Wallet size={20}/>:index===2?<ChartNoAxesCombined size={20}/>:<TrendingDown size={20}/>}</span>
               <span>{question}</span>
-              {props.direction === "rtl" ? <ArrowLeft size={15}/> : <ArrowRight size={15}/>}
             </button>)}
           </section>
         </>
