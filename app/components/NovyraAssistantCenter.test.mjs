@@ -70,10 +70,10 @@ test("assistant exposes real attachment, voice, project and settings controls", 
   ]) assert.ok(component.includes(marker), `Missing assistant capability: ${marker}`);
 });
 
-test("assistant sends attachments with the current message and persists only attachment names", () => {
-  assert.match(component, /attachments: sendAttachments\.map\(\(\{ name, mime, dataUrl, text \}\)/);
+test("assistant file previews stay local and never enter chat history or the AI request", () => {
   assert.match(component, /displayContent = userPrompt \+ \(sendAttachments\.length/);
-  assert.match(component, /messages: item\.messages\s*\.filter/);
+  assert.doesNotMatch(component, /attachments: sendAttachments\.map/);
+  assert.match(component, /reader\.readAsDataURL\(file\)/);
   assert.doesNotMatch(component.slice(component.indexOf("function readConversations"), component.indexOf("function dayGroup")), /dataUrl/);
 });
 
@@ -304,7 +304,7 @@ test("assistant back and edge-swipe navigation closes overlays before returning 
   assert.match(component, /else returnToApp\(\)/);
   assert.match(component, /const homeButton = document\.querySelector<HTMLButtonElement>\("\.homai-header-brand"\)/);
 });
-test("assistant home shows only four exact accounting prompts and a compact composer", () => {
+test("assistant home shows four data-aware prompts and a compact composer", () => {
   for (const prompt of ["فاکتور را نگاه کن و اقلامش را استخراج کن","این هزینه را در حساب ثبت کن","هزینه‌های این ماه را دسته‌بندی کن","چرا این ماه پول کمتری برایم مانده؟"]) assert.ok(component.includes(prompt));
   assert.match(component, /financeSummary\.transactionCount === 0 \? props\.onAddTransaction\(\) : void sendMessage\(question\)/);
   assert.match(component, /nva-voice-chat/);
