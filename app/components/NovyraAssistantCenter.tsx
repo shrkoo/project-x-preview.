@@ -727,7 +727,7 @@ export default function NovyraAssistantCenter(props: Props) {
     catch { setError(en ? "Copy is not available in this browser." : "امکان کپی در این مرورگر فراهم نیست."); }
   }
 
-  const quickQuestions = actions.slice(0, 3).map(action => action.title);
+  const quickQuestions = actions.slice(0, 4).map(action => action.title);
   const recent = conversations.slice().sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 3);
   const filteredHistory = conversations.filter(item => !historySearch.trim() || (item.title + " " + item.messages.map(m => m.content).join(" ")).toLowerCase().includes(historySearch.toLowerCase()));
   const grouped = [
@@ -745,7 +745,7 @@ export default function NovyraAssistantCenter(props: Props) {
       {attachments.length > 0 && <div className="nva-pending-attachments">{attachments.map(item => <span key={item.id}><FileText size={13}/>{item.name}<button type="button" onClick={() => setAttachments(current => current.filter(file => file.id !== item.id))} aria-label={en ? "Remove attachment" : "حذف پیوست"}><X size={13}/></button></span>)}</div>}
       <input ref={fileInputRef} className="nva-file-input" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple onChange={event => void handleFiles(event.target.files)}/>
       <button type="button" className="nva-attach" onClick={() => fileInputRef.current?.click()} disabled={sending} aria-label={en ? "Add image, invoice or PDF" : "افزودن تصویر، فاکتور یا PDF"} title={en ? "Add image, invoice or PDF" : "افزودن تصویر، فاکتور یا PDF"}><Plus size={21}/></button>
-      <button type="button" onClick={() => void startDictation()} disabled={sending} aria-label={isRecording ? (en ? "Stop recording" : "توقف ضبط") : (en ? "Start voice chat" : "شروع گفتگوی صوتی")} title={isRecording ? (en ? "Stop recording" : "توقف ضبط") : (en ? "Start voice chat" : "شروع گفتگوی صوتی")} className={isRecording ? "nva-mic is-recording" : "nva-mic"}><Mic size={18}/></button>
+      <button type="button" onClick={() => void startDictation()} disabled={sending} aria-label={isRecording ? (en ? "Stop recording" : "توقف ضبط") : (en ? "Voice input" : "ورودی صوتی")} title={isRecording ? (en ? "Stop recording" : "توقف ضبط") : (en ? "Voice input" : "ورودی صوتی")} className={isRecording ? "nva-mic is-recording" : "nva-mic"}><Mic size={18}/></button>
       <button type="submit" className="nva-send" disabled={(!draft.trim() && !attachments.length) || sending} aria-label={copy.send} title={copy.send}>
         {sending ? <span className="nva-spinner" aria-hidden="true"/> : <Send size={19}/>}
       </button>
@@ -768,14 +768,14 @@ export default function NovyraAssistantCenter(props: Props) {
           <section className="nva-home-hero">
             <span className="nva-home-kicker"><Sparkles size={15}/>{en ? "FINANCIAL INTELLIGENCE" : "هوشمندی در هر تصمیم مالی"}</span>
             <h2>{en ? "What would you like to work on?" : "امروز در چه کاری کمکت کنم؟"}</h2>
-            <p>{en ? "Ask about your accounts, review an invoice, or understand your business numbers." : "درباره حساب‌هایت بپرس، فاکتور و رسیدت را بررسی کن یا وضعیت مالی کسب‌وکارت را بهتر بشناس."}</p>
+
             <div className="nva-home-context">
               <span><Wallet size={14}/>{financeSummary.balanceCount} {en ? "accounts" : "حساب"}</span>
               <span><ReceiptText size={14}/>{financeSummary.transactionCount} {en ? "transactions this period" : "تراکنش در این دوره"}</span>
             </div>
           </section>
           <section className="nva-home-prompts" aria-label={en ? "Suggested finance questions" : "پیشنهادهای حسابداری"}>
-            <div className="nva-home-prompts-title">{en ? "Try asking" : "می‌توانی این‌ها را بپرسی"}</div>
+            <div className="nva-home-prompts-title">{en ? "Accounting suggestions" : "پیشنهادهای حسابداری"}</div>
             {quickQuestions.map((question,index) => <button key={question} type="button" onClick={() => void sendMessage(actions[index].prompt)} disabled={sending}>
               <span className="nva-home-prompt-icon">{index===0?<ChartNoAxesCombined size={17}/>:index===1?<Wallet size={17}/>:<ReceiptText size={17}/>}</span>
               <span>{question}</span>
@@ -785,13 +785,8 @@ export default function NovyraAssistantCenter(props: Props) {
         </>
       ) : (
         <>
-          <div className="nva-chat-toolbar">
-            <button type="button" onClick={startNewChat}><Plus size={15}/>{copy.newChat}</button>
-            <button type="button" onClick={() => setHistoryOpen(true)}><History size={15}/>{copy.history}</button>
-          </div>
-          <section className="nva-chat-panel" aria-label={en ? "Conversation" : "گفتگو"}>
-            <div className="nva-chat-topline"><span><Sparkles size={15}/>{activeConversation?.title || copy.title}</span><span>{messages.length} {en ? "messages" : "پیام"}</span></div>
-            <div className="nva-chat-messages" ref={scrollRef} role="log" aria-live="polite">
+           <section className="nva-chat-panel" aria-label={en ? "Conversation" : "گفتگو"}>
+             <div className="nva-chat-messages" ref={scrollRef} role="log" aria-live="polite">
               {messages.length === 0 && <p className="nva-chat-empty">{copy.noMessages}</p>}
               {messages.map(message => (
                 <article key={message.id} className={"nva-message " + (message.role === "user" ? "from-user" : "from-assistant")}>
@@ -802,8 +797,7 @@ export default function NovyraAssistantCenter(props: Props) {
                         <b className="nva-answer-label">{copy.result}</b>
                         <div className="nva-message-content">{message.content}</div>
                         {message.draft && <div className="nva-expense-draft"><div><b>{en ? "Expense draft" : "پیش‌نویس هزینه"}</b><strong>{message.draft.amount.toLocaleString(en ? "en-US" : "fa-IR")} {props.currency}</strong></div><p>{message.draft.title} · {message.draft.category} · {message.draft.date}</p>{message.draft.account && <small>{en ? "Account: " : "حساب: "}{message.draft.account}</small>}<button type="button" onClick={() => props.onAddTransaction(message.draft)}>{en ? "Review in transaction form" : "بازبینی در فرم تراکنش"}</button><small>{en ? "Nothing has been saved yet." : "هنوز هیچ چیزی ثبت نشده است."}</small></div>}
-                        <div className="nva-answer-meta"><b>{copy.method}</b><span>{copy.methodText}</span><b>{copy.source}</b><span>{copy.sourceText}</span><b>{copy.next}</b><span>{copy.nextText}</span></div>
-                      </div>
+                       </div>
                     ) : <div className="nva-message-content">{message.content}</div>}
                     {message.role === "assistant" && <div className="nva-message-actions">
                       <button type="button" onClick={() => void copyMessage(message)}><Copy size={13}/>{lastCopied === message.id ? copy.copied : copy.copy}</button>
@@ -813,13 +807,12 @@ export default function NovyraAssistantCenter(props: Props) {
                   </div>
                 </article>
               ))}
-              {sending && <><div className="nva-thinking"><span className="nva-spinner"/>{copy.thinking}</div><div className="nva-response-skeleton" aria-hidden="true"><i/><i/><i/></div></>}
+              {sending && <div className="nva-thinking" role="status" aria-live="polite"><span className="nva-spinner"/>{copy.thinking}</div>}
               <div className="nva-scroll-anchor"/>
             </div>
           </section>
           {error && <div className="nva-error" role="alert"><span>{error}</span><button type="button" onClick={() => void sendMessage(retryPrompt, true, undefined, retryAttachmentsRef.current)}>{copy.retry}</button></div>}
-          <p className="nva-privacy-note"><ShieldCheck size={15}/>{copy.privacy}</p>
-        </>
+         </>
       )}
 
       {composer}
