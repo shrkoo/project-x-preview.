@@ -689,7 +689,6 @@ export default function NovyraAssistantCenter(props: Props) {
     manualAbortRef.current = true;
     abortRef.current.abort();
     setTypingVisible(false);
-    setSending(false);
   }
 
   function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); if (attachments.length && !attachmentsConfirmed) { setError(en ? "Review and confirm the attachment preview first." : "ابتدا پیش‌نمایش پیوست را بررسی و تأیید کن."); return; } void sendMessage(draft, false, undefined, attachments); }
