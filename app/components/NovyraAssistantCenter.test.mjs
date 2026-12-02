@@ -30,7 +30,7 @@ test("assistant actions use the existing chat service and real workspace context
 });
 
 test("assistant home is a focused Homa AI finance workspace without generic starter cards", () => {
-  for (const selector of ["nva-composer-section", "nva-home-hero", "nva-home-prompts", "nva-chat-panel", "nva-privacy-note"]) {
+  for (const selector of ["nva-composer-section", "nva-home-hero", "nva-home-prompts", "nva-chat-panel"]) {
     assert.ok(component.includes(selector), `Missing page section: ${selector}`);
   }
   assert.match(component, /از Homa AI بپرس/);
@@ -42,6 +42,9 @@ test("assistant home is a focused Homa AI finance workspace without generic star
   assert.doesNotMatch(component, /nva-answer-meta/);
   assert.doesNotMatch(component, /nva-response-skeleton/);
   assert.doesNotMatch(component, /nva-privacy-note/);
+  assert.match(component, /setTimeout\(\(\) => controller\.abort\(\), 30000\)/);
+  assert.match(component, /cause\.name === "AbortError" \? copy\.timeout/);
+  assert.match(component, /finally \{[\s\S]*setSending\(false\)/);
   assert.match(component, /props\.onOpenSettings\(\)/);
   assert.doesNotMatch(component, /nva-quick-section/);
   assert.doesNotMatch(component, /nva-action-grid/);
