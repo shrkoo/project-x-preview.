@@ -454,7 +454,7 @@ export default function NovyraAssistantCenter(props: Props) {
     const content = raw.trim().slice(0, 4000);
     if ((!content && !sendAttachments.length) || sending) return;
     const userPrompt = content || (en ? "Please review the attached file(s) and explain what you can extract." : "لطفاً فایل‌های پیوست‌شده را بررسی کن و اطلاعات قابل استخراج را توضیح بده.");
-    const displayContent = userPrompt + (sendAttachments.length ? "\n\n📎 " + sendAttachments.map(item => item.name).join("، ") : "");
+    const displayContent = userPrompt + (sendAttachments.length ? "\n\n" + sendAttachments.map(item => item.name).join("، ") : "");
     const now = Date.now();
     let conversationId = activeId;
     let conversationMessages = baseOverride || messages;
