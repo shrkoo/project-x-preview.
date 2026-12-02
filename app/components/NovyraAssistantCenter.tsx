@@ -480,6 +480,8 @@ export default function NovyraAssistantCenter(props: Props) {
 
   function returnToApp() {
     setDrawerOpen(false); setHistoryOpen(false); setSettingsOpen(false); setAttachMenuOpen(false);
+    if (window.history.state?.__nvaAssistantOverlay) window.history.replaceState(assistantBaseHistoryStateRef.current, "", window.location.href);
+    if (window.history.state?.__nvaAssistant) window.history.replaceState(assistantEntryHistoryStateRef.current, "", window.location.href);
     const homeButton = document.querySelector<HTMLButtonElement>(".homai-header-brand");
     if (homeButton) homeButton.click();
   }
