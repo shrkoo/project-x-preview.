@@ -129,50 +129,6 @@ export function buildOfflineAccountingReply(prompt: string, context: OfflineFina
   const income = labeledAmount(text, "درآمد|فروش|دریافتی");
   const expense = labeledAmount(text, "هزینه|مخارج|خرج|بهای تمام.?شده");
 
-  if (/مالیات|ارزش افزوده|عوارض/.test(text)) {
-    const rateMatch = text.match(/(\d+(?:\.\d+)?)\s*%/);
-    const rate = rateMatch ? Number(rateMatch[1]) : null;
-    const base = values.find(value => value > 0 && value !== rate);
-    if (rate !== null && base !== undefined) {
-      const tax = base * rate / 100;
-      return "محاسبه مالیات بر اساس نرخ اعلام‌شده:\n"
-        + "مبلغ پایه: " + money(base, currency) + "\n"
-        + "نرخ: " + format(rate) + "%\n"
-        + "مالیات: " + money(tax, currency) + "\n"
-        + "مبلغ نهایی: " + money(base + tax, currency)
-        + "\n\nاین نتیجه فقط بر اساس نرخ واردشده محاسبه شده است.";
-    }
-    return "برای محاسبه مالیات، مبلغ مشمول و نرخ مالیات لازم است. نرخ قانونی را حدس نمی‌زنم.";
-  }
-
-  if (/تراز|ترازنامه|تراز آزمایشی/.test(text)) {
-    const debit = labeledAmount(text, "جمع بدهکار|بدهکار");
-    const credit = labeledAmount(text, "جمع بستانکار|بستانکار");
-    if (debit !== null && credit !== null) {
-      const difference = debit - credit;
-      return "بررسی تراز آزمایشی:\n"
-        + "جمع بدهکار: " + money(debit, currency) + "\n"
-        + "جمع بستانکار: " + money(credit, currency) + "\n"
-        + "اختلاف: " + money(Math.abs(difference), currency) + "\n"
-        + (difference === 0 ? "وضعیت: تراز است." : "وضعیت: تراز نیست؛ ثبت‌ها و مانده حساب‌ها را بررسی کن.");
-    }
-    return "برای بررسی تراز، جمع ستون بدهکار و جمع ستون بستانکار را وارد کن تا اختلاف محاسبه شود.";
-  }
-
-  if (/حقوق|دستمزد|فیش حقوقی/.test(text)) {
-    const salary = labeledAmount(text, "حقوق|دستمزد|خالص دریافتی");
-    const countMatch = text.match(/(?:برای|تعداد)\s*(\d+)\s*(?:نفر|کارمند)/);
-    const count = countMatch ? Number(countMatch[1]) : 1;
-    if (salary !== null) {
-      return "خلاصه حقوق:\n"
-        + "مبلغ هر نفر: " + money(salary, currency) + "\n"
-        + "تعداد افراد: " + count + "\n"
-        + "جمع حقوق: " + money(salary * count, currency);
-    }
-    if (values.length) return "مبالغ حقوق شناسایی‌شده: " + values.map(value => money(value, currency)).join("، ") + "\nبرای جمع دقیق، مشخص کن هر مبلغ مربوط به یک نفر است یا کل حقوق.";
-    return "برای محاسبه حقوق، مبلغ پایه، مزایا، کسورات و تعداد کارکنان را وارد کن.";
-  }
-
   if (/فاکتور|صورتحساب/.test(text)) {
     const subtotal = labeledAmount(text, "جمع اقلام|جمع ردیف.?ها|مبلغ کالاها|مبلغ پایه|جمع قبل از مالیات");
     const statedDiscount = labeledAmount(text, "تخفیف|کسورات");
@@ -227,6 +183,52 @@ export function buildOfflineAccountingReply(prompt: string, context: OfflineFina
       + "4. حساب بدهکار و حساب بستانکار\n"
       + "5. دسته‌بندی یا مرکز هزینه\n\n"
       + "پس از دریافت اطلاعات، توازن بدهکار و بستانکار را بررسی می‌کنم. هیچ سندی بدون تأیید تو ثبت نمی‌شود.";
+  }
+
+
+
+  if (/مالیات|ارزش افزوده|عوارض/.test(text)) {
+    const rateMatch = text.match(/(\d+(?:\.\d+)?)\s*%/);
+    const rate = rateMatch ? Number(rateMatch[1]) : null;
+    const base = values.find(value => value > 0 && value !== rate);
+    if (rate !== null && base !== undefined) {
+      const tax = base * rate / 100;
+      return "محاسبه مالیات بر اساس نرخ اعلام‌شده:\n"
+        + "مبلغ پایه: " + money(base, currency) + "\n"
+        + "نرخ: " + format(rate) + "%\n"
+        + "مالیات: " + money(tax, currency) + "\n"
+        + "مبلغ نهایی: " + money(base + tax, currency)
+        + "\n\nاین نتیجه فقط بر اساس نرخ واردشده محاسبه شده است.";
+    }
+    return "برای محاسبه مالیات، مبلغ مشمول و نرخ مالیات لازم است. نرخ قانونی را حدس نمی‌زنم.";
+  }
+
+  if (/تراز|ترازنامه|تراز آزمایشی/.test(text)) {
+    const debit = labeledAmount(text, "جمع بدهکار|بدهکار");
+    const credit = labeledAmount(text, "جمع بستانکار|بستانکار");
+    if (debit !== null && credit !== null) {
+      const difference = debit - credit;
+      return "بررسی تراز آزمایشی:\n"
+        + "جمع بدهکار: " + money(debit, currency) + "\n"
+        + "جمع بستانکار: " + money(credit, currency) + "\n"
+        + "اختلاف: " + money(Math.abs(difference), currency) + "\n"
+        + (difference === 0 ? "وضعیت: تراز است." : "وضعیت: تراز نیست؛ ثبت‌ها و مانده حساب‌ها را بررسی کن.");
+    }
+    return "برای بررسی تراز، جمع ستون بدهکار و جمع ستون بستانکار را وارد کن تا اختلاف محاسبه شود.";
+  }
+
+  if (/حقوق|دستمزد|فیش حقوقی/.test(text)) {
+    const salary = labeledAmount(text, "حقوق|دستمزد|خالص دریافتی");
+    const countMatch = text.match(/(?:برای|تعداد)\s*(\d+)\s*(?:نفر|کارمند)/);
+    const count = countMatch ? Number(countMatch[1]) : 1;
+    if (salary !== null) {
+      return "خلاصه حقوق:\n"
+        + "مبلغ هر نفر: " + money(salary, currency) + "\n"
+        + "تعداد افراد: " + count + "\n"
+        + "جمع حقوق: " + money(salary * count, currency);
+    }
+    if (values.length) return "مبالغ حقوق شناسایی‌شده: " + values.map(value => money(value, currency)).join("، ") + "\nبرای جمع دقیق، مشخص کن هر مبلغ مربوط به یک نفر است یا کل حقوق.";
+    return "برای محاسبه حقوق، مبلغ پایه، مزایا، کسورات و تعداد کارکنان را وارد کن.";
   }
 
 
