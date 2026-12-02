@@ -1,0 +1,98 @@
+export type AssistantTransaction = {
+  title?: string;
+  category?: string;
+  amount: number;
+  kind: "income" | "expense" | "transfer";
+  date: string;
+  account?: string;
+  fromAccount?: string;
+  toAccount?: string;
+};
+export type AssistantAccount = { name: string; balance: number };
+type AssistantContextInput = {
+  accountType: "personal" | "business";
+  currency: string;
+  items: AssistantTransaction[];
+  accounts: AssistantAccount[];
+  now?: Date;
+  maxTransactions?: number;
+  periodStart?: string;
+  periodEnd?: string;
+  asOfDate?: string;
+  calendar?: string;
+  dateFormat?: string;
+};
+function validDate(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(value + "T12:00:00Z");
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+function amountOf(value: unknown): number {
+  const amount = Number(value);
+  return Number.isFinite(amount) && amount > 0 ? amount : 0;
+}
+export function buildAssistantFinanceContext(input: AssistantContextInput): string {
+  const now = input.now || new Date();
+  const fallbackMonth = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0");
+  const periodStart = validDate(input.periodStart) ? input.periodStart : fallbackMonth + "-01";
+  const periodEnd = validDate(input.periodEnd) ? input.periodEnd : fallbackMonth + "-" + String(new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()).padStart(2, "0");
+  const inCurrentPeriod = (date: string) => date >= periodStart && date <= periodEnd;
+  const monthKey = periodStart === fallbackMonth + "-01" ? fallbackMonth : periodStart + "…" + periodEnd;
+  const cleanItems = (Array.isArray(input.items) ? input.items : [])
+    .filter(item => item && validDate(item.date) && ["income", "expense", "transfer"].includes(item.kind))
+    .map(item => ({
+      date: item.date,
+      kind: item.kind,
+      amount: amountOf(item.amount),
+      title: String(item.title || "").trim().slice(0, 72),
+      category: String(item.category || "").trim().slice(0, 48),
+      account: String(item.account || "").trim().slice(0, 48),
+      fromAccount: String(item.fromAccount || "").trim().slice(0, 48),
+      toAccount: String(item.toAccount || "").trim().slice(0, 48)
+    }))
+    .filter(item => item.amount > 0)
+    .sort((a, b) => b.date.localeCompare(a.date));
+  const totals = cleanItems.reduce((result, item) => {
+    if (item.kind === "income") result.income += item.amount;
+    if (item.kind === "expense") result.expense += item.amount;
+    if (item.kind === "transfer") result.transfers += 1;
+    if (inCurrentPeriod(item.date)) {
+      if (item.kind === "income") result.monthIncome += item.amount;
+      if (item.kind === "expense") result.monthExpense += item.amount;
+    }
+    return result;
+  }, { income: 0, expense: 0, transfers: 0, monthIncome: 0, monthExpense: 0 });
+  const accounts = (Array.isArray(input.accounts) ? input.accounts : [])
+    .filter(item => item && typeof item.name === "string" && item.name.trim())
+    .slice(0, 30)
+    .map(item => ({ name: item.name.trim().slice(0, 48), balance: Number.isFinite(Number(item.balance)) ? Number(item.balance) : 0 }));
+  const maxTransactions = Math.max(1, Math.min(80, Math.floor(input.maxTransactions || 60)));
+  const payload = {
+    scope: "Only the data included here is available. This may be incomplete and is not necessarily a full ledger.",
+    accountType: input.accountType,
+    currency: String(input.currency || "").slice(0, 12),
+    period: {
+      currentMonth: monthKey,
+      start: periodStart,
+      end: periodEnd,
+      asOfDate: validDate(input.asOfDate) ? input.asOfDate : new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10),
+      calendar: String(input.calendar || "gregory").slice(0, 24),
+      dateFormat: String(input.dateFormat || "YYYY-MM-DD").slice(0, 24)
+    },
+    totals: {
+      recordedIncome: totals.income,
+      recordedExpenses: totals.expense,
+      recordedNet: totals.income - totals.expense,
+      currentMonthIncome: totals.monthIncome,
+      currentMonthExpenses: totals.monthExpense,
+      currentMonthNet: totals.monthIncome - totals.monthExpense,
+      recordedTransfers: totals.transfers,
+      transactionCount: cleanItems.length
+    },
+    accounts,
+    recentTransactions: cleanItems.slice(0, maxTransactions),
+    includedRecentTransactionCount: Math.min(cleanItems.length, maxTransactions),
+    omittedTransactionCount: Math.max(0, cleanItems.length - maxTransactions)
+  };
+  return JSON.stringify(payload).slice(0, 12000);
+}

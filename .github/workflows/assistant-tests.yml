@@ -1,0 +1,25 @@
+name: Homa AI assistant regression tests
+
+on:
+  push:
+    branches: [fix/production-assistant-integration]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  assistant-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install dependencies
+        run: npm install
+      - name: Run assistant regression tests
+        run: npm run test:assistant
