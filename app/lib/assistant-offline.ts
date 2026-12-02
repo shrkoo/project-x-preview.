@@ -162,6 +162,26 @@ export function buildOfflineAccountingReply(prompt: string, context: OfflineFina
     return reply;
   }
 
+  const accountingIntent = /تحلیل|ثبت درآمد|ثبت هزینه|درآمد|هزینه|سود|زیان|فاکتور|مالیات|حقوق|ثبت سند|تراز|مانده/.test(text);
+  if (accountingIntent && values.length === 0 && income === null && expense === null) {
+    if (items.length) {
+      const net=totalsAll.income-totalsAll.expense, expenseCount=items.filter(item=>item.kind==="expense").length;
+      const averageExpense=expenseCount?totalsAll.expense/expenseCount:0;
+      return "تحلیل بر اساس داده‌های واقعی موجود در برنامه:\\n| شاخص | مبلغ |\\n|---|---:|\\n"
+        +"| درآمد ثبت‌شده | "+money(totalsAll.income,currency)+" |\\n| هزینه ثبت‌شده | "+money(totalsAll.expense,currency)+" |\\n"
+        +"| "+(net>=0?"سود خالص":"زیان خالص")+" | "+money(Math.abs(net),currency)+" |\\n| تعداد تراکنش‌ها | "+items.length+" |\\n| میانگین هر هزینه | "+money(averageExpense,currency)+" |\\n\\n"
+        +"محاسبه: "+money(totalsAll.income,currency)+" - "+money(totalsAll.expense,currency)+" = "+money(net,currency)
+        +"\\n\\nپیشنهاد سند: بدهکار هزینه‌ها و بستانکار بانک/صندوق؛ برای درآمد، بدهکار بانک/صندوق و بستانکار درآمد. ثبت نهایی فقط با تأیید شما انجام می‌شود."
+        +"\\n\\nبرای تکمیل تحلیل: 1. این تحلیل مربوط به کدام بازه زمانی است؟ 2. آیا تراکنش ثبت‌نشده یا بدهی/مطالبه دیگری وجود دارد؟";
+    }
+    const sampleIncome=100000,sampleExpense=65000,sampleNet=sampleIncome-sampleExpense;
+    return "تحلیل اولیه حسابداری با داده‌های فعلی:\\nدر این گفتگو هنوز عدد واقعی درآمد یا هزینه دریافت نشده است؛ ارقام زیر فقط نمونه آموزشی‌اند و اطلاعات واقعی شما نیستند.\\n\\n"
+      +"| شاخص | مبلغ نمونه |\\n|---|---:|\\n| درآمد | "+format(sampleIncome)+" |\\n| هزینه | "+format(sampleExpense)+" |\\n| سود خالص | "+format(sampleNet)+" |\\n\\n"
+      +"محاسبه مرحله‌ای: "+format(sampleIncome)+" - "+format(sampleExpense)+" = "+format(sampleNet)+".\\n"
+      +"پیشنهاد سند نمونه: بدهکار بانک "+format(sampleIncome)+" و بستانکار درآمد "+format(sampleIncome)+"؛ بدهکار هزینه "+format(sampleExpense)+" و بستانکار بانک "+format(sampleExpense)+". توازن هر سند برقرار است.\\n\\n"
+      +"برای تحلیل واقعی: 1. مبلغ درآمد این دوره چقدر است؟ 2. مبلغ کل هزینه‌های همین دوره چقدر است؟";
+  }
+
   const financeReply = labeledFinanceReply(text, values, currency);
   if (financeReply) return financeReply;
 
@@ -263,7 +283,5 @@ export function buildOfflineAccountingReply(prompt: string, context: OfflineFina
       + "\nموضوع عملیات مشخص نیست؛ می‌توانم جمع، تفریق، میانگین، سود، هزینه، درآمد یا مالیات اعلام‌شده را محاسبه کنم.";
   }
 
-  const topic = question.replace(/[؟?]+/g, "").trim().slice(0, 180);
-  return "پرسش دریافت شد: «" + topic + "»\n"
-    + "در حالت آفلاین می‌توانم محاسبات، توضیح مفاهیم رایج مالی و تحلیل داده‌های موجود در برنامه را انجام دهم. برای موضوعی خارج از این موارد، اطلاعات یا متن مرتبط را بفرست تا بر اساس همان محتوا پاسخ بدهم.";
+  return "برای پاسخ دقیق، موضوع را از منظر مالی بررسی می‌کنم. در حالت آفلاین می‌توانم محاسبات، توضیح مفاهیم مالی و تحلیل داده‌های ثبت‌شده را انجام دهم. اگر داده‌ای در دسترس نباشد، آن را مشخص می‌کنم و از ساختن عدد واقعی خودداری می‌کنم.";
 }
