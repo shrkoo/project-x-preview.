@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   ArrowLeft, ArrowRight, BookOpen, ChartNoAxesCombined, ClipboardList, Copy, FileText,
-  History, MessageCircle, MessageCircleDashed, Plus, ReceiptText, Search, Send, ShieldCheck, Sparkles, Camera, Image as ImageIcon,
+  History, MessageCircle, MessageCircleDashed, Plus, ReceiptText, Search, Send, ShieldCheck, Sparkles, Camera, Image as ImageIcon, ThumbsUp, ThumbsDown, Share2,
   TrendingDown, Wallet, X, MoreHorizontal, Pencil, Trash2, Paperclip, Mic, Volume2,
   Menu, Settings, FolderPlus, Folder, SlidersHorizontal, Download, Radio, Gauge, Phone, Square, Home
 } from "lucide-react";
@@ -210,6 +210,7 @@ export default function NovyraAssistantCenter(props: Props) {
   const [renameValue, setRenameValue] = useState("");
   const [retryPrompt, setRetryPrompt] = useState("");
   const [lastCopied, setLastCopied] = useState("");
+  const [messageFeedback, setMessageFeedback] = useState<Record<string, "like" | "dislike">>({});
   const [attachments, setAttachments] = useState<PendingAttachment[]>([]);
   const [attachmentsConfirmed, setAttachmentsConfirmed] = useState(false);
   const [attachMenuOpen, setAttachMenuOpen] = useState(false);
@@ -777,6 +778,28 @@ export default function NovyraAssistantCenter(props: Props) {
     }
   }
 
+  function setFeedback(messageId: string, value: "like" | "dislike") {
+    setMessageFeedback(current => current[messageId] === value
+      ? Object.fromEntries(Object.entries(current).filter(([id]) => id !== messageId))
+      : { ...current, [messageId]: value });
+  }
+
+  async function shareMessage(message: ChatMessage) {
+    const title = en ? "HomaAi response" : "پاسخ HomaAi";
+    try {
+      if (navigator.share) await navigator.share({ title, text: message.content });
+      else {
+        await navigator.clipboard.writeText(message.content);
+        setLastCopied(message.id);
+        window.setTimeout(() => setLastCopied(""), 1800);
+      }
+    } catch (cause) {
+      if (!(cause instanceof Error) || cause.name !== "AbortError") {
+        setError(en ? "Sharing is not available in this browser." : "اشتراک‌گذاری در این مرورگر در دسترس نیست.");
+      }
+    }
+  }
+
   async function speakText(value: string) {
     try {
       audioPlaybackRef.current?.pause();
@@ -943,14 +966,24 @@ export default function NovyraAssistantCenter(props: Props) {
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-composer-section .nva-mic{background:transparent!important;color:#fff!important;border:0!important;box-shadow:none!important}
 @media(max-width:380px){.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-mobile-topbar{grid-template-columns:44px auto minmax(0,1fr) 44px!important;column-gap:6px!important;padding-inline:10px!important}.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-mobile-topbar>.nva-menu-trigger,.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-mobile-topbar>.nva-header-left-actions,.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-mobile-topbar>.nva-header-left-actions .nva-temporary-trigger{width:44px!important;min-width:44px!important;max-width:44px!important;height:44px!important;flex-basis:44px!important}}
 
+
+.nva-page.nva-fullscreen.nva-redesign-v3 .nva-new-chat-trigger{width:48px!important;height:48px!important;min-width:48px!important;flex:0 0 48px!important;border-radius:50%!important;display:grid!important;place-items:center!important;background:#242426!important;border:1px solid #39393b!important;color:#f5f5f5!important;padding:0!important;margin:0!important}
+.nva-page.nva-fullscreen.nva-redesign-v3 .nva-message-actions{display:flex!important;align-items:center!important;justify-content:flex-start!important;direction:ltr!important;gap:7px!important;margin:12px 0 0!important;padding:0!important;flex-wrap:wrap!important}
+.nva-page.nva-fullscreen.nva-redesign-v3 .nva-message-actions button{width:36px!important;height:36px!important;min-width:36px!important;padding:0!important;border:0!important;border-radius:10px!important;background:transparent!important;color:#a6a6aa!important;display:grid!important;place-items:center!important;box-shadow:none!important;transition:background .16s ease,color .16s ease!important}
+.nva-page.nva-fullscreen.nva-redesign-v3 .nva-message-actions button:active,.nva-page.nva-fullscreen.nva-redesign-v3 .nva-message-actions button.is-selected{background:#24262b!important;color:#8abfff!important}
+.nva-page.nva-fullscreen.nva-redesign-v3 .nva-message-actions button svg{width:19px!important;height:19px!important;stroke-width:1.9!important}
+.nva-page.nva-fullscreen.nva-redesign-v3 .nva-answer-label{display:none!important}
+.nva-page.nva-fullscreen.nva-redesign-v3 .nva-answer-card{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+.nva-page.nva-fullscreen.nva-redesign-v3 .nva-source-basis{display:none!important}
+@media(max-width:380px){.nva-page.nva-fullscreen.nva-redesign-v3 .nva-new-chat-trigger{width:44px!important;height:44px!important;min-width:44px!important;flex-basis:44px!important}}
 `}</style>
       <header className="nva-heading nva-heading-redesign nva-mobile-topbar" dir="rtl">
         <button type="button" className="nva-menu-trigger nva-round-top-action" onClick={() => setDrawerOpen(true)} aria-label={en ? "Menu and history" : "منو و تاریخچه"} title={en ? "Menu" : "منو"}><svg viewBox="0 0 22 18" width="22" height="18" aria-hidden="true" focusable="false"><path d="M2 4H20 M2 14H20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg></button>
-        {isPro !== true && <button type="button" className="nva-plus-trigger" onClick={() => setProSheetOpen(true)} title={en ? "HomaAi Plus" : "HomaAi Plus"}><Sparkles size={16}/>{en ? "Get Plus" : "دریافت Plus"}</button>}
+        {!activeId && !temporaryMode && isPro !== true && <button type="button" className="nva-plus-trigger" onClick={() => setProSheetOpen(true)} title="HomaAi Plus"><Sparkles size={16}/>{en ? "Get Plus" : "دریافت Plus"}</button>}
         <span className="nva-header-spacer" aria-hidden="true"/>
-        <div className="nva-header-left-actions">
-          <button type="button" className={"nva-temporary-trigger nva-round-top-action" + (temporaryMode ? " is-active" : "")} onClick={toggleTemporaryChat} aria-label={en ? "Temporary chat" : "چت موقت"} title={en ? "Temporary chat" : "چت موقت"}><MessageCircleDashed size={21}/></button>
-        </div>
+        {activeId || temporaryMode
+          ? <button type="button" className="nva-new-chat-trigger nva-round-top-action" onClick={startNewChat} aria-label={en ? "New chat" : "گفتگوی جدید"} title={en ? "New chat" : "گفتگوی جدید"}><Pencil size={20}/></button>
+          : <div className="nva-header-left-actions"><button type="button" className={"nva-temporary-trigger nva-round-top-action" + (temporaryMode ? " is-active" : "")} onClick={toggleTemporaryChat} aria-label={en ? "Temporary chat" : "چت موقت"} title={en ? "Temporary chat" : "چت موقت"}><MessageCircleDashed size={21}/></button></div>}
       </header>
 
       {!activeId && !temporaryMode ? (
@@ -977,10 +1010,12 @@ export default function NovyraAssistantCenter(props: Props) {
                         {message.draft && <div className="nva-expense-draft"><div><b>{en ? "Expense draft" : "پیش‌نویس هزینه"}</b><strong>{message.draft.amount.toLocaleString("en-US")} {props.currency}</strong></div><p>{message.draft.title} · {message.draft.category} · {message.draft.date}</p>{message.draft.account && <small>{en ? "Account: " : "حساب: "}{message.draft.account}</small>}<div className="nva-expense-draft-actions"><button type="button" onClick={() => props.onAddTransaction(message.draft)}>{en ? "Edit" : "ویرایش"}</button><button type="button" onClick={() => props.onAddTransaction(message.draft)}>{en ? "Confirm in entry form" : "تأیید در فرم ثبت"}</button><button type="button" onClick={() => { if (temporaryMode) setTemporaryMessages(current => current.map(item => item.id === message.id ? { ...item, draft: undefined } : item)); else setConversations(current => current.map(item => ({ ...item, messages: item.messages.map(entry => entry.id === message.id ? { ...entry, draft: undefined } : entry) }))); }}>{en ? "Cancel" : "لغو"}</button></div><small>{en ? "Nothing has been saved yet. Confirm in the transaction form to save." : "هنوز هیچ چیزی ثبت نشده است؛ برای ثبت نهایی در فرم تراکنش تأیید کن."}</small></div>}
                        </div>
                     ) : <div className="nva-message-content">{message.content}</div>}
-                    {message.role === "assistant" && !temporaryMode && <div className="nva-message-actions">
-                      <button type="button" onClick={() => void copyMessage(message)}><Copy size={13}/>{lastCopied === message.id ? copy.copied : copy.copy}</button>
-                      <button type="button" onClick={() => speakText(message.content)}><Volume2 size={13}/>{en ? "Listen" : "شنیدن"}</button>
-                      <button type="button" onClick={() => regenerateMessage(message.id)} disabled={sending}><MoreHorizontal size={13}/>{copy.regenerate}</button>
+                    {message.role === "assistant" && <div className="nva-message-actions" role="group" aria-label={en ? "Response actions" : "عملیات پاسخ"}>
+                      <button type="button" onClick={() => void copyMessage(message)} aria-label={en ? "Copy response" : "کپی پاسخ"} title={lastCopied === message.id ? copy.copied : copy.copy}><Copy size={18}/></button>
+                      <button type="button" onClick={() => setFeedback(message.id, "like")} className={messageFeedback[message.id] === "like" ? "is-selected" : ""} aria-label={en ? "Like response" : "پسندیدن پاسخ"} aria-pressed={messageFeedback[message.id] === "like"} title={en ? "Like" : "پسندیدن"}><ThumbsUp size={18}/></button>
+                      <button type="button" onClick={() => setFeedback(message.id, "dislike")} className={messageFeedback[message.id] === "dislike" ? "is-selected" : ""} aria-label={en ? "Dislike response" : "نپسندیدن پاسخ"} aria-pressed={messageFeedback[message.id] === "dislike"} title={en ? "Dislike" : "نپسندیدن"}><ThumbsDown size={18}/></button>
+                      <button type="button" onClick={() => void speakText(message.content)} aria-label={en ? "Read response aloud" : "پخش صوتی پاسخ"} title={en ? "Read aloud" : "پخش صوتی"}><Volume2 size={18}/></button>
+                      <button type="button" onClick={() => void shareMessage(message)} aria-label={en ? "Share response" : "اشتراک‌گذاری پاسخ"} title={en ? "Share" : "اشتراک‌گذاری"}><Share2 size={18}/></button>
                     </div>}
                   </div>
                 </article>
