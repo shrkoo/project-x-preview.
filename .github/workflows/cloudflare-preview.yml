@@ -146,6 +146,14 @@ jobs:
             --data '{"messages":[{"role":"user","content":"Reply with a short greeting."}]}')"
           test "$ai_status" = "200"
           node -e 'const d=require("/tmp/assistant-chat.json");if(typeof d.reply!=="string"||!d.reply.trim()||d.provider!=="workers-ai"||typeof d.usageCount!=="number")process.exit(1);console.log("Live Homa AI inference PASS; provider:",d.provider,"requests counted today:",d.usageCount)'
+          draft_status="$(curl --silent --show-error --output /tmp/assistant-draft.json --write-out '%{http_code}' \
+            --request POST "$PREVIEW_WORKER_URL/ai/chat" \
+            --header "Authorization: Bearer $token" \
+            --header 'Content-Type: application/json' \
+            --data '{"messages":[{"role":"user","content":"Prepare an expense draft for review only. Title: Smoke Test Lunch. Amount: 1250. Date: 2026-12-02. Category: Food. Do not save it."}]}')"
+          echo "Expense draft smoke HTTP status: $draft_status"
+          if [ "$draft_status" != "200" ]; then cat /tmp/assistant-draft.json; exit 1; fi
+          node -e 'const d=require("/tmp/assistant-draft.json");const x=d.draft;if(!x||x.kind!=="expense"||x.amount!==1250||x.date!=="2026-12-02"||!x.title||!x.category)process.exit(1);console.log("Live Homa AI expense-draft tool PASS; review-only draft returned.")'
           image_status="$(curl --silent --show-error --output /tmp/assistant-image.json --write-out '%{http_code}' \
             --request POST "$PREVIEW_WORKER_URL/ai/chat" \
             --header "Authorization: Bearer $token" \
