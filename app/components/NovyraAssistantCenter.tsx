@@ -608,7 +608,7 @@ export default function NovyraAssistantCenter(props: Props) {
     manualAbortRef.current = false; setSending(false); setTypingVisible(false);
   }
   async function sendMessage(raw: string, retry = false, baseOverride?: ChatMessage[], sendAttachments: PendingAttachment[] = []) {
-    const content = raw.trim().slice(0, 4000);
+    const content = toLatinDigits(raw.trim()).slice(0, 4000);
     if (temporaryMode) { if (content || sendAttachments.length) await sendTemporaryMessage(content, retry, sendAttachments); return; }
     if ((!content && !sendAttachments.length) || sending) return;
     const userPrompt = content || "لطفاً فایل‌های پیوست‌شده را بررسی کن و اطلاعات قابل استخراج را توضیح بده.";
@@ -649,7 +649,7 @@ export default function NovyraAssistantCenter(props: Props) {
         }),
         signal: requestController.signal
       } as RequestInit) as { reply?: string; usageCount?: number; draft?: ExpenseDraft | null };
-      reply = String(result.reply || "").trim();
+      reply = toLatinDigits(String(result.reply || "").trim());
       safeDraft = normalizeExpenseDraft(result.draft);
       usage = typeof result.usageCount === "number" ? result.usageCount : null;
     } catch {
