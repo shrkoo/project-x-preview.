@@ -288,12 +288,27 @@ test("assistant opens as a fixed full-screen mobile layer and never restores an 
   assert.match(styles, /env\(safe-area-inset-bottom\)/);
   assert.match(styles, /--nva-keyboard-inset/);
 });
-test("assistant mobile header contains menu, Plus, new chat and a home back action", () => {
+test("assistant mobile header has RTL menu, Plus and one new-chat button with no back arrow", () => {
   assert.match(component, /nva-menu-trigger nva-round-top-action/);
   assert.match(component, /nva-plus-trigger/);
   assert.match(component, /nva-new-chat-trigger nva-round-top-action/);
-  assert.match(component, /nva-back-trigger/);
-  assert.match(styles, /height:40px!important/);
+  const headerStart = component.indexOf('<header className="nva-heading nva-heading-redesign nva-mobile-topbar">');
+  const headerEnd = component.indexOf("</header>", headerStart);
+  assert.match(component, /nva-drawer-return/);
+  assert.match(component, /بازگشت به برنامه/);
+  assert.match(component, /<Home size=\{16\}\/\>/);
+  assert.match(styles, /padding-left:16px!important;padding-right:16px!important/);
+  assert.match(styles, /width:44px!important;height:44px!important/);
+});
+test("assistant back and edge-swipe navigation closes overlays before returning to app", () => {
+  assert.match(component, /window\.history\.pushState\([\s\S]*__nvaAssistant: true/);
+  assert.match(component, /__nvaAssistantOverlay: activeAssistantOverlay/);
+  assert.match(component, /window\.addEventListener\("popstate", onBack\)/);
+  assert.match(component, /if \(assistantOverlayRef\.current\)[\s\S]*setDrawerOpen\(false\); setHistoryOpen\(false\); setSettingsOpen\(false\); setAttachMenuOpen\(false\)/);
+  assert.match(component, /event\.stopImmediatePropagation\(\)/);
+  assert.match(component, /window\.history\.back\(\)/);
+  assert.match(component, /else returnToApp\(\)/);
+  assert.match(component, /const homeButton = document\.querySelector<HTMLButtonElement>\("\.homai-header-brand"\)/);
 });
 test("assistant home shows only four exact accounting prompts and a compact composer", () => {
   for (const prompt of ["فاکتور را نگاه کن و اقلامش را استخراج کن","این هزینه را در حساب ثبت کن","هزینه‌های این ماه را دسته‌بندی کن","چرا این ماه پول کمتری برایم مانده؟"]) assert.ok(component.includes(prompt));
@@ -398,7 +413,6 @@ test("assistant home captures unclipped 360, 392 and 412px visual renders", asyn
       '<button class="nva-menu-trigger nva-round-top-action"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>' +
       '<button class="nva-plus-trigger">✦ دریافت Plus</button>' +
       '<button class="nva-new-chat-trigger nva-round-top-action"><svg viewBox="0 0 24 24"><path d="M4 16.5V20h3.5L19 8.5 15.5 5 4 16.5Z"/></svg></button>' +
-      '<button class="nva-back-trigger nva-round-top-action"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>' +
       '</header><section class="nva-home-prompts">' +
       '<button><span class="nva-home-prompt-icon"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM15 3v5h4"/></svg></span><span>فاکتور را نگاه کن و اقلامش را استخراج کن</span></button>' +
       '<button><span class="nva-home-prompt-icon"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 9h8M8 13h5"/></svg></span><span>این هزینه را در حساب ثبت کن</span></button>' +
@@ -421,11 +435,10 @@ test("assistant home captures unclipped 360, 392 and 412px visual renders", asyn
           const r=node.getBoundingClientRect(); return {left:r.left,right:r.right,width:r.width,height:r.height};
         });
         return { pageWidth:document.documentElement.scrollWidth, header:box(".nva-mobile-topbar"),
-          menu:box(".nva-menu-trigger"),plus:box(".nva-plus-trigger"),newChat:box(".nva-new-chat-trigger"),back:box(".nva-back-trigger"),
           prompts:box(".nva-home-prompts"),composer:box(".nva-composer-section"),rows };
       });
       assert.ok(metrics.pageWidth <= width, "no page clipping at " + width);
-      for (const button of [metrics.menu,metrics.newChat,metrics.back]) assert.equal(Math.round(button.width),44);
+      for (const button of [metrics.menu,metrics.newChat]) assert.equal(Math.round(button.width),44);
       assert.equal(Math.round(metrics.plus.height),44);
       assert.equal(Math.round(metrics.composer.height),47);
       assert.ok(metrics.composer.left >= 0 && metrics.composer.right <= width);
