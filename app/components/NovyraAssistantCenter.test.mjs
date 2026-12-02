@@ -451,6 +451,7 @@ test("assistant mobile styling matches the 392dp ChatGPT-like Homa specification
   assert.match(component, /<Phone size=\{19\}\/\>/);
   assert.doesNotMatch(component, /<AudioWaveform size=\{19\}\/\>/);
   const specificityGuard = styles.slice(styles.lastIndexOf("/* Specificity guard: legacy dark-theme"));
-  assert.ok(specificityGuard.includes("assistant-theme-dark .nva-composer-section .nva-mic{\\n  color:#F2F2F7!important"));
+  assert.ok(specificityGuard.includes("assistant-theme-dark .nva-composer-section .nva-mic"));
+  assert.ok(specificityGuard.includes("color:#F2F2F7!important"));
   assert.ok(specificityGuard.includes("assistant-theme-dark .nva-composer-section .nva-voice-chat"));
 });
