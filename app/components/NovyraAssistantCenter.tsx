@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { buildAssistantFinanceContext, type AssistantAccount, type AssistantTransaction } from "../lib/assistant-context";
-import { buildOfflineAccountingReply } from "../lib/assistant-offline";
+import { buildOfflineAccountingReply, toLatinDigits } from "../lib/assistant-offline";
 import { profilePreferences, readRegionalPreferences } from "../lib/regional-preferences";
 
 type ExpenseDraft = { kind: "expense"; title: string; amount: number; date: string; category: string; account?: string; note?: string };
@@ -51,15 +51,14 @@ const enActions: Action[] = [
   { title: "Categorize my expenses", description: "Group recorded spending by category and period", prompt: "Group recorded expenses by category and period. Calculate totals from the supplied data and do not count transfers as expenses.", icon: ChartNoAxesCombined },
   { title: "Why is less money left?", description: "Compare cash flow across comparable periods", prompt: "Explain why less money is left by comparing comparable periods. Use only available records and separate unknowns.", icon: TrendingDown }
 ];
-const toLatinDigits = (value: string) => value.replace(/[۰-۹٠-٩]/g, digit => {
-  const persian = "۰۱۲۳۴۵۶۷۸۹".indexOf(digit);
-  return String(persian >= 0 ? persian : "٠١٢٣٤٥٦٧٨٩".indexOf(digit));
-}).replace(/[\u{1F300}-\u{1FAFF}\u{1F1E6}-\u{1F1FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, "").replace(/[\uFE0E\uFE0F\u200D\u20E3]/g, "");
+const stripAssistantEmoji = (value: string) => value
+  .replace(/[\u{1F300}-\u{1FAFF}\u{1F1E6}-\u{1F1FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, "")
+  .replace(/[\uFE0E\uFE0F\u200D\u20E3]/g, "");
 
 const makeId = () => Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 9);
 
 async function typeAssistantText(value: string, update: (partial: string) => void, signal: AbortSignal) {
-  const text = value || "پاسخ آماده است.";
+  const text = stripAssistantEmoji(toLatinDigits(value || "پاسخ آماده است."));
   let index = 0;
   while (index < text.length && !signal.aborted) {
     index = Math.min(text.length, index + (index < 36 ? 3 : 7));
@@ -172,7 +171,6 @@ function summarizeToday(items: AssistantTransaction[], accounts: AssistantAccoun
 export default function NovyraAssistantCenter(props: Props) {
   const en = false;
   const actions = en ? enActions : faActions;
-  const digitInstruction = en ? "Write every number using Latin digits 0-9." : "همه اعداد را فقط با رقم لاتین 0 تا 9 بنویس.";
   const copy = en ? {
     title: "Homa AI assistant", subtitle: "A clearer view of your money, one question at a time.",
     welcome: "Good to see you", summary: "Today’s smart summary", summaryEmpty: "I don’t have enough recorded information to prepare a reliable summary yet.",
@@ -283,6 +281,12 @@ export default function NovyraAssistantCenter(props: Props) {
   const activeConversation = conversations.find(item => item.id === activeId) || null;
   const messages = activeConversation?.messages || [];
   const visibleMessages = temporaryMode ? temporaryMessages : messages;
+
+  useEffect(() => {
+    if (!error) return;
+    const timer = window.setTimeout(() => setError(""), 2000);
+    return () => window.clearTimeout(timer);
+  }, [error]);
 
   useEffect(() => {
     try {
@@ -563,7 +567,7 @@ export default function NovyraAssistantCenter(props: Props) {
   }
 
   async function sendTemporaryMessage(raw: string, retry = false, sendAttachments: PendingAttachment[] = []) {
-    const content = toLatinDigits(raw.trim()).slice(0, 4000);
+    const content = stripAssistantEmoji(toLatinDigits(raw.trim())).slice(0, 4000);
     if ((!content && !sendAttachments.length) || sending) return;
     const prompt = content || "لطفاً فایل حسابداری پیوست‌شده را بررسی کن.";
     const lastMessage = temporaryMessages[temporaryMessages.length - 1];
@@ -572,21 +576,21 @@ export default function NovyraAssistantCenter(props: Props) {
     setTemporaryMessages(next); setDraft(""); setError(""); setRetryPrompt(prompt); setSending(true); setTypingVisible(true);
     manualAbortRef.current = false;
     const requestController = new AbortController(); abortRef.current = requestController;
-    const timeout = window.setTimeout(() => requestController.abort(), 30000);
+    const timeout = window.setTimeout(() => requestController.abort(), 850);
     let reply = "";
     let usage: number | null = null;
     try {
       const result = await apiRequest<{ reply?: string; usageCount?: number }>("/ai/chat", {
         method: "POST",
         body: JSON.stringify({
-          messages: next.slice(-12).map((message, index, list) => ({ role: message.role, content: message.role === "user" && index === list.length - 1 ? message.content + "\n\n" + digitInstruction : message.content })),
+          messages: next.slice(-12).map((message, index, list) => ({ role: message.role, content: message.role === "user" && index === list.length - 1 ? message.content : message.content })),
           ...(temporaryPersonalized ? { financialContext: getFinancialContext(), assistantStyle } : {}),
           ...(sendAttachments.length ? { attachments: sendAttachments.map(({ name, mime, dataUrl, text }) => ({ name, mime, dataUrl, text })) } : {}),
           temporary: true
         }),
         signal: requestController.signal
       } as RequestInit) as { reply?: string; usageCount?: number };
-      reply = toLatinDigits(String(result.reply || "").trim());
+      reply = stripAssistantEmoji(toLatinDigits(String(result.reply || "").trim()));
       usage = typeof result.usageCount === "number" ? result.usageCount : null;
     } catch {
       if (manualAbortRef.current) { setTypingVisible(false); setSending(false); voiceTurnRef.current = false; return; }
@@ -607,7 +611,7 @@ export default function NovyraAssistantCenter(props: Props) {
     manualAbortRef.current = false; setSending(false); setTypingVisible(false);
   }
   async function sendMessage(raw: string, retry = false, baseOverride?: ChatMessage[], sendAttachments: PendingAttachment[] = []) {
-    const content = toLatinDigits(raw.trim()).slice(0, 4000);
+    const content = stripAssistantEmoji(toLatinDigits(raw.trim())).slice(0, 4000);
     if (temporaryMode) { if (content || sendAttachments.length) await sendTemporaryMessage(content, retry, sendAttachments); return; }
     if ((!content && !sendAttachments.length) || sending) return;
     const userPrompt = content || "لطفاً فایل‌های پیوست‌شده را بررسی کن و اطلاعات قابل استخراج را توضیح بده.";
@@ -633,7 +637,7 @@ export default function NovyraAssistantCenter(props: Props) {
     manualAbortRef.current = false;
     const requestController = new AbortController();
     abortRef.current = requestController;
-    const timeout = window.setTimeout(() => requestController.abort(), 30000);
+    const timeout = window.setTimeout(() => requestController.abort(), 850);
     let reply = "";
     let safeDraft: ExpenseDraft | undefined;
     let usage: number | null = null;
@@ -642,13 +646,13 @@ export default function NovyraAssistantCenter(props: Props) {
         method: "POST",
         body: JSON.stringify({
           ...(sendAttachments.length ? { attachments: sendAttachments.map(({ name, mime, dataUrl, text }) => ({ name, mime, dataUrl, text })) } : {}),
-          messages: next.slice(-12).map((message, index, list) => ({ role: message.role, content: message.role === "user" && index === list.length - 1 ? message.content + "\n\n" + digitInstruction : message.content })),
+          messages: next.slice(-12).map((message, index, list) => ({ role: message.role, content: message.role === "user" && index === list.length - 1 ? message.content : message.content })),
           financialContext: getFinancialContext(),
           assistantStyle,
         }),
         signal: requestController.signal
       } as RequestInit) as { reply?: string; usageCount?: number; draft?: ExpenseDraft | null };
-      reply = toLatinDigits(String(result.reply || "").trim());
+      reply = stripAssistantEmoji(toLatinDigits(String(result.reply || "").trim()));
       safeDraft = normalizeExpenseDraft(result.draft);
       usage = typeof result.usageCount === "number" ? result.usageCount : null;
     } catch {
@@ -861,7 +865,7 @@ export default function NovyraAssistantCenter(props: Props) {
       if (navigator.share) await navigator.share({ title: "پاسخ دستیار هما", text: message.content });
       else {
         const copied = await copyText(message.content);
-        if (copied) { setLastCopied(message.id); window.setTimeout(() => setLastCopied(current => current === message.id ? "" : current), 2000); }
+        if (copied) { setLastCopied(message.id); setError("کپی شد"); window.setTimeout(() => setLastCopied(current => current === message.id ? "" : current), 2000); }
         else setError("اشتراک‌گذاری و کپی متن در این مرورگر در دسترس نیست.");
       }
     } catch (cause) {
@@ -878,9 +882,9 @@ export default function NovyraAssistantCenter(props: Props) {
   }
 
   async function loadSpeechVoices(speech: SpeechSynthesis): Promise<SpeechSynthesisVoice[]> {
-    let voices = speech.getVoices();
-    if (voices.length) return voices;
-    voices = await new Promise<SpeechSynthesisVoice[]>(resolve => {
+    const immediate = speech.getVoices();
+    if (immediate.length) return immediate;
+    return new Promise<SpeechSynthesisVoice[]>(resolve => {
       let finished = false;
       const finish = () => {
         if (finished) return;
@@ -889,10 +893,9 @@ export default function NovyraAssistantCenter(props: Props) {
         speech.removeEventListener("voiceschanged", finish);
         resolve(speech.getVoices());
       };
-      const timer = window.setTimeout(finish, 750);
+      const timer = window.setTimeout(finish, 500);
       speech.addEventListener("voiceschanged", finish, { once: true });
     });
-    return voices;
   }
 
   function splitSpeechText(value: string): string[] {
@@ -913,8 +916,8 @@ export default function NovyraAssistantCenter(props: Props) {
     return chunks.filter(Boolean);
   }
 
-  async function speakText(value: string, messageId = "voice-turn") {
-    const text = toLatinDigits(value.trim()).slice(0, 12000);
+  function speakText(value: string, messageId = "voice-turn") {
+    const text = stripAssistantEmoji(toLatinDigits(value.trim())).slice(0, 12000);
     if (!text) return;
     if (speakingMessageId === messageId) { stopSpeaking(); return; }
     stopSpeaking();
@@ -927,47 +930,55 @@ export default function NovyraAssistantCenter(props: Props) {
     speechSessionRef.current = session;
     speech.cancel();
     setSpeakingMessageId(messageId);
-    try {
+
+    void (async () => {
       const voices = await loadSpeechVoices(speech);
       if (speechSessionRef.current !== session) return;
       const voice = voices.find(item => item.lang?.toLowerCase() === "fa-ir")
         || voices.find(item => item.lang?.toLowerCase().startsWith("fa"))
-        || voices.find(item => item.default && item.lang?.toLowerCase().startsWith("fa"))
-        || voices.find(item => item.default && item.lang?.toLowerCase().startsWith("en"))
         || voices.find(item => item.default);
       const chunks = splitSpeechText(text);
       if (!chunks.length) { setSpeakingMessageId(null); return; }
-      let remaining = chunks.length;
-      chunks.forEach(chunk => {
+
+      const speakChunk = (index: number, usePreferredVoice: boolean) => {
         if (speechSessionRef.current !== session) return;
-        const utterance = new SpeechSynthesisUtterance(chunk);
+        if (index >= chunks.length) {
+          setSpeakingMessageId(current => current === messageId ? null : current);
+          return;
+        }
+        const utterance = new SpeechSynthesisUtterance(chunks[index]);
         utterance.lang = "fa-IR";
         utterance.rate = 1;
         utterance.pitch = 1;
-        if (voice) utterance.voice = voice;
+        if (usePreferredVoice && voice) utterance.voice = voice;
         utterance.onend = () => {
-          if (speechSessionRef.current !== session) return;
-          remaining -= 1;
-          if (remaining === 0) setSpeakingMessageId(current => current === messageId ? null : current);
+          if (speechSessionRef.current === session) speakChunk(index + 1, usePreferredVoice);
         };
         utterance.onerror = (event: SpeechSynthesisErrorEvent) => {
-          if (speechSessionRef.current !== session) return;
-          if (event.error === "canceled" || event.error === "interrupted") return;
+          if (speechSessionRef.current !== session || event.error === "canceled" || event.error === "interrupted") return;
+          if (usePreferredVoice && voice) {
+            speech.cancel();
+            speakChunk(index, false);
+            return;
+          }
           speechSessionRef.current += 1;
           speech.cancel();
           setSpeakingMessageId(null);
           setError("پخش صدا در این دستگاه با خطا روبه‌رو شد.");
         };
         speech.speak(utterance);
-      });
-    } catch {
+      };
+
+      // One short utterance at a time is more reliable in Chrome on Android.
+      speakChunk(0, Boolean(voice));
+    })().catch(() => {
       if (speechSessionRef.current === session) {
         speechSessionRef.current += 1;
         speech.cancel();
         setSpeakingMessageId(null);
         setError("پخش صدا در این دستگاه با خطا روبه‌رو شد.");
       }
-    }
+    });
   }
   function createProject() {
     const value = window.prompt(en ? "Project name" : "نام پروژه");
@@ -1026,7 +1037,7 @@ export default function NovyraAssistantCenter(props: Props) {
 
   async function copyMessage(message: ChatMessage) {
     const copied = await copyText(message.content);
-    if (copied) { setLastCopied(message.id); window.setTimeout(() => setLastCopied(current => current === message.id ? "" : current), 2000); }
+    if (copied) { setLastCopied(message.id); setError("کپی شد"); window.setTimeout(() => setLastCopied(current => current === message.id ? "" : current), 2000); }
     else setError("کپی متن در این مرورگر ممکن نشد.");
   }
 
@@ -1197,7 +1208,7 @@ export default function NovyraAssistantCenter(props: Props) {
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-typing-dots i:nth-child(3){animation-delay:.3s!important}
 @keyframes nva-heartbeat{0%,100%{transform:scale(1)}15%{transform:scale(1.13)}30%{transform:scale(1)}45%{transform:scale(1.08)}}
 @keyframes nva-dot{0%,80%,100%{opacity:.35;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}\n.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-composer-section .nva-mic.is-recording{background:#dc2626!important;color:#fff!important;animation:nva-mic-pulse 1.15s ease-in-out infinite!important;box-shadow:0 0 0 0 #dc262688!important}\n@keyframes nva-mic-pulse{0%{box-shadow:0 0 0 0 #dc262688!important;transform:scale(1)}70%{box-shadow:0 0 0 10px #dc262600!important;transform:scale(1.05)}100%{box-shadow:0 0 0 0 #dc262600!important;transform:scale(1)}}
-.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-error{position:fixed!important;z-index:1500!important;bottom:calc(86px + env(safe-area-inset-bottom))!important;left:50%!important;transform:translateX(-50%)!important;width:max-content!important;max-width:calc(100% - 32px)!important;padding:7px 12px!important;border-radius:10px!important;background:#292929!important;color:#fff!important;font-size:12px!important;line-height:1.6!important;box-shadow:0 4px 16px #0008!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-error{position:fixed!important;z-index:1500!important;bottom:90px!important;left:50%!important;transform:translateX(-50%)!important;width:max-content!important;max-width:calc(100% - 32px)!important;padding:7px 12px!important;border-radius:10px!important;background:#292929!important;color:#fff!important;font-size:12px!important;line-height:1.6!important;box-shadow:0 4px 16px #0008!important}
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-copy-toast{position:absolute!important;left:0!important;top:50%!important;transform:translateY(-50%)!important;font-size:11px!important;color:#4DA3FF!important;white-space:nowrap!important}
 `}</style>
       <header className="nva-heading nva-heading-redesign nva-mobile-topbar" dir="rtl">
@@ -1235,7 +1246,7 @@ export default function NovyraAssistantCenter(props: Props) {
                        <button type="button" data-assistant-action="dislike" data-message-id={message.id} className={messageFeedback[message.id] === "dislike" ? "is-selected" : ""} aria-label="نپسندیدن پاسخ" aria-pressed={messageFeedback[message.id] === "dislike"} title="نپسندیدن"><ThumbsDown size={18}/></button>
                        <button type="button" data-assistant-action="like" data-message-id={message.id} className={messageFeedback[message.id] === "like" ? "is-selected" : ""} aria-label="پسندیدن پاسخ" aria-pressed={messageFeedback[message.id] === "like"} title="پسندیدن"><ThumbsUp size={18}/></button>
                        <button type="button" data-assistant-action="copy" data-message-id={message.id} aria-label="کپی پاسخ" title="کپی">{lastCopied === message.id ? <Check size={18}/> : <Copy size={18}/>}</button>
-                       {lastCopied === message.id && <small className="nva-copy-toast">کپی شد</small>}
+                       
                      </div>}
                   </div>
                 </article>
