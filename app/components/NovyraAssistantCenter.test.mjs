@@ -301,9 +301,36 @@ test("assistant home shows only four exact accounting prompts and a compact comp
   assert.match(component, /nva-attach/);
   assert.match(component, /nva-mic/);
   assert.match(styles, /bottom:calc\(12px \+ env\(safe-area-inset-bottom\) \+ var\(--nva-keyboard-inset,0px\)\)/);
-  assert.match(styles, /min-height:44px!important/);
+  assert.match(styles, /min-height:56px!important/);
 });
 test("assistant viewport overlay does not alter shared Homa header or bottom navigation source", () => {
   assert.match(styles, /\.nva-page\.nva-fullscreen/);
   assert.doesNotMatch(component, /HomaHeader|HomaBottomNav/);
+});
+
+test("assistant theme is account-scoped, defaults to dark, and supports light and system modes", () => {
+  assert.ok(component.includes("homai-assistant-theme-v1:"));
+  assert.ok(component.includes('useState<"dark" | "light" | "system">("dark")'));
+  assert.ok(component.includes("تیره (پیش‌فرض)"));
+  assert.ok(component.includes("خودکار (مطابق سیستم)"));
+  assert.ok(component.includes('assistant-theme-" + assistantTheme'));
+  assert.ok(component.includes('meta.content = "#000000"'));
+  assert.ok(component.includes("meta.content = previousColor"));
+  for (const token of ["assistant-theme-dark","assistant-theme-light","assistant-theme-system","#000000","#2A2A2C","#1C1C1E","#3A3A3C","#F2F2F7","#9A9AA0","#5AA9F0","#1E2A3A","#3B82F6","#2F6FE0"]) {
+    assert.ok(styles.includes(token), "Missing assistant theme token: " + token);
+  }
+  assert.doesNotMatch(styles, /:root\\s*\\{/);
+});
+test("assistant composer has one fixed, unclipped RTL capsule and 40px controls", () => {
+  const baseRule = ".nv-finance.nv-assistant-active .nva-page.nva-fullscreen .nva-composer-section{";
+  assert.equal(styles.split(baseRule).length - 1, 1, "Composer base layout must have one authoritative rule");
+  assert.ok(styles.includes("left:12px!important;right:12px!important"));
+  assert.ok(styles.includes("bottom:calc(12px + env(safe-area-inset-bottom) + var(--nva-keyboard-inset,0px))"));
+  assert.ok(styles.includes("min-height:56px!important"));
+  assert.ok(styles.includes("direction:rtl!important"));
+  assert.ok(styles.includes("flex:1 1 0!important;width:auto!important;min-width:0!important"));
+  assert.ok(styles.includes("flex:0 0 40px!important;width:40px!important;height:40px!important"));
+  assert.ok(component.includes('className="nva-attach"'));
+  assert.ok(component.includes('className="nva-mic"'));
+  assert.ok(component.includes('className="nva-voice-chat"'));
 });

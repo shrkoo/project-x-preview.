@@ -265,6 +265,7 @@ export default function NovyraAssistantCenter(props: Props) {
   const storageKey = historyKey(props.accountId, props.accountType);
   const projectsKey = "homai-assistant-projects-v1:" + props.accountId + ":" + props.accountType;
   const preferencesKey = "homai-assistant-preferences-v1:" + props.accountId + ":" + props.accountType;
+  const assistantThemeKey = "homai-assistant-theme-v1:" + props.accountId + ":" + props.accountType;
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
@@ -287,6 +288,8 @@ export default function NovyraAssistantCenter(props: Props) {
   const [readAloud, setReadAloud] = useState(false);
   const [assistantPersona, setAssistantPersona] = useState("professional");
   const [assistantMemory, setAssistantMemory] = useState("");
+  const [assistantTheme, setAssistantTheme] = useState<"dark" | "light" | "system">("dark");
+  const [assistantThemeReadyKey, setAssistantThemeReadyKey] = useState("");
   const [settingsSearch, setSettingsSearch] = useState("");
   const [drawerSearch, setDrawerSearch] = useState("");
   const [chatMenuId, setChatMenuId] = useState<string | null>(null);
@@ -326,6 +329,7 @@ export default function NovyraAssistantCenter(props: Props) {
     setCloudHistoryReadyKey("");
     setCloudSyncStatus("syncing");
     setProjectFilter(null);
+    setAssistantThemeReadyKey("");
     const loaded = readConversations(props.accountId, props.accountType);
     setConversations(loaded);
     setActiveId(null);
@@ -337,12 +341,15 @@ export default function NovyraAssistantCenter(props: Props) {
       const savedProjects = JSON.parse(localStorage.getItem(projectsKey) || "[]");
       localProjects = Array.isArray(savedProjects) ? savedProjects.filter((item: any) => item && typeof item.id === "string" && typeof item.name === "string").slice(0, 30) : [];
       setProjects(localProjects);
+      const savedTheme = localStorage.getItem(assistantThemeKey);
+      setAssistantTheme(savedTheme === "light" || savedTheme === "system" ? savedTheme : "dark");
+      setAssistantThemeReadyKey(assistantThemeKey);
       const savedPreferences = JSON.parse(localStorage.getItem(preferencesKey) || "{}");
       setAssistantStyle(savedPreferences.style === "concise" || savedPreferences.style === "detailed" ? savedPreferences.style : "balanced");
       setReadAloud(savedPreferences.readAloud === true);
       setAssistantPersona(savedPreferences.persona === "friendly" || savedPreferences.persona === "professional" ? savedPreferences.persona : "professional");
       setAssistantMemory(typeof savedPreferences.memory === "string" ? savedPreferences.memory.slice(0, 1200) : "");
-    } catch { setProjects([]); setAssistantStyle("balanced"); setReadAloud(false); setAssistantPersona("professional"); setAssistantMemory(""); }
+    } catch { setProjects([]); setAssistantStyle("balanced"); setReadAloud(false); setAssistantPersona("professional"); setAssistantMemory(""); setAssistantTheme("dark"); setAssistantThemeReadyKey(assistantThemeKey); }
     setAssistantStorageReadyKey(preferencesKey);
     let cancelled = false;
     void apiRequest<{ conversations?: Conversation[]; projects?: AssistantProject[] }>("/ai/conversations")
@@ -375,7 +382,7 @@ export default function NovyraAssistantCenter(props: Props) {
         setCloudHistoryReadyKey(storageKey);
       });
     return () => { cancelled = true; };
-  }, [props.accountId, props.accountType, projectsKey, preferencesKey, storageKey]);
+  }, [props.accountId, props.accountType, projectsKey, preferencesKey, assistantThemeKey, storageKey]);
 
   useEffect(() => {
     if (!historyReady) return;
@@ -394,6 +401,11 @@ export default function NovyraAssistantCenter(props: Props) {
     try { localStorage.setItem(preferencesKey, JSON.stringify({ style: assistantStyle, readAloud, persona: assistantPersona, memory: assistantMemory })); }
     catch { /* Preferences remain available for this session. */ }
   }, [assistantStyle, readAloud, assistantPersona, assistantMemory, preferencesKey, assistantStorageReadyKey]);
+
+  useEffect(() => {
+    if (assistantThemeReadyKey !== assistantThemeKey) return;
+    try { localStorage.setItem(assistantThemeKey, assistantTheme); } catch { /* Theme remains selected for this session. */ }
+  }, [assistantTheme, assistantThemeKey, assistantThemeReadyKey]);
 
   useEffect(() => {
     if (!historyReady || cloudHistoryReadyKey !== storageKey) return;
@@ -432,7 +444,7 @@ export default function NovyraAssistantCenter(props: Props) {
 
   useEffect(() => {
     const viewport = window.visualViewport;
-    const root = document.querySelector(".nv-finance.nv-assistant-active") as HTMLElement | null;
+    const root = document.querySelector(".nva-page.nva-fullscreen") as HTMLElement | null;
     if (!viewport || !root) return;
     const updateKeyboardInset = () => {
       const keyboardInset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
@@ -440,12 +452,22 @@ export default function NovyraAssistantCenter(props: Props) {
     };
     viewport.addEventListener("resize", updateKeyboardInset);
     viewport.addEventListener("scroll", updateKeyboardInset);
+    window.addEventListener("resize", updateKeyboardInset);
     updateKeyboardInset();
     return () => {
       viewport.removeEventListener("resize", updateKeyboardInset);
       viewport.removeEventListener("scroll", updateKeyboardInset);
+      window.removeEventListener("resize", updateKeyboardInset);
       root.style.removeProperty("--nva-keyboard-inset");
     };
+  }, []);
+
+  useEffect(() => {
+    const meta = document.querySelector<HTMLMetaElement>("meta[name=\"theme-color\"]");
+    if (!meta) return;
+    const previousColor = meta.content;
+    meta.content = "#000000";
+    return () => { meta.content = previousColor; };
   }, []);
 
   function updateActiveMessages(next: ChatMessage[]) {
@@ -765,7 +787,7 @@ export default function NovyraAssistantCenter(props: Props) {
   );
 
   return (
-    <section className={"nva-page nva-fullscreen" + (activeId ? " is-chatting" : "") + (draft.trim() ? " has-draft" : "")} dir={props.direction} lang={props.language}>
+    <section className={"nva-page nva-fullscreen assistant-theme-" + assistantTheme + (activeId ? " is-chatting" : "") + (draft.trim() ? " has-draft" : "")} dir={props.direction} lang={props.language}>
       <header className="nva-heading nva-heading-redesign nva-mobile-topbar">
         <button type="button" className="nva-menu-trigger nva-round-top-action" onClick={() => setDrawerOpen(true)} aria-label={en ? "Open menu" : "باز کردن منو"}><Menu size={20}/></button>
         <button type="button" className="nva-plus-trigger" onClick={props.onUpgrade}><Sparkles size={16}/>{en ? "Get Plus" : "دریافت Plus"}</button>
@@ -860,6 +882,7 @@ export default function NovyraAssistantCenter(props: Props) {
             </section>
             <section className="nva-settings-group nva-settings-list">
               <h3>{en ? "General" : "عمومی"}</h3>
+               <label className="nva-setting-theme"><span><b>{en ? "Theme" : "تم دستیار"}</b><small>{en ? "Applies only to Homa AI assistant" : "فقط روی دستیار هما AI اعمال می‌شود"}</small></span><select value={assistantTheme} onChange={event => setAssistantTheme(event.target.value as "dark" | "light" | "system")}><option value="dark">{en ? "Dark (default)" : "تیره (پیش‌فرض)"}</option><option value="light">{en ? "Light" : "روشن"}</option><option value="system">{en ? "Automatic (system)" : "خودکار (مطابق سیستم)"}</option></select></label>
               {[
                 [en ? "Usage and limits" : "میزان استفاده و محدودیت‌ها", usageCount === null ? (en ? "Usage data unavailable" : "داده استفاده در دسترس نیست") : String(usageCount)],
                 [en ? "Notifications" : "اعلان‌ها", en ? "Managed by app settings" : "مدیریت از تنظیمات برنامه"],
