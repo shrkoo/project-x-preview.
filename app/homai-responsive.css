@@ -1733,3 +1733,44 @@ main.nv-finance .homai-header-brand .nf-brand-wordmark{
  .nv-finance.nv-assistant-active .nva-composer-section .nva-send{width:36px!important;height:36px!important;min-width:36px!important;flex-basis:36px!important}
 }
 @media(prefers-reduced-motion:reduce){.nv-finance.nv-assistant-active .nva-home-prompts>button{transition:none!important}}
+
+
+/* Homa AI settings hub: finance-product hierarchy, aligned with assistant blue palette. */
+.nvsh-homa-settings{width:min(100%,760px)!important;margin-inline:auto!important;padding:12px 14px calc(28px + env(safe-area-inset-bottom))!important;gap:15px!important;color:var(--nv-text,#253f55)!important}
+.nvsh-homa-settings .nvsh-homa-header{display:grid!important;grid-template-columns:42px minmax(0,1fr) 42px!important;align-items:center!important;min-height:48px!important;margin:0 0 5px!important}
+.nvsh-homa-settings .nvsh-homa-header .nvsh-page-title{grid-column:2!important;grid-row:1!important;text-align:center!important;font-size:17px!important;font-weight:900!important}
+.nvsh-homa-settings .nvsh-homa-help,.nvsh-homa-settings .nvsh-homa-back{display:grid!important;place-items:center!important;width:38px!important;height:38px!important;border:1px solid #d9e8f3!important;border-radius:50%!important;background:#fff!important;color:#477fa9!important}
+.nvsh-homa-settings .nvsh-homa-help{grid-column:1!important;grid-row:1!important}
+.nvsh-homa-settings .nvsh-homa-back{grid-column:3!important;grid-row:1!important}
+.nvsh-homa-settings .nvsh-homa-profile{display:flex!important;align-items:center!important;gap:13px!important;margin:0!important;padding:16px!important;border:1px solid #e1ebf3!important;border-radius:19px!important;background:linear-gradient(130deg,#fff,#f4f9fd)!important;box-shadow:0 5px 20px #264b6810!important}
+.nvsh-homa-settings .nvsh-homa-profile-copy{display:flex!important;min-width:0!important;flex-direction:column!important;gap:5px!important}
+.nvsh-homa-settings .nvsh-homa-profile-copy>b{font-size:13px!important;font-weight:900!important;color:#244963!important}
+.nvsh-homa-settings .nvsh-homa-profile-copy>small{font-size:10px!important;color:#71899d!important;overflow-wrap:anywhere!important}
+.nvsh-homa-settings .nvsh-homa-upgrade{display:flex!important;align-items:center!important;gap:10px!important;min-height:51px!important;padding:0 15px!important;border:1px solid #78b5e4!important;border-radius:15px!important;background:linear-gradient(110deg,#2879c4,#4d9ee0)!important;color:#fff!important;font:inherit!important;font-size:12px!important;font-weight:900!important;box-shadow:0 7px 18px #2879c42a!important}
+.nvsh-homa-settings .nvsh-homa-upgrade>span{flex:1!important;text-align:start!important}
+.nvsh-homa-settings .nvsh-homa-search{display:flex!important;align-items:center!important;gap:9px!important;min-height:47px!important;padding:0 13px!important;border:1px solid #dfeaf2!important;border-radius:15px!important;background:#f5f9fc!important;color:#7792a8!important}
+.nvsh-homa-settings .nvsh-homa-search input{width:100%!important;min-width:0!important;border:0!important;outline:0!important;background:transparent!important;color:#294c66!important;font:inherit!important;font-size:11px!important}
+.nvsh-homa-settings .nvsh-homa-search kbd{font-size:10px!important;color:#9aafbf!important}
+.nvsh-homa-settings .nvsh-group{margin:0!important}
+.nvsh-homa-settings .nvsh-group>h3{margin:0 0 9px!important;padding-inline:4px!important;font-size:11px!important;font-weight:900!important;color:#66849b!important}
+.nvsh-homa-settings .nvsh-homa-rows{overflow:hidden!important;border:1px solid #e0eaf2!important;border-radius:18px!important;background:#fff!important;box-shadow:0 5px 20px #264b680b!important}
+.nvsh-homa-settings .nvsh-homa-rows .nvsh-row{display:flex!important;align-items:center!important;gap:11px!important;width:100%!important;min-height:57px!important;padding:9px 13px!important;border:0!important;border-bottom:1px solid #edf2f6!important;border-radius:0!important;background:transparent!important;text-align:start!important}
+.nvsh-homa-settings .nvsh-homa-rows .nvsh-row:last-child{border-bottom:0!important}
+.nvsh-homa-settings .nvsh-homa-rows .nvsh-row-icon{display:grid!important;place-items:center!important;flex:0 0 35px!important;width:35px!important;height:35px!important;border-radius:11px!important;background:#edf6fd!important;color:#2879c4!important}
+.nvsh-homa-settings .nvsh-homa-rows .nvsh-row-copy{display:flex!important;flex:1!important;min-width:0!important;flex-direction:column!important;gap:3px!important}
+.nvsh-homa-settings .nvsh-homa-rows .nvsh-row-copy>b{font-size:11px!important;font-weight:800!important;color:#34546d!important}
+.nvsh-homa-settings .nvsh-homa-rows .nvsh-row-copy>small{font-size:9px!important;line-height:1.7!important;color:#8a9eae!important}
+.nvsh-homa-settings .nvsh-homa-rows .nvsh-chevron{flex:0 0 auto!important;color:#9ab0c1!important}
+.nvsh-homa-settings .nvsh-logout{width:100%!important;justify-content:center!important;min-height:45px!important;border-radius:14px!important}
+.nvsh-homa-settings .nvsh-homa-header button:active,.nvsh-homa-settings .nvsh-homa-rows .nvsh-row:active{transform:scale(.985)!important}
+.nvsh-homa-settings .nvsh-subhead{margin-top:0!important}
+.nvsh-homa-settings[data-theme="dark"],[data-theme="dark"] .nvsh-homa-settings{color:#e5f0f8!important}
+[data-theme="dark"] .nvsh-homa-settings .nvsh-homa-profile,[data-theme="dark"] .nvsh-homa-settings .nvsh-homa-rows{background:#182838!important;border-color:#30465a!important}
+[data-theme="dark"] .nvsh-homa-settings .nvsh-homa-profile-copy>b,[data-theme="dark"] .nvsh-homa-settings .nvsh-homa-rows .nvsh-row-copy>b{color:#e1edf7!important}
+[data-theme="dark"] .nvsh-homa-settings .nvsh-homa-profile-copy>small,[data-theme="dark"] .nvsh-homa-settings .nvsh-homa-rows .nvsh-row-copy>small{color:#9bb1c3!important}
+[data-theme="dark"] .nvsh-homa-settings .nvsh-homa-search{background:#172635!important;border-color:#30465a!important}
+[data-theme="dark"] .nvsh-homa-settings .nvsh-homa-search input{color:#e4eff7!important}
+[data-theme="dark"] .nvsh-homa-settings .nvsh-homa-rows .nvsh-row{border-color:#2a3d4f!important}
+[data-theme="dark"] .nvsh-homa-settings .nvsh-homa-rows .nvsh-row-icon{background:#203b52!important;color:#8fc9fa!important}
+[data-theme="dark"] .nvsh-homa-settings .nvsh-homa-help,[data-theme="dark"] .nvsh-homa-settings .nvsh-homa-back{background:#1a2b3b!important;border-color:#354c60!important;color:#a8d5f8!important}
+@media(max-width:390px){.nvsh-homa-settings{padding-inline:10px!important}.nvsh-homa-settings .nvsh-homa-profile{padding:13px!important}.nvsh-homa-settings .nvsh-homa-rows .nvsh-row{min-height:53px!important;padding-inline:10px!important}}
