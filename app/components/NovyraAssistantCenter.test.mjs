@@ -410,6 +410,7 @@ test("assistant attachment menu stays above the composer and within 360px and 41
   const browser = await chromium.launch({ headless: true });
   try {
     const page = await browser.newPage({ viewport: { width: 360, height: 800 } });
+    await page.emulateMedia({ reducedMotion: "reduce" });
     const markup = "<style>" + styles + "</style>" +
       '<div class="nv-finance nv-assistant-active"><section class="nva-page nva-fullscreen assistant-theme-dark">' +
       '<div class="nva-attach-menu-backdrop"></div><div class="nva-attach-menu">' +
