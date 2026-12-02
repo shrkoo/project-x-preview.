@@ -119,6 +119,7 @@ for(const scenario of cases){
   await expect(page.locator(".nf-transaction").filter({hasText:"E2E expense"})).toContainText(scenario.language==="fa"?"۱,۲۵۰,۰۰۰":"1,250,000");
   await expect(page.locator(".nf-transaction").filter({hasText:"E2E income"})).toContainText(scenario.language==="fa"?"۵,۰۰۰,۰۰۰":"5,000,000");
   await page.screenshot({path:testInfo.outputPath(`finance-all-transactions-${scenario.width}.png`)});
+  await page.locator("nav.homai-bottom-nav button").first().click();
   await page.locator(".nv-p-quick button").first().click();
   const transferSheet=page.getByRole("dialog");
   await expect(transferSheet).toBeVisible();

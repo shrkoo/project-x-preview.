@@ -139,6 +139,13 @@ jobs:
           test "$status" = "200"
           node -e 'const d=require("/tmp/login-response.json");if(!d.token||d.user?.email!=="novyra-preview-smoke@example.invalid"||!d.requestId&&d.code)process.exit(1);console.log("Preview login PASS for ephemeral user A; requestId:",d.requestId||"returned session")'
           token="$(node -e 'process.stdout.write(require("/tmp/login-response.json").token)')"
+          ai_status="$(curl --silent --show-error --output /tmp/assistant-chat.json --write-out '%{http_code}' \
+            --request POST "$PREVIEW_WORKER_URL/ai/chat" \
+            --header "Authorization: Bearer $token" \
+            --header 'Content-Type: application/json' \
+            --data '{"messages":[{"role":"user","content":"Reply with a short greeting."}]}')"
+          test "$ai_status" = "200"
+          node -e 'const d=require("/tmp/assistant-chat.json");if(typeof d.reply!=="string"||!d.reply.trim()||d.provider!=="workers-ai"||typeof d.remainingToday!=="number")process.exit(1);console.log("Live Homa AI inference PASS; provider:",d.provider,"remaining:",d.remainingToday)'
           status_b="$(curl --silent --show-error --output /tmp/login-response-b.json --write-out '%{http_code}' \
             --request POST "$PREVIEW_WORKER_URL/auth/login" \
             --header 'Content-Type: application/json' \
