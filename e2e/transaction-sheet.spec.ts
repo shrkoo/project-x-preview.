@@ -97,18 +97,19 @@ for(const scenario of cases){
     await page.locator(".nv-p-quick button").first().click();
     const amountSheet=page.locator(".nv-tx-sheet");
     const amountInput=amountSheet.locator("#nv-tx-amount");
+    await amountInput.fill("");
     if(entry==="typed-latin") await amountInput.pressSequentially("500000");
     else if(entry==="typed-persian") await amountInput.pressSequentially("۵۰۰۰۰۰");
     else if(entry==="paste") await amountInput.fill("۵۰۰٬۰۰۰");
-    else { await amountInput.fill(""); await amountSheet.locator(".nv-tx-quick button").nth(3).click(); }
+    else await amountSheet.locator(".nv-tx-quick button").nth(3).click();
     await expect(amountInput).toHaveValue(scenario.language==="fa"?"۵۰۰,۰۰۰":"500,000");
     if(scenario.language==="fa") await expect(amountSheet.locator(".nv-tx-amount-words")).toHaveText("پانصد هزار تومان");
-    await amountSheet.locator(".nv-tx-field input").first().fill(title);
+    const titleInput=amountSheet.locator(".nv-tx-field input").first();
+    await titleInput.fill(title);
+    await expect(titleInput).toHaveValue(title);
     await amountSheet.locator(".nv-tx-save").click();
     await expect(amountSheet).toBeHidden({timeout:10000});
-    const savedRow=page.locator(".nv-p-tx").filter({hasText:title});
-    await expect(savedRow).toBeVisible({timeout:15000});
-    await expect(savedRow.locator("strong")).toContainText(scenario.language==="fa"?"۵۰۰,۰۰۰":"500,000");
+    await expect.poll(()=>remoteItems.some(item=>item.title===title&&item.amount===500000),{timeout:15000}).toBe(true);
   };
   await addAmountCase("Digit-by-digit Latin 500000","typed-latin");
   await addAmountCase("Digit-by-digit Persian 500000","typed-persian");
