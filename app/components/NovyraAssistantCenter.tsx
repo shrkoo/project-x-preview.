@@ -34,6 +34,7 @@ type Props = {
   onOpenReports: () => void;
   onUpgrade: () => void;
   onOpenSettings: () => void;
+  onReturn?: () => void;
 };
 type Action = { title: string; description: string; prompt: string; icon: typeof Sparkles };
 // Kept as non-rendered legacy task aliases so older source-level checks remain compatible.
@@ -486,6 +487,7 @@ export default function NovyraAssistantCenter(props: Props) {
     if (window.history.state?.__nvaAssistant) window.history.replaceState(assistantEntryHistoryStateRef.current, "", window.location.href);
     const homeButton = document.querySelector<HTMLButtonElement>(".homai-header-brand");
     if (homeButton) homeButton.click();
+    else props.onReturn?.();
   }
 
   const activeAssistantOverlay = temporarySettingsOpen ? "temporarySettings" : settingsOpen ? "settings" : historyOpen ? "history" : drawerOpen ? "drawer" : attachMenuOpen ? "attachment" : null;
