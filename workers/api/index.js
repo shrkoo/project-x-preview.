@@ -2104,7 +2104,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
           const account=String(args.account||"").trim().slice(0,48);
           const note=String(args.note||"").trim().slice(0,300);
           const parsedDate=new Date(date+"T12:00:00Z");
-          const valid=title&&Number.isFinite(amount)&&amount>0&&amount<=1e15&&/^\\d{4}-\\d{2}-\\d{2}$/.test(date)&&!Number.isNaN(parsedDate.getTime())&&parsedDate.toISOString().slice(0,10)===date&&category;
+          const valid=title&&Number.isFinite(amount)&&amount>0&&amount<=1e15&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&!Number.isNaN(parsedDate.getTime())&&parsedDate.toISOString().slice(0,10)===date&&category;
           const toolOutput=valid
             ? {status:"draft_ready",message:"Expense draft prepared for user review only. Nothing was saved.",draft:{kind:"expense",title,amount,date,category,account:account||undefined,note:note||undefined}}
             : {status:"missing_or_invalid_fields",message:"No draft was created. Ask the user for missing or valid title, amount, date and category."};
@@ -2140,7 +2140,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
             const account=String(args.account||"").trim().slice(0,48);
             const note=String(args.note||"").trim().slice(0,300);
             const parsedDate=new Date(date+"T12:00:00Z");
-            const valid=title&&Number.isFinite(amount)&&amount>0&&amount<=1e15&&/^\\d{4}-\\d{2}-\\d{2}$/.test(date)&&!Number.isNaN(parsedDate.getTime())&&parsedDate.toISOString().slice(0,10)===date&&category;
+            const valid=title&&Number.isFinite(amount)&&amount>0&&amount<=1e15&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&!Number.isNaN(parsedDate.getTime())&&parsedDate.toISOString().slice(0,10)===date&&category;
             if(valid) expenseDraft={kind:"expense",title,amount,date,category,...(account?{account}:{}),...(note?{note}:{})};
           } catch(error) {
             console.error("novyra-ai-expense-draft-extraction-error",String(error?.message||error).slice(0,120));
@@ -2154,11 +2154,11 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
             };
             const title=field(["title","عنوان"]).replace(/[.!?]+$/,"");
             const amountText=field(["amount","مبلغ"]).match(/[0-9۰-۹٠-٩][0-9۰-۹٠-٩,،._]*/)?.[0]||"";
-            const date=field(["date","تاریخ"]).match(/\\d{4}-\\d{2}-\\d{2}/)?.[0]||"";
+            const date=field(["date","تاریخ"]).match(/\d{4}-\d{2}-\d{2}/)?.[0]||"";
             const category=field(["category","دسته"]).replace(/[.!?]\\s*(?:do not save it|don't save it).*$/i,"").replace(/[.!?]+$/,"").trim();
             const amount=Number(amountText.replace(/[,_،\\s]/g,"").replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))));
             const parsedDate=new Date(date+"T12:00:00Z");
-            if(title&&Number.isFinite(amount)&&amount>0&&amount<=1e15&&/^\\d{4}-\\d{2}-\\d{2}$/.test(date)&&!Number.isNaN(parsedDate.getTime())&&parsedDate.toISOString().slice(0,10)===date&&category) {
+            if(title&&Number.isFinite(amount)&&amount>0&&amount<=1e15&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&!Number.isNaN(parsedDate.getTime())&&parsedDate.toISOString().slice(0,10)===date&&category) {
               expenseDraft={kind:"expense",title:title.slice(0,100),amount,date,category:category.slice(0,48)};
             }
           }
