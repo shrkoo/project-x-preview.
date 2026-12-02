@@ -53,6 +53,16 @@ const enActions: Action[] = [
 ];
 const makeId = () => Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 9);
 
+async function typeAssistantText(value: string, update: (partial: string) => void, signal: AbortSignal) {
+  const text = value || "پاسخ آماده است.";
+  let index = 0;
+  while (index < text.length && !signal.aborted) {
+    index = Math.min(text.length, index + (index < 36 ? 3 : 7));
+    update(text.slice(0, index));
+    await new Promise(resolve => window.setTimeout(resolve, 12));
+  }
+}
+
 
 function normalizeExpenseDraft(value: any): ExpenseDraft | undefined {
   if (!value || value.kind !== "expense") return undefined;
@@ -195,6 +205,7 @@ export default function NovyraAssistantCenter(props: Props) {
   };
 
   const storageKey = historyKey(props.accountId, props.accountType);
+  const feedbackStorageKey = "homai-assistant-feedback-v1:" + props.accountId + ":" + props.accountType;
   const projectsKey = "homai-assistant-projects-v1:" + props.accountId + ":" + props.accountType;
   const preferencesKey = "homai-assistant-preferences-v1:" + props.accountId + ":" + props.accountType;
   const assistantThemeKey = "homai-assistant-theme-v1:" + props.accountId + ":" + props.accountType;
@@ -203,6 +214,7 @@ export default function NovyraAssistantCenter(props: Props) {
   const [draft, setDraft] = useState("");
   const [historyReady, setHistoryReady] = useState(false);
   const [sending, setSending] = useState(false);
+  const [typingVisible, setTypingVisible] = useState(false);
   const [error, setError] = useState("");
   const [connection, setConnection] = useState<"unknown" | "ready" | "error">("unknown");
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -228,7 +240,6 @@ export default function NovyraAssistantCenter(props: Props) {
   const [assistantThemeReadyKey, setAssistantThemeReadyKey] = useState("");
   const [settingsSearch, setSettingsSearch] = useState("");
   const [drawerSearch, setDrawerSearch] = useState("");
-  const [chatMenuId, setChatMenuId] = useState<string | null>(null);
   const [temporaryMode, setTemporaryMode] = useState(false);
   const [temporaryMessages, setTemporaryMessages] = useState<ChatMessage[]>([]);
   const [temporaryPersonalized, setTemporaryPersonalized] = useState(true);
@@ -266,6 +277,13 @@ export default function NovyraAssistantCenter(props: Props) {
   const activeConversation = conversations.find(item => item.id === activeId) || null;
   const messages = activeConversation?.messages || [];
   const visibleMessages = temporaryMode ? temporaryMessages : messages;
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(feedbackStorageKey) || "{}");
+      setMessageFeedback(saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {});
+    } catch { setMessageFeedback({}); }
+  }, [feedbackStorageKey]);
   const financeSummary = useMemo(() => summarizeToday(props.items, props.accounts, en, props.currency, props.periodStart, props.periodEnd), [props.items, props.accounts, en, props.currency, props.periodStart, props.periodEnd]);
   function getFinancialContext() {
     const regional = readRegionalPreferences(profilePreferences("US"));
