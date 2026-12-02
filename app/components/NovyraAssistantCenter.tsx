@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
-  ArrowLeft, ArrowRight, BookOpen, ChartNoAxesCombined, ClipboardList, Copy, FileText,
+  ArrowLeft, ArrowRight, BookOpen, ChartNoAxesCombined, ClipboardList, Copy, Check, FileText,
   History, MessageCircle, MessageCircleDashed, Plus, ReceiptText, Search, Send, ShieldCheck, Sparkles, Camera, Image as ImageIcon, ThumbsUp, ThumbsDown, Share2,
   TrendingDown, Wallet, X, MoreHorizontal, Pencil, Trash2, Paperclip, Mic, Volume2,
   Menu, Settings, FolderPlus, Folder, SlidersHorizontal, Download, Radio, Gauge, Phone, Square, Home
@@ -685,6 +685,8 @@ export default function NovyraAssistantCenter(props: Props) {
     if (!abortRef.current) return;
     manualAbortRef.current = true;
     abortRef.current.abort();
+    setTypingVisible(false);
+    setSending(false);
   }
 
   function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); if (attachments.length && !attachmentsConfirmed) { setError(en ? "Review and confirm the attachment preview first." : "ابتدا پیش‌نمایش پیوست را بررسی و تأیید کن."); return; } void sendMessage(draft, false, undefined, attachments); }
@@ -797,24 +799,25 @@ export default function NovyraAssistantCenter(props: Props) {
   }
 
   function setFeedback(messageId: string, value: "like" | "dislike") {
-    setMessageFeedback(current => current[messageId] === value
-      ? Object.fromEntries(Object.entries(current).filter(([id]) => id !== messageId))
-      : { ...current, [messageId]: value });
+    setMessageFeedback(current => {
+      const next = current[messageId] === value
+        ? Object.fromEntries(Object.entries(current).filter(([id]) => id !== messageId))
+        : { ...current, [messageId]: value };
+      try { localStorage.setItem(feedbackStorageKey, JSON.stringify(next)); } catch {}
+      return next;
+    });
   }
 
   async function shareMessage(message: ChatMessage) {
-    const title = en ? "HomaAi response" : "پاسخ HomaAi";
     try {
-      if (navigator.share) await navigator.share({ title, text: message.content });
+      if (navigator.share) await navigator.share({ title: "پاسخ دستیار هما", text: message.content });
       else {
-        await navigator.clipboard.writeText(message.content);
-        setLastCopied(message.id);
-        window.setTimeout(() => setLastCopied(""), 1800);
+        const copied = await copyText(message.content);
+        if (copied) { setLastCopied(message.id); window.setTimeout(() => setLastCopied(current => current === message.id ? "" : current), 2000); }
+        else setError("اشتراک‌گذاری و کپی متن در این مرورگر در دسترس نیست.");
       }
     } catch (cause) {
-      if (!(cause instanceof Error) || cause.name !== "AbortError") {
-        setError(en ? "Sharing is not available in this browser." : "اشتراک‌گذاری در این مرورگر در دسترس نیست.");
-      }
+      if (!(cause instanceof Error) || cause.name !== "AbortError") setError("اشتراک‌گذاری در این دستگاه انجام نشد.");
     }
   }
 
@@ -825,45 +828,38 @@ export default function NovyraAssistantCenter(props: Props) {
     setSpeakingMessageId(null);
   }
 
-  async function speakText(value: string, messageId = "voice-turn") {
+  function speakText(value: string, messageId = "voice-turn") {
     const text = value.trim().slice(0, 5000);
     if (!text) return;
     if (speakingMessageId === messageId) { stopSpeaking(); return; }
     stopSpeaking();
-    setError("");
-    // Start speech synchronously from the tap so mobile browsers retain audio permission.
     const speech = typeof window !== "undefined" && "speechSynthesis" in window ? window.speechSynthesis : null;
-    const Utterance = typeof SpeechSynthesisUtterance !== "undefined" ? SpeechSynthesisUtterance : undefined;
-    if (speech && typeof Utterance === "function") {
-      try {
-        const utterance = new Utterance(text);
-        const language = en ? "en-US" : (props.language === "ku" ? "ku-TR" : "fa-IR");
-        utterance.lang = language;
+    if (!speech || typeof SpeechSynthesisUtterance === "undefined") { setError("پخش صوتی در این مرورگر در دسترس نیست."); return; }
+    const sentences = text.match(/[^.!؟?\n]+[.!؟?]?/g) || [text];
+    const chunks: string[] = [];
+    for (const sentence of sentences) {
+      let remaining = sentence.trim();
+      while (remaining.length > 190) {
+        let splitAt = remaining.lastIndexOf(" ", 190);
+        if (splitAt < 40) splitAt = 190;
+        chunks.push(remaining.slice(0, splitAt).trim());
+        remaining = remaining.slice(splitAt).trim();
+      }
+      if (remaining) chunks.push(remaining);
+    }
+    try {
+      speech.cancel();
+      setSpeakingMessageId(messageId);
+      chunks.forEach((chunk, index) => {
+        const utterance = new SpeechSynthesisUtterance(chunk);
+        utterance.lang = "fa-IR";
         utterance.rate = 0.96;
         utterance.pitch = 1;
-        const voices = speech.getVoices();
-        const voice = voices.find(item => item.lang.toLowerCase() === language.toLowerCase()) || voices.find(item => item.lang.toLowerCase().startsWith(language.slice(0, 2).toLowerCase()));
-        if (voice) utterance.voice = voice;
-        utterance.onend = () => setSpeakingMessageId(current => current === messageId ? null : current);
-        utterance.onerror = () => { void (async () => { try { const result = await apiRequest<{ audio?: string; contentType?: string }>("/ai/tts", { method: "POST", body: JSON.stringify({ text, language: en ? "en" : "fa" }) }); if (!result.audio) throw new Error("tts_audio_missing"); const audio = new Audio("data:" + (result.contentType || "audio/mpeg") + ";base64," + result.audio); audioPlaybackRef.current = audio; audio.onended = () => setSpeakingMessageId(null); audio.onerror = () => { setSpeakingMessageId(null); setError(en ? "Audio could not be played on this device." : "پخش صوتی روی این دستگاه ممکن نشد."); }; await audio.play(); } catch { setSpeakingMessageId(null); setError(en ? "Speech playback is unavailable." : "پخش صوتی در دسترس نیست."); } })(); };
-        setSpeakingMessageId(messageId);
+        utterance.onend = () => { if (index === chunks.length - 1) setSpeakingMessageId(current => current === messageId ? null : current); };
+        utterance.onerror = () => { setSpeakingMessageId(null); setError("پخش صوتی در این دستگاه ممکن نشد."); };
         speech.speak(utterance);
-        return;
-      } catch { /* Fall back to the server voice endpoint. */ }
-    }
-    setSpeakingMessageId(messageId);
-    try {
-      const result = await apiRequest<{ audio?: string; contentType?: string }>("/ai/tts", { method: "POST", body: JSON.stringify({ text, language: en ? "en" : "fa" }) });
-      if (!result.audio) throw new Error("tts_audio_missing");
-      const audio = new Audio("data:" + (result.contentType || "audio/mpeg") + ";base64," + result.audio);
-      audioPlaybackRef.current = audio;
-      audio.onended = () => setSpeakingMessageId(null);
-      audio.onerror = () => { setSpeakingMessageId(null); setError(en ? "Audio could not be played on this device." : "پخش صوتی روی این دستگاه ممکن نشد."); };
-      await audio.play();
-    } catch {
-      setSpeakingMessageId(null);
-      setError(en ? "Speech playback is unavailable. Check your device text-to-speech voices." : "پخش صوتی در دسترس نیست؛ صدای تبدیل متن به گفتار دستگاه را بررسی کن.");
-    }
+      });
+    } catch { setSpeakingMessageId(null); setError("پخش صوتی در این دستگاه ممکن نشد."); }
   }
   function createProject() {
     const value = window.prompt(en ? "Project name" : "نام پروژه");
@@ -909,9 +905,21 @@ export default function NovyraAssistantCenter(props: Props) {
     void apiRequest("/ai/conversations", { method: "DELETE" }).then(() => setCloudSyncStatus("ready")).catch(() => setCloudSyncStatus("offline"));
   }
 
+  async function copyText(value: string) {
+    try { if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(value); return true; } } catch {}
+    try {
+      const textarea = document.createElement("textarea");
+      textarea.value = value; textarea.setAttribute("readonly", "");
+      textarea.style.position = "fixed"; textarea.style.opacity = "0";
+      document.body.appendChild(textarea); textarea.select();
+      const copied = document.execCommand("copy"); textarea.remove(); return copied;
+    } catch { return false; }
+  }
+
   async function copyMessage(message: ChatMessage) {
-    try { await navigator.clipboard.writeText(message.content); setLastCopied(message.id); window.setTimeout(() => setLastCopied(""), 1800); }
-    catch { setError(en ? "Copy is not available in this browser." : "امکان کپی در این مرورگر فراهم نیست."); }
+    const copied = await copyText(message.content);
+    if (copied) { setLastCopied(message.id); window.setTimeout(() => setLastCopied(current => current === message.id ? "" : current), 2000); }
+    else setError("کپی متن در این مرورگر ممکن نشد.");
   }
 
   useEffect(() => { setMicrophoneAvailable(Boolean(window.isSecureContext && ("mediaDevices" in navigator) && ("MediaRecorder" in window))); }, []);
