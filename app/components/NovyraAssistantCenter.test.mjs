@@ -322,15 +322,17 @@ test("assistant theme is account-scoped, defaults to dark, and supports light an
   }
   assert.doesNotMatch(styles, /:root\\s*\\{/);
 });
-test("assistant composer has one fixed, unclipped RTL capsule and 40px controls", () => {
+test("assistant composer has one fixed, unclipped RTL capsule and ChatGPT-sized controls", () => {
   const baseRule = ".nv-finance.nv-assistant-active .nva-page.nva-fullscreen .nva-composer-section{";
-  assert.equal(styles.split(baseRule).length - 1, 1, "Composer base layout must have one authoritative rule");
+  const baseStyles = styles.slice(0, styles.indexOf("/* Final ChatGPT-like mobile assistant polish"));
+  assert.equal(baseStyles.split(baseRule).length - 1, 1, "Composer base layout must have one authoritative base rule");
   assert.ok(styles.includes("left:12px!important;right:12px!important"));
   assert.ok(styles.includes("bottom:calc(12px + env(safe-area-inset-bottom) + var(--nva-keyboard-inset,0px))"));
-  assert.ok(styles.includes("min-height:56px!important"));
+  assert.ok(styles.includes("min-height:47px!important"));
   assert.ok(styles.includes("direction:rtl!important"));
   assert.ok(styles.includes("flex:1 1 0!important;width:auto!important;min-width:0!important"));
   assert.ok(styles.includes("flex:0 0 40px!important;width:40px!important;height:40px!important"));
+  assert.ok(styles.includes("flex:0 0 32px!important;width:32px!important;height:32px!important"));
   assert.ok(component.includes('className="nva-attach"'));
   assert.match(component, /className=\{isRecording \? "nva-mic/);
   assert.ok(component.includes('className="nva-voice-chat"'));
@@ -451,13 +453,13 @@ test("assistant attachment menu has four real inputs/actions, closes on outside 
   assert.match(worker, /mime===\"application\/pdf\"/);
 });
 
-test("assistant voice action uses waveform, stop really aborts, and suggestion text stays neutral", () => {
+test("assistant voice action uses phone icon, stop really aborts, and suggestion text stays neutral", () => {
   assert.match(component, /<Phone size=\{19\}\/\>/);
   assert.match(component, /className=\"nva-stop\" onClick=\{stopResponse\}/);
   assert.match(component, /className=\{isRecording \? "nva-mic/);
-  assert.match(styles, /\.nva-composer-section \.nva-attach,[\s\S]*?color:#E5E5EA!important/);
-  assert.match(styles, /assistant-theme-dark \.nva-home-prompts>button,[\s\S]*?color:#E5E5EA!important/);
-  assert.match(styles, /assistant-theme-dark \.nva-home-prompts>button \.nva-home-prompt-icon,[\s\S]*?color:#5AA9F0!important/);
+  assert.match(styles, /assistant-theme-dark \.nva-composer-section \.nva-attach,[\s\S]*?color:#F2F2F7!important/);
+  assert.match(styles, /assistant-theme-dark \.nva-home-prompts>button,[\s\S]*?color:#C7C7CC!important/);
+  assert.match(styles, /assistant-theme-dark \.nva-home-prompts>button \.nva-home-prompt-icon,[\s\S]*?color:#C7C7CC!important/);
 });
 
 test("assistant attachment menu stays above the composer and within 360px and 412px viewports", async () => {
