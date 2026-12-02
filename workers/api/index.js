@@ -2155,7 +2155,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
             const title=field(["title","عنوان"]).replace(/[.!?]+$/,"");
             const amountText=field(["amount","مبلغ"]).match(/[0-9۰-۹٠-٩][0-9۰-۹٠-٩,،._]*/)?.[0]||"";
             const date=field(["date","تاریخ"]).match(/\d{4}-\d{2}-\d{2}/)?.[0]||"";
-            const category=field(["category","دسته"]).replace(/[.!?]\\s*(?:do not save it|don't save it).*$/i,"").replace(/[.!?]+$/,"").trim();
+            const category=field(["category","دسته"]).replace(/[.!?]\s*(?:do not save it|don't save it).*$/i,"").replace(/[.!?]+$/,"").trim();
             const amount=Number(amountText.replace(/[,_،\\s]/g,"").replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))));
             const parsedDate=new Date(date+"T12:00:00Z");
             if(title&&Number.isFinite(amount)&&amount>0&&amount<=1e15&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&!Number.isNaN(parsedDate.getTime())&&parsedDate.toISOString().slice(0,10)===date&&category) {
