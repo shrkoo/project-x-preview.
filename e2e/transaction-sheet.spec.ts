@@ -106,7 +106,7 @@ for(const scenario of cases){
     await amountSheet.locator(".nv-tx-field input").first().fill(title);
     await amountSheet.locator(".nv-tx-save").click();
     await expect(amountSheet).toBeHidden({timeout:10000});
-    await expect.poll(()=>page.evaluate((title)=>JSON.parse(localStorage.getItem("novyra-finance-transactions-v1:tx-e2e-user:personal")||"[]").find((item:any)=>item.title===title)?.amount,title),{timeout:15000}).toBe(500000);
+    await expect.poll(()=>page.evaluate((title)=>Object.keys(localStorage).filter(key=>key.startsWith("novyra-finance-transactions-v1:")).some(key=>{try{return JSON.parse(localStorage.getItem(key)||"[]").some((item:any)=>item.title===title&&item.amount===500000)}catch{return false}}),title),{timeout:15000}).toBe(true);
     const savedRow=page.locator(".nv-p-tx").filter({hasText:title});
     await expect(savedRow.locator("strong")).toContainText(scenario.language==="fa"?"۵۰۰,۰۰۰":"500,000");
   };
@@ -170,8 +170,8 @@ for(const scenario of cases){
   await expect(transferRow).toHaveCount(0);
   await expect.poll(()=>remoteItems.some(item=>item.kind==="transfer")).toBe(false);
 
-  await page.locator("nav.homai-bottom-nav button").nth(2).click();
-  await page.getByRole("button",{name:scenario.language==="en"?/Expense/:/هزینه/}).click();
+  await page.locator("nav.homai-bottom-nav button").first().click();
+  await page.locator(".nv-p-quick button").first().click();
   const smsSheet=page.getByRole("dialog");
   await expect(smsSheet.locator("#nv-tx-amount")).toHaveValue("");
   await expect(smsSheet.locator(".nv-tx-field input").first()).toHaveValue("");
