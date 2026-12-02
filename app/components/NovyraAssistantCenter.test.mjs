@@ -65,9 +65,9 @@ test("Android speech uses direct tap, Persian voice and queued short utterances"
 });
 
 test("chat text strips emoji and automatic speech remains disabled", () => {
-  assert.match(component, /\\u\\{1F300\\}/);
+  assert.match(component, /\\u\{1F300\}/);
   assert.doesNotMatch(component, /…/);
-  assert.doesNotMatch(component, /speakText\\(reply\\)|readAloud/);
+  assert.doesNotMatch(component, /speakText\(reply\)|readAloud/);
 });
 
 test("all user and assistant message digits are normalized to Latin", () => {
