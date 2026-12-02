@@ -50,6 +50,7 @@ test("plus menu provides camera, photos, files and deeper-thinking controls", ()
 
 test("chat replies use compact native actions and the header exposes only a new-chat pencil", () => {
   assert.match(component, /nva-new-chat-trigger[^]*onClick=\{startNewChat\}[^]*<Pencil size=\{20\}\/>/);
+  assert.match(component, /nva-new-chat-trigger\{display:grid!important;grid-area:temp!important/);
   assert.match(component, /ThumbsUp size=\{18\}/);
   assert.match(component, /ThumbsDown size=\{18\}/);
   assert.match(component, /Share2 size=\{18\}/);
@@ -57,6 +58,9 @@ test("chat replies use compact native actions and the header exposes only a new-
   assert.match(component, /void speakText\(message\.content\)/);
   assert.doesNotMatch(component.match(/nva-message-actions[\s\S]*?<\/div>/)?.[0] || "", /regenerateMessage|MoreHorizontal/);
   assert.match(component, /\.nva-message-actions button\{width:36px!important/);
+  assert.match(component, /message\.from-assistant/);
+  assert.match(component, /font-size:16px!important;font-weight:400!important;line-height:1\.95!important;text-align:right!important/);
+  assert.match(component, /onClick=\{\(\) => void shareMessage\(message\)\}/);
 });
 
 test("temporary chat intro and personalization are present and temporary chats are not persisted", () => {
@@ -77,7 +81,10 @@ test("voice uses existing STT and TTS endpoints without browser speech APIs", ()
   assert.match(component, /فکر می‌کنم/);
   assert.match(component, /صحبت می‌کنم/);
   assert.match(component, /endVoiceMode/);
-  assert.doesNotMatch(component, /webkitSpeechRecognition|SpeechRecognition|SpeechSynthesisUtterance|speechSynthesis\.(speak|cancel)/);
+  assert.doesNotMatch(component, /webkitSpeechRecognition|SpeechRecognition/);
+  assert.match(component, /speechSynthesis\.speak\(utterance\)/);
+  assert.match(component, /speechSynthesis\.cancel\(\)/);
+  assert.match(component, /utterance\.lang = en \? "en-US" : \(props\.language === "ku" \? "ku-TR" : "fa-IR"\)/);
   assert.match(component, /microphoneAvailable &&/);
 });
 
