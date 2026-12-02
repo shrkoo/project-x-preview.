@@ -1884,8 +1884,6 @@ main.nv-finance .homai-header-brand .nf-brand-wordmark{
   width:100%!important;margin:auto 0 calc(78px + env(safe-area-inset-bottom)) 0!important;
   align-self:stretch!important;
 }
-  height:auto!important;align-self:center!important;
-}
 
 /* Assistant composer — one authoritative mobile layout for all supported widths. */
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen .nva-composer-section{
