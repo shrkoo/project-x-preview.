@@ -387,7 +387,6 @@ export default function NovyraAssistantCenter(props: Props) {
     recognitionRef.current?.stop?.();
     mediaStreamRef.current?.getTracks().forEach(track => track.stop());
     audioPlaybackRef.current?.pause();
-    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
   }, []);
 
   useEffect(() => {
