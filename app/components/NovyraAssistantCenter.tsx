@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   ArrowLeft, ArrowRight, BookOpen, ChartNoAxesCombined, ClipboardList, Copy, FileText,
-  History, MessageCircle, MessageCircleDashed, Plus, ReceiptText, Search, Send, ShieldCheck, Sparkles,
+  History, MessageCircle, MessageCircleDashed, Plus, ReceiptText, Search, Send, ShieldCheck, Sparkles, Camera, Image as ImageIcon,
   TrendingDown, Wallet, X, MoreHorizontal, Pencil, Trash2, Paperclip, Mic, Volume2,
   Menu, Settings, FolderPlus, Folder, SlidersHorizontal, Download, Radio, Gauge, Phone, Square, Home
 } from "lucide-react";
@@ -243,6 +243,8 @@ export default function NovyraAssistantCenter(props: Props) {
   const [cloudHistoryReadyKey, setCloudHistoryReadyKey] = useState("");
   const [cloudSyncStatus, setCloudSyncStatus] = useState<"syncing" | "ready" | "offline">("syncing");
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const photoInputRef = useRef<HTMLInputElement>(null);
   const recognitionRef = useRef<any>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
@@ -534,13 +536,14 @@ export default function NovyraAssistantCenter(props: Props) {
     setDraft(""); setError(""); setRetryPrompt(""); setSending(false); setAttachments([]); setHistoryOpen(false); setDrawerOpen(false); setSettingsOpen(false); setAttachMenuOpen(false);
   }
 
-  async function sendTemporaryMessage(raw: string, retry = false) {
+  async function sendTemporaryMessage(raw: string, retry = false, sendAttachments: PendingAttachment[] = []) {
     const content = raw.trim().slice(0, 4000);
-    if (!content || sending) return;
+    if ((!content && !sendAttachments.length) || sending) return;
+    const prompt = content || (en ? "Please review the attached accounting document or invoice." : "لطفاً تصویر یا فایل حسابداری پیوست‌شده را بررسی کن و اطلاعات آن را استخراج و تحلیل کن.");
     const lastMessage = temporaryMessages[temporaryMessages.length - 1];
-    const userMessage: ChatMessage = { id: makeId(), role: "user", content, createdAt: Date.now() };
+    const userMessage: ChatMessage = { id: makeId(), role: "user", content: prompt + (sendAttachments.length ? "\n\n" + sendAttachments.map(item => item.name).join("، ") : ""), createdAt: Date.now() };
     const next = retry && lastMessage?.role === "user" ? temporaryMessages : [...temporaryMessages, userMessage].slice(-40);
-    setTemporaryMessages(next); setDraft(""); setError(""); setRetryPrompt(content); setSending(true);
+    setTemporaryMessages(next); setDraft(""); setError(""); setRetryPrompt(prompt); setSending(true);
     const controller = new AbortController(); abortRef.current = controller;
     const timeout = window.setTimeout(() => controller.abort(), deepThinking ? 60000 : 30000);
     try {
@@ -549,6 +552,7 @@ export default function NovyraAssistantCenter(props: Props) {
         body: JSON.stringify({
           messages: next.slice(-12).map((message, index, list) => ({ role: message.role, content: (message.role === "user" && index === list.length - 1 ? message.content + "\\n\\n" + digitInstruction + (deepThinking ? (en ? "\\n\\nUse a transparent calculation summary, but do not reveal private internal reasoning." : "\\n\\nمحاسبات قابل‌بررسی را خلاصه کن، اما استدلال خصوصی درونی را نمایش نده.") : "") : message.content) + (temporaryPersonalized && index === list.length - 1 && (assistantMemory.trim() || assistantPersona) ? (en ? "\\n\\nPersonalization preferences: " : "\\n\\nترجیحات شخصی‌سازی: ") + [assistantPersona, assistantMemory].filter(Boolean).join(" · ") : "") })),
           ...(temporaryPersonalized ? { financialContext: getFinancialContext(), assistantStyle } : {}),
+          ...(sendAttachments.length ? { attachments: sendAttachments.map(({ name, mime, dataUrl, text }) => ({ name, mime, dataUrl, text })) } : {}),
           temporary: true
         }),
         signal: controller.signal
@@ -570,7 +574,7 @@ export default function NovyraAssistantCenter(props: Props) {
 
   async function sendMessage(raw: string, retry = false, baseOverride?: ChatMessage[], sendAttachments: PendingAttachment[] = []) {
     const content = raw.trim().slice(0, 4000);
-    if (temporaryMode) { if (content) await sendTemporaryMessage(content, retry); else setError(en ? "File extraction is coming soon." : "استخراج واقعی فایل به‌زودی فعال می‌شود."); return; }
+    if (temporaryMode) { if (content || sendAttachments.length) await sendTemporaryMessage(content, retry, sendAttachments); return; }
     if ((!content && !sendAttachments.length) || sending) return;
     const userPrompt = content || (en ? "Please review the attached file(s) and explain what you can extract." : "لطفاً فایل‌های پیوست‌شده را بررسی کن و اطلاعات قابل استخراج را توضیح بده.");
     const deepInstruction = en
@@ -604,6 +608,7 @@ export default function NovyraAssistantCenter(props: Props) {
       const result = await apiRequest<{ reply?: string; usageCount?: number }>("/ai/chat", {
         method: "POST",
         body: JSON.stringify({
+          ...(sendAttachments.length ? { attachments: sendAttachments.map(({ name, mime, dataUrl, text }) => ({ name, mime, dataUrl, text })) } : {}),
           messages: next.slice(-12).map((message, index, list) => ({
             role: message.role,
             content: message.role === "user" && index === list.length - 1
@@ -663,7 +668,7 @@ export default function NovyraAssistantCenter(props: Props) {
     abortRef.current.abort();
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); if (attachments.length && !attachmentsConfirmed) { setError(en ? "Review and confirm the attachment preview first." : "ابتدا پیش‌نمایش پیوست را بررسی و تأیید کن."); return; } if (attachments.length) { setError(en ? "File extraction is coming soon. Your attachment has not been sent." : "استخراج واقعی فایل به‌زودی فعال می‌شود؛ پیوست هنوز ارسال نشده است."); if (draft.trim()) { void sendMessage(draft); setAttachments([]); setAttachmentsConfirmed(false); } return; } void sendMessage(draft); }
+  function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); if (attachments.length && !attachmentsConfirmed) { setError(en ? "Review and confirm the attachment preview first." : "ابتدا پیش‌نمایش پیوست را بررسی و تأیید کن."); return; } void sendMessage(draft, false, undefined, attachments); }
 
   function selectConversation(id: string) {
     abortRef.current?.abort();
@@ -688,29 +693,22 @@ export default function NovyraAssistantCenter(props: Props) {
   async function handleFiles(fileList: FileList | null) {
     if (!fileList?.length) return;
     setAttachMenuOpen(false);
-    const allowed = ["text/csv", "application/vnd.ms-excel", "application/pdf"];
+    const allowed = ["text/csv", "application/vnd.ms-excel", "application/pdf", "image/jpeg", "image/png", "image/webp"];
+    const readDataUrl = (file: File) => new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("file_read_failed")); reader.onerror = () => reject(new Error("file_read_failed")); reader.readAsDataURL(file); });
     const picked = Array.from(fileList).slice(0, Math.max(0, 3 - attachments.length));
     const next: PendingAttachment[] = [];
     for (const file of picked) {
-      if (!allowed.includes(file.type)) { setError(en ? "Choose a CSV or PDF statement." : "فقط فایل صورتحساب CSV یا PDF انتخاب کن."); continue; }
+      const mime = file.type || (file.name.toLowerCase().endsWith(".csv") ? "text/csv" : file.name.toLowerCase().endsWith(".pdf") ? "application/pdf" : "");
+      if (!allowed.includes(mime)) { setError(en ? "Choose a JPG, PNG, WebP image, CSV or PDF." : "فقط تصویر JPG، PNG، WebP یا فایل CSV و PDF انتخاب کن."); continue; }
       if (file.size > 8 * 1024 * 1024) { setError(en ? "Each attachment must be 8 MB or smaller." : "حجم هر پیوست باید حداکثر ۸ مگابایت باشد."); continue; }
       try {
-        if (file.type === "application/pdf") {
-          const dataUrl = await new Promise<string>((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("file_read_failed"));
-            reader.onerror = () => reject(new Error("file_read_failed"));
-            reader.readAsDataURL(file);
-          });
-          next.push({ id: makeId(), name: file.name.slice(0, 120), mime: "application/pdf", size: file.size, dataUrl });
+        if (mime === "text/csv" || mime === "application/vnd.ms-excel") {
+          const text = (await file.text()).slice(0, 18000);
+          if (!text.trim()) throw new Error("empty_csv");
+          next.push({ id: makeId(), name: file.name.slice(0, 120), mime: "text/plain", size: file.size, dataUrl: "", text });
         } else {
-          const dataUrl = await new Promise<string>((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("file_read_failed"));
-            reader.onerror = () => reject(new Error("file_read_failed"));
-            reader.readAsDataURL(file);
-          });
-          next.push({ id: makeId(), name: file.name.slice(0, 120), mime: file.type, size: file.size, dataUrl });
+          const dataUrl = await readDataUrl(file);
+          next.push({ id: makeId(), name: file.name.slice(0, 120), mime, size: file.size, dataUrl });
         }
       } catch (cause) {
         setError(cause instanceof Error && cause.message === "pdf_text_unavailable"
@@ -721,6 +719,8 @@ export default function NovyraAssistantCenter(props: Props) {
     setAttachments(current => [...current, ...next].slice(0, 3));
     if (next.length) setAttachmentsConfirmed(false);
     if (fileInputRef.current) fileInputRef.current.value = "";
+    if (cameraInputRef.current) cameraInputRef.current.value = "";
+    if (photoInputRef.current) photoInputRef.current.value = "";
   }
 
   async function startDictation() {
@@ -868,6 +868,8 @@ export default function NovyraAssistantCenter(props: Props) {
   const composer = (
     <form className={"nva-composer nva-composer-fixed nva-composer-section" + (deepThinking ? " is-deep-thinking" : "")} onSubmit={submit}>
       <label className="nva-sr-only" htmlFor="nva-message">{en ? "Message Homa" : "پیام به هما"}</label>
+      <input ref={cameraInputRef} className="nva-file-input" type="file" accept="image/*" capture="environment" onChange={event => void handleFiles(event.target.files)}/>
+      <input ref={photoInputRef} className="nva-file-input" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={event => void handleFiles(event.target.files)}/>
       <input ref={fileInputRef} className="nva-file-input" type="file" accept=".csv,.pdf,text/csv,application/pdf" multiple onChange={event => void handleFiles(event.target.files)}/>
       <button type="button" className="nva-attach" onClick={() => setAttachMenuOpen(open => !open)} disabled={sending} aria-expanded={attachMenuOpen} aria-haspopup="dialog" aria-label={en ? "Add attachment" : "افزودن پیوست"} title={en ? "افزودن پیوست" : "افزودن پیوست"}><Plus size={21}/></button>
       <textarea id="nva-message" ref={textareaRef} value={draft} onChange={event => { setDraft(event.target.value); event.currentTarget.style.setProperty("height", "auto", "important"); event.currentTarget.style.setProperty("height", Math.min(event.currentTarget.scrollHeight, 120) + "px", "important"); }}
@@ -885,7 +887,7 @@ export default function NovyraAssistantCenter(props: Props) {
         {item.mime.startsWith("image/") ? <img src={item.dataUrl} alt={item.name}/> : <span className="nva-attachment-file-icon"><FileText size={18}/></span>}
         <span className="nva-attachment-name">{item.name}</span>
         <button type="button" onClick={() => { setAttachments(current => current.filter(file => file.id !== item.id)); setAttachmentsConfirmed(false); }} aria-label={en ? "Remove attachment" : "حذف پیوست"}><X size={14}/></button>
-      </span>)}<button type="button" className="nva-attachment-confirm" onClick={() => setAttachmentsConfirmed(true)}>{attachmentsConfirmed ? (en ? "Preview confirmed" : "پیش‌نمایش تأیید شد") : (en ? "Confirm preview" : "تأیید پیش‌نمایش")}</button><small>{en ? "File extraction: coming soon" : "استخراج واقعی فایل: به‌زودی"}</small></div>}
+      </span>)}<button type="button" className="nva-attachment-confirm" onClick={() => setAttachmentsConfirmed(true)}>{attachmentsConfirmed ? (en ? "Preview confirmed" : "پیش‌نمایش تأیید شد") : (en ? "Confirm preview" : "تأیید پیش‌نمایش")}</button><small>{en ? "Images, CSV and PDF are sent for accounting analysis" : "تصویر، CSV و PDF برای تحلیل حسابداری ارسال می‌شوند"}</small></div>}
     </form>
   );
 
@@ -998,8 +1000,9 @@ export default function NovyraAssistantCenter(props: Props) {
       {attachMenuOpen && <>
         <div className="nva-attach-menu-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setAttachMenuOpen(false); }}/>
         <div className="nva-attach-menu" role="dialog" aria-modal="true" aria-label={en ? "Add to message" : "افزودن به پیام"} dir="rtl">
-          <button type="button" className="nva-attach-menu-row" onClick={() => { setAttachMenuOpen(false); textareaRef.current?.focus(); }}><span className="nva-attach-menu-icon"><ReceiptText size={22}/></span><span className="nva-attach-menu-copy">{en ? "Add a transaction from text or bank SMS" : "افزودن تراکنش از متن یا پیامک بانکی"}</span></button>
-          <button type="button" className="nva-attach-menu-row" onClick={() => fileInputRef.current?.click()}><span className="nva-attach-menu-icon"><Paperclip size={22}/></span><span className="nva-attach-menu-copy">{en ? "Attach statement file (CSV or PDF)" : "پیوست فایل صورتحساب (CSV یا PDF)"}</span></button>
+          <button type="button" className="nva-attach-menu-row" onClick={() => { setAttachMenuOpen(false); cameraInputRef.current?.click(); }}><span className="nva-attach-menu-icon"><Camera size={22}/></span><span className="nva-attach-menu-copy">{en ? "Camera" : "دوربین"}</span></button>
+          <button type="button" className="nva-attach-menu-row" onClick={() => { setAttachMenuOpen(false); photoInputRef.current?.click(); }}><span className="nva-attach-menu-icon"><ImageIcon size={22}/></span><span className="nva-attach-menu-copy">{en ? "Photos" : "عکس‌ها"}</span></button>
+          <button type="button" className="nva-attach-menu-row" onClick={() => { setAttachMenuOpen(false); fileInputRef.current?.click(); }}><span className="nva-attach-menu-icon"><Paperclip size={22}/></span><span className="nva-attach-menu-copy">{en ? "Files" : "فایل‌ها"}</span></button>
           <button type="button" className={"nva-attach-menu-row nva-deep-toggle" + (deepThinking ? " is-active" : "")} onClick={() => setDeepThinking(value => !value)} aria-pressed={deepThinking}>
             <span className="nva-attach-menu-icon"><Gauge size={22}/></span>
             <span className="nva-attach-menu-copy"><b>{en ? "Deeper thinking" : "تفکر عمیق‌تر"}</b><small>{en ? "A closer review with visible calculation steps" : "بررسی دقیق‌تر با نمایش مراحل محاسبه"}</small></span>
