@@ -77,6 +77,57 @@ function raceWithFastFallback<T>(promise: Promise<T>, delayMs = 650): Promise<T 
   });
 }
 
+type TesseractApi = { recognize: (image: File | HTMLCanvasElement, languages: string) => Promise<{ data?: { text?: string } }> };
+type PdfJsApi = { GlobalWorkerOptions: { workerSrc: string }; getDocument: (options: any) => { promise: Promise<any> } };
+
+async function loadScriptOnce(src: string, marker: string): Promise<void> {
+  const existing = document.querySelector<HTMLScriptElement>('script[data-assistant-cdn="' + marker + '"]');
+  if (existing) {
+    if ((window as any)[marker]) return;
+    await new Promise<void>((resolve, reject) => {
+      existing.addEventListener("load", () => resolve(), { once: true });
+      existing.addEventListener("error", () => reject(new Error("cdn_load_failed")), { once: true });
+    });
+    return;
+  }
+  await new Promise<void>((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = src; script.async = true; script.dataset.assistantCdn = marker;
+    script.onload = () => resolve(); script.onerror = () => reject(new Error("cdn_load_failed"));
+    document.head.appendChild(script);
+  });
+}
+
+async function extractInvoiceText(file: File, mime: string): Promise<string> {
+  const w = window as Window & { Tesseract?: TesseractApi; pdfjsLib?: PdfJsApi };
+  if (!w.Tesseract) await loadScriptOnce("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js", "Tesseract");
+  const tesseract = w.Tesseract || (window as any).Tesseract as TesseractApi | undefined;
+  if (!tesseract?.recognize) throw new Error("ocr_unavailable");
+  if (mime !== "application/pdf") {
+    const result = await tesseract.recognize(file, "fas+eng");
+    return toLatinDigits(stripAssistantEmoji(String(result.data?.text || "").trim())).slice(0, 14000);
+  }
+  if (!w.pdfjsLib) await loadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js", "pdfjsLib");
+  const pdfjs = w.pdfjsLib || (window as any).pdfjsLib as PdfJsApi | undefined;
+  if (!pdfjs?.getDocument) throw new Error("pdf_reader_unavailable");
+  pdfjs.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  const pdf = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
+  const pages: string[] = [];
+  for (let pageNumber = 1; pageNumber <= Math.min(Number(pdf.numPages) || 1, 5); pageNumber += 1) {
+    const page = await pdf.getPage(pageNumber);
+    const viewport = page.getViewport({ scale: 1.6 });
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height);
+    const context = canvas.getContext("2d");
+    if (!context) continue;
+    await page.render({ canvasContext: context, viewport }).promise;
+    const result = await tesseract.recognize(canvas, "fas+eng");
+    const pageText = String(result.data?.text || "").trim();
+    if (pageText) pages.push(pageText);
+  }
+  return toLatinDigits(stripAssistantEmoji(pages.join("\\n"))).slice(0, 14000);
+}
+
 
 function normalizeExpenseDraft(value: any): ExpenseDraft | undefined {
   if (!value || value.kind !== "expense") return undefined;
@@ -763,7 +814,12 @@ export default function NovyraAssistantCenter(props: Props) {
           next.push({ id: makeId(), name: file.name.slice(0, 120), mime: "text/plain", size: file.size, dataUrl: "", text });
         } else {
           const dataUrl = await readDataUrl(file);
-          next.push({ id: makeId(), name: file.name.slice(0, 120), mime, size: file.size, dataUrl });
+          let extractedText = "";
+          if (mime.startsWith("image/") || mime === "application/pdf") {
+            try { extractedText = await extractInvoiceText(file, mime); }
+            catch { setError(en ? "Text could not be extracted from this file. You can paste the invoice details manually." : "متن فاکتور از فایل استخراج نشد؛ جزئیات فاکتور را در پیام وارد کن تا تحلیل کنم."); }
+          }
+          next.push({ id: makeId(), name: file.name.slice(0, 120), mime, size: file.size, dataUrl, ...(extractedText ? { text: extractedText } : {}) });
         }
       } catch (cause) {
         setError(cause instanceof Error && cause.message === "pdf_text_unavailable"
@@ -1131,8 +1187,9 @@ export default function NovyraAssistantCenter(props: Props) {
       )}
       {deepThinking && <span className="nva-deep-badge"><Sparkles size={11}/>{en ? "Deeper analysis" : "تحلیل عمیق"}</span>}
       {attachments.length > 0 && <div className="nva-pending-attachments">{attachments.map(item => <span className="nva-attachment-preview" key={item.id}>
-        {item.mime.startsWith("image/") ? <img src={item.dataUrl} alt={item.name}/> : <span className="nva-attachment-file-icon"><FileText size={18}/></span>}
+        {item.mime.startsWith("image/") ? <img src={item.dataUrl} alt={item.name}/> : item.mime === "application/pdf" ? <iframe className="nva-pdf-preview" src={item.dataUrl} title={item.name}/> : <span className="nva-attachment-file-icon"><FileText size={18}/></span>}
         <span className="nva-attachment-name">{item.name}</span>
+        {item.text && <small className="nva-ocr-preview">{item.text.slice(0, 180)}</small>}
         <button type="button" onClick={() => { setAttachments(current => current.filter(file => file.id !== item.id)); setAttachmentsConfirmed(false); }} aria-label={en ? "Remove attachment" : "حذف پیوست"}><X size={14}/></button>
       </span>)}<button type="button" className="nva-attachment-confirm" onClick={() => setAttachmentsConfirmed(true)}>{attachmentsConfirmed ? (en ? "Preview confirmed" : "پیش‌نمایش تأیید شد") : (en ? "Confirm preview" : "تأیید پیش‌نمایش")}</button><small>{en ? "Images, CSV and PDF are sent for accounting analysis" : "تصویر، CSV و PDF برای تحلیل حسابداری ارسال می‌شوند"}</small></div>}
     </form>
