@@ -573,6 +573,7 @@ export default function NovyraAssistantCenter(props: Props) {
   }
 
   function startNewChat() {
+    manualAbortRef.current = true;
     abortRef.current?.abort();
     requestAbortRef.current?.abort();
     setTemporaryMode(false); setTemporaryMessages([]); setTemporarySettingsOpen(false); setAttachmentsConfirmed(false);
@@ -580,6 +581,7 @@ export default function NovyraAssistantCenter(props: Props) {
   }
 
   function toggleTemporaryChat() {
+    manualAbortRef.current = true;
     abortRef.current?.abort();
     requestAbortRef.current?.abort();
     if (temporaryMode) {
@@ -736,6 +738,7 @@ export default function NovyraAssistantCenter(props: Props) {
   function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); if (attachments.length && !attachmentsConfirmed) { setError(en ? "Review and confirm the attachment preview first." : "ابتدا پیش‌نمایش پیوست را بررسی و تأیید کن."); return; } void sendMessage(draft, false, undefined, attachments); }
 
   function selectConversation(id: string) {
+    manualAbortRef.current = true;
     abortRef.current?.abort();
     requestAbortRef.current?.abort();
     setTemporaryMode(false); setTemporaryMessages([]); setTemporarySettingsOpen(false);
