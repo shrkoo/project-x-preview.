@@ -750,7 +750,7 @@ export default function NovyraAssistantCenter(props: Props) {
       <label className="nva-sr-only" htmlFor="nva-message">{en ? "Message Homa" : "پیام به هما"}</label>
       <input ref={fileInputRef} className="nva-file-input" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple onChange={event => void handleFiles(event.target.files)}/>
       <button type="button" className="nva-attach" onClick={() => fileInputRef.current?.click()} disabled={sending} aria-label={en ? "Add image, invoice or PDF" : "افزودن عکس، فایل یا PDF"} title={en ? "Add image, file or PDF" : "افزودن عکس، فایل یا PDF"}><Plus size={21}/></button>
-      <textarea id="nva-message" ref={textareaRef} value={draft} onChange={event => { setDraft(event.target.value); event.currentTarget.style.height = "auto"; event.currentTarget.style.height = Math.min(event.currentTarget.scrollHeight, 120) + "px"; }}
+      <textarea id="nva-message" ref={textareaRef} value={draft} onChange={event => { setDraft(event.target.value); event.currentTarget.style.setProperty("height", "auto", "important"); event.currentTarget.style.setProperty("height", Math.min(event.currentTarget.scrollHeight, 120) + "px", "important"); }}
         placeholder={en ? "Ask Homa AI…" : "از هما AI بپرس…"} rows={1} maxLength={4000} disabled={sending} />
       <button type="button" onClick={() => void startDictation()} disabled={sending} aria-label={isRecording ? (en ? "Stop microphone" : "توقف میکروفون") : (en ? "Microphone" : "میکروفون")} title={isRecording ? (en ? "Stop microphone" : "توقف میکروفون") : (en ? "Microphone" : "میکروفون")} className={isRecording ? "nva-mic is-recording" : "nva-mic"}><Mic size={18}/></button>
       {draft.trim() || attachments.length ? (
