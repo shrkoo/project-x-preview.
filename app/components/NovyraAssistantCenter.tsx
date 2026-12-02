@@ -966,13 +966,13 @@ export default function NovyraAssistantCenter(props: Props) {
         <div className="nva-attach-menu-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setAttachMenuOpen(false); }}/>
         <div className="nva-attach-menu" role="dialog" aria-modal="true" aria-label={en ? "Add to message" : "افزودن به پیام"} dir="rtl">
           <button type="button" className="nva-attach-menu-row" onClick={() => cameraInputRef.current?.click()}>
-            <span className="nva-attach-menu-icon"><Camera size={22}/></span><span className="nva-attach-menu-copy">{en ? "Camera" : "دوربین"}</span>
+            <span className="nva-attach-menu-icon"><Camera size={22}/></span><span className="nva-attach-menu-copy">{en ? "Camera (receipt photo)" : "دوربین (عکس رسید)"}</span>
           </button>
           <button type="button" className="nva-attach-menu-row" onClick={() => imageInputRef.current?.click()}>
             <span className="nva-attach-menu-icon"><ImageIcon size={22}/></span><span className="nva-attach-menu-copy">{en ? "Photos" : "عکس‌ها"}</span>
           </button>
           <button type="button" className="nva-attach-menu-row" onClick={() => fileInputRef.current?.click()}>
-            <span className="nva-attach-menu-icon"><Paperclip size={22}/></span><span className="nva-attach-menu-copy">{en ? "Files" : "فایل‌ها"}</span>
+            <span className="nva-attach-menu-icon"><Paperclip size={22}/></span><span className="nva-attach-menu-copy">{en ? "Files (PDF invoice)" : "فایل‌ها (PDF فاکتور)"}</span>
           </button>
           <button type="button" className={"nva-attach-menu-row nva-deep-toggle" + (deepThinking ? " is-active" : "")} onClick={() => setDeepThinking(value => !value)} aria-pressed={deepThinking}>
             <span className="nva-attach-menu-icon"><Gauge size={22}/></span>
