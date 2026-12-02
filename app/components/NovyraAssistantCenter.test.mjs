@@ -235,8 +235,10 @@ test("Homa AI settings hub has branded navigation, real sections and searchable 
     "nvsh-homa-settings", "nvsh-homa-help", "nvsh-homa-back",
     "تنظیمات", "ارتقا به Homa AI Plus", "جستجوی تنظیمات",
     "حساب کاربری", "تغییر فضای کاری", "فضای ذخیره‌سازی و تاریخچه داده‌ها",
-    "ایمنی و مرکز حریم خصوصی", "settingsSearch", "onBack", "onOpenSettings"
+    "ایمنی و مرکز حریم خصوصی", "settingsSearch", "onBack"
   ]) assert.ok(settings.includes(marker), `Missing Homa AI settings feature: ${marker}`);
+  const assistant = await readFile(new URL("./NovyraAssistantCenter.tsx", import.meta.url), "utf8");
+  assert.match(assistant, /props\.onOpenSettings\(\)/);
   assert.match(styles, /\.nvsh-homa-settings/);
   assert.match(styles, /@media\(max-width:390px\)/);
   assert.doesNotMatch(settings, /تأیید سن/);
