@@ -62,3 +62,31 @@ test("unsupported cloud conversation routes are not called; local history remain
 test("the assistant has no fixed number-writing instruction", () => {
   assert.doesNotMatch(component, /Write every number|Latin digits 0-9|تمام اعداد را/);
 });
+
+test("long dictation keeps final and interim text separately and restarts after silence", () => {
+  assert.match(component, /finalTranscriptRef/);
+  assert.match(component, /interimTranscriptRef/);
+  assert.match(component, /result\.isFinal/);
+  assert.match(component, /recognition\.onend/);
+  assert.match(component, /createRecognition\(\)/);
+  assert.match(component, /recordingSeconds/);
+  assert.match(component, /120/);
+});
+test("microphone overlay has delete, confirm, stop controls and a live analyser waveform", () => {
+  assert.match(component, /nva-mic-confirm/);
+  assert.match(component, /discardDictation/);
+  assert.match(component, /confirmDictation/);
+  assert.match(component, /getUserMedia\(\{audio:true\}\)/);
+  assert.match(component, /createAnalyser\(\)/);
+  assert.match(component, /getByteFrequencyData/);
+  assert.match(component, /nva-live-wave/);
+});
+test("assistant toolbar is ordered copy, like, dislike, speech, share", () => {
+  const start = component.indexOf('className="nva-message-actions"');
+  const end = component.indexOf("</div>", start);
+  const toolbar = component.slice(start, end);
+  assert.ok(toolbar.indexOf('data-assistant-action="copy"') < toolbar.indexOf('data-assistant-action="like"'));
+  assert.ok(toolbar.indexOf('data-assistant-action="like"') < toolbar.indexOf('data-assistant-action="dislike"'));
+  assert.ok(toolbar.indexOf('data-assistant-action="dislike"') < toolbar.indexOf('data-assistant-action="speak"'));
+  assert.ok(toolbar.indexOf('data-assistant-action="speak"') < toolbar.indexOf('data-assistant-action="share"'));
+});
