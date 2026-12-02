@@ -730,7 +730,7 @@ export default function NovyraAssistantCenter(props: Props) {
       setIsRecording(false);
       return;
     }
-    if (!navigator.mediaDevices?.getUserMedia || typeof (window as any).MediaRecorder !== "function") return;
+    if (!window.isSecureContext || !("mediaDevices" in navigator) || !("MediaRecorder" in window)) return;
     try {
       setError("");
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
@@ -844,7 +844,7 @@ export default function NovyraAssistantCenter(props: Props) {
     catch { setError(en ? "Copy is not available in this browser." : "امکان کپی در این مرورگر فراهم نیست."); }
   }
 
-  useEffect(() => { setMicrophoneAvailable(Boolean(navigator.mediaDevices?.getUserMedia && typeof (window as any).MediaRecorder === "function")); }, []);
+  useEffect(() => { setMicrophoneAvailable(Boolean(window.isSecureContext && ("mediaDevices" in navigator) && ("MediaRecorder" in window))); }, []);
 
   function endVoiceMode() {
     mediaRecorderRef.current?.stop();
