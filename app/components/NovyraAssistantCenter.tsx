@@ -398,37 +398,9 @@ export default function NovyraAssistantCenter(props: Props) {
       setAssistantMemory(typeof savedPreferences.memory === "string" ? savedPreferences.memory.slice(0, 1200) : "");
     } catch { setProjects([]); setAssistantStyle("balanced"); setAssistantPersona("professional"); setAssistantMemory(""); setAssistantTheme("dark"); setAssistantThemeReadyKey(assistantThemeKey); }
     setAssistantStorageReadyKey(preferencesKey);
-    let cancelled = false;
-    void apiRequest<{ conversations?: Conversation[]; projects?: AssistantProject[] }>("/ai/conversations")
-      .then(remote => {
-        if (cancelled) return;
-        const byId = new Map<string, Conversation>();
-        for (const item of loaded) byId.set(item.id, item);
-        for (const item of remote.conversations || []) {
-          const local = byId.get(item.id);
-          if (!local || Number(item.updatedAt) >= Number(local.updatedAt)) byId.set(item.id, item);
-        }
-        const merged = Array.from(byId.values()).sort((a,b)=>b.updatedAt-a.updatedAt).slice(0,100);
-        setConversations(merged);
-        setActiveId(null);
-        if (Array.isArray(remote.projects)) {
-          const projectMap = new Map<string, AssistantProject>();
-          for (const project of localProjects) projectMap.set(project.id, project);
-          for (const project of remote.projects) {
-            const local = projectMap.get(project.id);
-            if (!local || Number(project.updatedAt || project.createdAt) >= Number(local.updatedAt || local.createdAt)) projectMap.set(project.id, project);
-          }
-          setProjects(Array.from(projectMap.values()).slice(0,30));
-        }
-        setCloudSyncStatus("ready");
-        setCloudHistoryReadyKey(storageKey);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setCloudSyncStatus("offline");
-        setCloudHistoryReadyKey(storageKey);
-      });
-    return () => { cancelled = true; };
+    setCloudSyncStatus("offline");
+    setCloudHistoryReadyKey(storageKey);
+    return () => { cancelled = true; };    return () => { cancelled = true; };
   }, [props.accountId, props.accountType, projectsKey, preferencesKey, assistantThemeKey, storageKey]);
 
   useEffect(() => {
@@ -455,26 +427,8 @@ export default function NovyraAssistantCenter(props: Props) {
   }, [assistantTheme, assistantThemeKey, assistantThemeReadyKey]);
 
   useEffect(() => {
-    if (!historyReady || cloudHistoryReadyKey !== storageKey) return;
-    const timeout = window.setTimeout(async () => {
-      setCloudSyncStatus("syncing");
-      try {
-        const compactConversations = conversations.slice().sort((a,b)=>b.updatedAt-a.updatedAt).slice(0,30).map(item => ({
-          id: item.id, title: item.title, projectId: item.projectId || null, updatedAt: item.updatedAt,
-          messages: item.messages.slice(-20).map(message => ({
-            id: message.id, role: message.role, content: message.content.slice(0,4000), createdAt: message.createdAt,
-            ...(message.draft ? { draft: message.draft } : {})
-          }))
-        }));
-        await apiRequest<{ saved?: number }>("/ai/conversations", {
-          method: "POST",
-          body: JSON.stringify({ conversations: compactConversations, projects: projects.slice(0,30).map(project => ({ ...project, updatedAt: project.updatedAt || project.createdAt })) })
-        });
-        setCloudSyncStatus("ready");
-      } catch { setCloudSyncStatus("offline"); }
-    }, 900);
-    return () => window.clearTimeout(timeout);
-  }, [conversations, projects, historyReady, cloudHistoryReadyKey, storageKey]);
+    if (historyReady && cloudHistoryReadyKey === storageKey) setCloudSyncStatus("offline");
+  }, [historyReady, cloudHistoryReadyKey, storageKey]);  }, [conversations, projects, historyReady, cloudHistoryReadyKey, storageKey]);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
@@ -788,7 +742,7 @@ export default function NovyraAssistantCenter(props: Props) {
     if (!window.confirm(copy.confirmDelete)) return;
     setConversations(current => current.filter(item => item.id !== id));
     if (activeId === id) setActiveId(null);
-    void apiRequest("/ai/conversations/" + encodeURIComponent(id), { method: "DELETE" }).catch(() => setCloudSyncStatus("offline"));
+    setCloudSyncStatus("offline");
   }
 
   function renameConversation(id: string) {
@@ -1098,7 +1052,7 @@ export default function NovyraAssistantCenter(props: Props) {
     setProjects(items => items.filter(item => item.id !== projectId));
     setConversations(items => items.map(item => item.projectId === projectId ? { ...item, projectId: null, updatedAt: Date.now() } : item));
     if (projectFilter === projectId) setProjectFilter(null);
-    void apiRequest("/ai/projects/" + encodeURIComponent(projectId), { method: "DELETE" }).catch(() => setCloudSyncStatus("offline"));
+    setCloudSyncStatus("offline");
   }
 
   function exportHistory() {
@@ -1112,7 +1066,7 @@ export default function NovyraAssistantCenter(props: Props) {
   function clearHistory() {
     if (!window.confirm(en ? "Delete all assistant conversations on this device for this account?" : "همه گفتگوهای دستیار این حساب از این دستگاه حذف شود؟")) return;
     setConversations([]); setActiveId(null); localStorage.removeItem(storageKey);
-    void apiRequest("/ai/conversations", { method: "DELETE" }).then(() => setCloudSyncStatus("ready")).catch(() => setCloudSyncStatus("offline"));
+    setCloudSyncStatus("offline");
   }
 
   async function copyText(value: string) {
