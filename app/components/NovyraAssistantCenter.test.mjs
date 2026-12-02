@@ -85,7 +85,7 @@ test("assistant extracts text from selectable PDF invoices before sending them t
   assert.match(worker, /typeof item\?\.text==="string"/);
 });
 
-test("assistant uploads scanned PDFs privately to Grok with automatic expiry", () => {
+test("assistant uses opt-in xAI file uploads and Workers AI conversion for scanned PDFs", () => {
   assert.match(component, /reader\.readAsDataURL\(file\)/);
   assert.match(component, /try \{ text = await extractPdfText\(file\); \} catch/);
   assert.match(worker, /https:\/\/api\.x\.ai\/v1\/files/);
@@ -93,6 +93,8 @@ test("assistant uploads scanned PDFs privately to Grok with automatic expiry", (
   assert.match(worker, /form\.append\("purpose","assistants"\)/);
   assert.match(worker, /type:"input_file",file_id:String\(uploaded\.id\)/);
   assert.match(worker, /lastInput\.content=\[\.\.\.currentContent,\.\.\.xaiFileInputs\]/);
+  assert.match(worker, /env\.AI\.toMarkdown\(\{name:filename,blob:new Blob\(\[bytes\],\{type:"application\/pdf"\}\)\}\)/);
+  assert.match(worker, /novyra-workers-ai-pdf-conversion-error/);
 });
 
 test("assistant backend supports authenticated cloud history, projects, attachments, voice and safe drafts", () => {
@@ -204,4 +206,12 @@ test("assistant has no fixed 30-request daily application quota", () => {
   assert.match(worker, /usageCount:Number\(usage\.request_count\|\|1\)/);
   assert.match(component, /No app-imposed daily cap/);
   assert.match(component, /سقف روزانهٔ داخلی نداریم/);
+});
+
+
+test("image questions bypass the text-only Groq model when Workers AI vision is available", () => {
+  assert.match(worker, /imageCount>0&&env\.AI&&typeof env\.AI\.run==="function"/);
+  assert.match(worker, /@cf\/google\/gemma-4-26b-a4b-it/);
+  assert.match(worker, /image_url/);
+  assert.match(worker, /provider:xaiKey\?"xai":groqKey&&\!\(imageCount>0&&env\.AI&&typeof env\.AI\.run==="function"\)\?"groq":"workers-ai"/);
 });
