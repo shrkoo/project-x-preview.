@@ -359,7 +359,7 @@ export default function NovyraAssistantCenter(props: Props) {
   }, [feedbackStorageKey]);
   const financeSummary = useMemo(() => summarizeToday(props.items, props.accounts, en, props.currency, props.periodStart, props.periodEnd), [props.items, props.accounts, en, props.currency, props.periodStart, props.periodEnd]);
   async function animateDeepStages() {
-    const stages = ["در حال تفکر...", "در حال بررسی اعداد...", "در حال مقایسه درآمد و هزینه...", "در حال تدوین پیشنهاد..."];
+    const stages = ["در حال تفکر", "در حال بررسی اعداد", "در حال مقایسه درآمد و هزینه", "در حال تدوین پیشنهاد"];
     for (const stage of stages) { setDeepStage(stage); await new Promise(resolve => window.setTimeout(resolve, 190)); }
   }
   function getFinancialContext() {
@@ -1141,7 +1141,7 @@ export default function NovyraAssistantCenter(props: Props) {
       <input ref={fileInputRef} className="nva-file-input" type="file" accept=".csv,.pdf,text/csv,application/pdf" multiple onChange={event => void handleFiles(event.target.files)}/>
       <button type="button" className="nva-attach" onClick={() => setAttachMenuOpen(open => !open)} disabled={sending} aria-expanded={attachMenuOpen} aria-haspopup="dialog" aria-label={en ? "Add attachment" : "افزودن پیوست"} title={en ? "افزودن پیوست" : "افزودن پیوست"}><Plus size={21}/></button>
       <textarea id="nva-message" ref={textareaRef} value={draft} onChange={event => { setDraft(event.target.value); event.currentTarget.style.setProperty("height", "auto", "important"); event.currentTarget.style.setProperty("height", Math.min(event.currentTarget.scrollHeight, 120) + "px", "important"); }}
-        placeholder={isRecording ? "در حال شنیدن..." : (temporaryMode ? (en ? "Temporary chat" : "چت موقت") : (en ? "Ask HomaAi" : "از HomaAi بپرس"))} rows={1} maxLength={4000} />
+        placeholder={isRecording ? "در حال شنیدن" : (temporaryMode ? (en ? "Temporary chat" : "چت موقت") : (en ? "Ask HomaAi" : "از HomaAi بپرس"))} rows={1} maxLength={4000} />
       <button type="button" className={"nva-deep-inline" + (deepThinking ? " is-active" : "")} onClick={() => setDeepThinking(value => !value)} aria-pressed={deepThinking} aria-label={en ? "Deep analysis" : "تحلیل عمیق"} title={en ? "Deep analysis" : "تحلیل عمیق"}><Gauge size={18}/></button>
       <button type="button" onClick={() => { if (!isRecordingRef.current) setVoiceMode(true); void startDictation(); }} disabled={sending} aria-label={isRecording ? "توقف میکروفون" : "میکروفون"} title={isRecording ? "توقف میکروفون" : "میکروفون"} className={isRecording ? "nva-mic is-recording" : "nva-mic"}><Mic size={18}/></button>
       {sending ? (
@@ -1327,7 +1327,7 @@ export default function NovyraAssistantCenter(props: Props) {
       )}
 
       {voiceMode && <div className="nva-voice-fullscreen nva-mic-overlay" role="dialog" aria-modal="true" aria-label={en ? "Listening" : "در حال شنیدن"}>
-        <div className="nva-voice-listening">{en ? "Listening..." : "در حال شنیدن..."}</div>
+        <div className="nva-voice-listening">{en ? "Listening" : "در حال شنیدن"}</div>
         <button type="button" className="nva-voice-orb nva-mic-orb" aria-label={en ? "Stop microphone" : "توقف میکروفون"} onClick={() => { stopDictation(); setVoiceMode(false); }}><Mic size={58}/></button>
         <div className="nva-voice-wave" aria-hidden="true">{Array.from({ length: 25 }, (_, index) => <i key={index}/>)}</div>
         <p className="nva-voice-transcript">{draft || (en ? "Speak now" : "متن گفتار شما اینجا نمایش داده می‌شود")}</p>
