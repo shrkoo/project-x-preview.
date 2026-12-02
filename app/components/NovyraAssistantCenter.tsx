@@ -612,7 +612,7 @@ export default function NovyraAssistantCenter(props: Props) {
       body: JSON.stringify({
         messages: next.slice(-12).map((message, index, list) => ({ role: message.role, content: index === list.length - 1 ? modelPrompt + (extra ? "\n\nمتن استخراج‌شده از پیوست:\n" + extra : "") : message.content })),
         ...(temporaryPersonalized ? { financialContext: getFinancialContext(), assistantStyle: deepThinking ? "detailed" : assistantStyle } : {}),
-        ...(sendAttachments.length ? { attachments: sendAttachments.map(({ name, mime, dataUrl, text }) => ({ name, mime, dataUrl, text })) } : {}),
+
         temporary: true
       }),
       signal: requestController.signal
@@ -676,7 +676,7 @@ export default function NovyraAssistantCenter(props: Props) {
     const requestPromise = apiRequest<{ reply?: string; usageCount?: number; draft?: ExpenseDraft | null }>("/ai/chat", {
       method: "POST",
       body: JSON.stringify({
-        ...(sendAttachments.length ? { attachments: sendAttachments.map(({ name, mime, dataUrl, text }) => ({ name, mime, dataUrl, text })) } : {}),
+
         messages: next.slice(-12).map((message, index, list) => ({ role: message.role, content: index === list.length - 1 ? modelPrompt + (extra ? "\n\nمتن استخراج‌شده از پیوست:\n" + extra : "") : message.content })),
         financialContext: getFinancialContext(),
         assistantStyle: deepThinking ? "detailed" : assistantStyle,
