@@ -88,3 +88,18 @@ test("offline engine returns a useful non-empty fallback for general questions",
   assert.ok(reply.trim().length > 20);
   assert.doesNotMatch(reply, /دوباره تلاش کنید|تلاش مجدد/);
 });
+
+test("offline invoice analysis reconciles subtotal, discount, tax and total", () => {
+  const reply = buildOfflineAccountingReply("فاکتور\\nجمع اقلام: 1000\\nتخفیف: 100\\nمالیات: 90\\nجمع کل: 990");
+  assert.match(reply, /جمع اقلام/);
+  assert.match(reply, /جمع محاسبه‌شده/);
+  assert.match(reply, /990/);
+  assert.match(reply, /پیشنهاد ثبت سند/);
+  assert.doesNotMatch(reply, /هشدار مغایرت/);
+});
+
+test("offline invoice analysis warns when the stated total does not reconcile", () => {
+  const reply = buildOfflineAccountingReply("فاکتور\\nجمع اقلام: 1000\\nتخفیف: 100\\nمالیات: 90\\nجمع کل: 950");
+  assert.match(reply, /هشدار مغایرت/);
+  assert.match(reply, /40/);
+});
