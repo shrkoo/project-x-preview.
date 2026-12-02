@@ -1863,9 +1863,6 @@ main.nv-finance .homai-header-brand .nf-brand-wordmark{
   height:100%!important;min-height:0!important;max-height:none!important;padding:12px 2px!important;overflow-y:auto!important;
 }
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen .nva-file-input{display:none!important}
-  position:absolute!important;bottom:calc(100% + 6px)!important;left:0!important;right:0!important;
-  display:flex!important;flex-wrap:wrap!important;gap:4px!important;padding:4px 8px!important;
-}
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.has-draft .nva-home-prompts,
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen:has(.nva-composer-section textarea:focus) .nva-home-prompts{display:none!important}
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.is-chatting .nva-home-prompts{display:none!important}
