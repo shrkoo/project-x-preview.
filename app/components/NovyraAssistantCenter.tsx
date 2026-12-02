@@ -31,6 +31,7 @@ type Props = {
   onAddTransaction: (draft?: ExpenseDraft) => void;
   onOpenTransactions: () => void;
   onOpenReports: () => void;
+  onUpgrade: () => void;
 };
 type Action = { title: string; description: string; prompt: string; icon: typeof Sparkles };
 // Kept as non-rendered legacy task aliases so older source-level checks remain compatible.
@@ -228,7 +229,7 @@ export default function NovyraAssistantCenter(props: Props) {
     title: "Homa AI assistant", subtitle: "A clearer view of your money, one question at a time.",
     welcome: "Good to see you", summary: "Today’s smart summary", summaryEmpty: "I don’t have enough recorded information to prepare a reliable summary yet.",
     actions: "What can I help with?", accounting: "Accounting guide", questions: "Quick questions",
-    recent: "Recent conversations", all: "View all", newChat: "New chat", input: "Write your message…", send: "Send",
+    recent: "Recent conversations", all: "View all", newChat: "New chat", input: "Ask Homa AI", send: "Send",
     thinking: "Homa is reviewing your request…", retry: "Try again", noHistory: "No conversations yet",
     history: "Conversation history", search: "Search conversations", today: "Today", yesterday: "Yesterday", week: "This week", older: "Older",
     rename: "Rename", delete: "Delete", confirmDelete: "Delete this conversation?", cancel: "Cancel", save: "Save",
@@ -245,7 +246,7 @@ export default function NovyraAssistantCenter(props: Props) {
     title: "دستیار هوشمند هما", subtitle: "درک روشن‌تر از وضعیت مالی، با هر پرسش.",
     welcome: "خوش آمدی", summary: "خلاصه هوشمند امروز", summaryEmpty: "اطلاعات کافی برای تهیه یک خلاصه قابل‌اعتماد ندارم.",
     actions: "چه کمکی از من برمی‌آید؟", accounting: "راهنمای حسابداری", questions: "سؤال‌های سریع",
-    recent: "گفتگوهای اخیر", all: "مشاهده همه", newChat: "گفتگوی جدید", input: "پیامت را بنویس…", send: "ارسال",
+    recent: "گفتگوهای اخیر", all: "مشاهده همه", newChat: "گفتگوی جدید", input: "از Homa AI بپرس", send: "ارسال",
     thinking: "هما در حال بررسی درخواست توست…", retry: "تلاش دوباره", noHistory: "هنوز گفتگویی ثبت نشده است",
     history: "تاریخچه گفتگوها", search: "جست‌وجوی گفتگوها", today: "امروز", yesterday: "دیروز", week: "این هفته", older: "قدیمی‌تر",
     rename: "تغییر نام", delete: "حذف", confirmDelete: "این گفتگو حذف شود؟", cancel: "انصراف", save: "ذخیره",
@@ -744,7 +745,7 @@ export default function NovyraAssistantCenter(props: Props) {
         placeholder={copy.input} rows={1} maxLength={4000} disabled={sending} />
       {attachments.length > 0 && <div className="nva-pending-attachments">{attachments.map(item => <span key={item.id}><FileText size={13}/>{item.name}<button type="button" onClick={() => setAttachments(current => current.filter(file => file.id !== item.id))} aria-label={en ? "Remove attachment" : "حذف پیوست"}><X size={13}/></button></span>)}</div>}
       <input ref={fileInputRef} className="nva-file-input" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple onChange={event => void handleFiles(event.target.files)}/>
-      <button type="button" className="nva-attach" onClick={() => fileInputRef.current?.click()} disabled={sending} aria-label={en ? "Attach image or PDF" : "پیوست عکس یا PDF"} title={en ? "Attach image or PDF" : "پیوست عکس یا PDF"}><Paperclip size={18}/></button>
+      <button type="button" className="nva-attach" onClick={() => fileInputRef.current?.click()} disabled={sending} aria-label={en ? "Add image, invoice or PDF" : "افزودن تصویر، فاکتور یا PDF"} title={en ? "Add image, invoice or PDF" : "افزودن تصویر، فاکتور یا PDF"}><Plus size={21}/></button>
       <button type="button" onClick={() => void startDictation()} disabled={sending} aria-label={isRecording ? (en ? "Stop recording" : "توقف ضبط") : (en ? "Start voice chat" : "شروع گفتگوی صوتی")} title={isRecording ? (en ? "Stop recording" : "توقف ضبط") : (en ? "Start voice chat" : "شروع گفتگوی صوتی")} className={isRecording ? "nva-mic is-recording" : "nva-mic"}><Mic size={18}/></button>
       <button type="submit" className="nva-send" disabled={(!draft.trim() && !attachments.length) || sending} aria-label={copy.send} title={copy.send}>
         {sending ? <span className="nva-spinner" aria-hidden="true"/> : <Send size={19}/>}
@@ -754,76 +755,34 @@ export default function NovyraAssistantCenter(props: Props) {
 
   return (
     <section className={"nva-page" + (activeId ? " is-chatting" : "")} dir={props.direction} lang={props.language}>
-      <header className="nva-heading">
-        <div className="nva-heading-main">
-          <span className="nva-brand-icon"><Sparkles size={23}/></span>
-          <div className="nva-heading-copy">
-            <span className="nva-eyebrow">HOMA AI · FINANCIAL INTELLIGENCE</span>
-            <h1>{copy.title}</h1>
-            <p>{copy.subtitle}</p>
-          </div>
+      <header className="nva-heading nva-heading-redesign">
+        <button type="button" className="nva-menu-trigger" onClick={() => setDrawerOpen(true)} aria-label={en ? "Open Homa AI menu" : "باز کردن منوی هما AI"}><Menu size={21}/></button>
+        <div className="nva-heading-brand">
+          <span className="nva-brand-icon"><Sparkles size={21}/></span>
+          <div className="nva-heading-copy"><h1>Homa AI</h1><p>{en ? "Your intelligent finance assistant" : "دستیار هوشمند مالی و حسابداری"}</p></div>
         </div>
-        <div className="nva-heading-actions">
-          <button type="button" className="nva-menu-trigger" onClick={() => setDrawerOpen(true)} aria-label={en ? "Open assistant menu" : "باز کردن منوی دستیار"}><Menu size={19}/></button>
-          <button type="button" className="nva-settings-trigger" onClick={() => setSettingsOpen(true)} aria-label={en ? "Assistant settings" : "تنظیمات دستیار"}><Settings size={18}/></button>
-          <span className={"nva-status " + (connection === "ready" ? "is-ready" : connection === "error" ? "is-error" : "")}>
-            <i/>{connection === "ready" ? copy.connectionReady : connection === "error" ? copy.connectionError : copy.connectionUnknown}
-          </span>
-          <button type="button" className="nva-history-trigger" onClick={() => setHistoryOpen(true)} aria-label={copy.history}><History size={18}/></button>
-        </div>
+        <button type="button" className="nva-plus-trigger" onClick={props.onUpgrade}><Sparkles size={16}/>{en ? "Get Plus" : "دریافت Plus"}</button>
       </header>
 
       {!activeId ? (
         <>
-          <section className="nva-welcome-card">
-            <div className="nva-welcome-copy">
-              <span className="nva-welcome-kicker">{props.accountType === "business" ? (en ? "BUSINESS WORKSPACE" : "فضای کسب‌وکار") : (en ? "PERSONAL WORKSPACE" : "فضای مالی شخصی")}</span>
-              <h2>{copy.welcome}، {props.accountName || (en ? "there" : "دوست من")}</h2>
-              <p>{en ? "Your financial assistant is ready when you are." : "هر زمان آماده‌ای، هما برای بررسی اطلاعات مالی همراه توست."}</p>
+          <section className="nva-home-hero">
+            <span className="nva-home-kicker"><Sparkles size={15}/>{en ? "FINANCIAL INTELLIGENCE" : "هوشمندی در هر تصمیم مالی"}</span>
+            <h2>{en ? "What would you like to work on?" : "امروز در چه کاری کمکت کنم؟"}</h2>
+            <p>{en ? "Ask about your accounts, review an invoice, or understand your business numbers." : "درباره حساب‌هایت بپرس، فاکتور و رسیدت را بررسی کن یا وضعیت مالی کسب‌وکارت را بهتر بشناس."}</p>
+            <div className="nva-home-context">
+              <span><Wallet size={14}/>{financeSummary.balanceCount} {en ? "accounts" : "حساب"}</span>
+              <span><ReceiptText size={14}/>{financeSummary.transactionCount} {en ? "transactions this period" : "تراکنش در این دوره"}</span>
             </div>
-            <div className="nva-welcome-symbol" aria-hidden="true"><Sparkles size={28}/></div>
           </section>
-
-          <section className="nva-summary-card">
-            <div className="nva-summary-head"><span><Sparkles size={17}/>{copy.summary}</span><small>{en ? "BASED ON SAVED DATA" : "بر پایه داده‌های ثبت‌شده"}</small></div>
-            {financeSummary.hasData ? (
-              <ul>{financeSummary.insights.map((item, index) => <li key={index}>{item}</li>)}</ul>
-            ) : <p className="nva-summary-empty">{copy.summaryEmpty}</p>}
-            <p className="nva-summary-method">{en ? "Method: sum of recorded income and expense transactions for the current month; transfers are kept separate." : "روش محاسبه: جمع تراکنش‌های درآمد و هزینه ماه جاری؛ انتقال‌ها جدا از درآمد و هزینه هستند."}</p><div className="nva-summary-foot nva-context-pills"><span><ReceiptText size={14}/>{financeSummary.transactionCount} {en ? "this-month transactions" : "تراکنش این ماه"}</span><span><Wallet size={14}/>{financeSummary.balanceCount} {en ? "accounts with balances" : "حساب دارای موجودی"}</span></div>
+          <section className="nva-home-prompts" aria-label={en ? "Suggested finance questions" : "پیشنهادهای حسابداری"}>
+            <div className="nva-home-prompts-title">{en ? "Try asking" : "می‌توانی این‌ها را بپرسی"}</div>
+            {quickQuestions.map((question,index) => <button key={question} type="button" onClick={() => void sendMessage(question)} disabled={sending}>
+              <span className="nva-home-prompt-icon">{index===0?<ChartNoAxesCombined size={17}/>:index===1?<Wallet size={17}/>:<ReceiptText size={17}/>}</span>
+              <span>{question}</span>
+              {props.direction === "rtl" ? <ArrowLeft size={15}/> : <ArrowRight size={15}/>}
+            </button>)}
           </section>
-
-          <section className="nva-quick-section">
-            <div className="nva-section-heading"><div><h2>{copy.actions}</h2><p>{en ? "Six focused ways to get help." : "شش مسیر روشن برای دریافت کمک."}</p></div><span className="nva-section-spark"><Sparkles size={18}/></span></div>
-            <div className="nva-action-grid">
-              {actions.map(action => { const Icon = action.icon; return (
-                <button key={action.title} type="button" className="nva-action-card" onClick={() => void sendMessage(action.prompt)} disabled={sending}>
-                  <span className="nva-action-icon"><Icon size={20}/></span>
-                  <span className="nva-action-text"><b>{action.title}</b><small>{action.description}</small></span>
-                  <span className="nva-action-arrow">{props.direction === "rtl" ? <ArrowLeft size={15}/> : <ArrowRight size={15}/>}</span>
-                </button>
-              ); })}
-            </div>
-            <div className="nva-tools-section"><button type="button" className="nva-accounting-chip" onClick={() => void sendMessage(en ? "Teach me an accounting topic in simple language." : "یک موضوع حسابداری را به زبان ساده با مثال به من آموزش بده.")}>
-              <BookOpen size={15}/>{copy.accounting}<ArrowLeft size={13}/>
-            </button></div>
-          </section>
-
-          <section className="nva-questions-section">
-            <div className="nva-section-heading"><div><h2>{copy.questions}</h2></div></div>
-            <div className="nva-suggestion-chips">{quickQuestions.map(question => <button key={question} type="button" onClick={() => void sendMessage(question)} disabled={sending}>{question}</button>)}</div>
-          </section>
-
-          <section className="nva-recent-section">
-            <div className="nva-section-heading"><div><h2>{copy.recent}</h2></div><button type="button" className="nva-view-all" onClick={() => setHistoryOpen(true)}>{copy.all}<ArrowLeft size={14}/></button></div>
-            {recent.length ? <div className="nva-recent-list">{recent.map(item => (
-              <button type="button" className="nva-recent-item" key={item.id} onClick={() => selectConversation(item.id)}>
-                <span className="nva-recent-icon"><MessageCircle size={17}/></span>
-                <span className="nva-recent-copy"><b>{item.title}</b><small>{item.messages.length} {en ? "messages" : "پیام"} · {new Date(item.updatedAt).toLocaleDateString(en ? "en-US" : "fa-IR")}</small></span>
-                <ArrowLeft size={15}/>
-              </button>
-            ))}</div> : <div className="nva-empty-history">{copy.noHistory}</div>}
-          </section>
-          <p className="nva-privacy-note"><ShieldCheck size={15}/>{copy.privacy}</p>
         </>
       ) : (
         <>
@@ -867,8 +826,7 @@ export default function NovyraAssistantCenter(props: Props) {
       {composer}
       {drawerOpen && <div className="nva-drawer-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setDrawerOpen(false); }}>
         <aside className="nva-drawer" role="dialog" aria-modal="true" aria-label={en ? "Assistant menu" : "منوی دستیار"}>
-          <div className="nva-drawer-head"><span><Sparkles size={18}/>Homa AI</span><button type="button" onClick={() => setDrawerOpen(false)} aria-label={en ? "Close menu" : "بستن منو"}><X size={19}/></button></div>
-          <button type="button" className="nva-drawer-new" onClick={startNewChat}><Plus size={16}/>{copy.newChat}</button>
+          <div className="nva-drawer-head"><span><Sparkles size={18}/>Homa AI</span><div><button type="button" onClick={() => { setDrawerOpen(false); setHistoryOpen(true); }} aria-label={en ? "Search conversations" : "جستجوی گفتگوها"}><Search size={18}/></button><button type="button" onClick={() => setDrawerOpen(false)} aria-label={en ? "Close menu" : "بستن منو"}><X size={19}/></button></div></div>
           <div className="nva-drawer-links">
             <button type="button" onClick={() => { setDrawerOpen(false); setSettingsOpen(true); }}><SlidersHorizontal size={17}/>{en ? "Customize assistant" : "سفارشی‌سازی دستیار"}</button>
             <button type="button" onClick={createProject}><FolderPlus size={17}/>{en ? "New project" : "پروژه جدید"}</button>
@@ -877,14 +835,14 @@ export default function NovyraAssistantCenter(props: Props) {
           <div className="nva-drawer-section-title"><Folder size={15}/>{en ? "Projects" : "پروژه‌ها"}</div>
           <button type="button" className={!projectFilter ? "nva-project-row active" : "nva-project-row"} onClick={() => { setProjectFilter(null); setDrawerOpen(false); }}>{en ? "All conversations" : "همه گفتگوها"}</button>
           {projects.map(project => <div className="nva-project-row-wrap" key={project.id}><button type="button" className={projectFilter === project.id ? "nva-project-row active" : "nva-project-row"} onClick={() => { setProjectFilter(project.id); setDrawerOpen(false); }}><Folder size={14}/>{project.name}<small>{conversations.filter(item => item.projectId === project.id).length}</small></button><button type="button" className="nva-project-edit" onClick={() => renameProject(project.id)} aria-label={en ? "Rename project" : "تغییر نام پروژه"}><Pencil size={13}/></button><button type="button" className="nva-project-delete" onClick={() => deleteProject(project.id)} aria-label={en ? "Delete project" : "حذف پروژه"}><Trash2 size={13}/></button></div>)}
-          <div className="nva-drawer-section-title"><History size={15}/>{copy.recent}<button type="button" className="nva-drawer-view-all" onClick={() => { setDrawerOpen(false); setHistoryOpen(true); }}><Search size={13}/>{copy.all}</button></div>
-          {conversations.filter(item => !projectFilter || item.projectId === projectFilter).slice().sort((a,b)=>b.updatedAt-a.updatedAt).slice(0,5).map(item => <button type="button" className="nva-drawer-chat" key={item.id} onClick={() => { selectConversation(item.id); setDrawerOpen(false); }}>{item.title}</button>)}
+          <div className="nva-drawer-section-title"><History size={15}/>{copy.recent}</div>
+          {conversations.filter(item => !projectFilter || item.projectId === projectFilter).slice().sort((a,b)=>b.updatedAt-a.updatedAt).slice(0,5).map(item => <button type="button" className="nva-drawer-chat" key={item.id} onClick={() => { selectConversation(item.id); setDrawerOpen(false); }}>{item.title}</button>)}\n          <div className="nva-drawer-history-footer"><button type="button" onClick={() => { setDrawerOpen(false); setHistoryOpen(true); }}>{en ? "View all conversations" : "مشاهده همه گفتگوها"}<ArrowLeft size={14}/></button><button type="button" className="nva-drawer-compose" onClick={() => { startNewChat(); setDrawerOpen(false); }} aria-label={en ? "New chat" : "گفتگوی جدید"}><Pencil size={17}/></button></div>
           <button type="button" className="nva-drawer-settings" onClick={() => { setDrawerOpen(false); setSettingsOpen(true); }}><Settings size={17}/>{en ? "Settings" : "تنظیمات"}</button>
         </aside>
       </div>}
       {settingsOpen && <div className="nva-settings-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setSettingsOpen(false); }}>
         <section className="nva-settings-sheet" role="dialog" aria-modal="true" aria-label={en ? "Assistant settings" : "تنظیمات دستیار"}>
-          <div className="nva-settings-head"><button type="button" onClick={() => setSettingsOpen(false)}><ArrowLeft size={18}/>{en ? "Back" : "بازگشت"}</button><h2>{en ? "Assistant settings" : "تنظیمات دستیار"}</h2></div>
+          <div className="nva-settings-head"><button type="button" onClick={() => setSettingsOpen(false)} aria-label={en ? "Back" : "بازگشت"}><ArrowLeft size={18}/></button><h2>{en ? "Settings" : "تنظیمات"}</h2><span className="nva-settings-help" aria-hidden="true">?</span></div>\n          <button type="button" className="nva-settings-plus" onClick={props.onUpgrade}><Sparkles size={17}/><span>{en ? "Upgrade to Homa AI Plus" : "ارتقا به Homa AI Plus"}</span><ArrowLeft size={15}/></button>
           <section className="nva-settings-group"><h3>{en ? "Personalization" : "سفارشی‌سازی"}</h3>
             <label>{en ? "Response detail" : "میزان جزئیات پاسخ"}<select value={assistantStyle} onChange={event => setAssistantStyle(event.target.value as "balanced" | "concise" | "detailed")}><option value="balanced">{en ? "Balanced" : "متعادل"}</option><option value="concise">{en ? "Concise" : "خلاصه"}</option><option value="detailed">{en ? "Detailed" : "با جزئیات"}</option></select></label>
             <label className="nva-setting-toggle"><span>{en ? "Read answers aloud" : "خواندن پاسخ‌ها با صدا"}</span><input type="checkbox" checked={readAloud} onChange={event => setReadAloud(event.target.checked)}/></label>
