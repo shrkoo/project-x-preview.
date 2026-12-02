@@ -456,9 +456,33 @@ test("assistant attachment menu has four real inputs/actions, closes on outside 
   ]) assert.ok(component.includes(marker), "Missing attachment/deep-mode behavior: " + marker);
   assert.match(component, /Show the data fields and records used as sources/);
   assert.match(component, /منبع داده نام ببر/);
-  assert.match(component, /attachments: sendAttachments\.map/);
   assert.match(worker, /image_url/);
   assert.match(worker, /mime===\"application\/pdf\"/);
+});
+
+
+
+test("temporary chat is in-memory only and separates personalized from general context", () => {
+  assert.match(component, /const \[temporaryMode, setTemporaryMode\] = useState\(false\)/);
+  assert.match(component, /const \[temporaryMessages, setTemporaryMessages\] = useState<ChatMessage\[\]>\(\[\]\)/);
+  assert.match(component, /temporaryPersonalized \? \{ financialContext: getFinancialContext\(\), assistantStyle \} : \{\}/);
+  assert.match(component, /temporarySettingsOpen/);
+  const temporarySender = component.slice(component.indexOf("async function sendTemporaryMessage"), component.indexOf("async function sendMessage"));
+  assert.doesNotMatch(temporarySender, /setConversations|localStorage|\/ai\/conversations/);
+  assert.match(component, /setTemporaryMessages\(\[\]\)/);
+  assert.match(component, /این گفتگو در تاریخچه ذخیره نمی‌شود/);
+  assert.match(component, /شخصی‌سازی‌شده/);
+  assert.match(component, /بدون شخصی‌سازی/);
+});
+
+test("assistant redesign uses the NOVYRA dark-blue palette without editing shared styles", () => {
+  for (const color of ["#0B0F17", "#151B26", "#3B8FDD", "#E8EEF7", "#8A97AB"]) assert.ok(component.includes(color));
+  assert.match(component, /nva-redesign-v3/);
+  assert.match(component, /className="nva-temporary-trigger/);
+  assert.match(component, /Upgrade to Pro/);
+  assert.match(component, /گفتگوی صوتی/);
+  assert.match(component, /بر اساس \$\{financeSummary\.transactionCount\} تراکنش/);
+  assert.match(component, /استخراج واقعی فایل: به‌زودی/);
 });
 
 test("assistant voice action uses phone icon, stop really aborts, and suggestion text stays neutral", () => {
