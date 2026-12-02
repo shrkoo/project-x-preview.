@@ -162,7 +162,7 @@ export default function NovyraAssistantCenter(props: Props) {
     welcome: "Good to see you", summary: "Today’s smart summary", summaryEmpty: "I don’t have enough recorded information to prepare a reliable summary yet.",
     actions: "What can I help with?", accounting: "Accounting guide", questions: "Quick questions",
     recent: "Recent conversations", all: "View all", newChat: "New chat", input: "Ask Homa AI", send: "Send",
-    thinking: "Writing…", retry: "Try again", noHistory: "No conversations yet",
+    retry: "Try again", noHistory: "No conversations yet",
     history: "Conversation history", search: "Search conversations", today: "Today", yesterday: "Yesterday", week: "This week", older: "Older",
     rename: "Rename", delete: "Delete", confirmDelete: "Delete this conversation?", cancel: "Cancel", save: "Save",
     result: "Response", method: "Basis", source: "Data source", next: "Next step",
@@ -179,7 +179,7 @@ export default function NovyraAssistantCenter(props: Props) {
     welcome: "خوش آمدی", summary: "خلاصه هوشمند امروز", summaryEmpty: "اطلاعات کافی برای تهیه یک خلاصه قابل‌اعتماد ندارم.",
     actions: "چه کمکی از من برمی‌آید؟", accounting: "راهنمای حسابداری", questions: "سؤال‌های سریع",
     recent: "گفتگوهای اخیر", all: "مشاهده همه", newChat: "گفتگوی جدید", input: "از هما AI بپرس…", send: "ارسال",
-    thinking: "در حال نوشتن…", retry: "تلاش دوباره", noHistory: "هنوز گفتگویی ثبت نشده است",
+    retry: "تلاش دوباره", noHistory: "هنوز گفتگویی ثبت نشده است",
     history: "تاریخچه گفتگوها", search: "جست‌وجوی گفتگوها", today: "امروز", yesterday: "دیروز", week: "این هفته", older: "قدیمی‌تر",
     rename: "تغییر نام", delete: "حذف", confirmDelete: "این گفتگو حذف شود؟", cancel: "انصراف", save: "ذخیره",
     result: "پاسخ", method: "روش و مبنا", source: "منبع داده", next: "قدم بعدی",
@@ -809,45 +809,45 @@ export default function NovyraAssistantCenter(props: Props) {
   }
 
   async function speakText(value: string, messageId = "voice-turn") {
+    const text = value.trim().slice(0, 5000);
+    if (!text) return;
     if (speakingMessageId === messageId) { stopSpeaking(); return; }
     stopSpeaking();
     setError("");
-    setSpeakingMessageId(messageId);
-    try {
-      const result = await apiRequest<{ audio?: string; contentType?: string }>("/ai/tts", {
-        method: "POST",
-        body: JSON.stringify({ text: value.slice(0, 5000), language: en ? "en" : "fa" })
-      });
-      if (result.audio) {
-        const audio = new Audio("data:" + (result.contentType || "audio/mpeg") + ";base64," + result.audio);
-        audioPlaybackRef.current = audio;
-        audio.onended = () => setSpeakingMessageId(null);
-        audio.onerror = () => { setSpeakingMessageId(null); setError(en ? "Audio could not be played on this device." : "پخش فایل صوتی روی این دستگاه ممکن نشد."); };
-        await audio.play();
-        return;
-      }
-      throw new Error("tts_audio_missing");
-    } catch {
-      // The API intentionally delegates Persian/Kurdish read-aloud to the device voice engine.
-      const speech = typeof window !== "undefined" && "speechSynthesis" in window ? window.speechSynthesis : null;
-      const Utterance = typeof SpeechSynthesisUtterance !== "undefined" ? SpeechSynthesisUtterance : undefined;
-      if (speech && typeof Utterance === "function") {
-        const utterance = new Utterance(value.slice(0, 5000));
-        utterance.lang = en ? "en-US" : (props.language === "ku" ? "ku-TR" : "fa-IR");
+    // Start speech synchronously from the tap so mobile browsers retain audio permission.
+    const speech = typeof window !== "undefined" && "speechSynthesis" in window ? window.speechSynthesis : null;
+    const Utterance = typeof SpeechSynthesisUtterance !== "undefined" ? SpeechSynthesisUtterance : undefined;
+    if (speech && typeof Utterance === "function") {
+      try {
+        const utterance = new Utterance(text);
+        const language = en ? "en-US" : (props.language === "ku" ? "ku-TR" : "fa-IR");
+        utterance.lang = language;
         utterance.rate = 0.96;
-        utterance.onend = () => setSpeakingMessageId(null);
-        utterance.onerror = () => {
-          setSpeakingMessageId(null);
-          setError(en ? "This device has no available voice for reading the response." : "صدای فارسی برای خواندن متن روی این دستگاه فعال نیست.");
-        };
+        utterance.pitch = 1;
+        const voices = speech.getVoices();
+        const voice = voices.find(item => item.lang.toLowerCase() === language.toLowerCase()) || voices.find(item => item.lang.toLowerCase().startsWith(language.slice(0, 2).toLowerCase()));
+        if (voice) utterance.voice = voice;
+        utterance.onend = () => setSpeakingMessageId(current => current === messageId ? null : current);
+        utterance.onerror = () => { setSpeakingMessageId(current => current === messageId ? null : current); setError(en ? "The device could not read this response aloud." : "صدای دستگاه نتوانست این پاسخ را بخواند."); };
+        setSpeakingMessageId(messageId);
         speech.speak(utterance);
         return;
-      }
+      } catch { /* Fall back to the server voice endpoint. */ }
+    }
+    setSpeakingMessageId(messageId);
+    try {
+      const result = await apiRequest<{ audio?: string; contentType?: string }>("/ai/tts", { method: "POST", body: JSON.stringify({ text, language: en ? "en" : "fa" }) });
+      if (!result.audio) throw new Error("tts_audio_missing");
+      const audio = new Audio("data:" + (result.contentType || "audio/mpeg") + ";base64," + result.audio);
+      audioPlaybackRef.current = audio;
+      audio.onended = () => setSpeakingMessageId(null);
+      audio.onerror = () => { setSpeakingMessageId(null); setError(en ? "Audio could not be played on this device." : "پخش صوتی روی این دستگاه ممکن نشد."); };
+      await audio.play();
+    } catch {
       setSpeakingMessageId(null);
-      setError(en ? "Speech playback is not supported on this device." : "قابلیت خواندن صوتی در این مرورگر پشتیبانی نمی‌شود.");
+      setError(en ? "Speech playback is unavailable. Check your device text-to-speech voices." : "پخش صوتی در دسترس نیست؛ صدای تبدیل متن به گفتار دستگاه را بررسی کن.");
     }
   }
-
   function createProject() {
     const value = window.prompt(en ? "Project name" : "نام پروژه");
     const name = value?.trim().slice(0, 48);
@@ -1061,7 +1061,7 @@ export default function NovyraAssistantCenter(props: Props) {
                   </div>
                 </article>
               ))}
-              {sending && <div className="nva-thinking" role="status" aria-live="polite"><span className="nva-spinner"/><span>{copy.thinking}</span><span className="nva-thinking-dots">•••</span></div>}
+
               <div className="nva-scroll-anchor"/>
             </div>
           </section>
