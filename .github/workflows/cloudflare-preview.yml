@@ -154,14 +154,45 @@ jobs:
           echo "Vision smoke HTTP status: $image_status"
           if [ "$image_status" != "200" ]; then cat /tmp/assistant-image.json; exit 1; fi
           node -e 'const d=require("/tmp/assistant-image.json");if(typeof d.reply!=="string"||!d.reply.trim()||d.provider!=="workers-ai")process.exit(1);console.log("Live Homa AI vision inference PASS; provider:",d.provider)'
+          node <<'NODE'
+          const fs=require("node:fs");
+          const zlib=require("node:zlib");
+          const width=64,height=64;
+          const pixels=Buffer.alloc(width*height*3,255);
+          for(let y=8;y<56;y++) for(let x=8;x<56;x++) {
+            if(y<14 || y>50 || (x>12&&x<17) || (x>23&&x<28) || (x>34&&x<39) || (x>45&&x<50)) {
+              const i=(y*width+x)*3;
+              pixels[i]=pixels[i+1]=pixels[i+2]=0;
+            }
+          }
+          const image=zlib.deflateSync(pixels);
+          const content=Buffer.from("q 64 0 0 64 0 0 cm /Im0 Do Q\n");
+          const objects=[
+            Buffer.from("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n"),
+            Buffer.from("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n"),
+            Buffer.from("3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 64 64] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n"),
+            Buffer.concat([Buffer.from("4 0 obj\n<< /Type /XObject /Subtype /Image /Width "+width+" /Height "+height+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /Length "+image.length+" >>\nstream\n"),image,Buffer.from("\nendstream\nendobj\n")]),
+            Buffer.concat([Buffer.from("5 0 obj\n<< /Length "+content.length+" >>\nstream\n"),content,Buffer.from("endstream\nendobj\n")])
+          ];
+          const header=Buffer.from("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n","binary");
+          const chunks=[header],offsets=[0];
+          let position=header.length;
+          for(const object of objects){offsets.push(position);chunks.push(object);position+=object.length;}
+          const xrefOffset=position;
+          const xref="xref\n0 6\n0000000000 65535 f \n"+offsets.slice(1).map(value=>String(value).padStart(10,"0")+" 00000 n \n").join("");
+          chunks.push(Buffer.from(xref+"trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n"+xrefOffset+"\n%%EOF"));
+          fs.writeFileSync("/tmp/scanned-invoice.pdf",Buffer.concat(chunks));
+          const request={messages:[{role:"user",content:"Read this scanned document and briefly describe what it contains."}],attachments:[{name:"scanned-invoice.pdf",mime:"application/pdf",dataUrl:"data:application/pdf;base64,"+fs.readFileSync("/tmp/scanned-invoice.pdf").toString("base64")}]};
+          fs.writeFileSync("/tmp/assistant-pdf-request.json",JSON.stringify(request));
+          NODE
           pdf_status="$(curl --silent --show-error --output /tmp/assistant-pdf.json --write-out '%{http_code}' \
             --request POST "$PREVIEW_WORKER_URL/ai/chat" \
             --header "Authorization: Bearer $token" \
             --header 'Content-Type: application/json' \
-            --data '{"messages":[{"role":"user","content":"Read this scanned invoice and tell me the total amount."}],"attachments":[{"name":"scanned-invoice.pdf","mime":"application/pdf","dataUrl":"data:application/pdf;base64,JVBERi0xLjQKJSBjcmVhdGVkIGJ5IFBpbGxvdyBQREYgZHJpdmVyCjQgMCBvYmo8PAovVHlwZSAvQ2F0YWxvZwovUGFnZXMgNSAwIFIKPj5lbmRvYmoKNSAwIG9iajw8Ci9UeXBlIC9QYWdlcwovQ291bnQgMQovS2lkcyBbIDIgMCBSIF0KPj5lbmRvYmoKMSAwIG9iajw8Ci9UeXBlIC9YT2JqZWN0Ci9TdWJ0eXBlIC9JbWFnZQovV2lkdGggMjAwCi9IZWlnaHQgMTIwCi9GaWx0ZXIgL0RDVERlY29kZQovQml0c1BlckNvbXBvbmVudCA4Ci9Db2xvclNwYWNlIC9EZXZpY2VSR0IKL0xlbmd0aCAxODMxCj4+c3RyZWFtCv/Y/+AAEEpGSUYAAQEAAAEAAQAA/9sAQwAIBgYHBgUIBwcHCQkICgwUDQwLCwwZEhMPFB0aHx4dGhwcICQuJyAiLCMcHCg3KSwwMTQ0NB8nOT04MjwuMzQy/9sAQwEJCQkMCwwYDQ0YMiEcITIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIy/8AAEQgAeADIAwEiAAIRAQMRAf/EAB8AAAEFAQEBAQEBAAAAAAAAAAABAgMEBQYHCAkKC//EALUQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfX2drh4uPk5ebm5+jp6vLz9PX29/j5+j/4AAwDAQACEQMRAD8A9/oorhv+EtuP7K2eZd/bf7e+x+b9hfyvJ/tHytvmbPL/ANV8uc5z33UAdzRXGWmqar/Y2keIZNReRNQntw+nmKMRxpO6qFUhd+5N4JJYg7W4GRjn9M8Y67c+FvDXmXgOqS3tqb+XykAkt5Hg4xjAJW6iGQAeDigD1OiuS0zxFc3Xja8spJJjYSeZFbBrZlRXh2h8SbcOWYy8AnAi7c1kat4v1G3n8TtBPMkMVhdmwZrQhI5reMZIcrtclvM4yQBF0GTkA9EooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAqlPpFhdS3ck9ssjXcCW0+4kh41LlVx04Mj8jnn2FXaKAM/T9FsdMlklt0maaRQrSz3EkzlRnC7nYkAZPGccmlstGsNOW2W1g2C2tVtIQXZtkS4wvJPoOepwMmr9FAGLY+FNJ0yZZbKO6gwUOxL6cRnYixrlN+04VFHI5xzWjNYW095HeSIftEcMkCSK7KVSQoWAwe5jTnqMcY5qzRQBiQeEtHttPWxiiuhboytGpvp2MRXOCjF8oeTnaRnPOae/hbRpEt0azO2AbVAlcbxu3kPg/vAW+Y785JJ7mtiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooA//9kKZW5kc3RyZWFtCmVuZG9iago yIDAgb2JqPDwKL1Jlc291cmNlcyA8PAovUHJvY1NldCBbIC9QREYgL0ltYWdlQyBdCi9YT2JqZWN0IDw8Ci9pbWFnZSAxIDAgUgo+Pgo+PgovTWVkaWFCb3ggWyAwIDAgMjAwLjAgMTIwLjAgXQovQ29udGVudHMgMyAwIFIKL1R5cGUgL1BhZ2UKL1BhcmVudCA1IDAgUgo+PmVuZG9iagozIDAgb2JqPDwKL0xlbmd0aCA0Nwo+PnN0cmVhbQpxIDIwMC4wMDAwMDAgMCAwIDEyMC4wMDAwMDAgMCAwIGNtIC9pbWFnZSBEbyBRCgplbmRzdHJlYW0KZW5kb2JqCjYgMCBvYmo8PAovQ3JlYXRpb25EYXRlIChEOjIwMjYxMjAyMDcyNjI3WikKL01vZERhdGUgKEQ6MjAyNjEyMDIwNzI2MjdaKQo+PmVuZG9iagp4cmVmCjAgNwowMDAwMDAwMDAwIDY1NTM2IGYgCjAwMDAwMDAxNDQgMDAwMDAgbiAKMDAwMDAwMjE0MSAwMDAwMCBuIAowMDAwMDAyMzAzIDAwMDAwIG4gCjAwMDAwMDAwNDAgMDAwMDAgbiAKMDAwMDAwMDA4NyAwMDAwMCBuIAowMDAwMDAyMzk4IDAwMDAwIG4gCnRyYWlsZXIKPDwKL1Jvb3QgNCAwIFIKL1NpemUgNwovSW5mbyA2IDAgUgo+PgpzdGFydHhyZWYKMjQ4MAolJUVPRg=="}]}')"
+            --data-binary @/tmp/assistant-pdf-request.json)"
           echo "Scanned PDF smoke HTTP status: $pdf_status"
           if [ "$pdf_status" != "200" ]; then cat /tmp/assistant-pdf.json; exit 1; fi
-          node -e 'const d=require("/tmp/assistant-pdf.json");if(typeof d.reply!=="string"||!d.reply.trim()||d.provider!=="workers-ai")process.exit(1);console.log("Live Homa AI scanned-PDF OCR inference PASS; provider:",d.provider)'
+          node -e 'const d=require("/tmp/assistant-pdf.json");if(typeof d.reply!=="string"||!d.reply.trim()||d.provider!=="workers-ai")process.exit(1);console.log("Live Homa AI scanned-PDF conversion PASS; provider:",d.provider)'
 
           status_b="$(curl --silent --show-error --output /tmp/login-response-b.json --write-out '%{http_code}' \
             --request POST "$PREVIEW_WORKER_URL/auth/login" \
