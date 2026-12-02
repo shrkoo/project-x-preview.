@@ -431,7 +431,7 @@ test("assistant home captures unclipped 360, 392 and 412px visual renders", asyn
       assert.ok(metrics.composer.left >= 0 && metrics.composer.right <= width);
       assert.equal(metrics.rows.length,4);
       for (const row of metrics.rows) { assert.equal(Math.round(row.height),50); assert.ok(row.left >= 0 && row.right <= width); }
-      assert.ok(Math.abs((metrics.composer.top - metrics.prompts.bottom) - 16) <= 2, "16px suggestion/composer gap at " + width);
+      assert.ok(Math.abs((metrics.composer.top - metrics.prompts.bottom) - 16) <= 2, "16px suggestion/composer gap at " + width + "; actual=" + (metrics.composer.top - metrics.prompts.bottom));
       await page.screenshot({ path: new URL("assistant-polish-" + width + ".png", output).pathname, fullPage: false });
     }
   } finally { await browser.close(); }
