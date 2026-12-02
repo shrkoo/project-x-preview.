@@ -45,3 +45,10 @@ test("offline engine totals account balances", () => {
   });
   assert.match(reply, /350/);
 });
+
+test("offline engine normalizes Persian digits and calculates net income", () => {
+  const reply = buildOfflineAccountingReply("درآمد ۱۲۰۰ و هزینه ۳۰۰");
+  assert.match(reply, /1,200/);
+  assert.match(reply, /300/);
+  assert.match(reply, /900/);
+});
