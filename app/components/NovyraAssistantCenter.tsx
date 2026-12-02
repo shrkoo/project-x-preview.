@@ -53,76 +53,6 @@ const enActions: Action[] = [
 const makeId = () => Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 9);
 
 
-async function extractPdfText(file: File): Promise<string> {
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const source = new TextDecoder("latin1").decode(bytes);
-  const output: string[] = [];
-  const decodeLiteral = (value: string) => value
-    .replace(/\\([nrtbf()\\])/g, (_match, code: string) => ({ n: "\n", r: "\r", t: "\t", b: "\b", f: "\f", "(": "(", ")": ")", "\\": "\\" } as Record<string, string>)[code] ?? code)
-    .replace(/\\([0-7]{1,3})/g, (_match, octal: string) => String.fromCharCode(parseInt(octal, 8)))
-    .replace(/\\\r?\n/g, "");
-  const decodeHex = (value: string) => {
-    const hex = value.replace(/\s/g, "");
-    if (!hex || hex.length % 2 !== 0) return "";
-    const data = new Uint8Array(hex.length / 2);
-    for (let index = 0; index < data.length; index++) data[index] = parseInt(hex.slice(index * 2, index * 2 + 2), 16);
-    if (data.length >= 2 && data[0] === 0xfe && data[1] === 0xff) {
-      let text = "";
-      for (let index = 2; index + 1 < data.length; index += 2) text += String.fromCharCode((data[index] << 8) | data[index + 1]);
-      return text;
-    }
-    return new TextDecoder("latin1").decode(data);
-  };
-  const extractOperators = (content: string) => {
-    const blocks = content.matchAll(/BT([\s\S]*?)ET/g);
-    for (const block of blocks) {
-      const body = block[1];
-      const operators = /\(((?:\\.|[^\\)])*)\)\s*Tj|<([0-9A-Fa-f\s]+)>\s*Tj|\[((?:\\.|[^\]])*)\]\s*TJ|\(((?:\\.|[^\\)])*)\)\s*['"]/g;
-      for (const match of body.matchAll(operators)) {
-        if (match[1] !== undefined) output.push(decodeLiteral(match[1]));
-        else if (match[2] !== undefined) output.push(decodeHex(match[2]));
-        else if (match[3] !== undefined) {
-          const parts = /\(((?:\\.|[^\\)])*)\)|<([0-9A-Fa-f\s]+)>/g;
-          for (const part of match[3].matchAll(parts)) output.push(part[1] !== undefined ? decodeLiteral(part[1]) : decodeHex(part[2] || ""));
-        } else if (match[4] !== undefined) output.push(decodeLiteral(match[4]));
-      }
-    }
-  };
-  const streamPattern = /stream\r?\n/g;
-  let streamMatch: RegExpExecArray | null;
-  let inspected = 0;
-  while ((streamMatch = streamPattern.exec(source)) && inspected < 80 && output.join("").length < 18000) {
-    inspected++;
-    const streamStart = streamMatch.index + streamMatch[0].length;
-    const streamEnd = source.indexOf("endstream", streamStart);
-    if (streamEnd < 0) break;
-    let byteEnd = streamEnd;
-    while (byteEnd > streamStart && (bytes[byteEnd - 1] === 10 || bytes[byteEnd - 1] === 13)) byteEnd--;
-    const dictionary = source.slice(Math.max(0, streamMatch.index - 1200), streamMatch.index);
-    let decoded: string;
-    const streamBytes = bytes.slice(streamStart, byteEnd);
-    if (/\/FlateDecode\b/.test(dictionary)) {
-      try {
-        const decompressed = new Blob([streamBytes]).stream().pipeThrough(new DecompressionStream("deflate"));
-        decoded = new TextDecoder("latin1").decode(await new Response(decompressed).arrayBuffer());
-      } catch {
-        streamPattern.lastIndex = streamEnd + 9;
-        continue;
-      }
-    } else {
-      decoded = new TextDecoder("latin1").decode(streamBytes);
-    }
-    extractOperators(decoded);
-    streamPattern.lastIndex = streamEnd + 9;
-  }
-  const text = output.join(" ").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 18000);
-  const readable = (text.match(/[A-Za-z0-9\u0600-\u06ff]/g) || []).length;
-  if (text.length < 20 || readable < Math.min(12, Math.ceil(text.length * 0.08))) {
-    throw new Error("pdf_text_unavailable");
-  }
-  return text;
-}
-
 function normalizeExpenseDraft(value: any): ExpenseDraft | undefined {
   if (!value || value.kind !== "expense") return undefined;
   const title = typeof value.title === "string" ? value.title.trim().slice(0, 100) : "";
@@ -280,6 +210,7 @@ export default function NovyraAssistantCenter(props: Props) {
   const [retryPrompt, setRetryPrompt] = useState("");
   const [lastCopied, setLastCopied] = useState("");
   const [attachments, setAttachments] = useState<PendingAttachment[]>([]);
+  const [attachmentsConfirmed, setAttachmentsConfirmed] = useState(false);
   const [attachMenuOpen, setAttachMenuOpen] = useState(false);
   const [deepThinking, setDeepThinking] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -500,7 +431,7 @@ export default function NovyraAssistantCenter(props: Props) {
     if (homeButton) homeButton.click();
   }
 
-  const activeAssistantOverlay = settingsOpen ? "settings" : historyOpen ? "history" : drawerOpen ? "drawer" : attachMenuOpen ? "attachment" : null;
+  const activeAssistantOverlay = temporarySettingsOpen ? "temporarySettings" : settingsOpen ? "settings" : historyOpen ? "history" : drawerOpen ? "drawer" : attachMenuOpen ? "attachment" : null;
 
   useEffect(() => {
     const previousState = window.history.state;
@@ -509,7 +440,7 @@ export default function NovyraAssistantCenter(props: Props) {
     const onBack = () => {
       if (assistantOverlayRef.current) {
         assistantOverlayRef.current = null;
-        setDrawerOpen(false); setHistoryOpen(false); setSettingsOpen(false); setAttachMenuOpen(false);
+        setDrawerOpen(false); setHistoryOpen(false); setSettingsOpen(false); setAttachMenuOpen(false); setTemporarySettingsOpen(false);
         return;
       }
       returnToApp();
@@ -517,7 +448,8 @@ export default function NovyraAssistantCenter(props: Props) {
     const onEscape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       const overlay = assistantOverlayRef.current;
-      if (overlay === "settings") setSettingsOpen(false);
+      if (overlay === "temporarySettings") setTemporarySettingsOpen(false);
+      else if (overlay === "settings") setSettingsOpen(false);
       else if (overlay === "history") setHistoryOpen(false);
       else if (overlay === "drawer") setDrawerOpen(false);
       else if (overlay === "attachment") setAttachMenuOpen(false);
@@ -583,7 +515,7 @@ export default function NovyraAssistantCenter(props: Props) {
 
   function startNewChat() {
     abortRef.current?.abort();
-    setTemporaryMode(false); setTemporaryMessages([]); setTemporarySettingsOpen(false);
+    setTemporaryMode(false); setTemporaryMessages([]); setTemporarySettingsOpen(false); setAttachmentsConfirmed(false);
     setActiveId(null); setDraft(""); setError(""); setRetryPrompt(""); setSending(false); setHistoryOpen(false); setDrawerOpen(false); setSettingsOpen(false); setAttachMenuOpen(false); setAttachments([]);
   }
 
@@ -594,7 +526,7 @@ export default function NovyraAssistantCenter(props: Props) {
       setDraft(""); setError(""); setSending(false); setAttachments([]); setActiveId(null);
       return;
     }
-    setActiveId(null); setTemporaryMessages([]); setTemporaryPersonalized(true); setTemporaryMode(true);
+    setActiveId(null); setTemporaryMessages([]); setTemporaryPersonalized(true); setTemporaryMode(true); setAttachmentsConfirmed(false);
     setDraft(""); setError(""); setRetryPrompt(""); setSending(false); setAttachments([]); setHistoryOpen(false); setDrawerOpen(false); setSettingsOpen(false); setAttachMenuOpen(false);
   }
 
@@ -723,7 +655,7 @@ export default function NovyraAssistantCenter(props: Props) {
     abortRef.current.abort();
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); if (attachments.length) { setError(en ? "Attachment preview is ready; file extraction is coming soon." : "پیش‌نمایش پیوست آماده است؛ استخراج واقعی فایل به‌زودی فعال می‌شود."); if (draft.trim()) void sendMessage(draft); return; } void sendMessage(draft, false, undefined, attachments); }
+  function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); if (attachments.length && !attachmentsConfirmed) { setError(en ? "Review and confirm the attachment preview first." : "ابتدا پیش‌نمایش پیوست را بررسی و تأیید کن."); return; } if (attachments.length) { setError(en ? "File extraction is coming soon. Your attachment has not been sent." : "استخراج واقعی فایل به‌زودی فعال می‌شود؛ پیوست هنوز ارسال نشده است."); if (draft.trim()) { void sendMessage(draft); setAttachments([]); setAttachmentsConfirmed(false); } return; } void sendMessage(draft); }
 
   function selectConversation(id: string) {
     setActiveId(id); setHistoryOpen(false); setError(""); setDraft("");
@@ -760,9 +692,7 @@ export default function NovyraAssistantCenter(props: Props) {
             reader.onerror = () => reject(new Error("file_read_failed"));
             reader.readAsDataURL(file);
           });
-          let text = "";
-          try { text = await extractPdfText(file); } catch { /* Grok can inspect scanned PDFs directly. */ }
-          next.push({ id: makeId(), name: file.name.slice(0, 120), mime: "application/pdf", size: file.size, dataUrl, ...(text ? { text } : {}) });
+          next.push({ id: makeId(), name: file.name.slice(0, 120), mime: "application/pdf", size: file.size, dataUrl });
         } else {
           const dataUrl = await new Promise<string>((resolve, reject) => {
             const reader = new FileReader();
@@ -779,6 +709,7 @@ export default function NovyraAssistantCenter(props: Props) {
       }
     }
     setAttachments(current => [...current, ...next].slice(0, 3));
+    if (next.length) setAttachmentsConfirmed(false);
     if (fileInputRef.current) fileInputRef.current.value = "";
   }
 
@@ -960,8 +891,8 @@ export default function NovyraAssistantCenter(props: Props) {
       {attachments.length > 0 && <div className="nva-pending-attachments">{attachments.map(item => <span className="nva-attachment-preview" key={item.id}>
         {item.mime.startsWith("image/") ? <img src={item.dataUrl} alt={item.name}/> : <span className="nva-attachment-file-icon"><FileText size={18}/></span>}
         <span className="nva-attachment-name">{item.name}</span>
-        <button type="button" onClick={() => setAttachments(current => current.filter(file => file.id !== item.id))} aria-label={en ? "Remove attachment" : "حذف پیوست"}><X size={14}/></button>
-      </span>)}</div>}
+        <button type="button" onClick={() => { setAttachments(current => current.filter(file => file.id !== item.id)); setAttachmentsConfirmed(false); }} aria-label={en ? "Remove attachment" : "حذف پیوست"}><X size={14}/></button>
+      </span>)}<button type="button" className="nva-attachment-confirm" onClick={() => setAttachmentsConfirmed(true)}>{attachmentsConfirmed ? (en ? "Preview confirmed" : "پیش‌نمایش تأیید شد") : (en ? "Confirm preview" : "تأیید پیش‌نمایش")}</button><small>{en ? "File extraction: coming soon" : "استخراج واقعی فایل: به‌زودی"}</small></div>}
     </form>
   );
 
