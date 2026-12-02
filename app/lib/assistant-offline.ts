@@ -14,22 +14,27 @@ export type OfflineFinanceContext = {
   periodEnd?: string;
 };
 
-const latinDigits = (value: string) => value.replace(/[۰-۹٠-٩]/g, digit =>
-  String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit) >= 0 ? "۰۱۲۳۴۵۶۷۸۹".indexOf(digit) : "٠١٢٣٤٥٦٧٨٩".indexOf(digit))
-);
+export function toLatinDigits(value: string): string {
+  return String(value ?? "").replace(/[۰-۹٠-٩]/g, digit => {
+    const persian = "۰۱۲۳۴۵۶۷۸۹".indexOf(digit);
+    return String(persian >= 0 ? persian : "٠١٢٣٤٥٦٧٨٩".indexOf(digit));
+  });
+}
+
+const normalizedText = (value: string) => toLatinDigits(value).replace(/[،٬]/g, ",").replace(/٫/g, ".");
 const numbersIn = (value: string) =>
-  (latinDigits(value).match(/-?\d[\d,]*(?:\.\d+)?/g) || [])
+  (normalizedText(value).match(/-?\d[\d,]*(?:\.\d+)?/g) || [])
     .map(token => Number(token.replace(/,/g, "")))
     .filter(Number.isFinite);
 
 const format = (value: number) => new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 2,
   minimumFractionDigits: Number.isInteger(value) ? 0 : 2
-}).format(value);
+}).format(Number.isFinite(value) ? value : 0);
 const money = (value: number, currency = "") => format(value) + (currency ? " " + currency : "");
 const validItems = (items: OfflineFinanceItem[] = []) => items.filter(item =>
   item && ["income", "expense", "transfer"].includes(item.kind) &&
-  Number.isFinite(Number(item.amount)) && Number(item.amount) > 0
+  Number.isFinite(Number(item.amount)) && Number(item.amount) >= 0
 );
 
 function totals(items: OfflineFinanceItem[]) {
@@ -41,40 +46,78 @@ function totals(items: OfflineFinanceItem[]) {
   }, { income: 0, expense: 0, transfers: 0 });
 }
 
-function calculationReply(prompt: string, values: number[], currency: string): string | null {
+function labeledAmount(text: string, labels: string): number | null {
+  const match = text.match(new RegExp("(?:^|\\s)(?:" + labels + ")\\s*(?:کل|خالص|ماهانه|ثبت.?شده)?\\s*(?:[:：=]|مبلغ)?\\s*(-?\\d[\\d,]*(?:\\.\\d+)?)", "u"));
+  if (!match) return null;
+  const amount = Number(match[1].replace(/,/g, ""));
+  return Number.isFinite(amount) ? amount : null;
+}
+
+function labeledFinanceReply(text: string, values: number[], currency: string): string | null {
+  const income = labeledAmount(text, "درآمد|فروش|دریافتی");
+  const expense = labeledAmount(text, "هزینه|مخارج|خرج|بهای تمام.?شده");
+  if (income !== null && expense !== null) {
+    const net = income - expense;
+    const margin = income > 0 ? net / income * 100 : 0;
+    return "گزارش درآمد و هزینه:\n"
+      + "درآمد: " + money(income, currency) + "\n"
+      + "هزینه: " + money(expense, currency) + "\n"
+      + (net >= 0 ? "سود خالص: " : "زیان خالص: ") + money(Math.abs(net), currency) + "\n"
+      + "حاشیه سود: " + format(margin) + "%\n\n"
+      + (net >= 0 ? "درآمد از هزینه بیشتر است." : "هزینه از درآمد بیشتر است؛ ساختار هزینه‌ها را بررسی کن.");
+  }
+  if (/سود|زیان|درآمد خالص|حاشیه سود/.test(text) && values.length >= 2) {
+    const revenue = income ?? values[0];
+    const cost = expense ?? (income !== null ? values[0] : values[1]);
+    const net = revenue - cost;
+    const margin = revenue > 0 ? net / revenue * 100 : 0;
+    return "تحلیل سود و زیان:\n"
+      + "درآمد: " + money(revenue, currency) + "\n"
+      + "هزینه: " + money(cost, currency) + "\n"
+      + (net >= 0 ? "سود خالص: " : "زیان خالص: ") + money(Math.abs(net), currency) + "\n"
+      + "حاشیه سود: " + format(margin) + "%";
+  }
+  if (income !== null || expense !== null) {
+    const label = income !== null ? "درآمد" : "هزینه";
+    const amount = income ?? expense ?? 0;
+    return label + " شناسایی‌شده: " + money(amount, currency)
+      + "\nبرای محاسبه سود خالص، مبلغ " + (income !== null ? "هزینه" : "درآمد") + " را هم وارد کن.";
+  }
+  return null;
+}
+
+function arithmeticReply(text: string, values: number[], currency: string): string | null {
+  if (/میانگین|متوسط/.test(text) && values.length) {
+    const average = values.reduce((sum, value) => sum + value, 0) / values.length;
+    return "محاسبه میانگین:\n"
+      + "تعداد مبالغ: " + values.length + "\n"
+      + "جمع مبالغ: " + money(values.reduce((sum, value) => sum + value, 0), currency) + "\n"
+      + "میانگین: " + money(average, currency);
+  }
   if (values.length < 2) return null;
-  const text = latinDigits(prompt).replace(/[،٬]/g, ",");
-  const isSum = /جمع|مجموع|جمع بزن|حاصل جمع|روی هم|با هم/.test(text) || /\+/.test(text);
-  const isSubtract = /تفریق|منهای|کم کن|اختلاف|باقی می.?ماند|باقیمانده/.test(text) || /\s-\s/.test(text);
-  const isMultiply = /ضرب|چند برابر/.test(text) || /\*/.test(text);
-  const isDivide = /تقسیم|سهم هر/.test(text) || /\//.test(text);
-  if (isSum) {
+  if (/جمع|مجموع|جمع بزن|حاصل جمع|روی هم|با هم/.test(text) || /\+/.test(text)) {
     const result = values.reduce((a, b) => a + b, 0);
-    return "محاسبه جمع:\n" + values.map(format).join(" + ") + " = " + money(result, currency) +
-      "\n\nجمع اعداد واردشده " + money(result, currency) + " است.";
+    return "محاسبه جمع:\n" + values.map(format).join(" + ") + " = " + money(result, currency);
   }
-  if (isSubtract) {
+  if (/تفریق|منهای|کم کن|اختلاف|باقی می.?ماند|باقیمانده/.test(text) || /\s-\s/.test(text)) {
     const result = values.slice(1).reduce((a, b) => a - b, values[0]);
-    return "محاسبه تفریق:\n" + values.map(format).join(" - ") + " = " + money(result, currency) +
-      "\n\nمانده پس از کسر اعداد واردشده " + money(result, currency) + " است.";
+    return "محاسبه تفریق:\n" + values.map(format).join(" - ") + " = " + money(result, currency);
   }
-  if (isMultiply) {
+  if (/ضرب|چند برابر/.test(text) || /\*/.test(text)) {
     const result = values.reduce((a, b) => a * b, 1);
-    return "محاسبه ضرب:\n" + values.map(format).join(" × ") + " = " + money(result, currency) +
-      "\n\nحاصل ضرب " + money(result, currency) + " است.";
+    return "محاسبه ضرب:\n" + values.map(format).join(" × ") + " = " + money(result, currency);
   }
-  if (isDivide) {
-    if (values.slice(1).some(value => value === 0)) return "تقسیم بر صفر تعریف نشده است. مقسوم‌علیه را بررسی کن.";
+  if (/تقسیم|سهم هر/.test(text) || /\//.test(text)) {
+    if (values.slice(1).some(value => value === 0)) return "تقسیم بر صفر تعریف نشده است.";
     const result = values.slice(1).reduce((a, b) => a / b, values[0]);
-    return "محاسبه تقسیم:\n" + values.map(format).join(" ÷ ") + " = " + format(result) +
-      (currency ? " " + currency : "") + "\n\nنتیجه محاسبه " + format(result) + (currency ? " " + currency : "") + " است.";
+    return "محاسبه تقسیم:\n" + values.map(format).join(" ÷ ") + " = " + money(result, currency);
   }
   return null;
 }
 
 export function buildOfflineAccountingReply(prompt: string, context: OfflineFinanceContext = {}): string {
   const question = String(prompt || "").trim();
-  const normalized = latinDigits(question);
+  const text = normalizedText(question);
   const currency = String(context.currency || "").trim();
   const values = numbersIn(question);
   const items = validItems(context.items);
@@ -83,107 +126,117 @@ export function buildOfflineAccountingReply(prompt: string, context: OfflineFina
     account && typeof account.name === "string" && Number.isFinite(Number(account.balance))
   );
 
-  const arithmetic = calculationReply(question, values, currency);
-  if (arithmetic) return arithmetic;
+  const income = labeledAmount(text, "درآمد|فروش|دریافتی");
+  const expense = labeledAmount(text, "هزینه|مخارج|خرج|بهای تمام.?شده");
 
-  if (/مالیات|ارزش افزوده|عوارض/.test(normalized)) {
-    const rateMatch = normalized.match(/(\d+(?:\.\d+)?)\s*%/);
-    const base = values.find(value => value > 0 && (!rateMatch || value !== Number(rateMatch[1])));
-    if (rateMatch && base !== undefined) {
-      const rate = Number(rateMatch[1]);
+  if (/مالیات|ارزش افزوده|عوارض/.test(text)) {
+    const rateMatch = text.match(/(\d+(?:\.\d+)?)\s*%/);
+    const rate = rateMatch ? Number(rateMatch[1]) : null;
+    const base = values.find(value => value > 0 && value !== rate);
+    if (rate !== null && base !== undefined) {
       const tax = base * rate / 100;
-      return "برآورد مالیات بر اساس نرخ واردشده:\n"
+      return "محاسبه مالیات بر اساس نرخ اعلام‌شده:\n"
         + "مبلغ پایه: " + money(base, currency) + "\n"
         + "نرخ: " + format(rate) + "%\n"
         + "مالیات: " + money(tax, currency) + "\n"
-        + "مبلغ با مالیات: " + money(base + tax, currency)
-        + "\n\nاین محاسبه فقط بر اساس نرخ اعلام‌شده است؛ نرخ قانونی به کشور، نوع کالا یا خدمت و وضعیت مؤدی بستگی دارد.";
+        + "مبلغ نهایی: " + money(base + tax, currency)
+        + "\n\nاین نتیجه فقط بر اساس نرخ واردشده محاسبه شده است.";
     }
-    return "برای محاسبه دقیق مالیات، مبلغ مشمول مالیات، کشور یا حوزه مالیاتی و نرخ قابل‌اعمال لازم است. نرخ را حدس نمی‌زنم؛ اگر نرخ را وارد کنی، مبلغ مالیات و مبلغ نهایی را محاسبه می‌کنم.";
+    return "برای محاسبه مالیات، مبلغ مشمول و نرخ مالیات لازم است. نرخ قانونی را حدس نمی‌زنم.";
   }
 
-  if (/ثبت سند|ثبت هزینه|شروع کنید|شروع کن|پیش.?نویس هزینه/.test(normalized)) {
-    return "برای آماده‌کردن سند هزینه، این اطلاعات را بفرست:\n"
-      + "1. شرح سند یا نام فروشنده\n"
-      + "2. مبلغ و واحد پول\n"
-      + "3. تاریخ\n"
-      + "4. دسته هزینه\n"
-      + "5. حساب پرداخت‌کننده\n\n"
-      + "پس از دریافت اطلاعات، پیش‌نویس بدهکار و بستانکار را برای بررسی آماده می‌کنم. هیچ سندی بدون تأیید تو در حساب‌ها ثبت نمی‌شود.";
-  }
-
-  if (/درآمد/.test(normalized) && /هزینه/.test(normalized) && values.length >= 2) {
-    const net = values[0] - values[1];
-    return "محاسبه خالص درآمد پس از هزینه:\n"
-      + "درآمد: " + money(values[0], currency) + "\n"
-      + "هزینه: " + money(values[1], currency) + "\n"
-      + "مانده خالص: " + money(net, currency);
-  }
-
-  if (/سود|زیان|درآمد خالص|حاشیه سود/.test(normalized)) {
-    if (values.length >= 2) {
-      const revenue = values[0];
-      const cost = values[1];
-      const profit = revenue - cost;
-      const margin = revenue > 0 ? profit / revenue * 100 : 0;
-      return "تحلیل سود بر اساس دو مبلغ واردشده:\n"
-        + "درآمد: " + money(revenue, currency) + "\n"
-        + "هزینه: " + money(cost, currency) + "\n"
-        + "سود یا زیان خالص: " + money(profit, currency) + "\n"
-        + "حاشیه سود: " + format(margin) + "%";
+  if (/تراز|ترازنامه|تراز آزمایشی/.test(text)) {
+    const debit = labeledAmount(text, "جمع بدهکار|بدهکار");
+    const credit = labeledAmount(text, "جمع بستانکار|بستانکار");
+    if (debit !== null && credit !== null) {
+      const difference = debit - credit;
+      return "بررسی تراز آزمایشی:\n"
+        + "جمع بدهکار: " + money(debit, currency) + "\n"
+        + "جمع بستانکار: " + money(credit, currency) + "\n"
+        + "اختلاف: " + money(Math.abs(difference), currency) + "\n"
+        + (difference === 0 ? "وضعیت: تراز است." : "وضعیت: تراز نیست؛ ثبت‌ها و مانده حساب‌ها را بررسی کن.");
     }
-    if (items.length) {
-      const profit = totalsAll.income - totalsAll.expense;
-      const margin = totalsAll.income > 0 ? profit / totalsAll.income * 100 : 0;
-      return "بر اساس تراکنش‌های موجود در برنامه:\n"
-        + "درآمد ثبت‌شده: " + money(totalsAll.income, currency) + "\n"
-        + "هزینه ثبت‌شده: " + money(totalsAll.expense, currency) + "\n"
-        + "سود یا زیان ثبت‌شده: " + money(profit, currency) + "\n"
-        + "حاشیه سود: " + format(margin) + "%\n\n"
-        + "این گزارش فقط تراکنش‌های در دسترس را پوشش می‌دهد و ممکن است همه اسناد حسابداری را شامل نشود.";
-    }
-    return "برای محاسبه سود خالص، مبلغ کل درآمد و هزینه‌های مرتبط را وارد کن. فرمول محاسبه: سود خالص = درآمد − هزینه.";
+    return "برای بررسی تراز، جمع ستون بدهکار و جمع ستون بستانکار را وارد کن تا اختلاف محاسبه شود.";
   }
 
-  if (/موجودی|مانده حساب|حساب.?ها/.test(normalized)) {
+  if (/حقوق|دستمزد|فیش حقوقی/.test(text)) {
+    const salary = labeledAmount(text, "حقوق|دستمزد|خالص دریافتی");
+    const countMatch = text.match(/(?:برای|تعداد)\s*(\d+)\s*(?:نفر|کارمند)/);
+    const count = countMatch ? Number(countMatch[1]) : 1;
+    if (salary !== null) {
+      return "خلاصه حقوق:\n"
+        + "مبلغ هر نفر: " + money(salary, currency) + "\n"
+        + "تعداد افراد: " + count + "\n"
+        + "جمع حقوق: " + money(salary * count, currency);
+    }
+    if (values.length) return "مبالغ حقوق شناسایی‌شده: " + values.map(value => money(value, currency)).join("، ") + "\nبرای جمع دقیق، مشخص کن هر مبلغ مربوط به یک نفر است یا کل حقوق.";
+    return "برای محاسبه حقوق، مبلغ پایه، مزایا، کسورات و تعداد کارکنان را وارد کن.";
+  }
+
+  const financeReply = labeledFinanceReply(text, values, currency);
+  if (financeReply) return financeReply;
+
+  if (/موجودی|مانده حساب|حساب.?ها/.test(text)) {
     if (accounts.length) {
       const total = accounts.reduce((sum, account) => sum + Number(account.balance), 0);
-      return "خلاصه موجودی حساب‌های در دسترس:\n"
-        + accounts.map(account => "• " + account.name + ": " + money(Number(account.balance), currency)).join("\n")
-        + "\n\nجمع موجودی حساب‌ها: " + money(total, currency);
+      return "خلاصه موجودی حساب‌ها:\n"
+        + accounts.map(account => "- " + account.name + ": " + money(Number(account.balance), currency)).join("\n")
+        + "\nجمع موجودی حساب‌ها: " + money(total, currency);
     }
-    return "در حال حاضر موجودی حسابی در اطلاعاتی که به دستیار رسیده وجود ندارد. حساب‌ها و مانده هرکدام را وارد کن تا جمع کل و اختلاف‌ها را محاسبه کنم.";
+    return "اطلاعات موجودی حساب‌ها در این گفتگو در دسترس نیست. نام هر حساب و مانده آن را بفرست تا جمع کل را محاسبه کنم.";
   }
 
-  if (/هزینه|درآمد|تراکنش|جریان نقدی|گزارش مالی/.test(normalized)) {
+  if (/ثبت سند|ثبت هزینه|پیش.?نویس سند|پیش.?نویس هزینه/.test(text)) {
+    return "برای آماده‌کردن پیش‌نویس سند، این اطلاعات را وارد کن:\n"
+      + "1. شرح معامله یا نام طرف حساب\n"
+      + "2. مبلغ و واحد پول\n"
+      + "3. تاریخ\n"
+      + "4. حساب بدهکار و حساب بستانکار\n"
+      + "5. دسته‌بندی یا مرکز هزینه\n\n"
+      + "پس از دریافت اطلاعات، توازن بدهکار و بستانکار را بررسی می‌کنم. هیچ سندی بدون تأیید تو ثبت نمی‌شود.";
+  }
+
+  if (/فاکتور|صورتحساب/.test(text)) {
+    const total = labeledAmount(text, "جمع کل|مبلغ نهایی|مجموع نهایی|مبلغ فاکتور");
+    if (total !== null) {
+      return "خلاصه فاکتور:\n"
+        + "جمع نهایی اعلام‌شده: " + money(total, currency) + "\n"
+        + "برای تطبیق کامل، ردیف کالاها، تخفیف و مالیات را هم بررسی کن.";
+    }
+    return "برای بررسی فاکتور، نام کالا یا خدمت، تعداد، قیمت واحد، تخفیف، مالیات و جمع نهایی را بفرست. جمع ردیف‌ها را با مبلغ نهایی تطبیق می‌دهم.";
+  }
+
+  const arithmetic = arithmeticReply(text, values, currency);
+  if (arithmetic) return arithmetic;
+
+  if (/سود|زیان|درآمد خالص|حاشیه سود/.test(text)) {
     if (items.length) {
       const net = totalsAll.income - totalsAll.expense;
-      const expenseByCategory = new Map<string, number>();
-      for (const item of items) {
-        if (item.kind === "expense") {
-          const key = String(item.category || "بدون دسته‌بندی");
-          expenseByCategory.set(key, (expenseByCategory.get(key) || 0) + Number(item.amount));
-        }
-      }
-      const categories = [...expenseByCategory.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
-      return "تحلیل تراکنش‌های در دسترس:\n"
-        + "تعداد تراکنش‌ها: " + items.length + "\n"
-        + "درآمد: " + money(totalsAll.income, currency) + "\n"
-        + "هزینه: " + money(totalsAll.expense, currency) + "\n"
-        + "خالص جریان ثبت‌شده: " + money(net, currency) + "\n"
-        + (categories.length ? "\nبیشترین دسته‌های هزینه:\n" + categories.map(([name, amount]) => "• " + name + ": " + money(amount, currency)).join("\n") : "")
-        + "\n\nانتقال بین حساب‌ها به‌عنوان درآمد یا هزینه محاسبه نشده است.";
+      const margin = totalsAll.income > 0 ? net / totalsAll.income * 100 : 0;
+      return "تحلیل بر اساس تراکنش‌های ثبت‌شده:\n"
+        + "درآمد ثبت‌شده: " + money(totalsAll.income, currency) + "\n"
+        + "هزینه ثبت‌شده: " + money(totalsAll.expense, currency) + "\n"
+        + (net >= 0 ? "سود خالص: " : "زیان خالص: ") + money(Math.abs(net), currency) + "\n"
+        + "حاشیه سود: " + format(margin) + "%";
     }
-    if (values.length === 1) return "مبلغ " + money(values[0], currency) + " دریافت شد. مشخص کن این مبلغ درآمد است یا هزینه، مربوط به چه تاریخی و کدام دسته یا حساب است.";
+    return "برای محاسبه سود خالص، درآمد و هزینه‌های مرتبط را وارد کن. سود خالص برابر درآمد منهای هزینه است.";
   }
 
-  if (/فاکتور|صورتحساب|ترازنامه|سند حسابداری/.test(normalized)) {
-    return "برای بررسی سند یا فاکتور، متن یا تصویر خوانای آن را ارسال کن. مبلغ ردیف‌ها، تخفیف، مالیات و جمع نهایی را با هم تطبیق می‌دهم. برای ثبت حسابداری نیز نوع معامله، حساب بدهکار و حساب بستانکار باید مشخص باشد.";
+  if (/سلام|درود|صبح بخیر|عصر بخیر|شب بخیر/.test(text)) return "سلام، خوش آمدی. چه موضوعی را می‌خواهی بررسی کنیم؟";
+  if (/ممنون|متشکرم|سپاس/.test(text)) return "خواهش می‌کنم. هر زمان پرسشی داشتی، در خدمتم.";
+  if (/تو کی هستی|دستیار چه کار|چه کارهایی می.?توانی|کمک/.test(text)) {
+    return "من دستیار هوشمند هما هستم. می‌توانم اطلاعات مالی ثبت‌شده را تحلیل کنم، جمع و تفریق و میانگین بگیرم، سود و زیان و مالیات اعلام‌شده را محاسبه کنم، فاکتور و تراز را بررسی کنم و پیش‌نویس سند بسازم.";
+  }
+  if (/سود چیست/.test(text)) return "سود خالص از کسر مجموع هزینه‌های مرتبط از درآمد به دست می‌آید. اگر هزینه از درآمد بیشتر باشد، نتیجه زیان است.";
+  if (/فاکتور چیست/.test(text)) return "فاکتور سندی است که فروشنده، خریدار، تاریخ، شرح کالا یا خدمت، تعداد، قیمت واحد، تخفیف، مالیات و مبلغ نهایی معامله را ثبت می‌کند.";
+  if (/ترازنامه چیست/.test(text)) return "ترازنامه وضعیت مالی در یک تاریخ مشخص را نشان می‌دهد و بر پایه معادله دارایی = بدهی + حقوق مالکانه تنظیم می‌شود.";
+
+  if (values.length) {
+    return "مبالغ شناسایی‌شده: " + values.map(value => money(value, currency)).join("، ")
+      + "\nموضوع عملیات مشخص نیست؛ می‌توانم جمع، تفریق، میانگین، سود، هزینه، درآمد یا مالیات اعلام‌شده را محاسبه کنم.";
   }
 
-  if (values.length === 1) {
-    return "مبلغ شناسایی‌شده: " + money(values[0], currency) + ". برای تحلیل دقیق‌تر، نوع عملیات را مشخص کن؛ مانند جمع، تفریق، محاسبه مالیات، سود، درآمد یا هزینه.";
-  }
-
-  return "من می‌توانم به‌صورت آفلاین محاسبات پایه مالی، جمع و تفریق مبالغ، برآورد سود، تحلیل درآمد و هزینه‌های ثبت‌شده و آماده‌سازی پیش‌نویس سند را انجام دهم.\n\nپرسشت را همراه با مبلغ‌ها و جزئیات معامله بنویس. برای نرخ‌های قانونی مالیات یا اطلاعاتی که در برنامه ثبت نشده‌اند، داده لازم را از تو می‌پرسم و عددی را حدس نمی‌زنم.";
+  const topic = question.replace(/[؟?]+/g, "").trim().slice(0, 180);
+  return "پرسش دریافت شد: «" + topic + "»\n"
+    + "در حالت آفلاین می‌توانم محاسبات، توضیح مفاهیم رایج مالی و تحلیل داده‌های موجود در برنامه را انجام دهم. برای موضوعی خارج از این موارد، اطلاعات یا متن مرتبط را بفرست تا بر اساس همان محتوا پاسخ بدهم.";
 }
