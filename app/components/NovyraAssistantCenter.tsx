@@ -747,11 +747,13 @@ export default function NovyraAssistantCenter(props: Props) {
   }
 
   function stopDictation() {
+    // Keep this recognition session valid until onend so Chrome can deliver its final result.
     isRecordingRef.current = false;
-    recognitionSessionRef.current += 1;
     const recognition = recognitionRef.current;
-    recognitionRef.current = null;
-    try { recognition?.stop(); } catch {}
+    try { recognition?.stop(); } catch {
+      recognitionSessionRef.current += 1;
+      recognitionRef.current = null;
+    }
     setIsRecording(false);
   }
 
@@ -799,7 +801,7 @@ export default function NovyraAssistantCenter(props: Props) {
       recognition.onerror = (event: any) => {
         if (recognitionSessionRef.current !== session) return;
         const code = String(event?.error || "");
-        if (code === "no-speech") return;
+        if (code === "no-speech" || (code === "aborted" && !isRecordingRef.current)) return;
         isRecordingRef.current = false;
         recognitionSessionRef.current += 1;
         recognitionRef.current = null;
@@ -813,7 +815,12 @@ export default function NovyraAssistantCenter(props: Props) {
         setError(messages[code] || "تشخیص گفتار با مشکل روبه‌رو شد.");
       };
       recognition.onend = () => {
-        if (recognitionSessionRef.current !== session || !isRecordingRef.current) return;
+        if (recognitionSessionRef.current !== session) return;
+        if (!isRecordingRef.current) {
+          recognitionRef.current = null;
+          recognitionSessionRef.current += 1;
+          return;
+        }
         // Chrome may end a continuous session after silence; resume until the user taps again.
         window.setTimeout(() => {
           if (recognitionSessionRef.current !== session || !isRecordingRef.current) return;
