@@ -1947,6 +1947,7 @@ main.nv-finance .homai-header-brand .nf-brand-wordmark{
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.assistant-theme-dark .nva-mobile-topbar .nva-round-top-action{
   background:#2A2A2C!important;border:1px solid #3A3A3C!important;color:#F2F2F7!important;box-shadow:none!important;
 }
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.assistant-theme-dark .nva-new-chat-trigger{background:linear-gradient(135deg,#3B82F6,#2F6FE0)!important;color:#fff!important}
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.assistant-theme-dark .nva-plus-trigger{
   background:#1E2A3A!important;border:1px solid #31465f!important;color:#5AA9F0!important;
 }
@@ -2023,6 +2024,7 @@ main.nv-finance .homai-header-brand .nf-brand-wordmark{
     --assistant-text:#F2F2F7;--assistant-muted:#9A9AA0;--assistant-blue:#5AA9F0;background:#000!important;color:#F2F2F7!important;
   }
   .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.assistant-theme-system .nva-mobile-topbar .nva-round-top-action{background:#2A2A2C!important;border:1px solid #3A3A3C!important;color:#F2F2F7!important}
+  .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.assistant-theme-system .nva-new-chat-trigger{background:linear-gradient(135deg,#3B82F6,#2F6FE0)!important;color:#fff!important}
   .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.assistant-theme-system .nva-plus-trigger{background:#1E2A3A!important;border-color:#31465f!important;color:#5AA9F0!important}
   .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.assistant-theme-system .nva-home-prompts>button{color:#5AA9F0!important}
   .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.assistant-theme-system .nva-drawer-v2,
