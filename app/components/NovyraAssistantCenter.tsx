@@ -502,16 +502,18 @@ export default function NovyraAssistantCenter(props: Props) {
     };
     const onEscape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      if (settingsOpen) setSettingsOpen(false);
-      else if (historyOpen) setHistoryOpen(false);
-      else if (drawerOpen) setDrawerOpen(false);
-      else if (attachMenuOpen) setAttachMenuOpen(false);
+      const overlay = assistantOverlayRef.current;
+      if (overlay === "settings") setSettingsOpen(false);
+      else if (overlay === "history") setHistoryOpen(false);
+      else if (overlay === "drawer") setDrawerOpen(false);
+      else if (overlay === "attachment") setAttachMenuOpen(false);
     };
     window.addEventListener("popstate", onBack);
     window.addEventListener("keydown", onEscape);
     return () => {
       window.removeEventListener("popstate", onBack);
       window.removeEventListener("keydown", onEscape);
+      if (window.history.state?.__nvaAssistantOverlay) window.history.replaceState(assistantBaseHistoryStateRef.current, "", window.location.href);
       if (window.history.state?.__nvaAssistant) window.history.replaceState(assistantEntryHistoryStateRef.current, "", window.location.href);
     };
   }, []);
