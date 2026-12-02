@@ -603,7 +603,6 @@ export default function NovyraAssistantCenter(props: Props) {
           })),
           financialContext: getFinancialContext(),
           assistantStyle,
-          attachments: sendAttachments.map(({ name, mime, dataUrl, text }) => ({ name, mime, dataUrl, ...(text ? { text } : {}) }))
         }),
         signal: controller.signal
       } as RequestInit) as { reply?: string; usageCount?: number; draft?: ExpenseDraft | null };
