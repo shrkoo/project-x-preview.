@@ -2071,6 +2071,7 @@ main.nv-finance .homai-header-brand .nf-brand-wordmark{
   transform-origin:bottom right!important;animation:nva-attach-menu-in 180ms cubic-bezier(.2,.8,.2,1) both!important;
 }
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen .nva-attach-menu-row{
+  flex:0 0 64px!important;
   display:flex!important;align-items:center!important;gap:12px!important;width:100%!important;
   min-height:64px!important;height:64px!important;padding:7px 8px!important;box-sizing:border-box!important;
   border:0!important;border-radius:18px!important;background:transparent!important;color:#F2F2F7!important;

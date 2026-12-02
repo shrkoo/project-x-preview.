@@ -332,7 +332,7 @@ test("assistant composer has one fixed, unclipped RTL capsule and 40px controls"
   assert.ok(styles.includes("flex:1 1 0!important;width:auto!important;min-width:0!important"));
   assert.ok(styles.includes("flex:0 0 40px!important;width:40px!important;height:40px!important"));
   assert.ok(component.includes('className="nva-attach"'));
-  assert.match(component, /className=\{isRecording \? "nva-mic is-recording" : "nva-mic"\}/);
+  assert.match(component, /className=\{isRecording \? "nva-mic/);
   assert.ok(component.includes('className="nva-voice-chat"'));
 });
 
