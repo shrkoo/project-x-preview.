@@ -235,6 +235,7 @@ export default function NovyraAssistantCenter(props: Props) {
   const [temporaryIntroOpen, setTemporaryIntroOpen] = useState(false);
   const [proSheetOpen, setProSheetOpen] = useState(false);
   const [voiceMode, setVoiceMode] = useState(false);
+  const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null);
   const [microphoneAvailable, setMicrophoneAvailable] = useState(false);
   const [isPro, setIsPro] = useState<boolean | null>(null);
 
@@ -800,21 +801,51 @@ export default function NovyraAssistantCenter(props: Props) {
     }
   }
 
-  async function speakText(value: string) {
+  function stopSpeaking() {
+    audioPlaybackRef.current?.pause();
+    audioPlaybackRef.current = null;
+    if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
+    setSpeakingMessageId(null);
+  }
+
+  async function speakText(value: string, messageId: string) {
+    if (speakingMessageId === messageId) { stopSpeaking(); return; }
+    stopSpeaking();
+    setError("");
+    setSpeakingMessageId(messageId);
     try {
-      audioPlaybackRef.current?.pause();
       const result = await apiRequest<{ audio?: string; contentType?: string }>("/ai/tts", {
         method: "POST",
-        body: JSON.stringify({ text: value.slice(0, 5000), language: en ? "en" : "auto" })
+        body: JSON.stringify({ text: value.slice(0, 5000), language: en ? "en" : "fa" })
       });
       if (result.audio) {
         const audio = new Audio("data:" + (result.contentType || "audio/mpeg") + ";base64," + result.audio);
         audioPlaybackRef.current = audio;
+        audio.onended = () => setSpeakingMessageId(null);
+        audio.onerror = () => { setSpeakingMessageId(null); setError(en ? "Audio could not be played on this device." : "پخش فایل صوتی روی این دستگاه ممکن نشد."); };
         await audio.play();
         return;
       }
       throw new Error("tts_audio_missing");
-    } catch { setError(en ? "Speech playback failed." : "پخش گفتار انجام نشد."); }
+    } catch {
+      // The API intentionally delegates Persian/Kurdish read-aloud to the device voice engine.
+      const speech = typeof window !== "undefined" && "speechSynthesis" in window ? window.speechSynthesis : null;
+      const Utterance = typeof window !== "undefined" ? window.SpeechSynthesisUtterance : undefined;
+      if (speech && typeof Utterance === "function") {
+        const utterance = new Utterance(value.slice(0, 5000));
+        utterance.lang = en ? "en-US" : (props.language === "ku" ? "ku-TR" : "fa-IR");
+        utterance.rate = 0.96;
+        utterance.onend = () => setSpeakingMessageId(null);
+        utterance.onerror = () => {
+          setSpeakingMessageId(null);
+          setError(en ? "This device has no available voice for reading the response." : "صدای فارسی برای خواندن متن روی این دستگاه فعال نیست.");
+        };
+        speech.speak(utterance);
+        return;
+      }
+      setSpeakingMessageId(null);
+      setError(en ? "Speech playback is not supported on this device." : "قابلیت خواندن صوتی در این مرورگر پشتیبانی نمی‌شود.");
+    }
   }
 
   function createProject() {
@@ -933,7 +964,7 @@ export default function NovyraAssistantCenter(props: Props) {
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-mobile-topbar>.nva-header-spacer{display:block!important;flex:1 1 auto!important;min-width:0!important}
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-mobile-topbar>.nva-header-left-actions{position:static!important;grid-column:auto!important;grid-row:auto!important;justify-self:auto!important;align-self:center!important;order:0!important;flex:0 0 48px!important;width:48px!important;min-width:48px!important;max-width:48px!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow:visible!important;margin:0!important;padding:0!important}
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-mobile-topbar>.nva-header-left-actions .nva-temporary-trigger{position:static!important;display:grid!important;place-items:center!important;grid-column:auto!important;grid-row:auto!important;flex:0 0 48px!important;width:48px!important;height:48px!important;min-width:48px!important;max-width:48px!important;margin:0!important;transform:none!important}
-.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-new-chat-trigger{display:none!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-new-chat-trigger{display:grid!important;grid-area:temp!important;justify-self:start!important;align-self:center!important;}
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-temporary-trigger{background:#242426!important;border-color:#39393b!important}
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-redesign-welcome{display:none!important}
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-home-prompts{width:100%!important;max-width:none!important;margin:auto 0 0!important;padding:0 28px calc(102px + env(safe-area-inset-bottom))!important;box-sizing:border-box!important;display:flex!important;flex-direction:column!important;gap:7px!important;background:#000!important}
@@ -972,6 +1003,17 @@ export default function NovyraAssistantCenter(props: Props) {
 .nva-page.nva-fullscreen.nva-redesign-v3 .nva-message-actions button{width:36px!important;height:36px!important;min-width:36px!important;padding:0!important;border:0!important;border-radius:10px!important;background:transparent!important;color:#a6a6aa!important;display:grid!important;place-items:center!important;box-shadow:none!important;transition:background .16s ease,color .16s ease!important}
 .nva-page.nva-fullscreen.nva-redesign-v3 .nva-message-actions button:active,.nva-page.nva-fullscreen.nva-redesign-v3 .nva-message-actions button.is-selected{background:#24262b!important;color:#8abfff!important}
 .nva-page.nva-fullscreen.nva-redesign-v3 .nva-message-actions button svg{width:19px!important;height:19px!important;stroke-width:1.9!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-message{width:100%!important;max-width:100%!important;align-items:flex-start!important;gap:0!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-message.from-assistant{align-self:stretch!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-message.from-user{width:auto!important;max-width:88%!important;align-self:flex-start!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-message-body{flex:1 1 auto!important;min-width:0!important;width:100%!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-answer-card{width:100%!important;max-width:100%!important;padding:0!important;margin:0!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-message.from-assistant .nva-message-content{display:block!important;width:100%!important;box-sizing:border-box!important;padding:2px 0!important;margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;color:#f2f2f5!important;font-size:16px!important;font-weight:400!important;line-height:1.95!important;text-align:right!important;direction:rtl!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-message.from-user .nva-message-content{width:auto!important;padding:11px 17px!important;border:1px solid #252b85!important;border-radius:23px 23px 7px 23px!important;background:#111b86!important;color:#fff!important;font-size:16px!important;font-weight:400!important;line-height:1.75!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-message-actions{justify-content:flex-start!important;direction:ltr!important;gap:5px!important;margin-top:14px!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-message-actions button{width:38px!important;height:38px!important;min-width:38px!important;border-radius:50%!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-message-actions button[aria-pressed="true"]{color:#8abfff!important;background:#202a3b!important}
+
 .nva-page.nva-fullscreen.nva-redesign-v3 .nva-answer-label{display:none!important}
 .nva-page.nva-fullscreen.nva-redesign-v3 .nva-answer-card{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
 .nva-page.nva-fullscreen.nva-redesign-v3 .nva-source-basis{display:none!important}
@@ -1011,11 +1053,11 @@ export default function NovyraAssistantCenter(props: Props) {
                        </div>
                     ) : <div className="nva-message-content">{message.content}</div>}
                     {message.role === "assistant" && <div className="nva-message-actions" role="group" aria-label={en ? "Response actions" : "عملیات پاسخ"}>
-                      <button type="button" onClick={() => void copyMessage(message)} aria-label={en ? "Copy response" : "کپی پاسخ"} title={lastCopied === message.id ? copy.copied : copy.copy}><Copy size={18}/></button>
-                      <button type="button" onClick={() => setFeedback(message.id, "like")} className={messageFeedback[message.id] === "like" ? "is-selected" : ""} aria-label={en ? "Like response" : "پسندیدن پاسخ"} aria-pressed={messageFeedback[message.id] === "like"} title={en ? "Like" : "پسندیدن"}><ThumbsUp size={18}/></button>
-                      <button type="button" onClick={() => setFeedback(message.id, "dislike")} className={messageFeedback[message.id] === "dislike" ? "is-selected" : ""} aria-label={en ? "Dislike response" : "نپسندیدن پاسخ"} aria-pressed={messageFeedback[message.id] === "dislike"} title={en ? "Dislike" : "نپسندیدن"}><ThumbsDown size={18}/></button>
-                      <button type="button" onClick={() => void speakText(message.content)} aria-label={en ? "Read response aloud" : "پخش صوتی پاسخ"} title={en ? "Read aloud" : "پخش صوتی"}><Volume2 size={18}/></button>
                       <button type="button" onClick={() => void shareMessage(message)} aria-label={en ? "Share response" : "اشتراک‌گذاری پاسخ"} title={en ? "Share" : "اشتراک‌گذاری"}><Share2 size={18}/></button>
+                      <button type="button" onClick={() => void speakText(message.content, message.id)} aria-label={speakingMessageId === message.id ? (en ? "Stop reading" : "توقف خواندن") : (en ? "Read response aloud" : "پخش صوتی پاسخ")} aria-pressed={speakingMessageId === message.id} title={speakingMessageId === message.id ? (en ? "Stop" : "توقف") : (en ? "Read aloud" : "پخش صوتی")}>{speakingMessageId === message.id ? <Square size={18}/> : <Volume2 size={18}/>}</button>
+                      <button type="button" onClick={() => setFeedback(message.id, "dislike")} className={messageFeedback[message.id] === "dislike" ? "is-selected" : ""} aria-label={en ? "Dislike response" : "نپسندیدن پاسخ"} aria-pressed={messageFeedback[message.id] === "dislike"} title={en ? "Dislike" : "نپسندیدن"}><ThumbsDown size={18}/></button>
+                      <button type="button" onClick={() => setFeedback(message.id, "like")} className={messageFeedback[message.id] === "like" ? "is-selected" : ""} aria-label={en ? "Like response" : "پسندیدن پاسخ"} aria-pressed={messageFeedback[message.id] === "like"} title={en ? "Like" : "پسندیدن"}><ThumbsUp size={18}/></button>
+                      <button type="button" onClick={() => void copyMessage(message)} aria-label={en ? "Copy response" : "کپی پاسخ"} title={lastCopied === message.id ? copy.copied : copy.copy}><Copy size={18}/></button>
                     </div>}
                   </div>
                 </article>
