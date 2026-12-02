@@ -1891,7 +1891,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
         if(!extracted&&pdfBytes&&env.AI&&typeof env.AI.toMarkdown==="function") {
           try {
             const filename=String(item?.name||"invoice.pdf").replace(/[^A-Za-z0-9._-]/g,"_").slice(0,120)||"invoice.pdf";
-            const converted=await env.AI.toMarkdown({name:filename,blob:new Blob([bytes],{type:"application/pdf"})});
+            const converted=await env.AI.toMarkdown({name:filename,blob:new Blob([pdfBytes],{type:"application/pdf"})});
             extracted=String(converted?.data||"").trim().slice(0,18000);
             if(!extracted||converted?.format==="error") throw new Error("pdf_markdown_empty");
           } catch(error) {
