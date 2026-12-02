@@ -371,7 +371,8 @@ test("assistant composer stays fully visible at 360, 390 and 412px widths", asyn
       assert.ok(metrics.scrollWidth <= width, "no horizontal page overflow at " + width);
       for (const [index, control] of metrics.controls.entries()) {
         assert.ok(control.left >= metrics.left && control.right <= metrics.right, "control " + index + " is inside composer at " + width);
-        if (index === 0 || index === 2) assert.ok(Math.abs(control.width - 40) < 1, "40px touch target at " + width);\n        if (index === 3) assert.ok(Math.abs(control.width - 32) < 1, "32px voice action at " + width);
+        if (index === 0 || index === 2) assert.ok(Math.abs(control.width - 40) < 1, "40px touch target at " + width);
+        if (index === 3) assert.ok(Math.abs(control.width - 32) < 1, "32px voice action at " + width);
       }
       assert.ok(metrics.controls[1].width > 0, "textarea remains visible at " + width);
     }
