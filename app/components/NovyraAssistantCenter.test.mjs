@@ -350,7 +350,7 @@ test("assistant composer stays fully visible at 360, 390 and 412px widths", asyn
       '<button class="nva-voice-chat" type="button">voice</button>' +
       '</form></section></div>';
     await page.setContent(markup);
-    for (const width of [360, 390, 412]) {
+    for (const width of [360, 392, 412]) {
       await page.setViewportSize({ width, height: 800 });
       const metrics = await page.evaluate(() => {
         const composer = document.querySelector(".nva-composer-section");
@@ -367,11 +367,11 @@ test("assistant composer stays fully visible at 360, 390 and 412px widths", asyn
       });
       assert.ok(Math.abs(metrics.left - 12) < 1, "composer left inset at " + width);
       assert.ok(Math.abs(metrics.right - (width - 12)) < 1, "composer right inset at " + width);
-      assert.ok(metrics.height >= 56, "composer minimum height at " + width);
+      assert.ok(metrics.height >= 47, "composer minimum height at " + width);
       assert.ok(metrics.scrollWidth <= width, "no horizontal page overflow at " + width);
       for (const [index, control] of metrics.controls.entries()) {
         assert.ok(control.left >= metrics.left && control.right <= metrics.right, "control " + index + " is inside composer at " + width);
-        if (index !== 1) assert.ok(Math.abs(control.width - 40) < 1, "40px action button at " + width);
+        if (index === 0 || index === 2) assert.ok(Math.abs(control.width - 40) < 1, "40px touch target at " + width);\n        if (index === 3) assert.ok(Math.abs(control.width - 32) < 1, "32px voice action at " + width);
       }
       assert.ok(metrics.controls[1].width > 0, "textarea remains visible at " + width);
     }
@@ -434,4 +434,19 @@ test("assistant attachment menu stays above the composer and within 360px and 41
       for (const row of metrics.rows) assert.ok(row.height >= 64, "menu row remains 64px at " + width);
     }
   } finally { await browser.close(); }
+});
+
+test("assistant mobile styling matches the 392dp ChatGPT-like Homa specification", () => {
+  const polish = styles.slice(styles.lastIndexOf("/* Final ChatGPT-like mobile assistant polish"));
+  for (const token of [
+    "background:#000000!important", "height:44px!important", "width:44px!important",
+    "background:#2C2C2E!important", "color:#F2F2F7!important", "background:#1E2A3A!important",
+    "font-weight:600!important", "height:50px!important", "color:#C7C7CC!important",
+    "font-size:16px!important", "font-weight:400!important", "stroke-width:1.5!important",
+    "width:calc(100% - 20px)!important", "min-height:47px!important", "background:#2F2F31!important",
+    "border:1px solid #3A3A3C!important", "color:#8E8E93!important", "width:24px!important",
+    "width:22px!important", "width:32px!important", "box-shadow:none!important"
+  ]) assert.ok(polish.includes(token), "Missing final mobile style: " + token);
+  assert.match(component, /<Phone size=\{19\}\/\>/);
+  assert.doesNotMatch(component, /<AudioWaveform size=\{19\}\/\>/);
 });
