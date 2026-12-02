@@ -549,7 +549,8 @@ export default function NovyraAssistantCenter(props: Props) {
         signal: controller.signal
       } as RequestInit) as { reply?: string; usageCount?: number };
       if (!result.reply?.trim()) throw new Error(copy.unavailable);
-      setTemporaryMessages(current => [...current, { id: makeId(), role: "assistant", content: result.reply!.trim(), createdAt: Date.now() }].slice(-40));
+      const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: result.reply.trim(), createdAt: Date.now() };
+      setTemporaryMessages(current => [...current, assistantMessage].slice(-40));
       setConnection("ready"); setUsageCount(typeof result.usageCount === "number" ? result.usageCount : null);
     } catch (cause) {
       setConnection("error");
