@@ -877,7 +877,7 @@ export default function NovyraAssistantCenter(props: Props) {
       ) : draft.trim() || attachments.length ? (
         <button type="submit" className="nva-send" aria-label={copy.send} title={copy.send}><Send size={18}/></button>
       ) : (
-        {microphoneAvailable && <button type="button" className="nva-voice-chat" onClick={() => { setVoiceMode(true); voiceTurnRef.current = true; void startDictation(); }} disabled={isRecording} aria-label={en ? "Voice conversation" : "گفتگوی صوتی"} title={en ? "Voice conversation" : "گفتگوی صوتی"}><Phone size={19}/></button>}
+        microphoneAvailable ? <button type="button" className="nva-voice-chat" onClick={() => { setVoiceMode(true); voiceTurnRef.current = true; void startDictation(); }} disabled={isRecording} aria-label={en ? "Voice conversation" : "گفتگوی صوتی"} title={en ? "Voice conversation" : "گفتگوی صوتی"}><Phone size={19}/></button> : null
       )}
       {deepThinking && <span className="nva-deep-badge"><Sparkles size={11}/>{en ? "Deeper analysis" : "تحلیل عمیق"}</span>}
       {attachments.length > 0 && <div className="nva-pending-attachments">{attachments.map(item => <span className="nva-attachment-preview" key={item.id}>
