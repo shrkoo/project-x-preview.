@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { chromium } from "@playwright/test";
 
 const component = await readFile(new URL("./NovyraAssistantCenter.tsx", import.meta.url), "utf8");
 const styles = await readFile(new URL("../homai-responsive.css", import.meta.url), "utf8");
@@ -333,4 +334,48 @@ test("assistant composer has one fixed, unclipped RTL capsule and 40px controls"
   assert.ok(component.includes('className="nva-attach"'));
   assert.match(component, /className=\{isRecording \? "nva-mic is-recording" : "nva-mic"\}/);
   assert.ok(component.includes('className="nva-voice-chat"'));
+});
+
+test("assistant composer stays fully visible at 360, 390 and 412px widths", async () => {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 360, height: 800 } });
+    const markup = "<style>" + styles + "</style>" +
+      '<div class="nv-finance nv-assistant-active" dir="rtl">' +
+      '<section class="nva-page nva-fullscreen assistant-theme-dark" dir="rtl">' +
+      '<form class="nva-composer nva-composer-fixed nva-composer-section" dir="rtl">' +
+      '<button class="nva-attach" type="button">+</button>' +
+      '<textarea placeholder="از هما AI بپرس…"></textarea>' +
+      '<button class="nva-mic" type="button">mic</button>' +
+      '<button class="nva-voice-chat" type="button">voice</button>' +
+      '</form></section></div>';
+    await page.setContent(markup);
+    for (const width of [360, 390, 412]) {
+      await page.setViewportSize({ width, height: 800 });
+      const metrics = await page.evaluate(() => {
+        const composer = document.querySelector(".nva-composer-section");
+        const rect = composer.getBoundingClientRect();
+        const selectors = [".nva-attach", "textarea", ".nva-mic", ".nva-voice-chat"];
+        const controls = selectors.map(selector => {
+          const box = document.querySelector(selector).getBoundingClientRect();
+          return { left: box.left, right: box.right, width: box.width, height: box.height };
+        });
+        return {
+          left: rect.left, right: rect.right, width: rect.width, height: rect.height,
+          scrollWidth: document.documentElement.scrollWidth, controls
+        };
+      });
+      assert.ok(Math.abs(metrics.left - 12) < 1, "composer left inset at " + width);
+      assert.ok(Math.abs(metrics.right - (width - 12)) < 1, "composer right inset at " + width);
+      assert.ok(metrics.height >= 56, "composer minimum height at " + width);
+      assert.ok(metrics.scrollWidth <= width, "no horizontal page overflow at " + width);
+      for (const [index, control] of metrics.controls.entries()) {
+        assert.ok(control.left >= metrics.left && control.right <= metrics.right, "control " + index + " is inside composer at " + width);
+        if (index !== 1) assert.ok(Math.abs(control.width - 40) < 1, "40px action button at " + width);
+      }
+      assert.ok(metrics.controls[1].width > 0, "textarea remains visible at " + width);
+    }
+  } finally {
+    await browser.close();
+  }
 });
