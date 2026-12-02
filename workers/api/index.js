@@ -1793,7 +1793,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
         detectedLanguage=result?.language||detectedLanguage;
       }
       if(!textValue) return fail("گفتار قابل تشخیصی دریافت نشد.",422);
-      return json({text:textValue,language:detectedLanguage,provider:xaiKey?"xai":groqKey?"groq":"workers-ai",usageCount:Number(usage.request_count||1)});
+      return json({text:textValue,language:detectedLanguage,provider:xaiKey?"xai":groqKey&&!(imageCount>0&&env.AI&&typeof env.AI.run==="function")?"groq":"workers-ai",usageCount:Number(usage.request_count||1)});
     } catch(error) {
       console.error("novyra-groq-stt-failure",String(error?.message||error).slice(0,160));
       return fail("تبدیل گفتار به متن موقتاً ناموفق بود.",502);
