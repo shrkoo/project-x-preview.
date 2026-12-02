@@ -482,6 +482,7 @@ test("assistant redesign uses the NOVYRA dark-blue palette without editing share
   assert.match(component, /nva-temporary-trigger nva-round-top-action/);
   assert.match(component, /Upgrade to Pro/);
   assert.match(component, /گفتگوی صوتی/);
+  assert.match(component, /همه اعداد را فقط با رقم لاتین/);
   assert.match(component, /بر اساس \$\{financeSummary\.transactionCount\} تراکنش/);
   assert.match(component, /استخراج واقعی فایل: به‌زودی/);
 });
