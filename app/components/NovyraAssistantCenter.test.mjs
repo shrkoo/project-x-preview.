@@ -31,12 +31,21 @@ test("assistant header uses the exact RTL order and an actual two-line menu icon
   assert.doesNotMatch(component, /<Menu size=\{21\} \/>/);
 });
 
-test("plus menu excludes camera and images and only accepts CSV or PDF", () => {
-  assert.match(component, /افزودن تراکنش از متن یا پیامک بانکی/);
-  assert.match(component, /پیوست فایل صورتحساب \(CSV یا PDF\)/);
-  assert.match(component, /accept="\.csv,\.pdf,text\/csv,application\/pdf"/);
-  assert.doesNotMatch(component, /cameraInputRef|imageInputRef|Camera size|ImageIcon/);
-  assert.doesNotMatch(component, /دوربین \(عکس رسید\)|عکس‌ها/);
+test("plus menu provides camera, photos, files and deeper-thinking controls", () => {
+  assert.match(component, /دوربین/);
+  assert.match(component, /عکس‌ها/);
+  assert.match(component, /فایل‌ها/);
+  assert.match(component, /تفکر عمیق‌تر/);
+  assert.match(component, /cameraInputRef\.current\?\.click\(\)/);
+  assert.match(component, /photoInputRef\.current\?\.click\(\)/);
+  assert.match(component, /fileInputRef\.current\?\.click\(\)/);
+  assert.match(component, /accept="image\/\*" capture="environment"/);
+  assert.match(component, /accept="image\/jpeg,image\/png,image\/webp" multiple/);
+  assert.match(component, /accept="\.csv,\.pdf,text\/csv,application\/pdf" multiple/);
+  assert.match(component, /image\/jpeg.*image\/png.*image\/webp/);
+  assert.match(component, /mime: "text\/plain".*text/);
+  assert.match(component, /attachments: sendAttachments\.map/);
+  assert.doesNotMatch(component, /File extraction: coming soon|استخراج واقعی فایل به‌زودی فعال می‌شود/);
 });
 
 test("temporary chat intro and personalization are present and temporary chats are not persisted", () => {
