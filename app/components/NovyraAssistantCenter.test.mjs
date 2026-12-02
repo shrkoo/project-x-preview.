@@ -91,26 +91,20 @@ test("assistant expense draft is returned for explicit review and opens the exis
   assert.match(component, /Nothing has been saved yet|هنوز هیچ چیزی ثبت نشده است/);
 });
 
-test("assistant extracts text from selectable PDF invoices before sending them to Groq", () => {
-  assert.match(component, /async function extractPdfText/);
-  assert.match(component, /new DecompressionStream\("deflate"\)/);
+test("assistant attachments remain preview-only until extraction is explicitly connected", () => {
+  assert.doesNotMatch(component, /extractPdfText|DecompressionStream/);
   assert.ok(component.includes('mime: "application/pdf"'));
-  assert.match(component, /attachments: sendAttachments\.map\(\(\{ name, mime, dataUrl, text \}\)/);
-  assert.ok(worker.includes('mime==="application/pdf"'));
-  assert.match(worker, /typeof item\?\.text==="string"/);
+  assert.match(component, /reader\.readAsDataURL\(file\)/);
+  assert.match(component, /attachmentsConfirmed/);
+  assert.match(component, /تأیید پیش‌نمایش/);
+  assert.match(component, /استخراج واقعی فایل: به‌زودی/);
+  assert.doesNotMatch(component, /attachments: sendAttachments\.map/);
 });
 
-test("assistant uses opt-in xAI file uploads and Workers AI conversion for scanned PDFs", () => {
-  assert.match(component, /reader\.readAsDataURL\(file\)/);
-  assert.match(component, /try \{ text = await extractPdfText\(file\); \} catch/);
-  assert.match(worker, /https:\/\/api\.x\.ai\/v1\/files/);
-  assert.match(worker, /form\.append\("expires_after","86400"\)/);
-  assert.match(worker, /form\.append\("purpose","assistants"\)/);
-  assert.match(worker, /type:"input_file",file_id:String\(uploaded\.id\)/);
-  assert.match(worker, /lastInput\.content=\[\.\.\.currentContent,\.\.\.xaiFileInputs\]/);
-  assert.match(worker, /env\.AI\.toMarkdown\(\{name:filename,blob:new Blob\(\[pdfBytes\],\{type:"application\/pdf"\}\)\}\)/);
-  assert.match(worker, /let pdfBytes=null;[\s\S]*?if\(xaiKey&&pdfBytes\)/);
-  assert.match(worker, /novyra-workers-ai-pdf-conversion-error/);
+test("assistant does not send attached file bytes while extraction is marked coming soon", () => {
+  assert.match(component, /setError\(en \? "File extraction is coming soon\./);
+  assert.match(component, /پیوست هنوز ارسال نشده است/);
+  assert.match(component, /setAttachmentsConfirmed\(true\)/);
 });
 
 test("assistant backend supports authenticated cloud history, projects, attachments, voice and safe drafts", () => {
@@ -312,7 +306,7 @@ test("assistant back and edge-swipe navigation closes overlays before returning 
 });
 test("assistant home shows only four exact accounting prompts and a compact composer", () => {
   for (const prompt of ["فاکتور را نگاه کن و اقلامش را استخراج کن","این هزینه را در حساب ثبت کن","هزینه‌های این ماه را دسته‌بندی کن","چرا این ماه پول کمتری برایم مانده؟"]) assert.ok(component.includes(prompt));
-  assert.match(component, /onClick=\{\(\) => void sendMessage\(question\)\}/);
+  assert.match(component, /financeSummary\.transactionCount === 0 \? props\.onAddTransaction\(\) : void sendMessage\(question\)/);
   assert.match(component, /nva-voice-chat/);
   assert.match(component, /nva-attach/);
   assert.match(component, /nva-mic/);
