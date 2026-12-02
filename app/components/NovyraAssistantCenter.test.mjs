@@ -78,7 +78,7 @@ test("Android microphone uses continuous Persian SpeechRecognition with live int
   assert.match(component, /recognition\.onresult/);
   assert.match(component, /recognition\.onend/);
   assert.match(component, /recognition\.start\(\)/);
-  assert.match(component, /recognition\.stop\(\)/);
+  assert.match(component, /recognition\?\.stop\(\)/);
   assert.match(component, /isRecordingRef\.current/);
   assert.match(component, /در حال شنیدن/);
   assert.match(component, /nva-mic-pulse/);
