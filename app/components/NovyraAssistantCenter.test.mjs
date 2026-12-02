@@ -63,6 +63,18 @@ test("chat replies use compact native actions and the header exposes only a new-
   assert.match(component, /onClick=\{\(\) => void shareMessage\(message\)\}/);
 });
 
+test("assistant reply layout has no sparkle avatar and action controls align to the right", () => {
+  assert.doesNotMatch(component, /nva-message-avatar|<Sparkles size=\\{15\\}\\/>/);
+  assert.match(component, /nva-message-actions\\{display:flex!important;align-items:center!important;justify-content:flex-end!important;direction:ltr!important/);
+  assert.match(component, /nva-new-chat-trigger\\{width:48px!important;height:48px!important;min-width:48px!important;flex:0 0 48px!important;border-radius:50%!important/);
+  assert.match(component, /void speakText\\(message\\.content, message\\.id\\)/);
+  assert.match(component, /Copy size=\\{18\\}\\/>/);
+  assert.match(component, /ThumbsUp size=\\{18\\}\\/>/);
+  assert.match(component, /ThumbsDown size=\\{18\\}\\/>/);
+  assert.match(component, /Volume2 size=\\{18\\}\\/>/);
+  assert.match(component, /Share2 size=\\{18\\}\\/>/);
+});
+
 test("temporary chat intro and personalization are present and temporary chats are not persisted", () => {
   assert.match(component, /homai-temporary-intro-seen/);
   assert.match(component, /چت موقت/);
