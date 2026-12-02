@@ -278,7 +278,7 @@ test("assistant settings are isolated, account-scoped and searchable", () => {
 
 
 test("assistant opens as a fixed full-screen mobile layer and never restores an old chat on entry", () => {
-  assert.match(component, /position:fixed/);
+  assert.match(styles, /position:fixed!important/);
   assert.match(component, /setActiveId\(null\)/);
   assert.match(component, /homai-header-brand/);
   assert.match(component, /nva-fullscreen/);
