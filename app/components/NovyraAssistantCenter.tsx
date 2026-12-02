@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { buildAssistantFinanceContext, type AssistantAccount, type AssistantTransaction } from "../lib/assistant-context";
+import { buildOfflineAccountingReply } from "../lib/assistant-offline";
 import { profilePreferences, readRegionalPreferences } from "../lib/regional-preferences";
 
 type ExpenseDraft = { kind: "expense"; title: string; amount: number; date: string; category: string; account?: string; note?: string };
@@ -154,7 +155,7 @@ function summarizeToday(items: AssistantTransaction[], accounts: AssistantAccoun
 }
 
 export default function NovyraAssistantCenter(props: Props) {
-  const en = props.language === "en";
+  const en = false;
   const actions = en ? enActions : faActions;
   const digitInstruction = en ? "Write every number using Latin digits 0-9." : "همه اعداد را فقط با رقم لاتین 0 تا 9 بنویس.";
   const copy = en ? {
