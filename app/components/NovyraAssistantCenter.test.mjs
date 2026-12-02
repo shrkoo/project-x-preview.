@@ -6,13 +6,18 @@ import { chromium } from "@playwright/test";
 const component = await readFile(new URL("./NovyraAssistantCenter.tsx", import.meta.url), "utf8");
 const styles = await readFile(new URL("../homai-responsive.css", import.meta.url), "utf8");
 
-test("HomaAi assistant uses the requested brand and four financial prompts", () => {
-  assert.match(component, /nva-redesign-brand">HomaAi/);
-  for (const prompt of ["ثبت یک هزینه", "وضعیت این ماه", "هزینه‌های این ماه را دسته‌بندی کن", "چرا پول کمتری مانده؟"]) {
-    assert.ok(component.includes(prompt), "Missing prompt: " + prompt);
+test("HomaAi assistant landing matches the black minimalist accounting layout", () => {
+  assert.match(component, /background:#000!important/);
+  assert.match(component, /background:#1e1f22!important/);
+  assert.match(component, /دریافت Plus/);
+  for (const prompt of ["ثبت سند و هزینه را شروع کنید", "تحلیل فاکتور یا ترازنامه", "محاسبه مالیات یا سود خالص"]) {
+    assert.ok(component.includes(prompt), "Missing accounting prompt: " + prompt);
   }
-  assert.match(component, /onClick=\{\(\) => void sendMessage\(question\)\}/);
-  assert.doesNotMatch(component, /nva-redesign-brand">NOVYRA/);
+  assert.match(component, /از دستیار حسابداری بپرس/);
+  assert.match(component, /nva-menu-trigger/);
+  assert.match(component, /MessageCircleDashed size=\{21\}/);
+  assert.doesNotMatch(component, /nva-redesign-brand">HomaAi/);
+  assert.doesNotMatch(component, /چت صوتی را شروع کنید|ایجاد تصویر یا استیکر|بنویسید یا ویرایش کنید/);
 });
 
 test("plus menu excludes camera and images and only accepts CSV or PDF", () => {
@@ -79,7 +84,7 @@ test("assistant composer and prompt cards remain inside 360, 390 and 412px viewp
       });
       assert.ok(metrics.pageWidth <= width, "no horizontal overflow at " + width);
       assert.ok(metrics.left >= 0 && metrics.right <= width, "composer inside viewport at " + width);
-      assert.equal(metrics.prompts.length, 4);
+      assert.equal(metrics.prompts.length, 3);
       for (const prompt of metrics.prompts) assert.ok(prompt.left >= 0 && prompt.right <= width, "prompt inside viewport at " + width);
     }
   } finally { await browser.close(); }
