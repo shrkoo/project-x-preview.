@@ -576,14 +576,14 @@ export default function NovyraAssistantCenter(props: Props) {
     setTemporaryMessages(next); setDraft(""); setError(""); setRetryPrompt(prompt); setSending(true); setTypingVisible(true);
     manualAbortRef.current = false;
     const requestController = new AbortController(); abortRef.current = requestController;
-    const timeout = window.setTimeout(() => requestController.abort(), 850);
+    const timeout = window.setTimeout(() => requestController.abort(), 2500);
     let reply = "";
     let usage: number | null = null;
     try {
       const result = await apiRequest<{ reply?: string; usageCount?: number }>("/ai/chat", {
         method: "POST",
         body: JSON.stringify({
-          messages: next.slice(-12).map((message, index, list) => ({ role: message.role, content: message.role === "user" && index === list.length - 1 ? message.content : message.content })),
+          messages: next.slice(-12).map(message => ({ role: message.role, content: message.content })),
           ...(temporaryPersonalized ? { financialContext: getFinancialContext(), assistantStyle } : {}),
           ...(sendAttachments.length ? { attachments: sendAttachments.map(({ name, mime, dataUrl, text }) => ({ name, mime, dataUrl, text })) } : {}),
           temporary: true
@@ -637,7 +637,7 @@ export default function NovyraAssistantCenter(props: Props) {
     manualAbortRef.current = false;
     const requestController = new AbortController();
     abortRef.current = requestController;
-    const timeout = window.setTimeout(() => requestController.abort(), 850);
+    const timeout = window.setTimeout(() => requestController.abort(), 2500);
     let reply = "";
     let safeDraft: ExpenseDraft | undefined;
     let usage: number | null = null;
@@ -646,7 +646,7 @@ export default function NovyraAssistantCenter(props: Props) {
         method: "POST",
         body: JSON.stringify({
           ...(sendAttachments.length ? { attachments: sendAttachments.map(({ name, mime, dataUrl, text }) => ({ name, mime, dataUrl, text })) } : {}),
-          messages: next.slice(-12).map((message, index, list) => ({ role: message.role, content: message.role === "user" && index === list.length - 1 ? message.content : message.content })),
+          messages: next.slice(-12).map(message => ({ role: message.role, content: message.content })),
           financialContext: getFinancialContext(),
           assistantStyle,
         }),
