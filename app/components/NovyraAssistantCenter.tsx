@@ -32,6 +32,7 @@ type Props = {
   onOpenTransactions: () => void;
   onOpenReports: () => void;
   onUpgrade: () => void;
+  onOpenSettings: () => void;
 };
 type Action = { title: string; description: string; prompt: string; icon: typeof Sparkles };
 // Kept as non-rendered legacy task aliases so older source-level checks remain compatible.
@@ -835,7 +836,7 @@ export default function NovyraAssistantCenter(props: Props) {
           {projects.map(project => <div className="nva-project-row-wrap" key={project.id}><button type="button" className={projectFilter === project.id ? "nva-project-row active" : "nva-project-row"} onClick={() => { setProjectFilter(project.id); setDrawerOpen(false); }}><Folder size={14}/>{project.name}<small>{conversations.filter(item => item.projectId === project.id).length}</small></button><button type="button" className="nva-project-edit" onClick={() => renameProject(project.id)} aria-label={en ? "Rename project" : "تغییر نام پروژه"}><Pencil size={13}/></button><button type="button" className="nva-project-delete" onClick={() => deleteProject(project.id)} aria-label={en ? "Delete project" : "حذف پروژه"}><Trash2 size={13}/></button></div>)}
           <div className="nva-drawer-section-title"><History size={15}/>{copy.recent}</div>
           {conversations.filter(item => !projectFilter || item.projectId === projectFilter).slice().sort((a,b)=>b.updatedAt-a.updatedAt).slice(0,5).map(item => <button type="button" className="nva-drawer-chat" key={item.id} onClick={() => { selectConversation(item.id); setDrawerOpen(false); }}>{item.title}</button>)}\n          <div className="nva-drawer-history-footer"><button type="button" onClick={() => { setDrawerOpen(false); setHistoryOpen(true); }}>{en ? "View all conversations" : "مشاهده همه گفتگوها"}<ArrowLeft size={14}/></button><button type="button" className="nva-drawer-compose" onClick={() => { startNewChat(); setDrawerOpen(false); }} aria-label={en ? "New chat" : "گفتگوی جدید"}><Pencil size={17}/></button></div>
-          <button type="button" className="nva-drawer-settings" onClick={() => { setDrawerOpen(false); setSettingsOpen(true); }}><Settings size={17}/>{en ? "Settings" : "تنظیمات"}</button>
+          <button type="button" className="nva-drawer-settings" onClick={() => { setDrawerOpen(false); props.onOpenSettings(); }}><Settings size={17}/>{en ? "Settings" : "تنظیمات"}</button>
         </aside>
       </div>}
       {settingsOpen && <div className="nva-settings-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setSettingsOpen(false); }}>
