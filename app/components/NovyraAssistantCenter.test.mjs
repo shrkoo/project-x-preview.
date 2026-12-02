@@ -435,6 +435,7 @@ test("assistant home captures unclipped 360, 392 and 412px visual renders", asyn
           const r=node.getBoundingClientRect(); return {left:r.left,right:r.right,width:r.width,height:r.height};
         });
         return { pageWidth:document.documentElement.scrollWidth, header:box(".nva-mobile-topbar"),
+          menu:box(".nva-menu-trigger"),plus:box(".nva-plus-trigger"),newChat:box(".nva-new-chat-trigger"),
           prompts:box(".nva-home-prompts"),composer:box(".nva-composer-section"),rows };
       });
       assert.ok(metrics.pageWidth <= width, "no page clipping at " + width);
@@ -456,7 +457,7 @@ test("assistant attachment menu has four real inputs/actions, closes on outside 
     "دوربین", "عکس‌ها", "فایل‌ها", "تفکر عمیق‌تر", "nva-deep-switch",
     "image/jpeg,image/png,image/webp", "application/pdf", "reader.readAsDataURL(file)",
     "nva-attachment-preview", "setAttachments(current => current.filter",
-    "window.addEventListener(\"popstate\", closeOnBack)", 'event.key === "Escape"',
+    "window.addEventListener(\"popstate\", onBack)", 'event.key !== "Escape"',
     "deepInstruction", "60000 : 30000", "manualAbortRef.current", "abortRef.current.abort()"
   ]) assert.ok(component.includes(marker), "Missing attachment/deep-mode behavior: " + marker);
   assert.match(component, /Show the data fields and records used as sources/);
