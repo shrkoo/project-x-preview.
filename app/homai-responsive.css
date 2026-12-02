@@ -1947,3 +1947,12 @@ main.nv-finance .homai-header-brand .nf-brand-wordmark{
 @media(min-width:391px) and (max-width:430px){
   .nv-finance.nv-assistant-active .nva-page.nva-fullscreen{padding-inline:12px!important}
 }
+
+/* Final mobile viewport refinements: anchor suggestions at the bottom and allow textarea growth. */
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen .nva-home-prompts{
+  width:100%!important;margin:auto 0 calc(66px + env(safe-area-inset-bottom)) 0!important;
+  align-self:stretch!important;
+}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen .nva-composer textarea{
+  height:auto!important;align-self:center!important;
+}
