@@ -51,7 +51,7 @@ test("assistant exposes real attachment, voice, project and settings controls", 
   for (const marker of [
     "handleFiles", "application/pdf", "image/webp", "startDictation", "speechSynthesis",
     "nva-drawer-backdrop", "nva-settings-backdrop", "startDictation", "speakText", "createProject", "assignProject",
-    "exportHistory", "clearHistory", "remainingToday", "assistantStyle"
+    "exportHistory", "clearHistory", "usageCount", "assistantStyle"
   ]) assert.ok(component.includes(marker), `Missing assistant capability: ${marker}`);
 });
 
@@ -195,4 +195,13 @@ test("Cloudflare Gemma supports both native and OpenAI-compatible function-call 
   assert.ok(worker.includes("item?.function?.name"));
   assert.ok(worker.includes("draftCall.function?.arguments"));
   assert.ok(worker.includes("tool_call_id:draftCall.id"));
+});
+
+
+test("assistant has no fixed 30-request daily application quota", () => {
+  assert.doesNotMatch(worker, /request_count<30/);
+  assert.doesNotMatch(worker, /سهمیه روزانه دستیار هوشمند به پایان رسیده است/);
+  assert.match(worker, /usageCount:Number\(usage\.request_count\|\|1\)/);
+  assert.match(component, /No app-imposed daily cap/);
+  assert.match(component, /سقف روزانهٔ داخلی نداریم/);
 });
