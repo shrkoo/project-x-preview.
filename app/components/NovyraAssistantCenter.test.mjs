@@ -190,6 +190,10 @@ test("Cloudflare Gemma fallback supports validated expense drafts without writin
   assert.match(worker, /Nothing was saved\./);
   assert.match(worker, /tool_choice:"none"/);
   assert.match(worker, /draft:expenseDraft/);
+  assert.match(worker, /if\(!draftCall && \/\(\?:prepare\|create\|make\|draft\)/);
+  assert.match(worker, /Extract an expense draft only from explicit user-provided details/);
+  assert.match(worker, /const valid=title&&Number\.isFinite\(amount\)&&amount>0/);
+  assert.match(worker, /if\(!reply&&expenseDraft\)/);
 });
 
 
