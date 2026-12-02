@@ -924,7 +924,7 @@ export default function NovyraAssistantCenter(props: Props) {
 `}</style>
       <header className="nva-heading nva-heading-redesign nva-mobile-topbar">
         <button type="button" className="nva-menu-trigger nva-round-top-action" onClick={() => setDrawerOpen(true)} aria-label={en ? "Menu and history" : "منو و تاریخچه"} title={en ? "Menu" : "منو"}><Menu size={21}/></button>
-        {isPro === false && <button type="button" className="nva-plus-trigger" onClick={() => setProSheetOpen(true)} title={en ? "HomaAi Plus" : "HomaAi Plus"}><Sparkles size={16}/>{en ? "Get Plus" : "دریافت Plus"}</button>}
+        {isPro !== true && <button type="button" className="nva-plus-trigger" onClick={() => setProSheetOpen(true)} title={en ? "HomaAi Plus" : "HomaAi Plus"}><Sparkles size={16}/>{en ? "Get Plus" : "دریافت Plus"}</button>}
         <div className="nva-header-left-actions">
           <button type="button" className={"nva-temporary-trigger nva-round-top-action" + (temporaryMode ? " is-active" : "")} onClick={toggleTemporaryChat} aria-label={en ? "Temporary chat" : "چت موقت"} title={en ? "Temporary chat" : "چت موقت"}><MessageCircleDashed size={21}/></button>
         </div>
