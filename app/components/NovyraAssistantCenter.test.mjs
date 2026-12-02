@@ -336,7 +336,7 @@ test("assistant composer has one fixed, unclipped RTL capsule and 40px controls"
   assert.ok(component.includes('className="nva-voice-chat"'));
 });
 
-test("assistant composer stays fully visible at 360, 390 and 412px widths", async () => {
+test("assistant composer stays fully visible at 360, 392 and 412px widths", async () => {
   const browser = await chromium.launch({ headless: true });
   try {
     const page = await browser.newPage({ viewport: { width: 360, height: 800 } });
@@ -450,4 +450,7 @@ test("assistant mobile styling matches the 392dp ChatGPT-like Homa specification
   ]) assert.ok(polish.includes(token), "Missing final mobile style: " + token);
   assert.match(component, /<Phone size=\{19\}\/\>/);
   assert.doesNotMatch(component, /<AudioWaveform size=\{19\}\/\>/);
+  const specificityGuard = styles.slice(styles.lastIndexOf("/* Specificity guard: legacy dark-theme"));
+  assert.ok(specificityGuard.includes("assistant-theme-dark .nva-composer-section .nva-mic{\\n  color:#F2F2F7!important"));
+  assert.ok(specificityGuard.includes("assistant-theme-dark .nva-composer-section .nva-voice-chat"));
 });
