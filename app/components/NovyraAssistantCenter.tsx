@@ -726,9 +726,7 @@ export default function NovyraAssistantCenter(props: Props) {
     catch { setError(en ? "Copy is not available in this browser." : "امکان کپی در این مرورگر فراهم نیست."); }
   }
 
-  const quickQuestions = en
-    ? ["How much did I spend this month?", "Summarize my accounts", "Find recurring expenses"]
-    : ["این ماه چقدر هزینه کردم؟", "خلاصه حساب‌هایم را بگو", "هزینه‌های پرتکرارم چیست؟"];
+  const quickQuestions = actions.slice(0, 3).map(action => action.title);
   const recent = conversations.slice().sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 3);
   const filteredHistory = conversations.filter(item => !historySearch.trim() || (item.title + " " + item.messages.map(m => m.content).join(" ")).toLowerCase().includes(historySearch.toLowerCase()));
   const grouped = [
@@ -777,7 +775,7 @@ export default function NovyraAssistantCenter(props: Props) {
           </section>
           <section className="nva-home-prompts" aria-label={en ? "Suggested finance questions" : "پیشنهادهای حسابداری"}>
             <div className="nva-home-prompts-title">{en ? "Try asking" : "می‌توانی این‌ها را بپرسی"}</div>
-            {quickQuestions.map((question,index) => <button key={question} type="button" onClick={() => void sendMessage(question)} disabled={sending}>
+            {quickQuestions.map((question,index) => <button key={question} type="button" onClick={() => void sendMessage(actions[index].prompt)} disabled={sending}>
               <span className="nva-home-prompt-icon">{index===0?<ChartNoAxesCombined size={17}/>:index===1?<Wallet size={17}/>:<ReceiptText size={17}/>}</span>
               <span>{question}</span>
               {props.direction === "rtl" ? <ArrowLeft size={15}/> : <ArrowRight size={15}/>}
