@@ -1772,7 +1772,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
         const result=await response.json();
         textValue=String(result?.text||"").trim();
         detectedLanguage=result?.language||detectedLanguage;
-      } else if(groqKey) {
+      } else if(groqKey && !(imageCount>0 && env.AI && typeof env.AI.run==="function")) {
         const form=new FormData();
         form.append("model","whisper-large-v3");
         if(language) form.append("language",language);
@@ -1883,8 +1883,19 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
           xaiFileInputs.push({type:"input_file",file_id:String(uploaded.id)});
           continue;
         }
-        const extracted=typeof item?.text==="string"?item.text.trim().slice(0,18000):"";
-        if(!extracted) return fail("این PDF متن قابل‌خواندن ندارد و سرویس تحلیل فایل در دسترس نیست. عکس صفحه‌ها را ارسال کن.",415);
+        let extracted=typeof item?.text==="string"?item.text.trim().slice(0,18000):"";
+        if(!extracted&&env.AI&&typeof env.AI.toMarkdown==="function") {
+          try {
+            const filename=String(item?.name||"invoice.pdf").replace(/[^A-Za-z0-9._-]/g,"_").slice(0,120)||"invoice.pdf";
+            const converted=await env.AI.toMarkdown({name:filename,blob:new Blob([bytes],{type:"application/pdf"})});
+            extracted=String(converted?.data||"").trim().slice(0,18000);
+            if(!extracted||converted?.format==="error") throw new Error("pdf_markdown_empty");
+          } catch(error) {
+            console.error("novyra-workers-ai-pdf-conversion-error",String(error?.message||error).slice(0,160));
+            return fail("خواندن PDF اسکن‌شده با سرویس تبدیل سند ناموفق بود. لطفاً تصویر واضح صفحه‌ها را بفرست.",502);
+          }
+        }
+        if(!extracted) return fail("این PDF متن قابل‌خواندن ندارد و سرویس تبدیل سند در دسترس نیست.",415);
         const addition="\n\nPDF TEXT ("+String(item?.name||"document").slice(0,100)+"):\n"+extracted;
         const content=messages[lastUser].content;
         messages[lastUser].content=typeof content==="string"?content+addition:[...content,{type:"text",text:addition}];
