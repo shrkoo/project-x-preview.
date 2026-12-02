@@ -263,6 +263,9 @@ export default function NovyraAssistantCenter(props: Props) {
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
   const recognitionRef = useRef<any>(null);
+  const isRecordingRef = useRef(false);
+  const recognitionSessionRef = useRef(0);
+  const speechSessionRef = useRef(0);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const recordedChunksRef = useRef<BlobPart[]>([]);
@@ -743,57 +746,96 @@ export default function NovyraAssistantCenter(props: Props) {
     if (photoInputRef.current) photoInputRef.current.value = "";
   }
 
-  async function startDictation() {
-    if (isRecording) {
-      mediaRecorderRef.current?.stop();
-      setIsRecording(false);
+  function stopDictation() {
+    isRecordingRef.current = false;
+    recognitionSessionRef.current += 1;
+    const recognition = recognitionRef.current;
+    recognitionRef.current = null;
+    try { recognition?.stop(); } catch {}
+    setIsRecording(false);
+  }
+
+  function startDictation() {
+    if (isRecordingRef.current) {
+      stopDictation();
       return;
     }
-    if (!window.isSecureContext || !("mediaDevices" in navigator) || !("MediaRecorder" in window)) return;
+    const speechWindow = window as Window & {
+      SpeechRecognition?: new () => any;
+      webkitSpeechRecognition?: new () => any;
+    };
+    const Recognition = speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition;
+    if (!Recognition) {
+      setError("تشخیص گفتار در این مرورگر پشتیبانی نمی‌شود.");
+      return;
+    }
     try {
       setError("");
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
-      mediaStreamRef.current = stream;
-      recordedChunksRef.current = [];
-      const recorder = new MediaRecorder(stream);
-      mediaRecorderRef.current = recorder;
-      recorder.ondataavailable = event => { if (event.data.size) recordedChunksRef.current.push(event.data); };
-      recorder.onerror = () => setError(en ? "Audio recording failed." : "ضبط صدا با خطا روبه‌رو شد.");
-      recorder.onstop = async () => {
-        setIsRecording(false);
-        stream.getTracks().forEach(track => track.stop());
-        mediaStreamRef.current = null;
-        mediaRecorderRef.current = null;
-        const audioBlob = new Blob(recordedChunksRef.current, { type: recorder.mimeType || "audio/webm" });
-        recordedChunksRef.current = [];
-        if (!audioBlob.size) return;
-        try {
-          const dataUrl = await new Promise<string>((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("audio_read_failed"));
-            reader.onerror = () => reject(new Error("audio_read_failed"));
-            reader.readAsDataURL(audioBlob);
+      const recognition = new Recognition();
+      const session = recognitionSessionRef.current + 1;
+      recognitionSessionRef.current = session;
+      recognitionRef.current = recognition;
+      isRecordingRef.current = true;
+      recognition.lang = "fa-IR";
+      recognition.interimResults = true;
+      recognition.continuous = true;
+      recognition.maxAlternatives = 1;
+      recognition.onresult = (event: any) => {
+        if (recognitionSessionRef.current !== session) return;
+        let transcript = "";
+        for (let index = 0; index < event.results.length; index += 1) {
+          transcript += event.results[index][0]?.transcript || "";
+        }
+        if (transcript.trim()) {
+          setDraft(toLatinDigits(transcript.trim()));
+          requestAnimationFrame(() => {
+            const field = textareaRef.current;
+            if (!field) return;
+            field.style.setProperty("height", "auto", "important");
+            field.style.setProperty("height", Math.min(field.scrollHeight, 120) + "px", "important");
           });
-          const transcript = await apiRequest<{ text?: string }>("/ai/stt", {
-            method: "POST",
-            body: JSON.stringify({ dataUrl, mime: (recorder.mimeType || "audio/webm").split(";")[0], language: en ? "en" : props.language === "fa" ? "fa" : "auto" })
-          });
-          if (!transcript.text?.trim()) throw new Error(en ? "No speech was detected." : "گفتاری تشخیص داده نشد.");
-          voiceTurnRef.current = true;
-          void sendMessage(transcript.text.trim());
-        } catch (cause) {
-          voiceTurnRef.current = false;
-          setError(cause instanceof Error ? cause.message : (en ? "Speech transcription failed." : "تبدیل گفتار به متن انجام نشد."));
         }
       };
-      recorder.start();
+      recognition.onerror = (event: any) => {
+        if (recognitionSessionRef.current !== session) return;
+        const code = String(event?.error || "");
+        if (code === "no-speech") return;
+        isRecordingRef.current = false;
+        recognitionSessionRef.current += 1;
+        recognitionRef.current = null;
+        setIsRecording(false);
+        const messages: Record<string, string> = {
+          "audio-capture": "میکروفون پیدا نشد یا در دسترس نیست.",
+          "not-allowed": "اجازه استفاده از میکروفون داده نشده است.",
+          "service-not-allowed": "دسترسی سرویس تشخیص گفتار مجاز نیست.",
+          network: "اتصال سرویس تشخیص گفتار برقرار نشد."
+        };
+        setError(messages[code] || "تشخیص گفتار با مشکل روبه‌رو شد.");
+      };
+      recognition.onend = () => {
+        if (recognitionSessionRef.current !== session || !isRecordingRef.current) return;
+        // Chrome may end a continuous session after silence; resume until the user taps again.
+        window.setTimeout(() => {
+          if (recognitionSessionRef.current !== session || !isRecordingRef.current) return;
+          try { recognition.start(); }
+          catch {
+            if (recognitionSessionRef.current === session && isRecordingRef.current) {
+              isRecordingRef.current = false;
+              recognitionSessionRef.current += 1;
+              recognitionRef.current = null;
+              setIsRecording(false);
+              setError("ادامه شنیدن گفتار ممکن نشد؛ دوباره دکمه میکروفون را بزن.");
+            }
+          }
+        }, 220);
+      };
+      recognition.start();
       setIsRecording(true);
     } catch {
-      setError(en ? "Microphone permission was denied or unavailable." : "اجازه دسترسی به میکروفون داده نشد یا میکروفون در دسترس نیست.");
-      setMicrophoneAvailable(false);
-      if (voiceMode) setVoiceMode(false);
-      mediaStreamRef.current?.getTracks().forEach(track => track.stop());
-      mediaStreamRef.current = null;
+      isRecordingRef.current = false;
+      recognitionRef.current = null;
+      setIsRecording(false);
+      setError("شروع میکروفون ممکن نشد؛ مجوز میکروفون را بررسی کن.");
     }
   }
 
@@ -821,44 +863,104 @@ export default function NovyraAssistantCenter(props: Props) {
   }
 
   function stopSpeaking() {
+    speechSessionRef.current += 1;
     audioPlaybackRef.current?.pause();
     audioPlaybackRef.current = null;
     if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
     setSpeakingMessageId(null);
   }
 
-  function speakText(value: string, messageId = "voice-turn") {
-    const text = value.trim().slice(0, 5000);
-    if (!text) return;
-    if (speakingMessageId === messageId) { stopSpeaking(); return; }
-    stopSpeaking();
-    const speech = typeof window !== "undefined" && "speechSynthesis" in window ? window.speechSynthesis : null;
-    if (!speech || typeof SpeechSynthesisUtterance === "undefined") { setError("پخش صوتی در این مرورگر در دسترس نیست."); return; }
-    const sentences = text.match(/[^.!؟?\n]+[.!؟?]?/g) || [text];
+  async function loadSpeechVoices(speech: SpeechSynthesis): Promise<SpeechSynthesisVoice[]> {
+    let voices = speech.getVoices();
+    if (voices.length) return voices;
+    voices = await new Promise<SpeechSynthesisVoice[]>(resolve => {
+      let finished = false;
+      const finish = () => {
+        if (finished) return;
+        finished = true;
+        window.clearTimeout(timer);
+        speech.removeEventListener("voiceschanged", finish);
+        resolve(speech.getVoices());
+      };
+      const timer = window.setTimeout(finish, 750);
+      speech.addEventListener("voiceschanged", finish, { once: true });
+    });
+    return voices;
+  }
+
+  function splitSpeechText(value: string): string[] {
+    const sentences = value.match(/[^.!؟!،,؛\n]+[.!؟!،,؛]?/gu) || [value];
     const chunks: string[] = [];
     for (const sentence of sentences) {
       let remaining = sentence.trim();
-      while (remaining.length > 190) {
-        let splitAt = remaining.lastIndexOf(" ", 190);
-        if (splitAt < 40) splitAt = 190;
+      while (remaining.length >= 180) {
+        let splitAt = remaining.slice(0, 179).search(/[.!؟!،,؛](?=\s|$)/u);
+        if (splitAt < 1) splitAt = remaining.lastIndexOf(" ", 179);
+        if (splitAt < 1) splitAt = 179;
+        else splitAt += 1;
         chunks.push(remaining.slice(0, splitAt).trim());
         remaining = remaining.slice(splitAt).trim();
       }
       if (remaining) chunks.push(remaining);
     }
+    return chunks.filter(Boolean);
+  }
+
+  async function speakText(value: string, messageId = "voice-turn") {
+    const text = toLatinDigits(value.trim()).slice(0, 12000);
+    if (!text) return;
+    if (speakingMessageId === messageId) { stopSpeaking(); return; }
+    stopSpeaking();
+    const speech = typeof window !== "undefined" && "speechSynthesis" in window ? window.speechSynthesis : null;
+    if (!speech || typeof SpeechSynthesisUtterance === "undefined") {
+      setError("پخش صوتی در این مرورگر پشتیبانی نمی‌شود.");
+      return;
+    }
+    const session = speechSessionRef.current + 1;
+    speechSessionRef.current = session;
+    speech.cancel();
+    setSpeakingMessageId(messageId);
     try {
-      speech.cancel();
-      setSpeakingMessageId(messageId);
-      chunks.forEach((chunk, index) => {
+      const voices = await loadSpeechVoices(speech);
+      if (speechSessionRef.current !== session) return;
+      const voice = voices.find(item => item.lang?.toLowerCase() === "fa-ir")
+        || voices.find(item => item.lang?.toLowerCase().startsWith("fa"))
+        || voices.find(item => item.default && item.lang?.toLowerCase().startsWith("fa"))
+        || voices.find(item => item.default && item.lang?.toLowerCase().startsWith("en"))
+        || voices.find(item => item.default);
+      const chunks = splitSpeechText(text);
+      if (!chunks.length) { setSpeakingMessageId(null); return; }
+      let remaining = chunks.length;
+      chunks.forEach(chunk => {
+        if (speechSessionRef.current !== session) return;
         const utterance = new SpeechSynthesisUtterance(chunk);
         utterance.lang = "fa-IR";
-        utterance.rate = 0.96;
+        utterance.rate = 1;
         utterance.pitch = 1;
-        utterance.onend = () => { if (index === chunks.length - 1) setSpeakingMessageId(current => current === messageId ? null : current); };
-        utterance.onerror = () => { setSpeakingMessageId(null); setError("پخش صوتی در این دستگاه ممکن نشد."); };
+        if (voice) utterance.voice = voice;
+        utterance.onend = () => {
+          if (speechSessionRef.current !== session) return;
+          remaining -= 1;
+          if (remaining === 0) setSpeakingMessageId(current => current === messageId ? null : current);
+        };
+        utterance.onerror = (event: SpeechSynthesisErrorEvent) => {
+          if (speechSessionRef.current !== session) return;
+          if (event.error === "canceled" || event.error === "interrupted") return;
+          speechSessionRef.current += 1;
+          speech.cancel();
+          setSpeakingMessageId(null);
+          setError("پخش صدا در این دستگاه با خطا روبه‌رو شد.");
+        };
         speech.speak(utterance);
       });
-    } catch { setSpeakingMessageId(null); setError("پخش صوتی در این دستگاه ممکن نشد."); }
+    } catch {
+      if (speechSessionRef.current === session) {
+        speechSessionRef.current += 1;
+        speech.cancel();
+        setSpeakingMessageId(null);
+        setError("پخش صدا در این دستگاه با خطا روبه‌رو شد.");
+      }
+    }
   }
   function createProject() {
     const value = window.prompt(en ? "Project name" : "نام پروژه");
@@ -921,9 +1023,13 @@ export default function NovyraAssistantCenter(props: Props) {
     else setError("کپی متن در این مرورگر ممکن نشد.");
   }
 
-  useEffect(() => { setMicrophoneAvailable(Boolean(window.isSecureContext && ("mediaDevices" in navigator) && ("MediaRecorder" in window))); }, []);
+  useEffect(() => {
+    const speechWindow = window as Window & { SpeechRecognition?: new () => any; webkitSpeechRecognition?: new () => any };
+    setMicrophoneAvailable(Boolean(speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition));
+  }, []);
 
   function endVoiceMode() {
+    stopDictation();
     mediaRecorderRef.current?.stop();
     mediaStreamRef.current?.getTracks().forEach(track => track.stop());
     audioPlaybackRef.current?.pause();
@@ -968,7 +1074,7 @@ export default function NovyraAssistantCenter(props: Props) {
       <input ref={fileInputRef} className="nva-file-input" type="file" accept=".csv,.pdf,text/csv,application/pdf" multiple onChange={event => void handleFiles(event.target.files)}/>
       <button type="button" className="nva-attach" onClick={() => setAttachMenuOpen(open => !open)} disabled={sending} aria-expanded={attachMenuOpen} aria-haspopup="dialog" aria-label={en ? "Add attachment" : "افزودن پیوست"} title={en ? "افزودن پیوست" : "افزودن پیوست"}><Plus size={21}/></button>
       <textarea id="nva-message" ref={textareaRef} value={draft} onChange={event => { setDraft(event.target.value); event.currentTarget.style.setProperty("height", "auto", "important"); event.currentTarget.style.setProperty("height", Math.min(event.currentTarget.scrollHeight, 120) + "px", "important"); }}
-        placeholder={temporaryMode ? (en ? "Temporary chat" : "چت موقت") : (en ? "Ask HomaAi" : "از HomaAi بپرس") } rows={1} maxLength={4000} disabled={sending} />
+        placeholder={isRecording ? "در حال شنیدن... دوباره بزن تا تمام شود" : (temporaryMode ? (en ? "Temporary chat" : "چت موقت") : (en ? "Ask HomaAi" : "از HomaAi بپرس"))} rows={1} maxLength={4000} disabled={sending} />
       {microphoneAvailable && <button type="button" onClick={() => void startDictation()} disabled={sending} aria-label={isRecording ? (en ? "Stop microphone" : "توقف میکروفون") : (en ? "Microphone" : "میکروفون")} title={isRecording ? (en ? "Stop microphone" : "توقف میکروفون") : (en ? "Microphone" : "میکروفون")} className={isRecording ? "nva-mic is-recording" : "nva-mic"}><Mic size={18}/></button>}
       {sending ? (
         <button type="button" className="nva-stop" onClick={stopResponse} aria-label={en ? "Stop response" : "توقف پاسخ"} title={en ? "Stop response" : "توقف پاسخ"}><Square size={16} fill="currentColor"/></button>
@@ -1083,7 +1189,7 @@ export default function NovyraAssistantCenter(props: Props) {
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-typing-dots i:nth-child(2){animation-delay:.15s!important}
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-typing-dots i:nth-child(3){animation-delay:.3s!important}
 @keyframes nva-heartbeat{0%,100%{transform:scale(1)}15%{transform:scale(1.13)}30%{transform:scale(1)}45%{transform:scale(1.08)}}
-@keyframes nva-dot{0%,80%,100%{opacity:.35;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+@keyframes nva-dot{0%,80%,100%{opacity:.35;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}\n.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-composer-section .nva-mic.is-recording{background:#dc2626!important;color:#fff!important;animation:nva-mic-pulse 1.15s ease-in-out infinite!important;box-shadow:0 0 0 0 #dc262688!important}\n@keyframes nva-mic-pulse{0%{box-shadow:0 0 0 0 #dc262688!important;transform:scale(1)}70%{box-shadow:0 0 0 10px #dc262600!important;transform:scale(1.05)}100%{box-shadow:0 0 0 0 #dc262600!important;transform:scale(1)}}
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-error{position:fixed!important;z-index:1500!important;bottom:calc(86px + env(safe-area-inset-bottom))!important;left:50%!important;transform:translateX(-50%)!important;width:max-content!important;max-width:calc(100% - 32px)!important;padding:7px 12px!important;border-radius:10px!important;background:#292929!important;color:#fff!important;font-size:12px!important;line-height:1.6!important;box-shadow:0 4px 16px #0008!important}
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-copy-toast{position:absolute!important;left:0!important;top:50%!important;transform:translateY(-50%)!important;font-size:11px!important;color:#4DA3FF!important;white-space:nowrap!important}
 `}</style>
