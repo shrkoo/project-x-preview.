@@ -25,7 +25,7 @@ export default function NovyraPersonalHome(p:Props){
   if(insightData.recurringExpenseCandidates.length)parts.push((en?"Possible recurring charges: ":"پرداخت تکرارشونده احتمالی: ")+insightData.recurringExpenseCandidates.length);
   if(insightData.unusualExpenses.length)parts.push((en?"Unusual transactions to review: ":"تراکنش‌های غیرعادی برای بررسی: ")+insightData.unusualExpenses.length);
   if(insightData.possibleDuplicates.length)parts.push((en?"Possible duplicates to review: ":"تراکنش‌های تکراری احتمالی: ")+insightData.possibleDuplicates.length);
-  if(insightData.accounts.liabilities.creditCardDebt>0)parts.push((en?"Recorded card debt: ":"بدهی ثبت‌شده کارت اعتباری: ")+show(insightData.accounts.liabilities.creditCardDebt));
+  if((insightData.accounts.liabilities.creditCardDebt??0)>0)parts.push((en?"Recorded card debt: ":"بدهی ثبت‌شده کارت اعتباری: ")+show(insightData.accounts.liabilities.creditCardDebt??0));
   if(insightData.cashFlowProjection.projectedPeriodExpense!==null)parts.push((en?"Estimated month-end spending: ":"برآورد هزینه تا پایان ماه: ")+show(insightData.cashFlowProjection.projectedPeriodExpense));
   return parts.length?parts.join(" · "):(en?"Add a few transactions to unlock useful insights.":"با ثبت چند تراکنش، تحلیل دقیق‌تری فعال می‌شود.");
  })():null;
