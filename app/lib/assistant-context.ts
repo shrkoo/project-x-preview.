@@ -66,6 +66,8 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
       account: String(item.account || "").trim().slice(0, 48),
       fromAccount: String(item.fromAccount || "").trim().slice(0, 48),
       toAccount: String(item.toAccount || "").trim().slice(0, 48),
+      fromAccountId: String(item.fromAccountId || ""),
+      toAccountId: String(item.toAccountId || ""),
       currency: String(item.currency || input.currency || "").trim().slice(0, 12)
     }))
     .filter(item => item.amount > 0)
@@ -137,7 +139,9 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
     amount: item.amount,
     category: item.category || "سایر",
     currency: item.currency,
-    ...(item.accountId && accountRefsById.has(item.accountId) ? { accountRef: accountRefsById.get(item.accountId) } : item.account && accountRefs.has(item.account) ? { accountRef: accountRefs.get(item.account) } : {})
+    ...(item.accountId && accountRefsById.has(item.accountId) ? { accountRef: accountRefsById.get(item.accountId) } : item.account && accountRefs.has(item.account) ? { accountRef: accountRefs.get(item.account) } : {}),
+    ...(item.fromAccountId && accountRefsById.has(item.fromAccountId) ? { fromAccountRef: accountRefsById.get(item.fromAccountId) } : {}),
+    ...(item.toAccountId && accountRefsById.has(item.toAccountId) ? { toAccountRef: accountRefsById.get(item.toAccountId) } : {})
   }));
   const transactionRefs = new Map<string, string>(selectedItems.map((item, index) => [item.id || "legacy-transaction-" + index, "transaction-" + (index + 1)] as const));
   const rawInsights = input.accountType === "personal" ? buildPersonalFinanceInsights({
