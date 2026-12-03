@@ -88,6 +88,49 @@ function addDays(date: string, days: number): string {
 function normalizeText(value: unknown): string {
   return String(value || "").normalize("NFKC").toLocaleLowerCase().replace(/[\s‌\-_.]/g,"").trim();
 }
+function parseSmsAmount(raw: string): number {
+  let value = toLatinDigits(raw).replace(/[٬]/g, ",").replace(/٫/g, ".").replace(/[^0-9.,]/g, "");
+  if (!value) return 0;
+  const comma = value.lastIndexOf(",");
+  const dot = value.lastIndexOf(".");
+  let decimal = "";
+  if (comma >= 0 && dot >= 0) decimal = comma > dot ? "," : ".";
+  else if (comma >= 0 && value.length - comma - 1 > 0 && value.length - comma - 1 <= 2) decimal = ",";
+  else if (dot >= 0 && value.length - dot - 1 > 0 && value.length - dot - 1 <= 2) decimal = ".";
+  if (decimal) {
+    const index = value.lastIndexOf(decimal);
+    value = value.slice(0,index).replace(/[.,]/g,"") + "." + value.slice(index+1).replace(/[.,]/g,"");
+  } else value = value.replace(/[.,]/g,"");
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed > 0 && parsed <= Number.MAX_SAFE_INTEGER ? parsed : 0;
+}
+function jalaliToGregorianDate(year: number, month: number, day: number): string | undefined {
+  const breaks = [-61,9,38,199,426,686,756,818,1111,1181,1210,1635,2060,2097,2192,2262,2324,2394,2456,3178];
+  if (year < breaks[0] || year >= breaks[breaks.length-1] || month < 1 || month > 12 || day < 1) return undefined;
+  const div = (a:number,b:number) => Math.floor(a/b);
+  const mod = (a:number,b:number) => a - Math.floor(a/b)*b;
+  let leapJ = -14, jp = breaks[0], jm = 0, jump = 0;
+  for (let index=1; index<breaks.length; index++) {
+    jm = breaks[index];
+    jump = jm-jp;
+    if (year < jm) break;
+    leapJ += div(jump,33)*8 + div(mod(jump,33),4);
+    jp = jm;
+  }
+  const n = year-jp;
+  leapJ += div(n,33)*8 + div(mod(n,33)+3,4);
+  if (mod(jump,33)===4 && jump-n===4) leapJ += 1;
+  const gregorianYear = year+621;
+  const leapG = div(gregorianYear,4)-div((div(gregorianYear,100)+1)*3,4)-150;
+  const march = 20+leapJ-leapG;
+  let leap = mod(mod(n+1,33)-1,4);
+  if (leap===-1) leap=4;
+  const maxDay = month<=6?31:month<=11?30:(leap===0?30:29);
+  if (day>maxDay) return undefined;
+  const offset = month<=6?(month-1)*31+day-1:186+(month-7)*30+day-1;
+  const date = new Date(Date.UTC(gregorianYear,2,march+offset,12));
+  return validDate(date.toISOString().slice(0,10))?date.toISOString().slice(0,10):undefined;
+}
 
 export function calculatePersonalLedger(input: Pick<PersonalFinanceInput,"accounts"|"transactions"|"transfers"|"currency">) {
   const accounts = Array.isArray(input.accounts) ? input.accounts : [];
@@ -203,7 +246,7 @@ export function parsePersonalBankSms(message: string): {
       .filter(value=>value.length>=2 && value.length<=15 && Number.isSafeInteger(Number(value)) && Number(value)>0);
     rawAmount = candidates.sort((a,b)=>b.length-a.length)[0] || "";
   }
-  const value = Number(rawAmount.replace(/[\s,٬،.]/g,""));
+  const value = parseSmsAmount(rawAmount);
   if (!Number.isSafeInteger(value) || value<=0) return null;
   const last4 = text.match(/(?:\*{2,}|x{2,}|×{2,})\s*(\d{4})/i)?.[1]
     || text.match(/(?:کارت|شماره\s*کارت|card|ending(?:\s+in)?)\s*[:：\-]*\s*(?:\d{0,8}[\*x×]{2,}\s*)?(\d{4})/i)?.[1];
@@ -227,6 +270,8 @@ export function parsePersonalBankSms(message: string): {
     if (year>=1900 && month>=1 && month<=12 && day>=1 && day<=31) {
       const candidate = String(year).padStart(4,"0")+"-"+String(month).padStart(2,"0")+"-"+String(day).padStart(2,"0");
       if (validDate(candidate)) date = candidate;
+    } else if (year>=1200 && year<=1599) {
+      date = jalaliToGregorianDate(year,month,day);
     }
   }
   return { amount:value, type:isIncome?"income":"expense", ...(bankName?{bankName}:{}), ...(last4?{last4}:{}), ...(date?{date}:{}), ...(rawDate?{rawDate}:{}) };
