@@ -334,4 +334,6 @@ test("sent invoice images render as clickable previews with a full-screen lightb
   assert.match(component, /setEnlargedImage\(item\.dataUrl\)/);
   assert.match(component, /className="nva-image-lightbox"/);
   assert.match(component, /attachments\?: PendingAttachment\[\]/);
+  assert.match(component, /چک یا سفته/);
+  assert.doesNotMatch(component, /[۰-۹٠-٩]/);
 });
