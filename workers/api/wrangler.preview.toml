@@ -6,7 +6,7 @@ account_id = "595c5761b6974e9f7ed15db0e5ffe3b8"
 previews = {}
 
 [vars]
-APP_URL = "https://fix-forgot-password-email-de.novyra.pages.dev"
+APP_URL = "https://homa-ai.pages.dev"
 WEBAUTHN_ORIGIN = "https://fix-forgot-password-email-de.novyra.pages.dev"
 TURNSTILE_SITE_KEY = "0x4AAAAAAGT3YeW3V72DTsmj"
 REQUIRE_EMAIL_VERIFICATION = "false"
