@@ -100,7 +100,7 @@ export function buildPersonalFinanceInsights(input: InsightInput) {
   const trackedBalancesByCurrency=accountRows.reduce<Record<string,number>>((totals,item)=>{const currency=item.currency||input.currency||"unknown";totals[currency]=(totals[currency]||0)+item.balance;return totals;},{});
   const uniqueAccountCurrencies=[...new Set(accountRows.map(item=>item.currency).filter(Boolean))];
   const totalTrackedBalance=input.currency?trackedBalancesByCurrency[input.currency]||0:uniqueAccountCurrencies.length<=1?Object.values(trackedBalancesByCurrency)[0]||0:null;
-  const creditDebtAccounts=accountRows.filter(item=>["credit","card"].includes(item.type)&&item.balance<0).map(item=>({id:item.id,name:item.name,currency:item.currency,outstanding:Math.abs(item.balance)}));
+  const creditDebtAccounts=accountRows.filter(item=>["credit","card"].includes(item.type)&&item.balance<0).map(item=>({name:item.name,currency:item.currency,outstanding:Math.abs(item.balance)}));
   const creditDebtByCurrency=creditDebtAccounts.reduce<Record<string,number>>((totals,item)=>{const currency=item.currency||"unknown";totals[currency]=(totals[currency]||0)+item.outstanding;return totals;},{});
   const totalCreditDebt=input.currency?creditDebtByCurrency[input.currency]||0:uniqueAccountCurrencies.length<=1?Object.values(creditDebtByCurrency)[0]||0:null;
   const liquidByCurrency=accountRows.filter(item=>["bank","cash","wallet","savings"].includes(item.type)&&item.balance>0).reduce<Record<string,number>>((totals,item)=>{const currency=item.currency||"unknown";totals[currency]=(totals[currency]||0)+item.balance;return totals;},{});
