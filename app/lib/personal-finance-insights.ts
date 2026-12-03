@@ -6,14 +6,19 @@ export type PersonalInsightTransaction = {
   kind: "income" | "expense" | "transfer";
   date: string;
   account?: string;
+  accountId?: string;
+  fromAccountId?: string;
+  toAccountId?: string;
+  currency?: string;
 };
-export type PersonalInsightAccount = { name: string; balance: number; type?: string };
+export type PersonalInsightAccount = { id?: string; name: string; balance: number; type?: string; currency?: string; openingBalance?: number };
 type InsightInput = {
   items: PersonalInsightTransaction[];
   accounts: PersonalInsightAccount[];
   periodStart: string;
   periodEnd: string;
   asOfDate: string;
+  currency?: string;
 };
 const DAY = 86_400_000;
 function parseDate(value: unknown): Date | null {
@@ -91,11 +96,15 @@ export function buildPersonalFinanceInsights(input: InsightInput) {
     const baseline=median(sameCategory.map(other=>other.amount));
     return baseline>0 && item.amount>=baseline*3 ? [{title:item.title,category:item.category,date:item.date,amount:item.amount,categoryMedian:baseline,multipleOfMedian:Math.round(item.amount/baseline*10)/10}] : [];
   }).sort((a,b)=>b.multipleOfMedian-a.multipleOfMedian).slice(0,5);
-  const accountRows=(Array.isArray(input.accounts)?input.accounts:[]).filter(item=>item&&String(item.name||"").trim()).map(item=>({name:String(item.name).trim().slice(0,48),balance:Number.isFinite(Number(item.balance))?Number(item.balance):0,type:String(item.type||"cash").slice(0,24)}));
-  const totalTrackedBalance=accountRows.reduce((sum,item)=>sum+item.balance,0);
-  const creditDebtAccounts=accountRows.filter(item=>item.type==="credit"&&item.balance<0).map(item=>({name:item.name,outstanding:Math.abs(item.balance)}));
-  const totalCreditDebt=creditDebtAccounts.reduce((sum,item)=>sum+item.outstanding,0);
-  const liquidAvailableBalance=accountRows.filter(item=>["bank","cash","wallet","savings"].includes(item.type)&&item.balance>0).reduce((sum,item)=>sum+item.balance,0);
+  const accountRows=(Array.isArray(input.accounts)?input.accounts:[]).filter(item=>item&&String(item.name||"").trim()).map(item=>({id:String(item.id||""),name:String(item.name).trim().slice(0,48),balance:Number.isFinite(Number(item.balance))?Number(item.balance):0,type:String(item.type||"cash").slice(0,24),currency:String(item.currency||input.currency||"").slice(0,12),openingBalance:Number(item.openingBalance)||0}));
+  const trackedBalancesByCurrency=accountRows.reduce<Record<string,number>>((totals,item)=>{const currency=item.currency||input.currency||"unknown";totals[currency]=(totals[currency]||0)+item.balance;return totals;},{});
+  const uniqueAccountCurrencies=[...new Set(accountRows.map(item=>item.currency).filter(Boolean))];
+  const totalTrackedBalance=input.currency?trackedBalancesByCurrency[input.currency]||0:uniqueAccountCurrencies.length<=1?Object.values(trackedBalancesByCurrency)[0]||0:null;
+  const creditDebtAccounts=accountRows.filter(item=>["credit","card"].includes(item.type)&&item.balance<0).map(item=>({id:item.id,name:item.name,currency:item.currency,outstanding:Math.abs(item.balance)}));
+  const creditDebtByCurrency=creditDebtAccounts.reduce<Record<string,number>>((totals,item)=>{const currency=item.currency||"unknown";totals[currency]=(totals[currency]||0)+item.outstanding;return totals;},{});
+  const totalCreditDebt=input.currency?creditDebtByCurrency[input.currency]||0:uniqueAccountCurrencies.length<=1?Object.values(creditDebtByCurrency)[0]||0:null;
+  const liquidByCurrency=accountRows.filter(item=>["bank","cash","wallet","savings"].includes(item.type)&&item.balance>0).reduce<Record<string,number>>((totals,item)=>{const currency=item.currency||"unknown";totals[currency]=(totals[currency]||0)+item.balance;return totals;},{});
+  const liquidAvailableBalance=input.currency?liquidByCurrency[input.currency]||0:uniqueAccountCurrencies.length<=1?Object.values(liquidByCurrency)[0]||0:null;
   const daysElapsed=comparable?.elapsedDays||0;
   const daysInPeriod=start&&end?Math.max(1,Math.floor((end.getTime()-start.getTime())/DAY)+1):0;
   const daysRemaining=asOf&&end?Math.max(0,Math.floor((end.getTime()-asOf.getTime())/DAY)):0;
@@ -106,7 +115,7 @@ export function buildPersonalFinanceInsights(input: InsightInput) {
   for(const item of eligible.filter(item=>item.kind!=="transfer")){
     const title=item.title.toLocaleLowerCase().replace(/\s+/g," ").trim();
     if(!title)continue;
-    const key=[item.date,item.amount,title,item.account].join("|");
+    const key=[item.date,item.amount,title,item.accountId||item.account].join("|");
     const list=duplicateGroups.get(key)||[];list.push(item);duplicateGroups.set(key,list);
   }
   const possibleDuplicates=[...duplicateGroups.values()].filter(list=>list.length>1).map(list=>({date:list[0].date,title:list[0].title,amount:list[0].amount,account:list[0].account||null,occurrences:list.length})).slice(0,5);
@@ -123,9 +132,10 @@ export function buildPersonalFinanceInsights(input: InsightInput) {
     cashFlowProjection:{averageDailyExpense,projectedPeriodExpense,daysRemaining,daysInPeriod,clearlyAnEstimate:true},
     possibleDuplicates,
     accounts:{
-      count:accountRows.length,totalTrackedBalance,balances:accountRows,
-      liabilities:{creditCardDebt:totalCreditDebt,creditAccounts:creditDebtAccounts,interestRatesKnown:false},
-      liquidity:{liquidAvailableBalance,estimatedRunwayDays,estimateOnly:true}
+      count:accountRows.length,totalTrackedBalance,totalTrackedBalancesByCurrency:trackedBalancesByCurrency,balances:accountRows,
+      liabilities:{creditCardDebt:totalCreditDebt,creditCardDebtByCurrency:creditDebtByCurrency,creditAccounts:creditDebtAccounts,interestRatesKnown:false},
+      liquidity:{liquidAvailableBalance,liquidAvailableByCurrency:liquidByCurrency,estimatedRunwayDays,estimateOnly:true},
+      balanceDefinition:"Opening balance plus linked income, expenses and transfers. Income minus expenses is not an account balance; currencies are never added together."
     }
   };
 }
