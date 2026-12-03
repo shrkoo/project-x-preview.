@@ -140,8 +140,8 @@ export function parseBankSms(message: string): { amount: number; kind: "income" 
   const kind = /(واریز|دریافت|وصول|بستانکار|واریز به|deposit|credited|received)/i.test(text) ? "income" : /(برداشت|خرید|پرداخت|انتقال|بدهکار|کسر|withdraw|debit|purchase|charged)/i.test(text) ? "expense" : null;
   if (!kind) return null;
   const amountPatterns = [
-    /(?:مبلغ(?:\\s+تراکنش)?|به\\s+مبلغ|amount)\\s*[:：]?\\s*([\\d,٬،.]+)/i,
-    /(?:برداشت|واریز|خرید|پرداخت|انتقال|credited|debited|charged)\\s*[:：]?\\s*([\\d,٬،.]+)/i
+    /(?:مبلغ(?:\s+تراکنش)?|به\s+مبلغ|amount)\s*[:：]?\s*([\d,٬،.]+)/i,
+    /(?:برداشت|واریز|خرید|پرداخت|انتقال|credited|debited|charged)\s*[:：]?\s*([\d,٬،.]+)/i
   ];
   let amountText = "";
   for (const pattern of amountPatterns) {
@@ -149,34 +149,34 @@ export function parseBankSms(message: string): { amount: number; kind: "income" 
     if (match?.[1]) { amountText = match[1]; break; }
   }
   if (!amountText) {
-    const candidates = [...text.matchAll(/\\d[\\d,٬،.\\s]{1,14}\\d|\\d+/g)]
-      .map(match => match[0].replace(/[\\s,٬،.]/g, ""))
+    const candidates = [...text.matchAll(/\d[\d,٬،.\s]{1,14}\d|\d+/g)]
+      .map(match => match[0].replace(/[\s,٬،.]/g, ""))
       .filter(value => value.length <= 12 && Number.isSafeInteger(Number(value)) && Number(value) > 0);
     amountText = candidates[0] || "";
   }
-  const amount = Number(amountText.replace(/[\\s,٬،.]/g, ""));
+  const amount = Number(amountText.replace(/[\s,٬،.]/g, ""));
   if (!Number.isSafeInteger(amount) || amount <= 0) return null;
-  const last4Match = text.match(/(?:\\*{2,}|x{2,}|×{2,})\\s*(\\d{4})/i)
-    || text.match(/(?:کارت|شماره\\s*کارت|شماره\\s*حساب|card|account|ending(?:\\s+in)?)\\s*[:：\\-]*\\s*(?:\\d{0,8}[\\*x×]{2,}\\s*)?(\\d{4})/i);
+  const last4Match = text.match(/(?:\*{2,}|x{2,}|×{2,})\s*(\d{4})/i)
+    || text.match(/(?:کارت|شماره\s*کارت|شماره\s*حساب|card|account|ending(?:\s+in)?)\s*[:：\-]*\s*(?:\d{0,8}[\*x×]{2,}\s*)?(\d{4})/i);
   const bankPatterns: Array<[RegExp, string]> = [
-    [/بانک\\s*ملت|\\bmellat\\b/i, "ملت"],
-    [/بانک\\s*ملی|\\bmelli\\b/i, "ملی"],
-    [/بانک\\s*صادرات|\\bsaderat\\b/i, "صادرات"],
-    [/بانک\\s*تجارت|\\btejarat\\b/i, "تجارت"],
-    [/بانک\\s*سامان|\\bsaman\\b/i, "سامان"],
-    [/بانک\\s*پاسارگاد|\\bpasargad\\b/i, "پاسارگاد"],
-    [/بانک\\s*پارسیان|\\bparsian\\b/i, "پارسیان"],
-    [/بانک\\s*کشاورزی|\\bkeshavarzi\\b/i, "کشاورزی"],
-    [/بانک\\s*رفاه|\\brefah\\b/i, "رفاه"],
-    [/بانک\\s*آینده|\\bayandeh\\b/i, "آینده"],
-    [/بانک\\s*شهر|\\bshahr\\b/i, "شهر"],
-    [/بانک\\s*سپه|\\bsepah\\b/i, "سپه"],
-    [/بانک\\s*مسکن|\\bmaskan\\b/i, "مسکن"],
-    [/بانک\\s*اقتصاد\\s*نوین|\\beghtesad\\s*novin\\b/i, "اقتصاد نوین"],
-    [/بلوبانک|\\bblu\\s*bank\\b/i, "بلوبانک"],
-    [/بانک\\s*رسالت|\\bresalat\\b/i, "رسالت"],
-    [/بانک\\s*سینا|\\bsina\\b/i, "سینا"],
-    [/بانک\\s*دی|\\bbank\\s*day\\b/i, "دی"]
+    [/بانک\s*ملت|\bmellat\b/i, "ملت"],
+    [/بانک\s*ملی|\bmelli\b/i, "ملی"],
+    [/بانک\s*صادرات|\bsaderat\b/i, "صادرات"],
+    [/بانک\s*تجارت|\btejarat\b/i, "تجارت"],
+    [/بانک\s*سامان|\bsaman\b/i, "سامان"],
+    [/بانک\s*پاسارگاد|\bpasargad\b/i, "پاسارگاد"],
+    [/بانک\s*پارسیان|\bparsian\b/i, "پارسیان"],
+    [/بانک\s*کشاورزی|\bkeshavarzi\b/i, "کشاورزی"],
+    [/بانک\s*رفاه|\brefah\b/i, "رفاه"],
+    [/بانک\s*آینده|\bayandeh\b/i, "آینده"],
+    [/بانک\s*شهر|\bshahr\b/i, "شهر"],
+    [/بانک\s*سپه|\bsepah\b/i, "سپه"],
+    [/بانک\s*مسکن|\bmaskan\b/i, "مسکن"],
+    [/بانک\s*اقتصاد\s*نوین|\beghtesad\s*novin\b/i, "اقتصاد نوین"],
+    [/بلوبانک|\bblu\s*bank\b/i, "بلوبانک"],
+    [/بانک\s*رسالت|\bresalat\b/i, "رسالت"],
+    [/بانک\s*سینا|\bsina\b/i, "سینا"],
+    [/بانک\s*دی|\bbank\s*day\b/i, "دی"]
   ];
   const bankName = bankPatterns.find(([pattern]) => pattern.test(text))?.[1];
   return { amount, kind, ...(bankName ? { bankName } : {}), ...(last4Match?.[1] ? { last4: last4Match[1] } : {}) };
