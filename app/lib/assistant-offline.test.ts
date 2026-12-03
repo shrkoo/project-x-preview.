@@ -88,3 +88,21 @@ test("offline engine returns a useful non-empty fallback for general questions",
   assert.ok(reply.trim().length > 20);
   assert.doesNotMatch(reply, /دوباره تلاش کنید|تلاش مجدد/);
 });
+
+test("offline engine responds analytically to an income and expense request without supplied amounts", () => {
+  const reply = buildOfflineAccountingReply("تحلیل ثبت درآمد و هزینه");
+  assert.match(reply, /ارقام جدول زیر فقط نمونه فرضی/);
+  assert.match(reply, /\| درآمد \| 1,000,000 \|/);
+  assert.match(reply, /\| هزینه \| 650,000 \|/);
+  assert.match(reply, /سود خالص = درآمد - هزینه = 1,000,000 - 650,000 = 350,000/);
+  assert.match(reply, /بدهکار/);
+  assert.match(reply, /بستانکار/);
+  assert.match(reply, /چه بازه زمانی/);
+  assert.match(reply, /نقدی پرداخت شده‌اند/);
+});
+
+test("offline general fallback never repeats the user's question", () => {
+  const reply = buildOfflineAccountingReply("یک پرسش عمومی ناشناخته");
+  assert.doesNotMatch(reply, /پرسش دریافت شد/);
+  assert.doesNotMatch(reply, /«یک پرسش عمومی ناشناخته»/);
+});

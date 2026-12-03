@@ -66,6 +66,19 @@ function labeledFinanceReply(text: string, values: number[], currency: string): 
       + "حاشیه سود: " + format(margin) + "%\n\n"
       + (net >= 0 ? "درآمد از هزینه بیشتر است." : "هزینه از درآمد بیشتر است؛ ساختار هزینه‌ها را بررسی کن.");
   }
+  if (/درآمد/.test(text) && /هزینه/.test(text) && values.length >= 2 && (income === null || expense === null)) {
+    const revenue = income ?? values[0];
+    const cost = expense ?? values[1];
+    const net = revenue - cost;
+    const margin = revenue > 0 ? net / revenue * 100 : 0;
+    return "تحلیل درآمد و هزینه بر اساس اعداد ارائه‌شده:\\n"
+      + "درآمد: " + money(revenue, currency) + "\\n"
+      + "هزینه: " + money(cost, currency) + "\\n"
+      + (net >= 0 ? "سود خالص: " : "زیان خالص: ") + money(Math.abs(net), currency) + "\\n"
+      + "مراحل محاسبه: " + format(revenue) + " - " + format(cost) + " = " + format(net) + "\\n"
+      + "حاشیه سود: " + format(margin) + "%";
+  }
+
   if (/سود|زیان|درآمد خالص|حاشیه سود/.test(text) && values.length >= 2) {
     const revenue = income ?? values[0];
     const cost = expense ?? (income !== null ? values[0] : values[1]);
@@ -209,6 +222,38 @@ export function buildOfflineAccountingReply(prompt: string, context: OfflineFina
   const arithmetic = arithmeticReply(text, values, currency);
   if (arithmetic) return arithmetic;
 
+  if (!values.length && /تحلیل|درآمد|هزینه|سود|زیان|ثبت/.test(text)) {
+    const hasLedgerAmounts = items.some(item => item.kind === "income" || item.kind === "expense");
+    const revenue = hasLedgerAmounts ? totalsAll.income : 1000000;
+    const cost = hasLedgerAmounts ? totalsAll.expense : 650000;
+    const net = revenue - cost;
+    const margin = revenue > 0 ? net / revenue * 100 : 0;
+    const sourceNote = hasLedgerAmounts
+      ? "مبنای محاسبه: تراکنش‌های درآمد و هزینه ثبت‌شده در داده‌های در دسترس."
+      : "مبنای محاسبه: هنوز عدد واقعی درآمد یا هزینه در داده‌های در دسترس نیست؛ ارقام جدول زیر فقط نمونه فرضی برای نمایش روش تحلیل هستند.";
+    return "تحلیل درآمد، هزینه و ثبت حسابداری:\\n"
+      + sourceNote + "\\n\\n"
+      + "| شرح | مبلغ (" + (currency || "واحد پول") + ") |\\n"
+      + "|---|---:|\\n"
+      + "| درآمد | " + format(revenue) + " |\\n"
+      + "| هزینه | " + format(cost) + " |\\n"
+      + "| " + (net >= 0 ? "سود خالص" : "زیان خالص") + " | " + format(Math.abs(net)) + " |\\n"
+      + "| حاشیه سود | " + format(margin) + "% |\\n\\n"
+      + "مراحل محاسبه:\\n"
+      + "1. درآمد: " + format(revenue) + "\\n"
+      + "2. هزینه: " + format(cost) + "\\n"
+      + "3. سود خالص = درآمد - هزینه = " + format(revenue) + " - " + format(cost) + " = " + format(net) + "\\n\\n"
+      + "پیشنهاد ثبت سند دوطرفه (پس از تطبیق با مدارک):\\n"
+      + "| شرح سند | بدهکار | بستانکار |\\n"
+      + "|---|---:|---:|\\n"
+      + "| دریافت وجه و شناسایی درآمد | صندوق/بانک " + format(revenue) + " | درآمد فروش " + format(revenue) + " |\\n"
+      + "| شناسایی هزینه پرداخت‌شده | هزینه عملیاتی " + format(cost) + " | صندوق/بانک " + format(cost) + " |\\n\\n"
+      + "برای تکمیل محاسبه، دو مورد را مشخص کن:\\n"
+      + "1. درآمد و هزینه مربوط به چه بازه زمانی و چه واحد پولی هستند؟\\n"
+      + "2. هزینه‌ها نقدی پرداخت شده‌اند یا هنوز بدهی به تأمین‌کننده باقی مانده است؟\\n"
+      + "این ارقام نمونه، ثبت واقعی نیستند و هیچ سندی بدون تأیید تو ذخیره نمی‌شود.";
+  }
+
   if (/سود|زیان|درآمد خالص|حاشیه سود/.test(text)) {
     if (items.length) {
       const net = totalsAll.income - totalsAll.expense;
@@ -236,7 +281,5 @@ export function buildOfflineAccountingReply(prompt: string, context: OfflineFina
       + "\nموضوع عملیات مشخص نیست؛ می‌توانم جمع، تفریق، میانگین، سود، هزینه، درآمد یا مالیات اعلام‌شده را محاسبه کنم.";
   }
 
-  const topic = question.replace(/[؟?]+/g, "").trim().slice(0, 180);
-  return "پرسش دریافت شد: «" + topic + "»\n"
-    + "در حالت آفلاین می‌توانم محاسبات، توضیح مفاهیم رایج مالی و تحلیل داده‌های موجود در برنامه را انجام دهم. برای موضوعی خارج از این موارد، اطلاعات یا متن مرتبط را بفرست تا بر اساس همان محتوا پاسخ بدهم.";
+  return "در حالت آفلاین، پاسخ دقیق به اطلاعات بیشتری نیاز دارد. می‌توانم محاسبات عددی، تحلیل درآمد و هزینه، سود و زیان، میانگین، مالیات بر اساس نرخ اعلام‌شده، بررسی فاکتور، تراز و پیش‌نویس ثبت سند را انجام دهم. اگر موضوع عمومی است، جزئیات یا متن مرجع را اضافه کن تا پاسخ مستندتری بدهم.";
 }

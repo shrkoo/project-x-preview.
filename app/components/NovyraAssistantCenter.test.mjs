@@ -84,7 +84,12 @@ test("Android microphone uses continuous Persian SpeechRecognition with live int
   assert.match(component, /isRecordingRef\.current/);
   assert.match(component, /در حال شنیدن/);
   assert.match(component, /nva-mic-pulse/);
-  assert.doesNotMatch(component, /getUserMedia\(\{ audio:/);
+  assert.match(component, /getUserMedia\(\{ audio: true \}\)/);
+  assert.match(component, /createAnalyser\(\)/);
+  assert.match(component, /result\.isFinal/);
+  assert.match(component, /finalTranscriptRef/);
+  assert.match(component, /nva-mic-overlay/);
+  assert.match(component, /02/);
 });
 
 test("chat text strips emoji and automatic speech remains disabled", () => {
@@ -136,4 +141,22 @@ test("toast is centered, dark and disappears after exactly two seconds", () => {
 test("copy success uses a temporary tick and toast", () => {
   assert.match(component, /setLastCopied\(message\.id\); setError\("کپی شد"\)/);
   assert.match(component, /setTimeout\(\(\) => setLastCopied/);
+});
+
+test("microphone overlay exposes discard, confirm, stop and a two-minute countdown", () => {
+  assert.match(component, /function confirmDictation\(\)/);
+  assert.match(component, /function discardDictation\(\)/);
+  assert.match(component, /elapsed >= 120/);
+  assert.match(component, /nva-mic-confirm/);
+  assert.match(component, /nva-mic-discard/);
+  assert.match(component, /nva-mic-stop/);
+});
+
+test("assistant toolbar follows copy, like, dislike, speak, share order", () => {
+  const copy = component.indexOf('data-assistant-action="copy"');
+  const like = component.indexOf('data-assistant-action="like"');
+  const dislike = component.indexOf('data-assistant-action="dislike"');
+  const speak = component.indexOf('data-assistant-action="speak"');
+  const share = component.indexOf('data-assistant-action="share"');
+  assert.ok(copy < like && like < dislike && dislike < speak && speak < share);
 });

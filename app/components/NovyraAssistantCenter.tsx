@@ -168,6 +168,38 @@ function summarizeToday(items: AssistantTransaction[], accounts: AssistantAccoun
   return { hasData, insights: insights.slice(0, 3), income, expense, transactionCount: valid.length, balanceCount, month };
 }
 
+
+function LiveAudioWaveform({ stream }: { stream: MediaStream | null }) {
+  const [levels, setLevels] = useState<number[]>(() => Array.from({ length: 36 }, () => 8));
+  useEffect(() => {
+    if (!stream) { setLevels(Array.from({ length: 36 }, () => 8)); return; }
+    const AudioContextConstructor = window.AudioContext || (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioContextConstructor) return;
+    const context = new AudioContextConstructor();
+    const analyser = context.createAnalyser();
+    analyser.fftSize = 128;
+    analyser.smoothingTimeConstant = 0.78;
+    const source = context.createMediaStreamSource(stream);
+    source.connect(analyser);
+    const values = new Uint8Array(analyser.frequencyBinCount);
+    let frame = 0;
+    let disposed = false;
+    const draw = () => {
+      if (disposed) return;
+      analyser.getByteFrequencyData(values);
+      setLevels(Array.from({ length: 36 }, (_, index) => {
+        const sample = values[Math.floor(index * values.length / 36)] || 0;
+        return Math.max(8, Math.min(64, 8 + sample / 255 * 56));
+      }));
+      frame = window.requestAnimationFrame(draw);
+    };
+    void context.resume().catch(() => {});
+    draw();
+    return () => { disposed = true; window.cancelAnimationFrame(frame); source.disconnect(); void context.close().catch(() => {}); };
+  }, [stream]);
+  return <div className="nva-mic-waveform" role="img" aria-label="موج زنده صدای میکروفون">{levels.map((height, index) => <i key={index} style={{ height: height + "px" }} />)}</div>;
+}
+
 export default function NovyraAssistantCenter(props: Props) {
   const en = false;
   const actions = en ? enActions : faActions;
@@ -253,6 +285,11 @@ export default function NovyraAssistantCenter(props: Props) {
   const [isPro, setIsPro] = useState<boolean | null>(null);
 
   const [isRecording, setIsRecording] = useState(false);
+  const [micOverlayOpen, setMicOverlayOpen] = useState(false);
+  const [finalTranscript, setFinalTranscript] = useState("");
+  const [interimTranscript, setInterimTranscript] = useState("");
+  const [microphoneStream, setMicrophoneStream] = useState<MediaStream | null>(null);
+  const [recordingSeconds, setRecordingSeconds] = useState(0);
   const [usageCount, setUsageCount] = useState<number | null>(null);
   const [assistantStorageReadyKey, setAssistantStorageReadyKey] = useState("");
   const [cloudHistoryReadyKey, setCloudHistoryReadyKey] = useState("");
@@ -262,6 +299,9 @@ export default function NovyraAssistantCenter(props: Props) {
   const photoInputRef = useRef<HTMLInputElement>(null);
   const recognitionRef = useRef<any>(null);
   const isRecordingRef = useRef(false);
+  const finalTranscriptRef = useRef("");
+  const interimTranscriptRef = useRef("");
+  const recordingStartedAtRef = useRef(0);
   const recognitionSessionRef = useRef(0);
   const speechSessionRef = useRef(0);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -287,6 +327,16 @@ export default function NovyraAssistantCenter(props: Props) {
     const timer = window.setTimeout(() => setError(""), 2000);
     return () => window.clearTimeout(timer);
   }, [error]);
+
+  useEffect(() => {
+    if (!micOverlayOpen || !isRecording) return;
+    const timer = window.setInterval(() => {
+      const elapsed = Math.min(120, Math.floor((Date.now() - recordingStartedAtRef.current) / 1000));
+      setRecordingSeconds(elapsed);
+      if (elapsed >= 120) stopDictation();
+    }, 250);
+    return () => window.clearInterval(timer);
+  }, [micOverlayOpen, isRecording]);
 
   useEffect(() => {
     try {
@@ -751,32 +801,36 @@ export default function NovyraAssistantCenter(props: Props) {
   }
 
   function stopDictation() {
-    // Keep this recognition session valid until onend so Chrome can deliver its final result.
     isRecordingRef.current = false;
     const recognition = recognitionRef.current;
-    try { recognition?.stop(); } catch {
-      recognitionSessionRef.current += 1;
-      recognitionRef.current = null;
-    }
+    try { recognition?.stop(); } catch { recognitionSessionRef.current += 1; recognitionRef.current = null; }
     setIsRecording(false);
+    const combined = (finalTranscriptRef.current + " " + interimTranscriptRef.current).trim();
+    if (combined) setDraft(toLatinDigits(combined));
+    releaseMicrophone();
+  }
+
+  function releaseMicrophone() {
+    mediaStreamRef.current?.getTracks().forEach(track => track.stop());
+    mediaStreamRef.current = null;
+    setMicrophoneStream(null);
   }
 
   function startDictation() {
-    if (isRecordingRef.current) {
-      stopDictation();
-      return;
-    }
-    const speechWindow = window as Window & {
-      SpeechRecognition?: new () => any;
-      webkitSpeechRecognition?: new () => any;
-    };
+    if (isRecordingRef.current) { stopDictation(); return; }
+    const speechWindow = window as Window & { SpeechRecognition?: new () => any; webkitSpeechRecognition?: new () => any };
     const Recognition = speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition;
-    if (!Recognition) {
-      setError("تشخیص گفتار در این مرورگر پشتیبانی نمی‌شود.");
-      return;
-    }
+    if (!Recognition) { setError("تشخیص گفتار در این مرورگر پشتیبانی نمی‌شود."); return; }
     try {
       setError("");
+      setMicOverlayOpen(true);
+      setRecordingSeconds(0);
+      setFinalTranscript("");
+      setInterimTranscript("");
+      finalTranscriptRef.current = "";
+      interimTranscriptRef.current = "";
+      setDraft("");
+      recordingStartedAtRef.current = Date.now();
       const recognition = new Recognition();
       const session = recognitionSessionRef.current + 1;
       recognitionSessionRef.current = session;
@@ -788,66 +842,107 @@ export default function NovyraAssistantCenter(props: Props) {
       recognition.maxAlternatives = 1;
       recognition.onresult = (event: any) => {
         if (recognitionSessionRef.current !== session) return;
-        let transcript = "";
-        for (let index = 0; index < event.results.length; index += 1) {
-          transcript += event.results[index][0]?.transcript || "";
+        let interim = "";
+        const firstChangedResult = Math.max(0, Number(event.resultIndex) || 0);
+        for (let index = firstChangedResult; index < event.results.length; index += 1) {
+          const result = event.results[index];
+          const transcript = String(result?.[0]?.transcript || "").trim();
+          if (!transcript) continue;
+          if (result.isFinal) finalTranscriptRef.current = (finalTranscriptRef.current + " " + transcript).trim();
+          else interim += (interim ? " " : "") + transcript;
         }
-        if (transcript.trim()) {
-          setDraft(toLatinDigits(transcript.trim()));
-          requestAnimationFrame(() => {
-            const field = textareaRef.current;
-            if (!field) return;
-            field.style.setProperty("height", "auto", "important");
-            field.style.setProperty("height", Math.min(field.scrollHeight, 120) + "px", "important");
-          });
-        }
+        interimTranscriptRef.current = interim;
+        setFinalTranscript(finalTranscriptRef.current);
+        setInterimTranscript(interim);
+        setDraft(toLatinDigits((finalTranscriptRef.current + " " + interim).trim()));
+        requestAnimationFrame(() => {
+          const field = textareaRef.current;
+          if (!field) return;
+          field.style.setProperty("height", "auto", "important");
+          field.style.setProperty("height", Math.min(field.scrollHeight, 120) + "px", "important");
+        });
       };
       recognition.onerror = (event: any) => {
         if (recognitionSessionRef.current !== session) return;
         const code = String(event?.error || "");
-        if (code === "no-speech" || (code === "aborted" && !isRecordingRef.current)) return;
+        if (code === "no-speech" || code === "aborted" || code === "network") return;
+        const messages: Record<string, string> = {
+          "audio-capture": "میکروفون پیدا نشد یا در دسترس نیست.",
+          "not-allowed": "اجازه استفاده از میکروفون داده نشده است.",
+          "service-not-allowed": "دسترسی سرویس تشخیص گفتار مجاز نیست."
+        };
+        setError(messages[code] || "تشخیص گفتار با مشکل روبه‌رو شد.");
         isRecordingRef.current = false;
         recognitionSessionRef.current += 1;
         recognitionRef.current = null;
         setIsRecording(false);
-        const messages: Record<string, string> = {
-          "audio-capture": "میکروفون پیدا نشد یا در دسترس نیست.",
-          "not-allowed": "اجازه استفاده از میکروفون داده نشده است.",
-          "service-not-allowed": "دسترسی سرویس تشخیص گفتار مجاز نیست.",
-          network: "اتصال سرویس تشخیص گفتار برقرار نشد."
-        };
-        setError(messages[code] || "تشخیص گفتار با مشکل روبه‌رو شد.");
+        releaseMicrophone();
       };
       recognition.onend = () => {
         if (recognitionSessionRef.current !== session) return;
         if (!isRecordingRef.current) {
           recognitionRef.current = null;
           recognitionSessionRef.current += 1;
+          const completed = (finalTranscriptRef.current + " " + interimTranscriptRef.current).trim();
+          if (completed) setDraft(toLatinDigits(completed));
           return;
         }
-        // Chrome may end a continuous session after silence; resume until the user taps again.
         window.setTimeout(() => {
           if (recognitionSessionRef.current !== session || !isRecordingRef.current) return;
           try { recognition.start(); }
-          catch {
-            if (recognitionSessionRef.current === session && isRecordingRef.current) {
-              isRecordingRef.current = false;
-              recognitionSessionRef.current += 1;
-              recognitionRef.current = null;
-              setIsRecording(false);
-              setError("ادامه شنیدن گفتار ممکن نشد؛ دوباره دکمه میکروفون را بزن.");
-            }
+          catch (cause) {
+            if (cause instanceof DOMException && cause.name === "InvalidStateError") return;
+            window.setTimeout(() => {
+              if (recognitionSessionRef.current !== session || !isRecordingRef.current) return;
+              try { recognition.start(); } catch { /* Retry on the next service end without discarding captured text. */ }
+            }, 500);
           }
-        }, 220);
+        }, 250);
       };
       recognition.start();
       setIsRecording(true);
+      if (navigator.mediaDevices?.getUserMedia) {
+        void navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+          if (!isRecordingRef.current || recognitionSessionRef.current !== session) { stream.getTracks().forEach(track => track.stop()); return; }
+          mediaStreamRef.current = stream;
+          setMicrophoneStream(stream);
+        }).catch(() => { /* Speech recognition remains usable if an analyser stream is unavailable. */ });
+      }
     } catch {
       isRecordingRef.current = false;
       recognitionRef.current = null;
       setIsRecording(false);
+      releaseMicrophone();
       setError("شروع میکروفون ممکن نشد؛ مجوز میکروفون را بررسی کن.");
     }
+  }
+
+  function confirmDictation() {
+    const completed = toLatinDigits((finalTranscriptRef.current + " " + interimTranscriptRef.current).trim());
+    stopDictation();
+    finalTranscriptRef.current = completed;
+    interimTranscriptRef.current = "";
+    setFinalTranscript(completed);
+    setInterimTranscript("");
+    setDraft(completed);
+    setMicOverlayOpen(false);
+    releaseMicrophone();
+    window.setTimeout(() => textareaRef.current?.focus(), 0);
+  }
+
+  function discardDictation() {
+    isRecordingRef.current = false;
+    recognitionSessionRef.current += 1;
+    try { recognitionRef.current?.stop(); } catch {}
+    recognitionRef.current = null;
+    setIsRecording(false);
+    setMicOverlayOpen(false);
+    finalTranscriptRef.current = "";
+    interimTranscriptRef.current = "";
+    setFinalTranscript("");
+    setInterimTranscript("");
+    setDraft("");
+    releaseMicrophone();
   }
 
   function setFeedback(messageId: string, value: "like" | "dislike") {
@@ -1048,6 +1143,8 @@ export default function NovyraAssistantCenter(props: Props) {
 
   function endVoiceMode() {
     stopDictation();
+    setMicOverlayOpen(false);
+    releaseMicrophone();
     mediaRecorderRef.current?.stop();
     mediaStreamRef.current?.getTracks().forEach(track => track.stop());
     audioPlaybackRef.current?.pause();
@@ -1210,7 +1307,27 @@ export default function NovyraAssistantCenter(props: Props) {
 @keyframes nva-dot{0%,80%,100%{opacity:.35;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}\n.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-composer-section .nva-mic.is-recording{background:#dc2626!important;color:#fff!important;animation:nva-mic-pulse 1.15s ease-in-out infinite!important;box-shadow:0 0 0 0 #dc262688!important}\n@keyframes nva-mic-pulse{0%{box-shadow:0 0 0 0 #dc262688!important;transform:scale(1)}70%{box-shadow:0 0 0 10px #dc262600!important;transform:scale(1.05)}100%{box-shadow:0 0 0 0 #dc262600!important;transform:scale(1)}}
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-error{position:fixed!important;z-index:1500!important;bottom:90px!important;left:50%!important;transform:translateX(-50%)!important;width:max-content!important;max-width:calc(100% - 32px)!important;padding:7px 12px!important;border-radius:10px!important;background:#292929!important;color:#fff!important;font-size:12px!important;line-height:1.6!important;box-shadow:0 4px 16px #0008!important}
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-copy-toast{position:absolute!important;left:0!important;top:50%!important;transform:translateY(-50%)!important;font-size:11px!important;color:#4DA3FF!important;white-space:nowrap!important}
-`}</style>
+`}
+.nva-mic-overlay{position:fixed!important;inset:0!important;z-index:30000!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:18px!important;padding:calc(env(safe-area-inset-top) + 22px) 22px calc(env(safe-area-inset-bottom) + 28px)!important;background:rgba(0,0,0,.97)!important;backdrop-filter:blur(24px)!important;-webkit-backdrop-filter:blur(24px)!important;color:#fff!important;font-family:"Vazirmatn",sans-serif!important;box-sizing:border-box!important}
+.nva-mic-controls{width:100%!important;display:flex!important;flex-direction:row!important;direction:rtl!important;align-items:center!important;justify-content:space-between!important;gap:18px!important}
+.nva-mic-control{display:grid!important;place-items:center!important;flex:0 0 56px!important;width:56px!important;height:56px!important;border:0!important;border-radius:50%!important;background:#2F2F2F!important;color:#fff!important;padding:0!important}
+.nva-mic-control:disabled{opacity:.42!important}
+.nva-mic-control.nva-mic-confirm{flex-basis:76px!important;width:76px!important;height:76px!important;background:#2F7BFF!important;color:#fff!important}
+.nva-mic-overlay h2{margin:clamp(54px,12vh,112px) 0 0!important;font-size:20px!important;font-weight:600!important;line-height:2!important;color:#fff!important}
+.nva-mic-timer{font-family:ui-monospace,SFMono-Regular,Menlo,monospace!important;font-size:30px!important;font-weight:600!important;letter-spacing:2px!important;direction:ltr!important;color:#fff!important;font-variant-numeric:tabular-nums!important}
+.nva-mic-waveform{width:min(100%,520px)!important;height:76px!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:4px!important;overflow:hidden!important}
+.nva-mic-waveform i{display:block!important;flex:0 1 4px!important;min-width:2px!important;max-width:5px!important;height:8px;border-radius:99px!important;background:#2F7BFF!important;transition:height .08s linear!important}
+.nva-mic-waveform i:nth-child(3n){background:#fff!important}
+.nva-mic-waveform i:nth-child(3n + 1){background:#70A8FF!important}
+.nva-mic-live-transcript{width:min(100%,620px)!important;max-height:34vh!important;overflow:auto!important;margin:12px 0 0!important;padding:0 8px!important;text-align:center!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important;font-size:17px!important;line-height:2!important;color:#fff!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3{background:#000!important;color:#fff!important;font-family:"Vazirmatn",sans-serif!important;font-size:17px!important;line-height:2!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-mobile-topbar>.nva-menu-trigger,.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-mobile-topbar>.nva-new-chat-trigger,.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-round-top-action{width:46px!important;height:46px!important;min-width:46px!important;flex-basis:46px!important;background:#2F2F2F!important;border:0!important;border-radius:50%!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-message.from-user .nva-message-content{background:#1E40AF!important;color:#fff!important;border:0!important;border-radius:18px!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-message.from-assistant .nva-answer-card{background:transparent!important;border:0!important;box-shadow:none!important;padding-inline:0!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-message.from-assistant .nva-message-mark{display:none!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-message-actions{display:flex!important;flex-direction:row!important;direction:rtl!important;justify-content:flex-start!important;align-items:center!important;gap:8px!important}
+
+</style>
       <header className="nva-heading nva-heading-redesign nva-mobile-topbar" dir="rtl">
         <button type="button" className="nva-menu-trigger nva-round-top-action" onClick={() => setDrawerOpen(true)} aria-label="منو و تاریخچه" title="منو"><svg viewBox="0 0 22 18" width="22" height="18" aria-hidden="true" focusable="false"><path d="M2 4H20 M2 14H20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg></button>
         <span className="nva-header-spacer" aria-hidden="true"/>
@@ -1241,11 +1358,11 @@ export default function NovyraAssistantCenter(props: Props) {
                        </div>
                     </> ) : <div className="nva-message-content">{message.content}</div>}
                     {message.role === "assistant" && <div className="nva-message-actions" role="group" aria-label="عملیات پاسخ">
-                       <button type="button" data-assistant-action="share" data-message-id={message.id} aria-label="اشتراک‌گذاری پاسخ" title="اشتراک‌گذاری"><Share2 size={18}/></button>
-                       <button type="button" data-assistant-action="speak" data-message-id={message.id} className={speakingMessageId === message.id ? "is-selected" : ""} aria-label={speakingMessageId === message.id ? "توقف خواندن" : "پخش صوتی پاسخ"} aria-pressed={speakingMessageId === message.id} title="پخش صوتی">{speakingMessageId === message.id ? <Square size={18}/> : <Volume2 size={18}/>}</button>
-                       <button type="button" data-assistant-action="dislike" data-message-id={message.id} className={messageFeedback[message.id] === "dislike" ? "is-selected" : ""} aria-label="نپسندیدن پاسخ" aria-pressed={messageFeedback[message.id] === "dislike"} title="نپسندیدن"><ThumbsDown size={18}/></button>
-                       <button type="button" data-assistant-action="like" data-message-id={message.id} className={messageFeedback[message.id] === "like" ? "is-selected" : ""} aria-label="پسندیدن پاسخ" aria-pressed={messageFeedback[message.id] === "like"} title="پسندیدن"><ThumbsUp size={18}/></button>
                        <button type="button" data-assistant-action="copy" data-message-id={message.id} aria-label="کپی پاسخ" title="کپی">{lastCopied === message.id ? <Check size={18}/> : <Copy size={18}/>}</button>
+                       <button type="button" data-assistant-action="like" data-message-id={message.id} className={messageFeedback[message.id] === "like" ? "is-selected" : ""} aria-label="پسندیدن پاسخ" aria-pressed={messageFeedback[message.id] === "like"} title="پسندیدن"><ThumbsUp size={18}/></button>
+                       <button type="button" data-assistant-action="dislike" data-message-id={message.id} className={messageFeedback[message.id] === "dislike" ? "is-selected" : ""} aria-label="نپسندیدن پاسخ" aria-pressed={messageFeedback[message.id] === "dislike"} title="نپسندیدن"><ThumbsDown size={18}/></button>
+                       <button type="button" data-assistant-action="speak" data-message-id={message.id} className={speakingMessageId === message.id ? "is-selected" : ""} aria-label={speakingMessageId === message.id ? "توقف خواندن" : "پخش صوتی پاسخ"} aria-pressed={speakingMessageId === message.id} title="پخش صوتی">{speakingMessageId === message.id ? <Square size={18}/> : <Volume2 size={18}/>}</button>
+                       <button type="button" data-assistant-action="share" data-message-id={message.id} aria-label="اشتراک‌گذاری پاسخ" title="اشتراک‌گذاری"><Share2 size={18}/></button>
                        
                      </div>}
                   </div>
@@ -1260,6 +1377,17 @@ export default function NovyraAssistantCenter(props: Props) {
          </>
       )}
 
+      {micOverlayOpen && <div className="nva-mic-overlay" role="dialog" aria-modal="true" aria-label="ضبط گفتار" dir="rtl">
+        <div className="nva-mic-controls">
+          <button type="button" className="nva-mic-control nva-mic-discard" onClick={discardDictation} aria-label="حذف گفتار" title="حذف"><Trash2 size={22}/></button>
+          <button type="button" className="nva-mic-control nva-mic-confirm" onClick={confirmDictation} aria-label="تأیید گفتار" title="تأیید"><Check size={34}/></button>
+          <button type="button" className="nva-mic-control nva-mic-stop" onClick={stopDictation} disabled={!isRecording} aria-label="توقف ضبط" title="توقف"><Square size={20}/></button>
+        </div>
+        <h2>{isRecording ? "در حال ضبط صدا" : "ضبط متوقف شد"}</h2>
+        <div className="nva-mic-timer" aria-live="off">{String(Math.floor(Math.max(0, 120 - recordingSeconds) / 60)).padStart(2, "0")}:{String(Math.max(0, 120 - recordingSeconds) % 60).padStart(2, "0")}</div>
+        <LiveAudioWaveform stream={microphoneStream}/>
+        <p className="nva-mic-live-transcript">{(finalTranscript + " " + interimTranscript).trim() || "گفتار شما هم‌زمان اینجا نمایش داده می‌شود"}</p>
+      </div>}
       {voiceMode && <div className="nva-voice-fullscreen" role="dialog" aria-modal="true" aria-label={en ? "Voice conversation" : "گفتگوی صوتی"}><button type="button" className="nva-voice-end" onClick={endVoiceMode}><X size={20}/>{en ? "End" : "پایان"}</button><div className="nva-voice-orb"><Sparkles size={48}/></div><h2>{sending ? (en ? "Thinking" : "فکر می‌کنم") : isRecording ? (en ? "Listening" : "گوش می‌دهم") : (en ? "Speaking" : "صحبت می‌کنم")}</h2><p>{en ? "HomaAi voice conversation" : "گفتگوی صوتی HomaAi"}</p></div>}
       {temporaryIntroOpen && <div className="nva-temporary-settings-backdrop" role="presentation"><section className="nva-temporary-settings nva-temporary-intro" role="dialog" aria-modal="true"><button type="button" onClick={() => setTemporaryIntroOpen(false)} aria-label="Close"><X size={18}/></button><span className="nva-temporary-intro-icon"><MessageCircleDashed size={30}/></span><h2>{en ? "Temporary chat" : "چت موقت"}</h2><p>{en ? "This chat will not appear in history and will be cleared when you leave." : "این گفتگو در تاریخچه ذخیره نمی‌شود و با خروج از آن پاک خواهد شد."}</p><button type="button" className="nva-temporary-done" onClick={() => { try { localStorage.setItem("homai-temporary-intro-seen", "1"); } catch {} setTemporaryIntroOpen(false); }}>{en ? "Continue" : "ادامه"}</button></section></div>}
       {proSheetOpen && <div className="nva-temporary-settings-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setProSheetOpen(false); }}><section className="nva-temporary-settings nva-pro-sheet" role="dialog" aria-modal="true"><button type="button" onClick={() => setProSheetOpen(false)} aria-label="Close"><X size={18}/></button><span className="nva-temporary-intro-icon"><Sparkles size={30}/></span><h2>HomaAi Pro</h2><p>{en ? "Advanced financial insights and more detailed assistant responses." : "بینش‌های پیشرفته مالی و پاسخ‌های دقیق‌تر دستیار."}</p><button type="button" className="nva-temporary-done" onClick={() => { setProSheetOpen(false); window.alert(en ? "Pro notifications are not available yet." : "سامانه ثبت درخواست اطلاع‌رسانی هنوز فعال نشده است."); }}>{en ? "Notify me" : "اطلاع بده"}</button><small>{en ? "Payments are not available yet." : "پرداخت هنوز فعال نیست."}</small></section></div>}
