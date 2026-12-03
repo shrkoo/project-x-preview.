@@ -10,7 +10,7 @@ import {
 import { apiRequest, financeRequest } from "../lib/api";
 import { buildAssistantFinanceContext, type AssistantAccount, type AssistantTransaction } from "../lib/assistant-context";
 import { buildOfflineAccountingReply, toLatinDigits } from "../lib/assistant-offline";
-import { parseNaturalLanguagePersonalTransaction, type PersonalCommitment } from "../lib/personal-finance-engine";
+import { classifyPersonalCategory, parseNaturalLanguagePersonalTransaction, parseReceiptText, type PersonalCommitment } from "../lib/personal-finance-engine";
 import { profilePreferences, readRegionalPreferences } from "../lib/regional-preferences";
 
 type ExpenseDraft = { kind: "income" | "expense"; title: string; amount: number; date: string; category: string; account?: string; note?: string; source?: "manual" | "sms" | "voice" | "photo" };
@@ -678,8 +678,17 @@ export default function NovyraAssistantCenter(props: Props) {
         signal: requestController.signal
       } as RequestInit) as { reply?: string; usageCount?: number; draft?: ExpenseDraft | null };
       reply = stripAssistantEmoji(toLatinDigits(String(result.reply || "").trim()));
+      const imageAttachments = sendAttachments.filter(item => item.mime.startsWith("image/"));
+      const extractedReceiptText = imageAttachments.map(item => item.text || "").filter(Boolean).join("\n");
+      if (imageAttachments.length && extractedReceiptText) {
+        const receipt = parseReceiptText(extractedReceiptText);
+        if (!receipt.missingFields.length && receipt.merchant && receipt.amount && receipt.date) {
+          const receiptAccount = props.accounts.find(account => account.id);
+          safeDraft = { kind: "expense", title: receipt.merchant, amount: receipt.amount, date: receipt.date, category: classifyPersonalCategory(receipt.description || receipt.merchant, "expense"), account: receiptAccount?.name, source: "photo" };
+        }
+      }
       if (!safeDraft) {
-        const draftSource = voiceTurnRef.current ? "voice" : sendAttachments.some(item => item.mime.startsWith("image/")) ? "photo" : "manual";
+        const draftSource = voiceTurnRef.current ? "voice" : imageAttachments.length ? "photo" : "manual";
         safeDraft = normalizeTransactionDraft(result.draft ? { ...result.draft, source: draftSource } : null);
       }
       usage = typeof result.usageCount === "number" ? result.usageCount : null;
