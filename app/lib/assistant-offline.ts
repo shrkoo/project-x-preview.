@@ -58,24 +58,20 @@ function labeledFinanceReply(text: string, values: number[], currency: string): 
   const expense = labeledAmount(text, "هزینه|مخارج|خرج|بهای تمام.?شده");
   if (income !== null && expense !== null) {
     const net = income - expense;
-    const margin = income > 0 ? net / income * 100 : 0;
-    return "گزارش درآمد و هزینه:\n"
-      + "درآمد: " + money(income, currency) + "\n"
-      + "هزینه: " + money(expense, currency) + "\n"
-      + (net >= 0 ? "سود خالص: " : "زیان خالص: ") + money(Math.abs(net), currency) + "\n"
-      + "حاشیه سود: " + format(margin) + "%\n\n"
-      + (net >= 0 ? "درآمد از هزینه بیشتر است." : "هزینه از درآمد بیشتر است؛ ساختار هزینه‌ها را بررسی کن.");
+    return "خلاصه درآمد و هزینه شخصی:\n"
+      + "درآمد ثبت‌شده یا واردشده: " + money(income, currency) + "\n"
+      + "هزینه ثبت‌شده یا واردشده: " + money(expense, currency) + "\n"
+      + (net >= 0 ? "مازاد جریان این دو رقم: " : "کسری جریان این دو رقم: ") + money(Math.abs(net), currency) + "\n\n"
+      + "این محاسبه فقط بر اساس همین ارقام است و گزارش کامل وضعیت مالی محسوب نمی‌شود.");
   }
   if (/سود|زیان|درآمد خالص|حاشیه سود/.test(text) && values.length >= 2) {
     const revenue = income ?? values[0];
     const cost = expense ?? (income !== null ? values[0] : values[1]);
     const net = revenue - cost;
-    const margin = revenue > 0 ? net / revenue * 100 : 0;
-    return "تحلیل سود و زیان:\n"
+    return "مقایسه درآمد و هزینه شخصی:\n"
       + "درآمد: " + money(revenue, currency) + "\n"
       + "هزینه: " + money(cost, currency) + "\n"
-      + (net >= 0 ? "سود خالص: " : "زیان خالص: ") + money(Math.abs(net), currency) + "\n"
-      + "حاشیه سود: " + format(margin) + "%";
+      + (net >= 0 ? "مازاد: " : "کسری: ") + money(Math.abs(net), currency);
   }
   if (income !== null || expense !== null) {
     const label = income !== null ? "درآمد" : "هزینه";
@@ -128,10 +124,14 @@ export function buildOfflineAccountingReply(prompt: string, context: OfflineFina
     account && typeof account.name === "string" && Number.isFinite(Number(account.balance))
   );
 
-  const income = labeledAmount(text, "درآمد|فروش|دریافتی");
-  const expense = labeledAmount(text, "هزینه|مخارج|خرج|بهای تمام.?شده");
+  const income = labeledAmount(text, "درآمد|دریافتی|حقوق دریافتی");
+  const expense = labeledAmount(text, "هزینه|مخارج|خرج");
 
-  if (/فاکتور|صورتحساب/.test(text)) {
+  if (/(?:کسب.?وکار|شرکت|حسابداری کسب|ثبت سند|پیش.?نویس سند|تراز آزمایشی|حقوق و دستمزد|فیش حقوقی|نقطه سربه.?سر|حاشیه سود|اظهارنامه مالیاتی|مالیات بر ارزش افزوده)/u.test(text)) {
+    return "این قابلیت در نسخه شخصی هما فعال نیست. این نسخه فقط برای مدیریت مالی شخصی طراحی شده است؛ امکانات مالی کسب‌وکار جداگانه بررسی خواهند شد.";
+  }
+
+  if (/فاکتور|صورتحساب|رسید خرید/.test(text)) {
     const subtotal = labeledAmount(text, "جمع اقلام|جمع ردیف.?ها|مبلغ کالاها|مبلغ پایه|جمع قبل از مالیات");
     const statedDiscount = labeledAmount(text, "تخفیف|کسورات");
     const statedTax = labeledAmount(text, "مالیات|ارزش افزوده");
@@ -155,11 +155,7 @@ export function buildOfflineAccountingReply(prompt: string, context: OfflineFina
     else if (subtotal !== null && total !== null) reply += "\nجمع محاسبه‌شده با مبلغ نهایی اعلام‌شده تطبیق دارد.\n";
     else if (total === null && subtotal === null) reply += "\nمبالغ کافی برای تطبیق کامل استخراج نشدند. شرح اقلام، جمع قبل از مالیات، تخفیف، مالیات و جمع نهایی را دستی وارد کن.\n";
     if (total !== null || computed !== null) {
-      const entryTotal = total ?? computed ?? 0;
-      reply += "\nپیشنهاد ثبت سند، در صورت خرید:\n- بدهکار: موجودی کالا یا هزینه، " + money(Math.max(0, (subtotal ?? entryTotal) - (discount || 0)), currency) + "\n";
-      if (tax !== null) reply += "- بدهکار: مالیات خرید، " + money(tax, currency) + "\n";
-      reply += "- بستانکار: بانک یا حساب‌های پرداختنی، " + money(entryTotal, currency) + "\n";
-      reply += "اگر فاکتور مربوط به فروش است، جهت ثبت حساب‌ها معکوس می‌شود. سود خالص دوره فقط با این فاکتور به‌تنهایی قابل محاسبه نیست.";
+      reply += "\nاین رسید می‌تواند برای ثبت یک هزینه شخصی استفاده شود؛ پیش از ثبت، مبلغ و تاریخ را بررسی و ثبت را تأیید کن.";
     }
     return reply;
   }
@@ -177,60 +173,8 @@ export function buildOfflineAccountingReply(prompt: string, context: OfflineFina
     return "اطلاعات موجودی حساب‌ها در این گفتگو در دسترس نیست. نام هر حساب و مانده آن را بفرست تا جمع کل را محاسبه کنم.";
   }
 
-  if (/ثبت سند|ثبت هزینه|پیش.?نویس سند|پیش.?نویس هزینه/.test(text)) {
-    return "برای آماده‌کردن پیش‌نویس سند، این اطلاعات را وارد کن:\n"
-      + "1. شرح معامله یا نام طرف حساب\n"
-      + "2. مبلغ و واحد پول\n"
-      + "3. تاریخ\n"
-      + "4. حساب بدهکار و حساب بستانکار\n"
-      + "5. دسته‌بندی یا مرکز هزینه\n\n"
-      + "پس از دریافت اطلاعات، توازن بدهکار و بستانکار را بررسی می‌کنم. هیچ سندی بدون تأیید تو ثبت نمی‌شود.";
-  }
-
-
-
-  if (/مالیات|ارزش افزوده|عوارض/.test(text)) {
-    const rateMatch = text.match(/(\d+(?:\.\d+)?)\s*%/);
-    const rate = rateMatch ? Number(rateMatch[1]) : null;
-    const base = values.find(value => value > 0 && value !== rate);
-    if (rate !== null && base !== undefined) {
-      const tax = base * rate / 100;
-      return "محاسبه مالیات بر اساس نرخ اعلام‌شده:\n"
-        + "مبلغ پایه: " + money(base, currency) + "\n"
-        + "نرخ: " + format(rate) + "%\n"
-        + "مالیات: " + money(tax, currency) + "\n"
-        + "مبلغ نهایی: " + money(base + tax, currency)
-        + "\n\nاین نتیجه فقط بر اساس نرخ واردشده محاسبه شده است.";
-    }
-    return "برای محاسبه مالیات، مبلغ مشمول و نرخ مالیات لازم است. نرخ قانونی را حدس نمی‌زنم.";
-  }
-
-  if (/تراز|ترازنامه|تراز آزمایشی/.test(text)) {
-    const debit = labeledAmount(text, "جمع بدهکار|بدهکار");
-    const credit = labeledAmount(text, "جمع بستانکار|بستانکار");
-    if (debit !== null && credit !== null) {
-      const difference = debit - credit;
-      return "بررسی تراز آزمایشی:\n"
-        + "جمع بدهکار: " + money(debit, currency) + "\n"
-        + "جمع بستانکار: " + money(credit, currency) + "\n"
-        + "اختلاف: " + money(Math.abs(difference), currency) + "\n"
-        + (difference === 0 ? "وضعیت: تراز است." : "وضعیت: تراز نیست؛ ثبت‌ها و مانده حساب‌ها را بررسی کن.");
-    }
-    return "برای بررسی تراز، جمع ستون بدهکار و جمع ستون بستانکار را وارد کن تا اختلاف محاسبه شود.";
-  }
-
-  if (/حقوق|دستمزد|فیش حقوقی/.test(text)) {
-    const salary = labeledAmount(text, "حقوق|دستمزد|خالص دریافتی");
-    const countMatch = text.match(/(?:برای|تعداد)\s*(\d+)\s*(?:نفر|کارمند)/);
-    const count = countMatch ? Number(countMatch[1]) : 1;
-    if (salary !== null) {
-      return "خلاصه حقوق:\n"
-        + "مبلغ هر نفر: " + money(salary, currency) + "\n"
-        + "تعداد افراد: " + count + "\n"
-        + "جمع حقوق: " + money(salary * count, currency);
-    }
-    if (values.length) return "مبالغ حقوق شناسایی‌شده: " + values.map(value => money(value, currency)).join("، ") + "\nبرای جمع دقیق، مشخص کن هر مبلغ مربوط به یک نفر است یا کل حقوق.";
-    return "برای محاسبه حقوق، مبلغ پایه، مزایا، کسورات و تعداد کارکنان را وارد کن.";
+  if (/ثبت هزینه|پیش.?نویس هزینه/.test(text)) {
+    return "برای ثبت هزینه شخصی، از بخش «افزودن تراکنش» استفاده کن. شرح، مبلغ، تاریخ و دسته‌بندی را وارد کن و پیش از ذخیره، اطلاعات را بررسی کن.";
   }
 
 
@@ -240,13 +184,12 @@ export function buildOfflineAccountingReply(prompt: string, context: OfflineFina
 
   if (/سود|زیان|درآمد خالص|حاشیه سود/.test(text)) {
     if (items.length) {
-      const net = totalsAll.income - totalsAll.expense;
-      const margin = totalsAll.income > 0 ? net / totalsAll.income * 100 : 0;
-      return "تحلیل بر اساس تراکنش‌های ثبت‌شده:\n"
-        + "درآمد ثبت‌شده: " + money(periodTotals.income, currency) + "\n"
-        + "هزینه ثبت‌شده: " + money(periodTotals.expense, currency) + "\n"
-        + (net >= 0 ? "سود خالص: " : "زیان خالص: ") + money(Math.abs(net), currency) + "\n"
-        + "حاشیه سود: " + format(margin) + "%";
+      const net = periodTotals.income - periodTotals.expense;
+      return "تحلیل جریان مالی شخصی بر اساس تراکنش‌های ثبت‌شده:\n"
+        + "درآمد ثبت‌شده در دوره: " + money(periodTotals.income, currency) + "\n"
+        + "هزینه ثبت‌شده در دوره: " + money(periodTotals.expense, currency) + "\n"
+        + (net >= 0 ? "مازاد جریان ثبت‌شده: " : "کسری جریان ثبت‌شده: ") + money(Math.abs(net), currency)
+        + "\nانتقال بین حساب‌ها درآمد یا هزینه محسوب نشده است.";
     }
     return "برای محاسبه سود خالص، درآمد و هزینه‌های مرتبط را وارد کن. سود خالص برابر درآمد منهای هزینه است.";
   }
@@ -256,9 +199,7 @@ export function buildOfflineAccountingReply(prompt: string, context: OfflineFina
   if (/تو کی هستی|دستیار چه کار|چه کارهایی می.?توانی|کمک/.test(text)) {
     return "من دستیار مالی شخصی هما هستم. می‌توانم دخل‌وخرج ثبت‌شده را تحلیل کنم، هزینه‌ها را مقایسه کنم، الگوهای تکراری احتمالی را پیدا کنم، برای پس‌انداز برنامه‌ریزی کنم و رسید خرید را بررسی کنم. فقط از اطلاعاتی استفاده می‌کنم که در برنامه ثبت شده یا خودت ارائه می‌کنی.";
   }
-  if (/سود چیست/.test(text)) return "سود خالص از کسر مجموع هزینه‌های مرتبط از درآمد به دست می‌آید. اگر هزینه از درآمد بیشتر باشد، نتیجه زیان است.";
-  if (/فاکتور چیست/.test(text)) return "فاکتور سندی است که فروشنده، خریدار، تاریخ، شرح کالا یا خدمت، تعداد، قیمت واحد، تخفیف، مالیات و مبلغ نهایی معامله را ثبت می‌کند.";
-  if (/ترازنامه چیست/.test(text)) return "ترازنامه وضعیت مالی در یک تاریخ مشخص را نشان می‌دهد و بر پایه معادله دارایی = بدهی + حقوق مالکانه تنظیم می‌شود.";
+  if (/سود چیست|مازاد چیست/.test(text)) return "در مدیریت مالی شخصی، مازاد جریان مالی یعنی درآمد ثبت‌شده منهای هزینه ثبت‌شده در همان دوره. این عدد فقط به داده‌های واردشده وابسته است.";
 
   const personalFinanceIntent = /تحلیل|گزارش|دخل.?خرج|مقایسه|درآمد|هزینه|سود|زیان|مانده|پس.?انداز|وضعیت مالی/.test(text);
   if (personalFinanceIntent && income === null && expense === null) {
@@ -288,7 +229,7 @@ export function buildOfflineAccountingReply(prompt: string, context: OfflineFina
 
   if (values.length) {
     return "مبالغ شناسایی‌شده: " + values.map(value => money(value, currency)).join("، ")
-      + "\nموضوع عملیات مشخص نیست؛ می‌توانم جمع، تفریق، میانگین، سود، هزینه، درآمد یا مالیات اعلام‌شده را محاسبه کنم.";
+      + "\nموضوع عملیات مشخص نیست؛ می‌توانم جمع، تفریق، میانگین، درآمد، هزینه یا جریان مالی شخصی را محاسبه کنم.";
   }
 
   return "برای پاسخ دقیق، موضوع را از منظر مالی بررسی می‌کنم. در حالت آفلاین می‌توانم محاسبات، توضیح مفاهیم مالی و تحلیل داده‌های ثبت‌شده را انجام دهم. اگر داده‌ای در دسترس نباشد، آن را مشخص می‌کنم و از ساختن عدد واقعی خودداری می‌کنم.";
