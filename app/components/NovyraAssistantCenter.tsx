@@ -5,7 +5,7 @@ import {
   ArrowLeft, ArrowRight, BookOpen, ChartNoAxesCombined, ClipboardList, Copy, Check, FileText,
   History, MessageCircle, MessageCircleDashed, Plus, ReceiptText, Search, Send, ShieldCheck, Sparkles, Camera, Image as ImageIcon, ThumbsUp, ThumbsDown, Share2,
   TrendingDown, Wallet, X, Pencil, Trash2, Paperclip, Mic, Volume2,
-  Menu, Settings, FolderPlus, Folder, SlidersHorizontal, Download, Radio, Gauge, Phone, Square, Home, Pause, Play, MoreHorizontal
+  Menu, Settings, FolderPlus, Folder, SlidersHorizontal, Download, Radio, Gauge, Square, Home, Pause, Play, MoreHorizontal
 } from "lucide-react";
 import { apiRequest, financeRequest } from "../lib/api";
 import { buildAssistantFinanceContext, type AssistantAccount, type AssistantTransaction } from "../lib/assistant-context";
@@ -462,9 +462,11 @@ export default function NovyraAssistantCenter(props: Props) {
       { title: en ? "Check account balances" : "بررسی موجودی حساب‌ها", description: "", prompt: "موجودی فعلی تک‌تک حساب‌های من را از روی دفتر مالی محاسبه کن. موجودی هر حساب و جمع هر ارز را جداگانه نشان بده؛ انتقال‌ها را بدون دوباره‌شماری اعمال کن.", icon: Wallet },
       { title: en ? "Analyze invoice with a photo" : "تحلیل فاکتور با عکس", description: "", prompt: "فاکتور یا رسید پیوست‌شده را تحلیل کن. فروشنده، تاریخ، مبلغ نهایی و اقلام قابل‌خواندن را استخراج کن؛ موارد نامشخص را حدس نزن و چیزی را ثبت نکن.", icon: ReceiptText }
     ];
-    const combined = [...dynamicSuggestions, ...defaults];
-    const unique = combined.filter((item, index, list) => list.findIndex(other => other.title === item.title) === index);
-    return unique.slice(0, 3);
+    defaults[1].description = props.accounts.length ? (en ? props.accounts.length + " active accounts" : props.accounts.length + " حساب فعال") : (en ? "No accounts added yet" : "هنوز حسابی اضافه نشده است");
+    defaults[1].prompt = props.accounts.length
+      ? (en ? "Calculate each account's current balance from the recorded ledger. Keep currencies separate and apply transfers without double counting. Current account context: " + accountSnapshot : "موجودی فعلی تک‌تک حساب‌های من را از روی دفتر مالی محاسبه کن. موجودی هر حساب و جمع هر ارز را جداگانه نشان بده؛ انتقال‌ها را بدون دوباره‌شماری اعمال کن. اطلاعات حساب‌ها: " + accountSnapshot)
+      : (en ? "Help me add my first personal bank account." : "برای شروع، راهنمایی‌ام کن چطور حساب بانکی شخصی را در برنامه ثبت کنم. هیچ اطلاعاتی را حدس نزن.");
+    return defaults;
   }, [dynamicSuggestions, en]);
   function buildSpokenTransactionDraft(prompt: string): ExpenseDraft | undefined {
     const normalized = toLatinDigits(String(prompt || "").trim()).replace(/[٬،]/g, ",").toLowerCase();
@@ -1946,7 +1948,48 @@ export default function NovyraAssistantCenter(props: Props) {
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 button[aria-label*="چت صوتی"],
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 button[aria-label*="مکالمه صوتی"]{display:none!important}
 
-`}</style>
+`}/* Match the supplied ChatGPT-style empty assistant screen. */
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-mobile-topbar{
+  display:grid!important;grid-template-columns:48px minmax(150px,160px) 48px!important;
+  grid-template-areas:"menu pro temp"!important;justify-content:space-between!important;align-items:center!important;
+  direction:rtl!important;width:100%!important;height:80px!important;min-height:80px!important;flex:0 0 80px!important;
+  margin:0!important;padding:0 26px!important;column-gap:8px!important;box-sizing:border-box!important;background:#000!important;
+}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-mobile-topbar>.nva-menu-trigger{grid-area:menu!important;width:48px!important;height:48px!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-pro-upgrade-chip{
+  grid-area:pro!important;justify-self:center!important;width:160px!important;max-width:100%!important;height:44px!important;min-height:44px!important;
+  padding:0 14px!important;gap:8px!important;border-radius:26px!important;background:#3d454d!important;border:1px solid #525b64!important;
+  color:#78baff!important;font-size:16px!important;font-weight:600!important;box-shadow:none!important;
+}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-header-left-actions{
+  grid-area:temp!important;display:flex!important;align-items:center!important;justify-content:flex-start!important;
+  width:48px!important;min-width:48px!important;max-width:48px!important;height:48px!important;gap:0!important;margin:0!important;padding:0!important;
+}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-header-left-actions .nva-temporary-trigger{
+  width:48px!important;height:48px!important;min-width:48px!important;max-width:48px!important;border-radius:50%!important;
+  background:#292929!important;border:1px solid #3b3b3b!important;color:#f5f5f5!important;
+}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-empty-state{
+  flex:1 1 auto!important;min-height:0!important;display:flex!important;flex-direction:column!important;
+  align-items:center!important;justify-content:center!important;gap:22px!important;padding:16px 18px 112px!important;
+  background:#000!important;box-sizing:border-box!important;
+}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-chat-empty{
+  margin:0 0 12px!important;color:#f1f1f1!important;font-size:18px!important;line-height:1.9!important;text-align:center!important;
+}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-empty-suggestions{
+  display:flex!important;flex-direction:column!important;gap:12px!important;width:min(100%,380px)!important;max-width:380px!important;
+}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-empty-suggestions button{
+  width:100%!important;height:56px!important;min-height:56px!important;border-radius:999px!important;
+  background:#292a2d!important;color:#f5f5f5!important;border:1px solid #44464b!important;text-align:center!important;
+  font-size:15px!important;font-weight:500!important;box-shadow:none!important;
+}
+@media(max-width:390px){
+ .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-mobile-topbar{padding-inline:20px!important;grid-template-columns:46px minmax(142px,160px) 46px!important}
+ .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-empty-state{padding-inline:16px!important}
+}
+</style>
       <header className="nva-heading nva-heading-redesign nva-mobile-topbar" dir="rtl">
         <button type="button" className="nva-menu-trigger nva-round-top-action" onClick={() => { setDrawerOpen(true); setHistoryOpen(false); }} aria-label="منو" title="منو"><svg viewBox="0 0 22 18" width="22" height="18" aria-hidden="true" focusable="false"><path d="M2 4H20 M2 14H20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg></button>
         {!visibleMessages.length ? <button type="button" className="nva-pro-upgrade-chip" onClick={props.onUpgrade}><svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="m10 1.8 2.2 5.1 5.5.5-4.2 3.6 1.3 5.4-4.8-2.9-4.8 2.9 1.3-5.4-4.2-3.6 5.5-.5z" fill="currentColor"/></svg><span>دریافت Plus</span></button> : <span className="nva-header-spacer" aria-hidden="true"/>}
