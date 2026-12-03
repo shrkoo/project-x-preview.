@@ -67,7 +67,8 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
     }))
     .filter(item => item.amount > 0)
     .sort((a, b) => b.date.localeCompare(a.date));
-  const totals = cleanItems.reduce((result, item) => {
+  const selectedItems = cleanItems.filter(item => !input.currency || !item.currency || item.currency === input.currency);
+  const totals = selectedItems.reduce((result, item) => {
     if (item.kind === "income") result.income += item.amount;
     if (item.kind === "expense") result.expense += item.amount;
     if (item.kind === "transfer") result.transfers += 1;
@@ -97,7 +98,7 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
     currency: item.currency || input.currency
   }));
   const byCategory = new Map<string, number>();
-  for (const item of cleanItems) {
+  for (const item of selectedItems) {
     if (item.kind === "expense" && inCurrentPeriod(item.date)) {
       byCategory.set(item.category || "سایر", (byCategory.get(item.category || "سایر") || 0) + item.amount);
     }
@@ -202,7 +203,7 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
       bankConnections: false,
       cloudSync: true,
       completeHistoryGuaranteed: false,
-      omittedRecentTransactionCount: Math.max(0, cleanItems.length - maxTransactions)
+      omittedRecentTransactionCount: Math.max(0, selectedItems.length - maxTransactions)
     },
     currency: String(input.currency || "").slice(0, 12),
     period: {
@@ -221,7 +222,7 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
       currentMonthExpenses: totals.monthExpense,
       currentMonthNet: totals.monthIncome - totals.monthExpense,
       recordedTransfers: totals.transfers,
-      transactionCount: cleanItems.length
+      transactionCount: selectedItems.length
     },
     accounts: safeAccounts,
     accountBalanceSemantics: "Only each account's balance is a tracked account balance: opening balance plus linked income, expenses and transfers. recordedNet is income minus expenses and is not a bank balance. Unassigned legacy transactions are excluded from tracked account totals.",
@@ -231,8 +232,8 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
     personalInsights: safePersonalInsights,
     deterministicPersonalEngine: safeEngine,
     recentTransactions,
-    includedRecentTransactionCount: Math.min(cleanItems.length, maxTransactions),
-    omittedTransactionCount: Math.max(0, cleanItems.length - maxTransactions)
+    includedRecentTransactionCount: Math.min(selectedItems.length, maxTransactions),
+    omittedTransactionCount: Math.max(0, selectedItems.length - maxTransactions)
   };
   return JSON.stringify(payload).slice(0, 12000);
 }
