@@ -836,7 +836,7 @@ export default function NovyraAssistantCenter(props: Props) {
           let extractedText = "";
           if (mime.startsWith("image/") || mime === "application/pdf") {
             try { extractedText = await extractReceiptText(file, mime); }
-            catch { setError(en ? "Text could not be extracted from this file. You can paste the invoice details manually." : "متن فاکتور از فایل استخراج نشد؛ جزئیات فاکتور را در پیام وارد کن تا تحلیل کنم."); }
+            catch { setError(en ? "Text could not be extracted from this file. You can paste the receipt details manually." : "متن رسید از فایل استخراج نشد؛ جزئیات رسید را در پیام وارد کن تا بررسی کنم."); }
           }
           next.push({ id: makeId(), name: file.name.slice(0, 120), mime, size: file.size, dataUrl, ...(extractedText ? { text: extractedText } : {}) });
         }
