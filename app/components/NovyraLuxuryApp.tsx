@@ -14,7 +14,7 @@ import NovyraPersonalHome from "./NovyraPersonalHome";
 import NovyraAssistantCenter from "./NovyraAssistantCenter";
 import PersonalAccountsPanel from "./PersonalAccountsPanel";
 import {calculateAccountBalances as calculateLedgerAccountBalances,validateTransfer as validateLedgerTransfer,type PersonalAccount} from "../lib/personal-ledger";
-import {findDuplicatePersonalTransaction,analyzePersonalFinance,type PersonalAccountRecord,type PersonalTransactionRecord,type PersonalTransferRecord,type PersonalCommitmentRecord} from "../lib/personal-finance-engine";
+import {findDuplicatePersonalTransaction,analyzePersonalFinance,toLatinDigits,type PersonalAccountRecord,type PersonalTransactionRecord,type PersonalTransferRecord,type PersonalCommitmentRecord} from "../lib/personal-finance-engine";
 import {comparePersonalFinancePulse,type PersonalFinancePulseDelta} from "../lib/personal-finance-pulse";
 import JalaliDatePicker from "./JalaliDatePicker";
 import NewTransactionSheet,{type TransactionSheetForm} from "./NewTransactionSheet";
