@@ -125,8 +125,14 @@ test("personal assistant context includes deterministic insights without mixing 
       { kind: "expense", amount: 400, date: "2026-12-03", category: "Food" },
       { kind: "transfer", amount: 1000, date: "2026-12-04", category: "Transfer" }
     ],
-    accounts: [{ name: "Bank", balance: 900 }]
+    accounts: [{ name: "Bank", balance: 900, type: "bank", currency: "USD", openingBalance: 700 }],
+    monthlyBudget: 1000,
+    categoryBudgets: { Food: 500 }
   }));
+  assert.equal(personal.accounts[0].type, "bank");
+  assert.equal(personal.accounts[0].openingBalance, 700);
+  assert.equal(personal.budgetStatus.remaining, 600);
+  assert.equal(personal.budgetStatus.categoryBudgets[0].remaining, 100);
   assert.equal(personal.personalInsights.currentPeriod.income, 2000);
   assert.equal(personal.personalInsights.currentPeriod.expenses, 400);
   assert.equal(personal.personalInsights.accounts.totalTrackedBalance, 900);
