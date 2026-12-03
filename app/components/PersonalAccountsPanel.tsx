@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 import { Plus, Wallet, Pencil, Trash2, X } from "lucide-react";
 import type { PersonalAccount, PersonalAccountType } from "../lib/personal-ledger";
 import { cash } from "../lib/personal-ledger-ui";
+import { parseMoney } from "../lib/money";
 
 type Props = {
   accounts: PersonalAccount[];
@@ -39,6 +40,7 @@ export default function PersonalAccountsPanel({ accounts, balances, transactionC
   const [openingDate, setOpeningDate] = useState(new Date().toISOString().slice(0, 10));
   const [bankName, setBankName] = useState("");
   const [last4, setLast4] = useState("");
+  const [error, setError] = useState("");
   function start(account?: PersonalAccount) {
     setEditing(account?.id || null);
     setName(account?.name || "");
@@ -48,14 +50,18 @@ export default function PersonalAccountsPanel({ accounts, balances, transactionC
     setOpeningDate(account?.openingDate || new Date().toISOString().slice(0, 10));
     setBankName(account?.bankName || "");
     setLast4(account?.last4 || "");
+    setError("");
     setOpen(true);
   }
   function save(event: FormEvent) {
     event.preventDefault();
-    const rawAmount = Number(openingBalance.replaceAll(",", "")); const amount = accountCurrency === "IRR" ? Math.round(rawAmount) : Math.round(rawAmount * 100) / 100;
-    if (!name.trim() || !Number.isFinite(amount) || !/^\d{4}-\d{2}-\d{2}$/.test(openingDate)) return;
+    let rawAmount = Number.NaN; try { rawAmount = parseMoney(openingBalance, accountCurrency); } catch {}
+    const amount = accountCurrency === "IRR" ? Math.round(rawAmount) : Math.round(rawAmount * 100) / 100;
+    const duplicate = accounts.some(item => item.id !== editing && item.currency === accountCurrency && item.name.trim().toLocaleLowerCase() === name.trim().toLocaleLowerCase());
+    if (!name.trim() || duplicate || !Number.isFinite(amount) || !/^\d{4}-\d{2}-\d{2}$/.test(openingDate)) { setError(duplicate ? (en ? "An account with this name already exists." : "حسابی با این نام وجود دارد.") : (en ? "Check the account name, opening balance and date." : "نام حساب، موجودی افتتاحیه و تاریخ را بررسی کن.")); return; }
     const old = accounts.find(item => item.id === editing);
     onSave({ id: old?.id || crypto.randomUUID(), name: name.trim().slice(0, 48), type, currency: accountCurrency, openingBalance: amount, openingDate, createdAt: old?.createdAt || new Date().toISOString(), bankName: bankName.trim().slice(0,48) || undefined, last4: last4.replace(/[^0-9]/g,"").slice(-4) || undefined });
+    setError("");
     setOpen(false);
   }
   return <section className="nf-panel">
@@ -75,8 +81,9 @@ export default function PersonalAccountsPanel({ accounts, balances, transactionC
       <label>{en ? "Account type" : "نوع حساب"}<select value={type} onChange={event => setType(event.target.value as PersonalAccountType)}>{types.filter(item => item.value !== "unassigned" || editing).map(item => <option value={item.value} key={item.value}>{en ? item.en : item.fa}</option>)}</select></label>
       <label>{en ? "Currency" : "واحد پول"}<select disabled={Boolean(transactionCounts[editing || ""])} value={accountCurrency} onChange={event => setAccountCurrency(event.target.value)}>{[...new Set([currency, "IRR", "USD", "EUR", "GBP", "TRY", "AED", "IQD"])].map(value => <option key={value} value={value}>{value}</option>)}</select>{Boolean(transactionCounts[editing || ""])&&<small>{en?"Currency is locked because this account has transactions.":"به‌دلیل وجود تراکنش، تغییر واحد پول این حساب غیرفعال است."}</small>}</label>
       {["bank","card","credit"].includes(type)&&<><label>{en?"Bank name":"نام بانک"}<input maxLength={48} value={bankName} onChange={event=>setBankName(event.target.value)} placeholder={en?"e.g. Mellat":"مثلاً بانک ملت"}/></label><label>{en?"Last four digits (optional)":"چهار رقم آخر کارت یا حساب (اختیاری)"}<input inputMode="numeric" maxLength={4} value={last4} onChange={event=>setLast4(event.target.value.replace(/[^0-9]/g,"").slice(0,4))} placeholder="1234"/></label></>}
-      <label>{en ? "Opening balance (negative for debt)" : "موجودی افتتاحیه (برای بدهی عدد منفی وارد کن)"}<input required inputMode="decimal" value={openingBalance} onChange={event => setOpeningBalance(event.target.value.replace(/[^0-9.-]/g, ""))}/></label>
+      <label>{en ? "Opening balance (negative for debt)" : "موجودی افتتاحیه (برای بدهی عدد منفی وارد کن)"}<input required inputMode="decimal" value={openingBalance} onChange={event => setOpeningBalance(event.target.value)}/></label>
       <label>{en ? "Opening date (transactions from this date are included)" : "تاریخ افتتاحیه (تراکنش‌های این تاریخ به بعد محاسبه می‌شوند)"}<input required type="date" value={openingDate} onChange={event => setOpeningDate(event.target.value)}/></label>
+      {error&&<p role="alert" className="nf-legacy-note">{error}</p>}
       <div className="nf-modal-actions"><button type="button" className="nf-quiet" onClick={() => setOpen(false)}>{en ? "Cancel" : "انصراف"}</button><button type="submit" className="nf-primary">{en ? "Save account" : "ذخیره حساب"}</button></div>
     </form></div>}
   </section>;
