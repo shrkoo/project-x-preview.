@@ -157,7 +157,7 @@ test("personal assistant context includes deterministic insights without mixing 
 
 test("assistant context keeps currencies separate and summarizes the full history by month and category", () => {
   const context = JSON.parse(buildAssistantFinanceContext({
-    accountType: "personal", currency: "USD", now: new Date("2026-12-10T12:00:00Z"),
+    accountType: "personal", currency: "USD", now: new Date("2026-12-10T12:00:00Z"), periodStart: "2026-11-01", periodEnd: "2026-12-31",
     items: [
       { kind: "income", amount: 1000, currency: "USD", date: "2026-11-02", category: "Salary" },
       { kind: "expense", amount: 300, currency: "USD", date: "2026-11-03", category: "Food" },
