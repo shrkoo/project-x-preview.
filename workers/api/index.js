@@ -2170,7 +2170,7 @@ const transactions=body.transactions.map(item=>{
           const toolOutput=valid
             ? {status:"draft_ready",message:"Transaction draft prepared for user review only. Nothing was saved.",draft:{kind,title,amount,date,category,account:account||undefined,note:note||undefined}}
             : {status:"missing_or_invalid_fields",message:"No draft was created. Ask the user for missing or valid title, amount, date and category."};
-          if(valid) transactionDraft=toolOutput.draft;
+          if(valid) transactionDraft={...toolOutput.draft,source:transactionSource};
           const followup=await fetch("https://api.groq.com/openai/v1/chat/completions",{
             method:"POST",
             headers:{Authorization:"Bearer "+groqKey,"Content-Type":"application/json"},
@@ -2226,7 +2226,7 @@ const transactions=body.transactions.map(item=>{
           const toolOutput=valid
             ? {status:"draft_ready",message:"Transaction draft prepared for user review only. Nothing was saved.",draft:{kind,title,amount,date,category,account:account||undefined,note:note||undefined}}
             : {status:"missing_or_invalid_fields",message:"No draft was created. Ask the user for missing or valid title, amount, date and category."};
-          if(valid) transactionDraft=toolOutput.draft;
+          if(valid) transactionDraft={...toolOutput.draft,source:transactionSource};
           const assistantToolMessage=Array.isArray(result?.choices?.[0]?.message?.tool_calls)
             ? result.choices[0].message
             : {role:"assistant",content:JSON.stringify({name:"prepare_transaction_draft",arguments:args})};
@@ -2260,7 +2260,7 @@ const transactions=body.transactions.map(item=>{
             const note=String(args.note||"").trim().slice(0,300);
             const parsedDate=new Date(date+"T12:00:00Z");
             const valid=["income","expense"].includes(kind)&&(kind!=="income"||personalFinanceMode)&&title&&Number.isFinite(amount)&&amount>0&&amount<=1e15&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&!Number.isNaN(parsedDate.getTime())&&parsedDate.toISOString().slice(0,10)===date&&category;
-            if(valid) transactionDraft={kind,title,amount,date,category,...(account?{account}:{}),...(note?{note}:{})};
+            if(valid) transactionDraft={kind,title,amount,date,category,source:transactionSource,...(account?{account}:{}),...(note?{note}:{})};
           } catch(error) {
             console.error("novyra-ai-transaction-draft-extraction-error",String(error?.message||error).slice(0,120));
           }
@@ -2278,7 +2278,7 @@ const transactions=body.transactions.map(item=>{
             const amount=Number(amountText.replace(/[,_،\\s]/g,"").replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))));
             const parsedDate=new Date(date+"T12:00:00Z");
             if(title&&Number.isFinite(amount)&&amount>0&&amount<=1e15&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&!Number.isNaN(parsedDate.getTime())&&parsedDate.toISOString().slice(0,10)===date&&category) {
-              transactionDraft={kind:/income|درآمد|واریز|salary|received/i.test(messages[lastUser].content)?"income":"expense",title:title.slice(0,100),amount,date,category:category.slice(0,48)};
+              transactionDraft={kind:/income|درآمد|واریز|salary|received/i.test(messages[lastUser].content)?"income":"expense",title:title.slice(0,100),amount,date,category:category.slice(0,48),source:transactionSource};
             }
           }
         }
