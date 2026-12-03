@@ -1889,7 +1889,8 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
         const rawLanguage=String(body?.language||"auto").trim().toLowerCase();
         const languageAliases={ar:"ar-SA",es:"es-ES",pt:"pt-PT"};
         const supported=new Set(["auto","en","ar-EG","ar-SA","ar-AE","bn","zh","fr","de","hi","id","it","ja","ko","pt-BR","pt-PT","ru","es-MX","es-ES","tr","vi"]);
-        const language=languageAliases[rawLanguage]||rawLanguage;
+        const baseLanguage=rawLanguage.split("-")[0];
+        const language=languageAliases[rawLanguage]||languageAliases[baseLanguage]||(supported.has(rawLanguage)?rawLanguage:(supported.has(baseLanguage)?baseLanguage:rawLanguage));
         if(!supported.has(language)) return fail("برای این زبان هنوز صدای هوش مصنوعی سروری در دسترس نیست؛ صدای دستگاه را امتحان کن.",501);
         const generated=await env.AI.run("xai/grok-tts",{text:textValue,language,voice_id:"ara",output_format:{codec:"mp3",sample_rate:24000,bit_rate:128000}});
         const audioUrl=String(generated?.result?.audio||generated?.audio||"");
