@@ -173,7 +173,7 @@ export function buildOfflineAccountingReply(prompt: string, context: OfflineFina
     return "برای محاسبه حقوق، مبلغ پایه، مزایا، کسورات و تعداد کارکنان را وارد کن.";
   }
 
-  if (/تحلیل|بررسی|گزارش/.test(text) && /درآمد|هزینه|سود|زیان|مالی/.test(text)) {
+  if (/تحلیل|بررسی|گزارش/.test(text) && /درآمد|هزینه|سود|زیان|مالی/.test(text) && income === null && expense === null && values.length === 0) {
     const hasLedger = items.length > 0;
     const availableIncome = totalsAll.income;
     const availableExpense = totalsAll.expense;
