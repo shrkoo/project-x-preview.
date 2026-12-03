@@ -207,13 +207,13 @@ test("continuous voice capture submits final recognition results and keeps manua
 
 test("temporary chat intro and messages are memory-only and never write a conversation record", () => {
   assert.match(component, /setTemporaryMode\(true\); setTemporaryIntroOpen\(true\)/);
-  assert.match(component, /setTemporaryMessages\(current => \[\.\.\.current, assistantMessage\]/);
+  assert.match(component, /setTemporaryMessages\(current => \[\.\.\.current, assistantMessage\]\.slice/);
   assert.doesNotMatch(component, /homai-temporary-intro-seen/);
-  assert.match(component, /temporaryPersonalized \? \{ financialContext: getFinancialContext\(\), assistantStyle: deepThinking \? "detailed" : assistantStyle \} : \{\}/);
+  assert.match(component, /temporaryPersonalized \? \{ financialContext: getFinancialContext\(\) \} : \{\}/);
 });
 
 test("without personalization the temporary request omits financial context and offline account data", () => {
-  assert.match(component, /temporaryPersonalized \? \{ financialContext: getFinancialContext\(\), assistantStyle: deepThinking \? "detailed" : assistantStyle \} : \{\}/);
+  assert.match(component, /temporaryPersonalized \? \{ financialContext: getFinancialContext\(\) \} : \{\}/);
   assert.match(component, /temporaryPersonalized \? \{ items: props\.items, accounts: props\.accounts, currency: props\.currency/);
 });
 
@@ -235,7 +235,7 @@ test("deeper thinking changes model detail and reports a second deterministic le
 
 test("receipt attachments disclose that server extraction does not provide an OCR confidence score", () => {
   assert.match(component, /درصد اطمینان OCR از سرویس دریافت نمی‌شود/);
-  assert.match(component, /env\.AI/);
+  assert.match(component, /financeRequest<\{ reply\?: string; usageCount\?: number \}>\("\/ai\/chat"/);
 });
 
 test("dictation displays a live waveform while recognition is active", () => {
