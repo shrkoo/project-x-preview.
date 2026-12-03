@@ -20,8 +20,10 @@ type Props = {
 const types: { value: PersonalAccountType; fa: string; en: string }[] = [
   { value: "bank", fa: "حساب بانکی", en: "Bank account" },
   { value: "cash", fa: "وجه نقد", en: "Cash" },
-  { value: "card", fa: "کارت / اعتباری", en: "Card / credit" },
+  { value: "card", fa: "کارت بانکی", en: "Debit card" },
+  { value: "credit", fa: "کارت اعتباری / بدهی", en: "Credit card / debt" },
   { value: "savings", fa: "پس‌انداز", en: "Savings" },
+  { value: "wallet", fa: "کیف پول", en: "Wallet" },
   { value: "other", fa: "سایر", en: "Other" },
   { value: "unassigned", fa: "حساب تعیین‌نشده", en: "Unassigned" }
 ];
