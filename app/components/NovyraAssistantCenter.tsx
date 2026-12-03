@@ -25,6 +25,7 @@ type Props = {
   language: string;
   direction: "rtl" | "ltr";
   currency: string;
+  monthlyBudget?: string;
   items: AssistantTransaction[];
   accounts: AssistantAccount[];
   periodStart: string;
