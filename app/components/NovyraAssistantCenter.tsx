@@ -440,6 +440,23 @@ export default function NovyraAssistantCenter(props: Props) {
     suggestions.push({ title: en ? "Analyze a receipt (take a photo)" : "تحلیل فاکتور (عکس بگیر)", description: en ? "Attach a receipt or invoice for review" : "عکس رسید یا فاکتور را پیوست کن", prompt: "فاکتور یا رسید پیوست‌شده را تحلیل کن و فروشنده، تاریخ، مبلغ نهایی و اقلام قابل‌خواندن را در قالب جدول نشان بده. موارد نامشخص را حدس نزن و چیزی را ثبت نکن.", icon: ReceiptText });
     return suggestions.slice(0, 4);
   }, [props.items, props.accounts, props.commitments, props.asOfDate, props.periodStart, props.periodEnd, en]);
+  function buildSpokenTransactionDraft(prompt: string): ExpenseDraft | undefined {
+    const normalized = toLatinDigits(String(prompt || "").trim()).replace(/[٬،]/g, ",").toLowerCase();
+    const amountMatch = normalized.match(/(\d[\d,]*(?:\.\d+)?)\s*(میلیارد|میلیون|هزار)?/);
+    if (!amountMatch || !/(خرید|پرداخت|هزینه|خرج|درآمد|دریافت|واریز|فروش|purchase|buy|paid|expense|income|received|deposit)/i.test(normalized)) return undefined;
+    const base = Number(amountMatch[1].replace(/,/g, ""));
+    const multiplier = amountMatch[2] === "میلیارد" ? 1_000_000_000 : amountMatch[2] === "میلیون" ? 1_000_000 : amountMatch[2] === "هزار" ? 1_000 : 1;
+    const amount = base * multiplier;
+    if (!Number.isFinite(amount) || amount <= 0 || amount > 1e15 || !/^\d{4}-\d{2}-\d{2}$/.test(props.asOfDate)) return undefined;
+    const income = /(درآمد|دریافت|واریز|فروش|income|received|deposit)/i.test(normalized);
+    const category = /خوراک|غذا|رستوران|سوپرمارکت|مواد غذایی/.test(normalized) ? "خوراک"
+      : /بنزین|تاکسی|مترو|حمل.?ونقل/.test(normalized) ? "حمل‌ونقل"
+      : /دارو|درمان|دکتر|بیمارستان/.test(normalized) ? "درمان"
+      : /قبض|آب|برق|گاز|اینترنت/.test(normalized) ? "قبوض"
+      : /خرید|purchase|buy/.test(normalized) ? "خرید" : "سایر";
+    const title = normalized.replace(amountMatch[0], "").replace(/تومان|ریال|خرید|پرداخت|هزینه|خرج|درآمد|دریافت|واریز|فروش|purchase|buy|paid|expense|income|received|deposit/gi, "").trim().slice(0, 100) || (income ? "دریافت وجه" : "خرید");
+    return { kind: income ? "income" : "expense", title, amount, date: props.asOfDate, category, source: voiceTurnRef.current ? "voice" : "manual" };
+  }
   function buildPersonalDataReply(prompt: string): string | null {
     if (props.accountType !== "personal") return null;
     const q = String(prompt || "").toLowerCase();
@@ -830,6 +847,7 @@ export default function NovyraAssistantCenter(props: Props) {
     const timeout = window.setTimeout(() => requestController.abort(), 30000);
     let reply = "";
     let usage: number | null = null;
+    const deepNote = deepVerificationNote();
     try {
       const localPersonalReply = temporaryPersonalized ? buildPersonalDataReply(prompt) : null;
       if (localPersonalReply) {
@@ -867,7 +885,7 @@ export default function NovyraAssistantCenter(props: Props) {
     if (!reply || /دوباره تلاش کنید|تلاش مجدد|خطا رخ داد|try again|temporarily unavailable|request failed/i.test(reply)) reply = hasReceiptAttachment
       ? "تحلیل خودکار این تصویر یا PDF فعلاً در دسترس نیست؛ قابلیت تحلیل فاکتور به‌زودی در دسترس خواهد بود."
       : buildOfflineAccountingReply(prompt, temporaryPersonalized ? { items: props.items, accounts: props.accounts, currency: props.currency } : {});
-    if (temporaryPersonalized) reply += deepVerificationNote();
+    if (temporaryPersonalized) reply += deepNote;
     setConnection("ready"); setUsageCount(usage); setTypingVisible(false);
     const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: "", createdAt: Date.now() };
     setTemporaryMessages(current => [...current, assistantMessage].slice(-40));
@@ -909,10 +927,15 @@ export default function NovyraAssistantCenter(props: Props) {
     let reply = "";
     let safeDraft: ExpenseDraft | undefined;
     let usage: number | null = null;
+    const deepNote = deepVerificationNote();
     try {
       const inputSource = sendAttachments.some(item => item.mime.startsWith("image/") || item.mime === "application/pdf") ? "photo" : voiceTurnRef.current ? "voice" : "manual";
+      const spokenDraft = sendAttachments.length ? undefined : buildSpokenTransactionDraft(userPrompt);
       const localPersonalReply = props.accountType === "personal" && financialDataConsent ? buildPersonalDataReply(userPrompt) : null;
-      if (localPersonalReply) {
+      if (spokenDraft) {
+        safeDraft = spokenDraft;
+        reply = "پیش‌نویس تراکنش آماده بررسی است. مبلغ، نوع، دسته و تاریخ را بازبینی کن؛ هیچ چیزی بدون تأیید تو ثبت نمی‌شود.";
+      } else if (localPersonalReply) {
         reply = localPersonalReply;
       } else if (props.accountType === "personal" && !financialDataConsent && /هزینه|خرج|درآمد|موجودی|حساب|تراکنش|بودجه|پس‌انداز|قسط|بدهی|طلب|expense|spend|income|balance|account|transaction|budget|saving|installment|debt|receivable/i.test(userPrompt)) {
         reply = buildOfflineAccountingReply(userPrompt, {});
@@ -950,7 +973,7 @@ export default function NovyraAssistantCenter(props: Props) {
     if (!reply || /دوباره تلاش کنید|تلاش مجدد|خطا رخ داد|try again|temporarily unavailable|request failed/i.test(reply)) reply = hasReceiptAttachment
       ? "تحلیل خودکار این تصویر یا PDF فعلاً در دسترس نیست؛ قابلیت تحلیل فاکتور به‌زودی در دسترس خواهد بود."
       : stripAssistantEmoji(toLatinDigits(buildOfflineAccountingReply(userPrompt, { items: props.items, accounts: props.accounts, currency: props.currency, periodStart: props.periodStart, periodEnd: props.periodEnd })));
-    reply += deepVerificationNote();
+    reply += deepNote;
     setConnection("ready"); setUsageCount(usage); setAttachments([]); retryAttachmentsRef.current = []; setTypingVisible(false);
     const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: "", createdAt: Date.now(), ...(safeDraft ? { draft: safeDraft } : {}) };
     setConversations(current => current.map(item => item.id === conversationId
