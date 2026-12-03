@@ -12,6 +12,7 @@ type Props = {
   locale: string;
   digits: "fa" | "en";
   language: string;
+  syncStatus: "syncing" | "synced" | "offline" | "conflict";
   onSave: (account: PersonalAccount) => void;
   onDelete: (id: string) => void;
 };
@@ -23,7 +24,7 @@ const types: { value: PersonalAccountType; fa: string; en: string }[] = [
   { value: "other", fa: "سایر", en: "Other" },
   { value: "unassigned", fa: "حساب تعیین‌نشده", en: "Unassigned" }
 ];
-export default function PersonalAccountsPanel({ accounts, balances, transactionCounts, currency, locale, digits, language, onSave, onDelete }: Props) {
+export default function PersonalAccountsPanel({ accounts, balances, transactionCounts, currency, locale, digits, language, syncStatus, onSave, onDelete }: Props) {
   const en = language === "en";
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
@@ -50,7 +51,7 @@ export default function PersonalAccountsPanel({ accounts, balances, transactionC
     setOpen(false);
   }
   return <section className="nf-panel">
-    <div className="nf-modal-head"><div><h2>{en ? "My accounts" : "حساب‌های شخصی من"}</h2><p>{en ? "Track manually entered bank, cash, card and savings balances." : "موجودی بانک، وجه نقد، کارت و پس‌انداز را جداگانه مدیریت کن."}</p></div><button type="button" className="nf-primary" onClick={() => start()}><Plus size={16}/>{en ? "Add account" : "افزودن حساب"}</button></div>
+    <div className="nf-modal-head"><div><h2>{en ? "My accounts" : "حساب‌های شخصی من"}</h2><p>{en ? "Track manually entered bank, cash, card and savings balances." : "موجودی بانک، وجه نقد، کارت و پس‌انداز را جداگانه مدیریت کن."}</p><small>{syncStatus==="synced"?(en?"Cloud sync active":"همگام‌سازی ابری فعال است"):syncStatus==="syncing"?(en?"Syncing your ledger":"در حال همگام‌سازی دفتر مالی"):syncStatus==="conflict"?(en?"Another device changed this ledger. Reload before editing.":"دفتر مالی در دستگاه دیگری تغییر کرده؛ برای جلوگیری از تداخل، صفحه را تازه‌سازی کن."): (en?"Offline: changes are saved on this device and will sync when the API is available.":"اتصال برقرار نیست؛ تغییرات روی همین دستگاه ذخیره می‌شوند و پس از اتصال همگام خواهند شد.")}</small></div><button type="button" className="nf-primary" onClick={() => start()}><Plus size={16}/>{en ? "Add account" : "افزودن حساب"}</button></div>
     {!accounts.length && <div className="nf-empty"><Wallet size={28}/><h3>{en ? "No accounts yet" : "هنوز حسابی ثبت نشده است"}</h3><p>{en ? "Create your first personal account and enter its opening balance." : "اولین حساب شخصی‌ات را بساز و موجودی افتتاحیه را وارد کن."}</p><button type="button" onClick={() => start()}>{en ? "Create account" : "ساخت حساب"}</button></div>}
     <div className="nf-account-list">{accounts.map(account => <article className="nf-transaction" key={account.id}>
       <span className="nf-tx-icon income"><Wallet size={17}/></span>
@@ -63,7 +64,7 @@ export default function PersonalAccountsPanel({ accounts, balances, transactionC
       <div className="nf-modal-head"><h2>{editing ? (en ? "Edit account" : "ویرایش حساب") : (en ? "New personal account" : "حساب شخصی جدید")}</h2><button type="button" onClick={() => setOpen(false)}><X size={17}/></button></div>
       <label>{en ? "Account name" : "نام حساب"}<input required maxLength={48} value={name} onChange={event => setName(event.target.value)} placeholder={en ? "e.g. Main bank account" : "مثلاً حساب بانک ملی"}/></label>
       <label>{en ? "Account type" : "نوع حساب"}<select value={type} onChange={event => setType(event.target.value as PersonalAccountType)}>{types.filter(item => item.value !== "unassigned" || editing).map(item => <option value={item.value} key={item.value}>{en ? item.en : item.fa}</option>)}</select></label>
-      <label>{en ? "Currency" : "واحد پول"}<select value={accountCurrency} onChange={event => setAccountCurrency(event.target.value)}>{[...new Set([currency, "IRR", "USD", "EUR", "GBP", "TRY", "AED", "IQD"])].map(value => <option key={value} value={value}>{value}</option>)}</select></label>
+      <label>{en ? "Currency" : "واحد پول"}<select disabled={Boolean(transactionCounts[editing || ""])} value={accountCurrency} onChange={event => setAccountCurrency(event.target.value)}>{[...new Set([currency, "IRR", "USD", "EUR", "GBP", "TRY", "AED", "IQD"])].map(value => <option key={value} value={value}>{value}</option>)}</select>{Boolean(transactionCounts[editing || ""])&&<small>{en?"Currency is locked because this account has transactions.":"به‌دلیل وجود تراکنش، تغییر واحد پول این حساب غیرفعال است."}</small>}</label>
       <label>{en ? "Opening balance" : "موجودی افتتاحیه"}<input required inputMode="decimal" value={openingBalance} onChange={event => setOpeningBalance(event.target.value.replace(/[^0-9.]/g, ""))}/></label>
       <label>{en ? "Opening date (transactions from this date are included)" : "تاریخ افتتاحیه (تراکنش‌های این تاریخ به بعد محاسبه می‌شوند)"}<input required type="date" value={openingDate} onChange={event => setOpeningDate(event.target.value)}/></label>
       <div className="nf-modal-actions"><button type="button" className="nf-quiet" onClick={() => setOpen(false)}>{en ? "Cancel" : "انصراف"}</button><button type="submit" className="nf-primary">{en ? "Save account" : "ذخیره حساب"}</button></div>
