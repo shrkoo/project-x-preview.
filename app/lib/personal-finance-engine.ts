@@ -417,3 +417,133 @@ export function buildAnonymousModelContext(input: {
   periodEnd?: string;
   monthlyBudget?: number;
   categoryBudgets?: Record<string, number>;
+}) {
+  if (!input.consent) return null;
+  const accountsById = new Map(input.analysis.ledger.accounts.map(account => [account.id, account]));
+  const records = (Array.isArray(input.transactions) ? input.transactions : []).filter(item => {
+    const account = item?.accountId ? accountsById.get(item.accountId) : undefined;
+    return !!account && account.currency === item.currency && validDate(item.date) && item.date <= input.asOfDate && amount(item.amount) > 0;
+  });
+  const currencyTotals = new Map<string,{income:number;expenses:number;transactionCount:number}>();
+  const monthly = new Map<string,{currency:string;month:string;income:number;expenses:number;transactionCount:number}>();
+  const categories = new Map<string,{currency:string;category:string;amount:number;count:number}>();
+  for (const item of records) {
+    const currency = item.currency;
+    const value = amount(item.amount);
+    const totals = currencyTotals.get(currency) || {income:0,expenses:0,transactionCount:0};
+    if (item.type === "income") totals.income += value;
+    else totals.expenses += value;
+    totals.transactionCount += 1;
+    currencyTotals.set(currency,totals);
+    const monthKey = currency + "|" + item.date.slice(0,7);
+    const month = monthly.get(monthKey) || {currency,month:item.date.slice(0,7),income:0,expenses:0,transactionCount:0};
+    if (item.type === "income") month.income += value;
+    else month.expenses += value;
+    month.transactionCount += 1;
+    monthly.set(monthKey,month);
+    if (item.type === "expense") {
+      const category = String(item.category || "Other").slice(0,40);
+      const categoryKey = currency + "|" + category;
+      const total = categories.get(categoryKey) || {currency,category,amount:0,count:0};
+      total.amount += value;
+      total.count += 1;
+      categories.set(categoryKey,total);
+    }
+  }
+  const allTimeTotalsByCurrency = Object.fromEntries([...currencyTotals.entries()].map(([currency,value])=>[currency,{
+    income:Math.round(value.income*100)/100,expenses:Math.round(value.expenses*100)/100,
+    net:Math.round((value.income-value.expenses)*100)/100,transactionCount:value.transactionCount
+  }]));
+  const historicalMonthlySummary = [...monthly.values()].sort((a,b)=>a.month.localeCompare(b.month)||a.currency.localeCompare(b.currency)).map(item=>({
+    currency:item.currency,month:item.month,income:Math.round(item.income*100)/100,
+    expenses:Math.round(item.expenses*100)/100,net:Math.round((item.income-item.expenses)*100)/100,
+    transactionCount:item.transactionCount
+  }));
+  const categoriesByCurrency = new Map<string,Array<{currency:string;category:string;amount:number;count:number}>>();
+  for (const item of categories.values()) {
+    const group = categoriesByCurrency.get(item.currency) || [];
+    group.push(item);
+    categoriesByCurrency.set(item.currency,group);
+  }
+  const historicalCategorySummary = [...categoriesByCurrency.entries()].flatMap(([currency,items])=>items.sort((a,b)=>b.amount-a.amount).slice(0,10).map(item=>({
+    currency,category:item.category,amount:Math.round(item.amount*100)/100,count:item.count
+  })));
+  const expensesByCurrency = new Map<string,PersonalTransactionRecord[]>();
+  for (const item of records.filter(record=>record.type==="expense")) {
+    const group = expensesByCurrency.get(item.currency) || [];
+    group.push(item);
+    expensesByCurrency.set(item.currency,group);
+  }
+  const largestExpenses = [...expensesByCurrency.entries()].flatMap(([currency,items])=>items.sort((a,b)=>amount(b.amount)-amount(a.amount)).slice(0,10).map(item=>({
+    currency,date:item.date,amount:amount(item.amount),category:String(item.category||"Other").slice(0,40)
+  })));
+  const currentPeriodTotalsByCurrency = {
+    [input.currency]:{
+      income:input.analysis.currentMonth.income,
+      expenses:input.analysis.currentMonth.expenses,
+      net:input.analysis.currentMonth.net
+    }
+  };
+  const recurringIncomeCandidates = input.analysis.recurringIncomeCandidates.map(item=>({
+    category:item.category,occurrences:item.occurrences,typicalIntervalDays:item.typicalIntervalDays,typicalAmount:item.typicalAmount
+  }));
+  const recurringExpenseCandidates = input.analysis.subscriptions.map(item=>({
+    category:item.category,occurrences:item.occurrences,typicalAmount:item.typicalAmount,estimatedMonthlyCost:item.estimatedMonthlyCost
+  }));
+  return {
+    accountType:"personal",
+    currency:input.currency,
+    period:{asOfDate:input.asOfDate,start:input.periodStart||null,end:input.periodEnd||null},
+    dataAvailability:{syncStatus:input.syncStatus||"unknown",validTransactionCount:records.length,allTimeRecordCount:records.length,trackedAccountCount:input.analysis.dataCoverage.accountCount},
+    totalsScope:"all_available_history",
+    totalsByCurrency:allTimeTotalsByCurrency,
+    currentPeriodTotalsByCurrency,
+    monthTotals:input.analysis.currentMonth,
+    monthComparison:input.analysis.previousComparable,
+    historicalMonthlySummary,
+    historicalCategorySummary,
+    largestExpenses,
+    dailyPulse:input.analysis.dailyPulse,
+    categories:input.analysis.topCategories.slice(0,8),
+    accountBalances:input.analysis.ledger.accounts.map(account=>({balance:account.balance,currency:account.currency,type:account.type})),
+    upcomingPayments:{
+      count:input.analysis.upcomingCommitments.filter(item=>item.kind!=="receivable").length,
+      total:input.analysis.upcomingCommitmentsTotal,
+      receivablesCount:input.analysis.upcomingCommitments.filter(item=>item.kind==="receivable").length,
+      receivablesTotal:input.analysis.upcomingReceivablesTotal,
+      warningCount:input.analysis.upcomingWarnings.length,
+      dueDates:input.analysis.upcomingCommitments.filter(item=>item.kind!=="receivable").map(item=>({dueDate:item.dueDate,amount:item.amount,currency:item.currency||input.currency})),
+      receivableDueDates:input.analysis.upcomingCommitments.filter(item=>item.kind==="receivable").map(item=>({dueDate:item.dueDate,amount:item.amount,currency:item.currency||input.currency}))
+    },
+    estimatedRemainingExpense:input.analysis.estimatedRemainingExpense,
+    projectedMonthExpense:input.analysis.projectedMonthExpense,
+    projectedAccountBalances:input.analysis.projectedAccountBalances.map(account=>({currency:account.currency,currentBalance:account.currentBalance,expectedRemainingExpense:account.expectedRemainingExpense,projectedBalance:account.projectedBalance})),
+    recordedCreditLiabilities:input.analysis.recordedCreditLiabilities,
+    upcomingDebtAndInstallments:input.analysis.upcomingDebtAndInstallments,
+    savingsCapacity:input.analysis.savingsCapacity,
+    savingsGoal:input.analysis.savingsGoal,
+    savingsCoach:input.analysis.savingsCoach,
+    budgetStatus:input.monthlyBudget&&input.monthlyBudget>0?{
+      monthlyLimit:input.monthlyBudget,spent:input.analysis.currentMonth.expenses,
+      remaining:Math.max(0,input.monthlyBudget-input.analysis.currentMonth.expenses),
+      usedPercent:Math.round(input.analysis.currentMonth.expenses/input.monthlyBudget*1000)/10,
+      categories:input.analysis.topCategories.slice(0,8).map(item=>({category:item.category,spent:item.amount,limit:Number(input.categoryBudgets?.[item.category])||null}))
+    }:null,
+    personalInsights:{
+      dailyPulse:input.analysis.dailyPulse,
+      previousComparable:input.analysis.previousComparable,
+      recurringIncomeCandidates,
+      recurringExpenseCandidates,
+      unusualExpenseCount:input.analysis.unusualExpenses.length,
+      possibleDuplicateCount:input.analysis.possibleDuplicates.length,
+      upcomingWarningCount:input.analysis.upcomingWarnings.length
+    },
+    recurringIncomeCandidates,
+    recurringExpenseCandidates,
+    unusualExpenseCount:input.analysis.unusualExpenses.length,
+    possibleDuplicateCount:input.analysis.possibleDuplicates.length,
+    transactions:records.filter(item=>item.currency===input.currency).slice(-120).map(item=>({
+      date:item.date,type:item.type,amount:amount(item.amount),category:String(item.category||"Other").slice(0,40)
+    }))
+  };
+}
