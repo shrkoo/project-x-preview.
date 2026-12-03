@@ -459,7 +459,7 @@ export default {
    }
    if(path==="/finance/ledger" && (request.method==="GET"||request.method==="PUT")) {
     const authorization=request.headers.get("Authorization")||"";
-    if(!/^Bearer\\s+/i.test(authorization)) return fail("برای همگام‌سازی دفتر مالی وارد حساب شو.",401);
+    if(!/^Bearer\s+/i.test(authorization)) return fail("برای همگام‌سازی دفتر مالی وارد حساب شو.",401);
     let authResponse;
     try { authResponse=await fetch("https://project-x-api.projectx-novyratam.workers.dev/auth/me",{headers:{Authorization:authorization}}); }
     catch { return fail("سرویس احراز هویت برای همگام‌سازی در دسترس نیست.",503); }
