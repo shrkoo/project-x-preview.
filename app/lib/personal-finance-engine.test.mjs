@@ -70,6 +70,11 @@ test("deterministic insights cover comparisons, anomalies, subscriptions, upcomi
   assert.equal(result.currentMonth.income,3000);
   assert.equal(result.dailyPulse.todayExpenses,0);
   assert.equal(result.dailyPulse.yesterdayExpenses,500);
+  assert.equal(result.savingsCoach.monthlySurplus,result.savingsCapacity);
+  assert.equal(result.savingsCoach.status,"on_track");
+  assert.equal(result.projectedAccountBalances.length,1);
+  assert.ok(result.projectedAccountBalances[0].projectedBalance<result.projectedAccountBalances[0].currentBalance);
+  assert.equal(result.upcomingReceivablesTotal,0);
   assert.ok(result.currentMonth.expenses>=600);
   assert.ok(result.topCategories[0].amount>=600);
   assert.equal(result.upcomingCommitments.length,1);
