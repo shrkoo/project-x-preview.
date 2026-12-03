@@ -160,3 +160,11 @@ test("assistant toolbar follows copy, like, dislike, speak, share order", () => 
   const share = component.indexOf('data-assistant-action="share"');
   assert.ok(copy < like && like < dislike && dislike < speak && speak < share);
 });
+
+test("backend system prompt forbids echoing the user's question and requires a labeled sample analysis when amounts are absent", async () => {
+  const worker = await readFile(new URL("../../workers/api/index.js", import.meta.url), "utf8");
+  assert.match(worker, /Never repeat, quote or paraphrase the user's question/);
+  assert.match(worker, /clearly labeled hypothetical worked example/);
+  assert.match(worker, /balanced debit\/credit journal-entry proposal/);
+  assert.match(worker, /ask two focused follow-up questions/);
+});
