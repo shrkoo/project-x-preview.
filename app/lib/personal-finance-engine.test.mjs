@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   toLatinDigits, parseBankSmsDetailed, matchBankSmsAccount,
   calculatePersonalAccountBalances, isDuplicatePersonalTransaction,
-  analyzePersonalFinance, classifyPersonalCategory, parseReceiptText, parseNaturalLanguagePersonalTransaction
+  analyzePersonalFinance, classifyPersonalCategory, parseReceiptText, parseNaturalLanguagePersonalTransaction, collectPersonalFinanceChanges
 } from "./personal-finance-engine.ts";
 
 test("normalizes Persian and Arabic digits without changing surrounding text", () => {
@@ -86,4 +86,16 @@ test("natural-language expense extraction normalizes amount and date determinist
   assert.equal(parsed.amount, 200000);
   assert.equal(parsed.date, "2026-12-03");
   assert.equal(parsed.accountId, "a");
+});
+
+test("incremental pulse compares only new, updated and removed transactions", () => {
+  const initial = collectPersonalFinanceChanges([{id:"a",updatedAt:"2026-12-01T10:00:00Z"}], null);
+  assert.equal(initial.baseline, true);
+  const delta = collectPersonalFinanceChanges([
+    {id:"a",updatedAt:"2026-12-02T10:00:00Z"},
+    {id:"b",updatedAt:"2026-12-02T11:00:00Z"}
+  ], initial.nextCursor);
+  assert.equal(delta.baseline, false);
+  assert.deepEqual(delta.newTransactions.map(item=>item.id), ["b"]);
+  assert.deepEqual(delta.updatedTransactions.map(item=>item.id), ["a"]);
 });
