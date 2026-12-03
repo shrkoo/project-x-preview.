@@ -186,3 +186,12 @@ test("voice conversation has a full-screen orb, microphone, text entry and two-m
   assert.match(component, /createAnalyser\(\)/);
   assert.match(component, /getByteTimeDomainData/);
 });
+
+test("personal financial data stays local until explicit consent and is anonymized before AI use", () => {
+  assert.match(component, /if \(props\.accountType === "personal" && !financialDataConsent\)/);
+  assert.match(component, /buildAnonymousModelContext/);
+  assert.match(component, /financialDataConsent/);
+  assert.match(component, /nva-finance-consent/);
+  assert.match(component, /Allow anonymized personal-finance summaries/);
+  assert.match(component, /inputSource/);
+});
