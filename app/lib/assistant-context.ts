@@ -89,7 +89,7 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
       ...(typeof item.currency === "string" ? { currency: item.currency.slice(0, 12) } : {}),
       ...(Number.isFinite(Number(item.openingBalance)) ? { openingBalance: Number(item.openingBalance) } : {})
     }));
-  const accountRefs = new Map(accounts.map((item, index) => [item.name, "account-" + (index + 1)]));
+  const accountRefs = new Map<string, string>(accounts.map((item, index) => [item.name, "account-" + (index + 1)] as const));
   const safeAccounts = accounts.map((item, index) => ({
     reference: "account-" + (index + 1),
     balance: item.balance,
@@ -137,7 +137,7 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
     items: cleanItems, accounts, periodStart, periodEnd, currency: input.currency,
     asOfDate: validDate(input.asOfDate) ? input.asOfDate : new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
   }) : null;
-  const accountIdByName = new Map(accounts.map(item => [item.name, item.id]));
+  const accountIdByName = new Map<string, string>(accounts.map(item => [item.name, item.id] as const));
   const engineAccounts = (input.accounts || []).filter(item => item && item.id).map(item => ({
     id: String(item.id), name: item.name, bankName: item.bankName, openingBalance: Number(item.openingBalance) || 0,
     createdAt: item.createdAt || "1970-01-01T00:00:00.000Z", currency: item.currency || input.currency,
@@ -189,7 +189,7 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
       totalTrackedBalance: rawInsights.accounts.totalTrackedBalance,
       totalTrackedBalancesByCurrency: rawInsights.accounts.totalTrackedBalancesByCurrency,
       balances: rawInsights.accounts.balances.map(item => ({ reference: accountRefs.get(item.name) || "account-unmapped", balance: item.balance, type: item.type, currency: item.currency })),
-      liabilities: rawInsights.accounts.liabilities,
+      liabilities: { creditCardDebt: rawInsights.accounts.liabilities.creditCardDebt, creditCardDebtByCurrency: rawInsights.accounts.liabilities.creditCardDebtByCurrency, creditAccounts: rawInsights.accounts.liabilities.creditAccounts.map(item => ({ currency: item.currency, outstanding: item.outstanding })) },
       liquidity: rawInsights.accounts.liquidity,
       balanceDefinition: rawInsights.accounts.balanceDefinition
     }
