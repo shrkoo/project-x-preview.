@@ -60,10 +60,13 @@ test("assistant context ignores invalid records and normalizes malformed balance
 test("assistant context excludes internal IDs and personal notes", () => {
   const context = buildAssistantFinanceContext({
     accountType: "business", currency: "USD",
-    items: [{ kind: "expense", amount: 20, date: "2026-12-01", title: "Supplies", category: "Office", note: "private detail", id: "internal-id" }],
-    accounts: [], now: new Date(2026, 11, 1, 12)
+    items: [{ kind: "expense", amount: 20, date: "2026-12-01", title: "Supplies", category: "Office", note: "private detail", id: "internal-id", accountId: "private-account-id", fromAccountId: "private-from-id" }],
+    accounts: [{ id: "private-account-id", name: "Bank", balance: 100, type: "bank", currency: "USD", last4: "1234" }], now: new Date(2026, 11, 1, 12)
   });
   assert.equal(context.includes("internal-id"), false);
+  assert.equal(context.includes("private-account-id"), false);
+  assert.equal(context.includes("private-from-id"), false);
+  assert.equal(context.includes("1234"), false);
   assert.equal(context.includes("private detail"), false);
 });
 
