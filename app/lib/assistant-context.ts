@@ -1,3 +1,4 @@
+import { buildPersonalFinanceInsights } from "./personal-finance-insights.ts";
 export type AssistantTransaction = {
   title?: string;
   category?: string;
@@ -90,6 +91,13 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
       transactionCount: cleanItems.length
     },
     accounts,
+    personalInsights: input.accountType === "personal" ? buildPersonalFinanceInsights({
+      items: cleanItems,
+      accounts,
+      periodStart,
+      periodEnd,
+      asOfDate: validDate(input.asOfDate) ? input.asOfDate : new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
+    }) : null,
     recentTransactions: cleanItems.slice(0, maxTransactions),
     includedRecentTransactionCount: Math.min(cleanItems.length, maxTransactions),
     omittedTransactionCount: Math.max(0, cleanItems.length - maxTransactions)
