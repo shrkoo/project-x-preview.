@@ -27,6 +27,7 @@ type AssistantContextInput = {
   asOfDate?: string;
   calendar?: string;
   dateFormat?: string;
+  syncStatus?: "syncing" | "synced" | "offline" | "conflict" | "error";
 };
 function validDate(value: unknown): value is string {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -139,7 +140,8 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
     dataAvailability: {
       source: "User-entered personal records in Homa AI",
       bankConnections: false,
-      cloudSync: true,
+      cloudSync: input.syncStatus === "synced",
+      syncStatus: input.syncStatus || "unknown",
       completeHistoryGuaranteed: false,
       omittedRecentTransactionCount: Math.max(0, cleanItems.length - maxTransactions)
     },
