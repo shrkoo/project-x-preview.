@@ -153,3 +153,22 @@ test("personal assistant context includes deterministic insights without mixing 
   }));
   assert.equal(business.personalInsights, null);
 });
+
+
+test("assistant context keeps currencies separate and summarizes the full history by month and category", () => {
+  const context = JSON.parse(buildAssistantFinanceContext({
+    accountType: "personal", currency: "USD", now: new Date("2026-12-10T12:00:00Z"),
+    items: [
+      { kind: "income", amount: 1000, currency: "USD", date: "2026-11-02", category: "Salary" },
+      { kind: "expense", amount: 300, currency: "USD", date: "2026-11-03", category: "Food" },
+      { kind: "expense", amount: 900, currency: "EUR", date: "2026-11-04", category: "Rent" },
+      { kind: "expense", amount: 100, currency: "USD", date: "2026-12-01", category: "Food" }
+    ], accounts: []
+  }));
+  assert.equal(context.totals.recordedIncome, 1000);
+  assert.equal(context.totals.recordedExpenses, 400);
+  assert.equal(context.totalsByCurrency.EUR.expense, 900);
+  assert.equal(context.historicalMonthlySummary.length, 3);
+  assert.equal(context.historicalCategorySummary.find(item => item.currency === "EUR").expense, 900);
+  assert.doesNotThrow(() => JSON.parse(JSON.stringify(context)));
+});
