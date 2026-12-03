@@ -1149,7 +1149,8 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
      }
     }
     if(path==="/finance/ledger" && request.method==="GET") {
-     const workspace=await db.prepare("SELECT id,currency FROM workspaces WHERE owner_id=? AND type='personal' LIMIT 1").bind(user.id).first();
+     const requestedWorkspaceId=url.searchParams.get("workspaceId");
+     const workspace=requestedWorkspaceId?await db.prepare("SELECT id,currency FROM workspaces WHERE id=? AND owner_id=? AND type='personal'").bind(requestedWorkspaceId,user.id).first():await db.prepare("SELECT id,currency FROM workspaces WHERE owner_id=? AND type='personal' ORDER BY created_at DESC LIMIT 1").bind(user.id).first();
      if(!workspace) return json({accounts:[],transactions:[],deletedAccountIds:[],deletedTransactionIds:[],revision:1});
      const row=await db.prepare("SELECT revision,data_json FROM personal_ledger_snapshots WHERE workspace_id=? AND owner_id=?").bind(workspace.id,user.id).first();
      let data={accounts:[],transactions:[],deletedAccountIds:[],deletedTransactionIds:[]};
@@ -1165,7 +1166,8 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
     if(path==="/finance/ledger" && request.method==="PUT") {
      const body=await readBody(request)||{};
      if(!Array.isArray(body.accounts)||!Array.isArray(body.transactions)||body.accounts.length>500||body.transactions.length>5000) return fail("اطلاعات دفتر مالی معتبر نیست.",400);
-     const workspace=await db.prepare("SELECT id,currency FROM workspaces WHERE owner_id=? AND type='personal' LIMIT 1").bind(user.id).first();
+     const requestedWorkspaceId=String(body.workspaceId||"");
+     const workspace=requestedWorkspaceId?await db.prepare("SELECT id,currency FROM workspaces WHERE id=? AND owner_id=? AND type='personal'").bind(requestedWorkspaceId,user.id).first():await db.prepare("SELECT id,currency FROM workspaces WHERE owner_id=? AND type='personal' ORDER BY created_at DESC LIMIT 1").bind(user.id).first();
      if(!workspace) return fail("فضای مالی شخصی پیدا نشد.",404);
      const current=await db.prepare("SELECT revision,data_json FROM personal_ledger_snapshots WHERE workspace_id=? AND owner_id=?").bind(workspace.id,user.id).first();
      const currentRevision=Number(current?.revision)||1;
