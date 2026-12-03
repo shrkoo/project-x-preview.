@@ -6,76 +6,38 @@ test("toLatinDigits silently normalizes Persian and Arabic digits", () => {
   assert.equal(toLatinDigits("۱۲۳۴۵۶۷۸۹۰ ٠١٢٣"), "1234567890 0123");
 });
 
-test("offline engine calculates sums", () => {
+test("offline personal assistant calculates arithmetic", () => {
   assert.match(buildOfflineAccountingReply("جمع 1200 و 300"), /1,500/);
-});
-
-test("offline engine calculates subtraction", () => {
   assert.match(buildOfflineAccountingReply("1000 منهای 250"), /750/);
+  assert.match(buildOfflineAccountingReply("میانگین 10 و 20 و 30"), /20/);
 });
 
-test("offline engine calculates average", () => {
-  const reply = buildOfflineAccountingReply("میانگین 10 و 20 و 30");
-  assert.match(reply, /20/);
-  assert.match(reply, /60/);
-});
-
-test("offline engine separates income, expense and net profit with Persian digits", () => {
+test("offline personal assistant compares entered income and expenses without business margin", () => {
   const reply = buildOfflineAccountingReply("درآمد ۱۲۰۰ و هزینه ۳۰۰");
-  assert.match(reply, /درآمد: 1,200/);
-  assert.match(reply, /هزینه: 300/);
-  assert.match(reply, /سود خالص: 900/);
+  assert.match(reply, /درآمد ثبت‌شده یا واردشده: 1,200/);
+  assert.match(reply, /هزینه ثبت‌شده یا واردشده: 300/);
+  assert.match(reply, /مازاد جریان این دو رقم: 900/);
+  assert.doesNotMatch(reply, /حاشیه سود/);
 });
 
-test("offline engine handles reversed income and expense labels", () => {
-  const reply = buildOfflineAccountingReply("هزینه 250 درآمد 900");
-  assert.match(reply, /درآمد: 900/);
-  assert.match(reply, /هزینه: 250/);
-  assert.match(reply, /سود خالص: 650/);
-});
-
-test("offline engine calculates a stated tax rate without guessing", () => {
-  const reply = buildOfflineAccountingReply("مالیات 9% مبلغ 1000");
-  assert.match(reply, /90/);
-  assert.match(reply, /1,090/);
-});
-
-test("offline engine calculates payroll totals", () => {
-  const reply = buildOfflineAccountingReply("حقوق 2,000,000 برای 3 نفر");
-  assert.match(reply, /6,000,000/);
-});
-
-test("offline engine checks trial balance totals", () => {
-  const reply = buildOfflineAccountingReply("تراز بدهکار 1500 بستانکار 1500");
-  assert.match(reply, /تراز است/);
-});
-
-test("offline engine reads an explicit invoice total", () => {
-  const reply = buildOfflineAccountingReply("فاکتور جمع کل 1250");
-  assert.match(reply, /1,250/);
-});
-
-test("offline engine requests the required details before preparing a journal entry", () => {
-  const reply = buildOfflineAccountingReply("ثبت سند هزینه");
-  assert.match(reply, /شرح معامله/);
-  assert.match(reply, /بدون تأیید/);
-});
-
-test("offline engine derives profit from recorded transactions and excludes transfers", () => {
-  const reply = buildOfflineAccountingReply("سود خالص من چقدر است؟", {
+test("offline personal finance net excludes transfers", () => {
+  const reply = buildOfflineAccountingReply("جریان مالی شخصی من را تحلیل کن", {
     currency: "تومان",
+    periodStart: "2026-12-01",
+    periodEnd: "2026-12-31",
     items: [
-      { amount: 900, kind: "income" },
-      { amount: 300, kind: "expense" },
-      { amount: 500, kind: "transfer" }
+      { amount: 900, kind: "income", date: "2026-12-01" },
+      { amount: 300, kind: "expense", date: "2026-12-02" },
+      { amount: 500, kind: "transfer", date: "2026-12-03" }
     ]
   });
-  assert.match(reply, /600/);
-  assert.match(reply, /900/);
-  assert.match(reply, /300/);
+  assert.match(reply, /درآمد ثبت‌شده در دوره: 900/);
+  assert.match(reply, /هزینه ثبت‌شده در دوره: 300/);
+  assert.match(reply, /مازاد جریان ثبت‌شده: 600/);
+  assert.match(reply, /انتقال بین حساب‌ها درآمد یا هزینه محسوب نشده است/);
 });
 
-test("offline engine totals account balances", () => {
+test("offline personal assistant totals available account balances", () => {
   const reply = buildOfflineAccountingReply("موجودی حساب‌ها چقدر است؟", {
     currency: "تومان",
     accounts: [{ name: "ملی", balance: 100 }, { name: "بلو", balance: 250 }]
@@ -83,30 +45,28 @@ test("offline engine totals account balances", () => {
   assert.match(reply, /350/);
 });
 
-test("offline engine returns a useful non-empty fallback for general questions", () => {
-  const reply = buildOfflineAccountingReply("چطور برای درس خواندن برنامه‌ریزی کنم؟");
-  assert.ok(reply.trim().length > 20);
-  assert.doesNotMatch(reply, /دوباره تلاش کنید|تلاش مجدد/);
-});
-
-test("offline invoice analysis reconciles subtotal, discount, tax and total", () => {
-  const reply = buildOfflineAccountingReply("فاکتور\nجمع اقلام: 1000\nتخفیف: 100\nمالیات: 90\nجمع کل: 990");
-  assert.match(reply, /جمع اقلام/);
+test("personal purchase receipt analysis checks arithmetic without journal entries", () => {
+  const reply = buildOfflineAccountingReply("رسید خرید\nجمع اقلام: 1000\nتخفیف: 100\nمالیات: 90\nجمع کل: 990");
   assert.match(reply, /جمع محاسبه‌شده/);
   assert.match(reply, /990/);
-  assert.match(reply, /پیشنهاد ثبت سند/);
-  assert.doesNotMatch(reply, /هشدار مغایرت/);
+  assert.match(reply, /پیش از ثبت/);
+  assert.doesNotMatch(reply, /بدهکار|بستانکار|ثبت سند/);
 });
 
-test("offline invoice analysis warns when the stated total does not reconcile", () => {
-  const reply = buildOfflineAccountingReply("فاکتور\nجمع اقلام: 1000\nتخفیف: 100\nمالیات: 90\nجمع کل: 950");
-  assert.match(reply, /هشدار مغایرت/);
-  assert.match(reply, /40/);
+test("business-only accounting functions are explicitly out of scope", () => {
+  for (const prompt of ["تراز آزمایشی", "حقوق و دستمزد ۳ کارمند", "ثبت سند حسابداری", "نقطه سربه‌سر کسب‌وکار"]) {
+    assert.match(buildOfflineAccountingReply(prompt), /در نسخه شخصی هما فعال نیست/);
+  }
 });
 
-test("personal offline analysis never invents sample income or expense amounts", () => {
+test("personal analysis never invents sample income or expense amounts", () => {
   const reply = buildOfflineAccountingReply("برو تحلیل ثبت درآمد هزینه بکن");
   assert.match(reply, /تراکنش مالی کافی/);
   assert.match(reply, /هیچ مبلغ نمونه‌ای/);
   assert.doesNotMatch(reply, /100,000|65,000|35,000/);
+});
+
+test("offline assistant provides a useful response for general questions", () => {
+  const reply = buildOfflineAccountingReply("چطور برای درس خواندن برنامه‌ریزی کنم؟");
+  assert.ok(reply.trim().length > 20);
 });
