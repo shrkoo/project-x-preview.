@@ -189,5 +189,5 @@ test("assistant context includes scheduled recurring items and due commitments s
   assert.equal(context.commitments[0].amount, 50);
   assert.equal(context.dataAvailability.recurringItemCount, 1);
   assert.equal(context.dataAvailability.commitmentCount, 1);
-  assert.equal(context.recentTransactions[0].note, "Weekly shopping");
+  assert.equal(context.recentTransactions[0].note, undefined);
 });
