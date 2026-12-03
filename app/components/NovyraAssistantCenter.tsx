@@ -1079,10 +1079,32 @@ export default function NovyraAssistantCenter(props: Props) {
       };
       await audio.play();
     } catch {
-      if (speechSessionRef.current === session) {
-        setSpeakingMessageId(null);
-        setError(en ? "No compatible speech service is available." : "سرویس صدای سازگار در دسترس نیست.");
+      if (speechSessionRef.current !== session) return;
+      const speech = typeof window !== "undefined" && "speechSynthesis" in window ? window.speechSynthesis : null;
+      if (speech && typeof SpeechSynthesisUtterance !== "undefined") {
+        const fallbackSession = speechSessionRef.current + 1;
+        speechSessionRef.current = fallbackSession;
+        speech.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = speechLocale;
+        utterance.rate = 1;
+        utterance.pitch = 1;
+        setSpeakingMessageId(messageId);
+        utterance.onend = () => {
+          if (speechSessionRef.current !== fallbackSession) return;
+          setSpeakingMessageId(current => current === messageId ? null : current);
+          if (voiceTurnRef.current) window.setTimeout(() => { if (voiceTurnRef.current) startDictation(); }, 300);
+        };
+        utterance.onerror = () => {
+          if (speechSessionRef.current !== fallbackSession) return;
+          setSpeakingMessageId(null);
+          setError(en ? "Speech is not available for this language on this device." : "صدای این زبان روی دستگاه در دسترس نیست.");
+        };
+        speech.speak(utterance);
+        return;
       }
+      setSpeakingMessageId(null);
+      setError(en ? "No compatible speech service is available." : "سرویس صدای سازگار در دسترس نیست.");
     }
   }
 
