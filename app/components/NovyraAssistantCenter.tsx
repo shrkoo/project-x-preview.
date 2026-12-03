@@ -494,8 +494,9 @@ export default function NovyraAssistantCenter(props: Props) {
     }
     return null;
   }
-  function deepVerificationNote(temporaryConsent = false): string {
-    if (!deepThinking || (!financialDataConsent && !temporaryConsent) || props.accountType !== "personal") return "";
+  function deepVerificationNote(): string {
+    const hasPersonalizationConsent = temporaryMode ? temporaryPersonalized : financialDataConsent;
+    if (!deepThinking || !hasPersonalizationConsent || props.accountType !== "personal") return "";
     const valid = props.items.filter(item => item && (item.kind === "income" || item.kind === "expense") && Number.isFinite(Number(item.amount)) && Number(item.amount) > 0);
     const first = valid.reduce((sum, item) => ({ income: sum.income + (item.kind === "income" ? Number(item.amount) : 0), expense: sum.expense + (item.kind === "expense" ? Number(item.amount) : 0) }), { income: 0, expense: 0 });
     let income = 0, expense = 0;
@@ -843,7 +844,7 @@ export default function NovyraAssistantCenter(props: Props) {
     const timeout = window.setTimeout(() => requestController.abort(), 30000);
     let reply = "";
     let usage: number | null = null;
-    const deepNote = deepVerificationNote(temporaryPersonalized);
+    const deepNote = deepVerificationNote();
     try {
       const localPersonalReply = temporaryPersonalized ? buildPersonalDataReply(prompt) : null;
       if (localPersonalReply) {
@@ -860,7 +861,7 @@ export default function NovyraAssistantCenter(props: Props) {
         body: JSON.stringify({
           messages: temporaryRequestMessages,
           ...(temporaryPersonalized ? { financialContext: getFinancialContext(true) } : {}),
-          assistantStyle: deepThinking ? "detailed" : assistantStyle,
+          assistantStyle: deepThinking ? "detailed" : temporaryPersonalized ? assistantStyle : "balanced",
           ...(sendAttachments.length ? { attachments: sendAttachments.map(({ name, mime, dataUrl, text }) => ({ name, mime, dataUrl, text })) } : {}),
           temporary: true
         }),
