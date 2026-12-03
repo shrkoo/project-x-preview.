@@ -213,12 +213,12 @@ function dayGroup(timestamp: number, now: Date) {
   return "older";
 }
 
-function summarizeToday(items: AssistantTransaction[], accounts: AssistantAccount[], en: boolean, currency: string, periodStart: string, periodEnd: string) {
+function summarizeToday(items: AssistantTransaction[], accounts: AssistantAccount[], en: boolean, currency: string, periodStart: string, periodEnd: string, asOfDate: string) {
   let context: any = {};
   try {
     context = JSON.parse(buildAssistantFinanceContext({
       accountType: "personal", currency, items, accounts,
-      periodStart, periodEnd, asOfDate: new Date().toISOString().slice(0, 10)
+      periodStart, periodEnd, asOfDate
     }));
   } catch { context = {}; }
   const income = Number(context.totals?.currentPeriodIncome || 0);
@@ -256,7 +256,7 @@ function summarizeToday(items: AssistantTransaction[], accounts: AssistantAccoun
 }
 
 export default function NovyraAssistantCenter(props: Props) {
-  const en = false;
+  const en = props.language === "en" || props.language.toLowerCase().startsWith("en-");
   const actions = en ? enActions : faActions;
   const copy = en ? {
     title: "Homa AI assistant", subtitle: "A clearer view of your money, one question at a time.",
@@ -403,7 +403,7 @@ export default function NovyraAssistantCenter(props: Props) {
       setMessageFeedback(saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {});
     } catch { setMessageFeedback({}); }
   }, [feedbackStorageKey]);
-  const financeSummary = useMemo(() => summarizeToday(props.items, props.accounts, en, props.currency, props.periodStart, props.periodEnd), [props.items, props.accounts, en, props.currency, props.periodStart, props.periodEnd]);
+  const financeSummary = useMemo(() => summarizeToday(props.items, props.accounts, en, props.currency, props.periodStart, props.periodEnd, props.asOfDate), [props.items, props.accounts, en, props.currency, props.periodStart, props.periodEnd, props.asOfDate]);
   async function animateDeepStages() {
     const stages = ["در حال تفکر", "در حال بررسی اعداد", "در حال مقایسه درآمد و هزینه", "در حال تدوین پیشنهاد"];
     for (const stage of stages) { setDeepStage(stage); await new Promise(resolve => window.setTimeout(resolve, 190)); }
