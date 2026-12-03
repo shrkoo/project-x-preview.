@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   ArrowLeft, ArrowRight, BookOpen, ChartNoAxesCombined, ClipboardList, Copy, Check, FileText,
   History, MessageCircle, MessageCircleDashed, Plus, ReceiptText, Search, Send, ShieldCheck, Sparkles, Camera, Image as ImageIcon, ThumbsUp, ThumbsDown, Share2,
-  TrendingDown, Wallet, X, Pencil, Trash2, Paperclip, Mic
+  TrendingDown, Wallet, X, Pencil, Trash2, Paperclip, Mic,
   Menu, Settings, FolderPlus, Folder, SlidersHorizontal, Download, Radio, Gauge, Square, Home
 } from "lucide-react";
 import { apiRequest } from "../lib/api";
@@ -1000,11 +1000,6 @@ export default function NovyraAssistantCenter(props: Props) {
     else setError("کپی متن در این مرورگر ممکن نشد.");
   }
 
-  useEffect(() => {
-    const speechWindow = window as Window & { SpeechRecognition?: new () => any; webkitSpeechRecognition?: new () => any };
-    setMicrophoneAvailable(Boolean(speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition));
-  }, []);
-
   function endVoiceMode() {
     stopDictation();
     mediaStreamRef.current?.getTracks().forEach(track => track.stop());
@@ -1125,7 +1120,7 @@ export default function NovyraAssistantCenter(props: Props) {
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 button{cursor:pointer!important}
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-attach-menu,.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-drawer{background:#17181b!important}
 .nva-voice-listening{font:600 19px/1.8 Vazirmatn,sans-serif;color:#fff}
-.nv-finance.nv-assistant-active .nva-deep-inline{width:38px;height:38px;border:1px solid #343943;border-radius:50%;background:#17191e;color:#a8b4c6;display:grid;place-items:center}
+.nv-finance.nv-assistant-active .nva-deep-inline{width:44px;height:44px;min-width:44px;min-height:44px;border:1px solid #343943;border-radius:50%;background:#17191e;color:#a8b4c6;display:grid;place-items:center}
 .nv-finance.nv-assistant-active .nva-deep-inline.is-active{background:#173d79;color:#4DA3FF;border-color:#3B8FDD}
 .nv-finance.nv-assistant-active .nva-deep-stage{width:100%;padding:4px 12px;color:#9bbfff;font:12px/1.8 Vazirmatn,sans-serif;text-align:right}
 .nv-finance.nv-assistant-active .nva-ocr-preview{display:block;max-width:180px;color:#aab3c0;font-size:10px;white-space:normal;overflow:hidden}
@@ -1140,6 +1135,12 @@ export default function NovyraAssistantCenter(props: Props) {
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-mobile-topbar>.nva-header-left-actions .nva-temporary-trigger{width:48px!important;height:48px!important;min-width:48px!important;max-width:48px!important;flex:0 0 48px!important;margin:0!important;transform:none!important}
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-composer-section .nva-mic{background:transparent!important;color:#fff!important;border:0!important;box-shadow:none!important}
 @media(max-width:380px){.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-mobile-topbar{grid-template-columns:44px auto minmax(0,1fr) 44px!important;column-gap:6px!important;padding-inline:10px!important}.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-mobile-topbar>.nva-menu-trigger,.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-mobile-topbar>.nva-header-left-actions,.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-mobile-topbar>.nva-header-left-actions .nva-temporary-trigger{width:44px!important;min-width:44px!important;max-width:44px!important;height:44px!important;flex-basis:44px!important}}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-mobile-topbar{display:flex!important;flex-direction:row!important;direction:rtl!important;gap:8px!important;grid-template-columns:none!important;grid-template-areas:none!important;width:100%!important;margin:0!important;padding:0 12px!important;box-sizing:border-box!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-mobile-topbar>.nva-menu-trigger{order:0!important;flex:0 0 46px!important;width:46px!important;height:46px!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-mobile-topbar>.nva-header-spacer{order:1!important;flex:1 1 auto!important;min-width:0!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-mobile-topbar>.nva-temporary-trigger{order:2!important;flex:0 0 46px!important;width:46px!important;height:46px!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-mobile-topbar>.nva-new-chat-trigger{order:3!important;flex:0 0 46px!important;width:46px!important;height:46px!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-mobile-topbar>.nva-pro-chip{order:4!important;flex:0 0 auto!important;max-width:128px!important;min-height:44px!important;padding:0 10px!important;font-size:12px!important}
 
 
 .nva-page.nva-fullscreen.nva-redesign-v3 .nva-new-chat-trigger{width:48px!important;height:48px!important;min-width:48px!important;flex:0 0 48px!important;border-radius:50%!important;display:grid!important;place-items:center!important;background:#242426!important;border:1px solid #39393b!important;color:#f5f5f5!important;padding:0!important;margin:0!important;box-shadow:none!important}
