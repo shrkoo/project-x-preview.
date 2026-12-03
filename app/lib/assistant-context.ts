@@ -6,11 +6,15 @@ export type AssistantTransaction = {
   kind: "income" | "expense" | "transfer";
   date: string;
   account?: string;
+  accountId?: string;
   fromAccount?: string;
   toAccount?: string;
+  fromAccountId?: string;
+  toAccountId?: string;
   currency?: string;
+  source?: "manual" | "sms" | "voice" | "photo";
 };
-export type AssistantAccount = { name: string; balance: number; type?: string; currency?: string; openingBalance?: number; bankName?: string };
+export type AssistantAccount = { id?: string; name: string; balance: number; type?: string; currency?: string; openingBalance?: number; openingDate?: string; createdAt?: string; bankName?: string; last4?: string };
 type AssistantContextInput = {
   accountType: "personal" | "business";
   currency: string;
