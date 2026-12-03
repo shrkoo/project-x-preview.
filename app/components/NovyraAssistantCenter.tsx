@@ -5,7 +5,7 @@ import {
   ArrowLeft, ArrowRight, BookOpen, CalendarClock, ChartNoAxesCombined, ClipboardList, Copy, Check, FileText,
   History, MessageCircle, MessageCircleDashed, Plus, ReceiptText, Search, Send, ShieldCheck, Sparkles, Camera, Image as ImageIcon, ThumbsUp, ThumbsDown, Share2,
   TrendingDown, Wallet, X, Pencil, Trash2, Paperclip, Mic,
-  Menu, Settings, FolderPlus, Folder, SlidersHorizontal, Download, Radio, Gauge, Square, Home
+  Settings, FolderPlus, Folder, SlidersHorizontal, Download, Radio, Gauge, Square, Home
 } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { buildAssistantFinanceContext, type AssistantAccount, type AssistantTransaction } from "../lib/assistant-context";
@@ -1348,26 +1348,100 @@ export default function NovyraAssistantCenter(props: Props) {
 
 
 /* Scoped first-screen reference match: additive as-* classes only. */
-.nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting){background:#000!important;color:#f5f5f5!important;border-left:0!important}
-.nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting)::before,.nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting)::after{display:none!important;content:none!important}
-.nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-header{height:64px!important;min-height:64px!important;flex:0 0 64px!important;width:100%!important;padding:0 16px!important;margin:0!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;direction:ltr!important;background:#000!important;box-sizing:border-box!important}
-.nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-round{width:44px!important;height:44px!important;min-width:44px!important;max-width:44px!important;flex:0 0 44px!important;border-radius:50%!important;background:#2A2A2A!important;border:0!important;color:#f5f5f5!important;display:grid!important;place-items:center!important;padding:0!important}
-.nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-round svg{width:21px!important;height:21px!important;stroke-width:1.9!important}
-.nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-pro{height:44px!important;min-height:44px!important;width:160px!important;min-width:160px!important;padding:0 12px!important;border-radius:999px!important;background:#3A3F47!important;border:1px solid #4B5563!important;color:#5B9DF5!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;font-size:15px!important;font-weight:600!important;white-space:nowrap!important;box-shadow:none!important}
-.nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-pro svg{width:18px!important;height:18px!important;fill:none!important;stroke:currentColor!important}
-.nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-sparkle{font-size:23px!important;line-height:1!important;color:#5B9DF5!important}
-.nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-suggestions{flex:1 1 auto!important;min-height:0!important;width:100%!important;max-width:none!important;margin:0!important;padding:0 24px calc(88px + env(safe-area-inset-bottom))!important;display:flex!important;flex-direction:column!important;justify-content:flex-end!important;align-items:stretch!important;gap:28px!important;background:#000!important;box-sizing:border-box!important}
-.nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-suggestion{width:100%!important;min-height:24px!important;height:auto!important;flex:0 0 auto!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;color:#D1D5DB!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:12px!important;text-align:start!important;font-size:17px!important;font-weight:400!important;line-height:1.65!important;box-shadow:none!important}
-.nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-suggestion-icon{width:24px!important;height:24px!important;min-width:24px!important;flex:0 0 24px!important;display:grid!important;place-items:center!important;color:#D1D5DB!important;background:transparent!important;border:0!important;border-radius:0!important}
-.nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-suggestion-icon svg{width:24px!important;height:24px!important;stroke:#D1D5DB!important;stroke-width:1.8!important}
-.nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-suggestion-label{font-size:17px!important;color:#D1D5DB!important;font-weight:400!important;line-height:1.65!important}
-.nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-composer{position:fixed!important;z-index:10020!important;left:16px!important;right:16px!important;bottom:calc(var(--nva-keyboard-inset,0px) + 10px + env(safe-area-inset-bottom))!important;height:64px!important;min-height:64px!important;max-height:64px!important;width:auto!important;margin:0!important;padding:6px 12px!important;display:flex!important;align-items:center!important;gap:8px!important;border:0!important;border-radius:999px!important;background:#2B2B2B!important;box-shadow:none!important;direction:rtl!important;box-sizing:border-box!important}
-.nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-composer textarea{min-height:42px!important;max-height:48px!important;height:42px!important;flex:1 1 auto!important;min-width:0!important;margin:0!important;padding:7px 4px!important;border:0!important;outline:0!important;background:transparent!important;color:#fff!important;font-size:16px!important;line-height:1.7!important;text-align:start!important;resize:none!important}
-.nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-composer textarea::placeholder{color:#9CA3AF!important;opacity:1!important}
-.nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-composer .nva-attach,.nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-composer .nva-mic,.nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-composer .nva-send,.nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-composer .nva-stop{width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;flex:0 0 42px!important;border:0!important;border-radius:50%!important;background:transparent!important;color:#fff!important;box-shadow:none!important;display:grid!important;place-items:center!important;padding:0!important}
-.nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-composer .nva-send,.nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-composer .nva-stop{background:#3B82F6!important;color:#fff!important}
-.nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-composer .nva-deep-badge{display:none!important}
-@media(max-width:390px){.nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-header{padding-inline:14px!important}.nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-suggestions{padding-inline:22px!important;gap:28px!important}.nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-composer{left:12px!important;right:12px!important}}
+ .nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting){
+   background:#000!important;color:#f5f5f5!important;border:0!important;border-left:0!important;border-inline-start:0!important;
+   box-shadow:none!important;outline:0!important;
+ }
+ .nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting)::before,
+ .nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting)::after{display:none!important;content:none!important}
+ .nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-header{
+   display:grid!important;grid-template-columns:44px minmax(0,1fr) auto 44px!important;
+   grid-template-areas:"new spacer pro menu"!important;align-items:center!important;justify-content:stretch!important;
+   direction:ltr!important;width:100%!important;height:64px!important;min-height:64px!important;flex:0 0 64px!important;
+   padding:0 16px!important;margin:0!important;gap:8px!important;background:#000!important;box-sizing:border-box!important;
+ }
+ .nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-new-chat{grid-area:new!important}
+ .nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-menu{grid-area:menu!important}
+ .nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-round{
+   width:44px!important;height:44px!important;min-width:44px!important;max-width:44px!important;flex:0 0 44px!important;
+   border-radius:50%!important;background:#2A2A2A!important;border:0!important;color:#f5f5f5!important;
+   display:grid!important;place-items:center!important;padding:0!important;box-shadow:none!important;
+ }
+ .nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-round svg{
+   width:21px!important;height:21px!important;stroke-width:1.9!important;
+ }
+ .nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-pro{
+   grid-area:pro!important;justify-self:end!important;height:44px!important;min-height:44px!important;width:auto!important;
+   min-width:118px!important;padding:0 13px!important;border-radius:999px!important;background:#3A3F47!important;
+   border:1px solid #4B5563!important;color:#5B9DF5!important;display:flex!important;align-items:center!important;
+   justify-content:center!important;gap:7px!important;font-size:15px!important;font-weight:600!important;
+   white-space:nowrap!important;box-shadow:none!important;
+ }
+ .nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-pro svg{
+   width:18px!important;height:18px!important;fill:none!important;stroke:currentColor!important;
+ }
+ .nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-sparkle{
+   font-size:22px!important;line-height:1!important;color:#5B9DF5!important;
+ }
+ .nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-suggestions{
+   flex:1 1 auto!important;min-height:0!important;width:100%!important;max-width:none!important;margin:0!important;
+   padding:0 24px calc(88px + env(safe-area-inset-bottom))!important;display:flex!important;flex-direction:column!important;
+   justify-content:flex-end!important;align-items:stretch!important;gap:28px!important;background:#000!important;
+   box-sizing:border-box!important;direction:inherit!important;
+ }
+ .nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-suggestion{
+   width:100%!important;min-height:24px!important;height:auto!important;flex:0 0 auto!important;padding:0!important;
+   margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;color:#D1D5DB!important;
+   display:flex!important;flex-direction:row!important;direction:inherit!important;align-items:center!important;
+   justify-content:flex-start!important;gap:12px!important;text-align:start!important;font-size:17px!important;
+   font-weight:400!important;line-height:1.65!important;box-shadow:none!important;
+ }
+ .nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-suggestion-icon{
+   width:24px!important;height:24px!important;min-width:24px!important;flex:0 0 24px!important;
+   display:grid!important;place-items:center!important;color:#D1D5DB!important;background:transparent!important;
+   border:0!important;border-radius:0!important;
+ }
+ .nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-suggestion-icon svg{
+   width:24px!important;height:24px!important;stroke:#D1D5DB!important;stroke-width:1.8!important;
+ }
+ .nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-suggestion-label{
+   font-size:17px!important;color:#D1D5DB!important;font-weight:400!important;line-height:1.65!important;
+ }
+ .nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-composer{
+   position:fixed!important;z-index:10020!important;left:16px!important;right:16px!important;
+   bottom:calc(var(--nva-keyboard-inset,0px) + 10px + env(safe-area-inset-bottom))!important;
+   height:64px!important;min-height:64px!important;max-height:64px!important;width:auto!important;margin:0!important;
+   padding:6px 12px!important;display:flex!important;align-items:center!important;gap:8px!important;
+   border:0!important;border-radius:999px!important;background:#2B2B2B!important;box-shadow:none!important;
+   direction:inherit!important;box-sizing:border-box!important;
+ }
+ .nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-composer textarea{
+   min-height:42px!important;max-height:48px!important;height:42px!important;flex:1 1 auto!important;min-width:0!important;
+   margin:0!important;padding:7px 4px!important;border:0!important;outline:0!important;background:transparent!important;
+   color:#fff!important;font-size:16px!important;line-height:1.7!important;text-align:start!important;
+   direction:inherit!important;resize:none!important;
+ }
+ .nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-composer textarea::placeholder{
+   color:#9CA3AF!important;opacity:1!important;
+ }
+ .nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-composer .nva-attach,
+ .nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-composer .nva-mic,
+ .nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-composer .nva-send,
+ .nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-composer .nva-stop{
+   width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;flex:0 0 42px!important;
+   border:0!important;border-radius:50%!important;background:transparent!important;color:#fff!important;
+   box-shadow:none!important;display:grid!important;place-items:center!important;padding:0!important;
+ }
+ .nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-composer .nva-send,
+ .nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-composer .nva-stop{
+   background:#3B82F6!important;color:#fff!important;
+ }
+ .nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-composer .nva-deep-badge{display:none!important}
+ @media(max-width:390px){
+   .nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-header{padding-inline:12px!important;grid-template-columns:44px minmax(0,1fr) auto 44px!important}
+   .nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-suggestions{padding-inline:18px!important;gap:28px!important}
+   .nv-finance.nv-assistant-active .nva-page.as-assistant-screen:not(.is-chatting) .as-composer{left:12px!important;right:12px!important}
+ }
 
 `}
 
@@ -1376,9 +1450,9 @@ export default function NovyraAssistantCenter(props: Props) {
       {!activeId && !temporaryMode && (
         <>
           <header className="nva-heading nva-heading-redesign nva-mobile-topbar nva-mobile-topbar-empty as-header" dir={props.direction}>
-            <button type="button" className="nva-new-chat-trigger nva-round-top-action as-round" onClick={() => { startNewChat(); setSuggestionIds(chooseAssistantSuggestions(latestPropsRef.current)); }} aria-label={en ? "New chat" : getAssistantSuggestionText(language,"newChat")} title={en ? "New chat" : getAssistantSuggestionText(language,"newChat")}><Pencil size={20}/></button>
+            <button type="button" className="nva-new-chat-trigger nva-round-top-action as-round as-new-chat" onClick={() => { startNewChat(); setSuggestionIds(chooseAssistantSuggestions(latestPropsRef.current)); }} aria-label={en ? "New chat" : getAssistantSuggestionText(language,"newChat")} title={en ? "New chat" : getAssistantSuggestionText(language,"newChat")}><Pencil size={20}/></button>
             <button type="button" className="nva-pro-trigger as-pro" onClick={props.onUpgrade} aria-label={en ? "Get Pro" : "دریافت Pro"}><span>{en ? "Get Pro" : "دریافت Pro"}</span><span aria-hidden="true" className="as-sparkle">✦</span></button>
-            <button type="button" className="nva-menu-trigger nva-round-top-action as-round" onClick={() => setDrawerOpen(true)} aria-label={getAssistantSuggestionText(language,"menu")} title={getAssistantSuggestionText(language,"menu")}><Menu size={21}/></button>
+            <button type="button" className="nva-menu-trigger nva-round-top-action as-round as-menu" onClick={() => setDrawerOpen(true)} aria-label={getAssistantSuggestionText(language,"menu")} title={getAssistantSuggestionText(language,"menu")}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M5 8h14M5 16h14"/></svg></button>
           </header>
           <section className="nva-home-prompts nva-accounting-suggestions as-suggestions" aria-label={getAssistantSuggestionText(language,"suggestions")}>
             {dynamicSuggestions.map(question => {
