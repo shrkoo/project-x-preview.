@@ -131,9 +131,10 @@ async function extractReceiptText(file: File, mime: string, onProgress?: Attachm
   if (!w.Tesseract) await loadScriptOnce("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js", "Tesseract");
   const tesseract = w.Tesseract || (window as any).Tesseract as TesseractApi | undefined;
   if (!tesseract?.recognize) throw new Error("ocr_unavailable");
+  let activePdfPageLabel = "";
   const logger = (message: { status?: string; progress?: number }) => {
     const value = Number(message.progress);
-    onProgress?.(Number.isFinite(value) ? Math.max(0, Math.min(100, Math.round(value * 100))) : null, String(message.status || "recognizing"));
+    onProgress?.(Number.isFinite(value) ? Math.max(0, Math.min(100, Math.round(value * 100))) : null, activePdfPageLabel || String(message.status || "recognizing"));
   };
   if (mime !== "application/pdf") {
     const result = await tesseract.recognize(file, "fas+eng", { logger });
@@ -149,7 +150,8 @@ async function extractReceiptText(file: File, mime: string, onProgress?: Attachm
   const confidences: number[] = [];
   const totalPages = Math.min(Number(pdf.numPages) || 1, 5);
   for (let pageNumber = 1; pageNumber <= totalPages; pageNumber += 1) {
-    onProgress?.(Math.round(((pageNumber - 1) / totalPages) * 100), "صفحه " + pageNumber + " از " + totalPages);
+    activePdfPageLabel = "صفحه " + pageNumber + " از " + totalPages;
+    onProgress?.(Math.round(((pageNumber - 1) / totalPages) * 100), activePdfPageLabel);
     const page = await pdf.getPage(pageNumber);
     const viewport = page.getViewport({ scale: 1.6 });
     const canvas = document.createElement("canvas");
@@ -1175,7 +1177,7 @@ export default function NovyraAssistantCenter(props: Props) {
             </div> : isLongText ? <button type="button" className="as-text-card" onClick={() => { setTextEditorAttachment(item); setTextEditorValue(item.text || ""); }}>
               <span className="as-file-icon as-file-sheet"><FileText size={20}/></span>
               <span className="as-file-copy"><b>{item.text?.split(/\r?\n/)[0]?.slice(0, 44) || item.name}</b><small>{getAssistantUiText(language, "text")} · {new Intl.NumberFormat("fa-IR").format(item.text?.length || 0)} {en ? "characters" : "کاراکتر"}</small></span>
-              <span className="as-attachment-remove-inline" aria-hidden="true">×</span>
+              <span className="as-attachment-remove-inline"><button type="button" onClick={event => { event.stopPropagation(); setAttachments(current => current.filter(file => file.id !== item.id)); setAttachmentsConfirmed(false); }} aria-label={getAssistantUiText(language, "remove")}>×</button></span>
             </button> : <div className="as-file-card">
               <span className={"as-file-icon as-file-" + fileKind}>{item.mime === "application/pdf" ? <FileText size={20}/> : isImage ? <ImageIcon size={20}/> : <FileText size={20}/>}</span>
               <span className="as-file-copy"><b>{item.name}</b><small>{extension} · {new Intl.NumberFormat(language === "fa" ? "fa-IR" : language === "ar" ? "ar" : "en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(item.size / (1024 * 1024))} {en ? "MB" : "مگابایت"}</small></span>
@@ -1538,6 +1540,15 @@ export default function NovyraAssistantCenter(props: Props) {
 .nv-finance.nv-assistant-active .nva-page.as-assistant-screen .as-attachment-status button{border:0!important;background:transparent!important;color:#8DBBFF!important;font-size:10px!important;padding:0!important}
 .nv-finance.nv-assistant-active .nva-page.as-assistant-screen .as-progress-indeterminate{width:13px!important;height:13px!important;border:2px solid #6B7280!important;border-top-color:#8DBBFF!important;border-radius:50%!important;animation:as-spin .8s linear infinite!important}
 @keyframes as-spin{to{transform:rotate(360deg)}}
+.nv-finance.nv-assistant-active .nva-page.as-assistant-screen .as-progress-track{display:block!important;width:54px!important;height:4px!important;overflow:hidden!important;border-radius:999px!important;background:#4B5563!important}
+.nv-finance.nv-assistant-active .nva-page.as-assistant-screen .as-progress-track i{display:block!important;height:100%!important;border-radius:999px!important;background:#8DBBFF!important;transition:width .15s linear!important}
+.nv-finance.nv-assistant-active .nva-page.as-assistant-screen .as-attachment-remove-inline button{padding:0!important;border:0!important;background:transparent!important;color:#D1D5DB!important;font-size:19px!important;line-height:1!important}
+.nv-finance.nv-assistant-active .nva-page.as-assistant-screen .as-composer:has(.as-attachment-tray){height:140px!important;min-height:140px!important;max-height:140px!important;padding:0 12px 0!important;align-items:flex-end!important;background:transparent!important;border:0!important;box-shadow:none!important}
+.nv-finance.nv-assistant-active .nva-page.as-assistant-screen .as-composer:has(.as-attachment-tray)::before{content:""!important;position:absolute!important;left:0!important;right:0!important;bottom:0!important;height:64px!important;border-radius:999px!important;background:#2B2B2B!important;z-index:0!important}
+.nv-finance.nv-assistant-active .nva-page.as-assistant-screen .as-composer:has(.as-attachment-tray)>:not(.as-attachment-tray){position:relative!important;z-index:1!important}
+.nv-finance.nv-assistant-active .nva-page.as-assistant-screen .as-composer:has(.as-attachment-tray) .as-attachment-tray{bottom:72px!important}
+.nv-finance.nv-assistant-active .nva-page.as-assistant-screen .as-composer:has(.as-attachment-tray) .as-deep-chip{bottom:144px!important}
+
 .nv-finance.nv-assistant-active .nva-page.as-assistant-screen .as-receipt-details{max-width:200px!important;color:#D1D5DB!important;font-size:11px!important}
 .nv-finance.nv-assistant-active .nva-page.as-assistant-screen .as-receipt-details p{margin:4px 0!important;font-size:11px!important}
 .nv-finance.nv-assistant-active .nva-page.as-assistant-screen .as-image-lightbox{position:fixed!important;inset:0!important;z-index:10120!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:24px!important;background:rgba(0,0,0,.94)!important}
