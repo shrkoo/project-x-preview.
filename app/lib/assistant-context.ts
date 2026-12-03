@@ -77,7 +77,13 @@ function recurringCandidates(items: AssistantTransaction[]) {
     );
     const sortedGaps = [...gaps].sort((a, b) => a - b);
     const medianGap = sortedGaps[Math.floor(sortedGaps.length / 2)] || 0;
-    if (!stable || medianGap < 20 || medianGap > 40) return [];
+    const cadence = [
+      { label: "weekly", min: 6, max: 8 },
+      { label: "biweekly", min: 13, max: 16 },
+      { label: "monthly", min: 26, max: 35 },
+      { label: "quarterly", min: 85, max: 100 }
+    ].find(option => medianGap >= option.min && medianGap <= option.max);
+    if (!stable || !cadence) return [];
     const latest = ordered[ordered.length - 1];
     return [{
       label: latest.title || latest.category || key.split("|")[0],
@@ -85,6 +91,7 @@ function recurringCandidates(items: AssistantTransaction[]) {
       averageAmount: Math.round(average * 100) / 100,
       occurrences: ordered.length,
       cadenceDays: medianGap,
+      cadenceLabel: cadence.label,
       estimatedNextDate: shiftDate(latest.date, medianGap)
     }];
   }).slice(0, 10);
