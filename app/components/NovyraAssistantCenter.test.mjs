@@ -265,3 +265,9 @@ test("receipt replies render extracted pipe tables as accessible HTML tables", (
   assert.match(component, /nva-assistant-result-table/);
   assert.match(component, /<table className="nva-assistant-result-table">/);
 });
+
+test("temporary messages use the isolated temporary handler and never enter persistent conversation state", () => {
+  assert.match(component, /if \(temporaryMode\) \{ if \(content \|\| sendAttachments\.length\) await sendTemporaryMessage\(content, retry, sendAttachments\); return; \}/);
+  assert.match(component, /async function sendTemporaryMessage\(/);
+  assert.doesNotMatch(component, /homai-temporary-intro-seen/);
+});
