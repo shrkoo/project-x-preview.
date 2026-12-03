@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 const worker = readFileSync(new URL("./index.js", import.meta.url), "utf8");
 const assistant = readFileSync(new URL("../../app/components/NovyraAssistantCenter.tsx", import.meta.url), "utf8");
 const chatStart = worker.indexOf('if(path==="/ai/chat" && request.method==="POST")');
-const nextRoute = worker.indexOf("\\n   if(path===", chatStart + 1);
+const nextRoute = worker.indexOf("\n   if(path===", chatStart + 1);
 const chatEnd = nextRoute > chatStart ? nextRoute : worker.length;
 const chat = worker.slice(chatStart, chatEnd);
 
