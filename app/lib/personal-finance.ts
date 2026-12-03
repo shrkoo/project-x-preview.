@@ -188,3 +188,97 @@ export function createLocalSyncAdapter<T>(storage: Pick<Storage, "getItem" | "se
     }
   };
 }
+
+export type PersonalGoal = { id: string; title: string; targetAmount: number; currentAmount: number; deadline?: string };
+export type PersonalObligation = {
+  id: string;
+  type: "bill" | "installment" | "debt" | "receivable";
+  title: string;
+  amount: number;
+  dueDate: string;
+  status: "open" | "paid" | "received";
+};
+
+export function buildPersonalFinanceInsights(
+  accounts: PersonalAccount[],
+  transactions: PersonalTransaction[],
+  asOfDate: string,
+  goals: PersonalGoal[] = [],
+  obligations: PersonalObligation[] = []
+) {
+  const asOf = new Date(asOfDate + "T12:00:00");
+  const monthStart = asOfDate.slice(0, 7) + "-01";
+  const previousMonthDate = new Date(asOf.getFullYear(), asOf.getMonth() - 1, 1);
+  const previousMonthKey = previousMonthDate.getFullYear() + "-" + String(previousMonthDate.getMonth() + 1).padStart(2, "0");
+  const currentMonth = transactions.filter(item => item.date >= monthStart && item.date <= asOfDate);
+  const previousMonth = transactions.filter(item => item.date.startsWith(previousMonthKey));
+  const sum = (items: PersonalTransaction[], type: "income" | "expense") =>
+    items.filter(item => item.type === type).reduce((total, item) => total + item.amount, 0);
+  const monthIncome = sum(currentMonth, "income");
+  const monthExpense = sum(currentMonth, "expense");
+  const previousMonthExpense = sum(previousMonth, "expense");
+  const elapsedDays = Math.max(1, asOf.getDate());
+  const monthLength = new Date(asOf.getFullYear(), asOf.getMonth() + 1, 0).getDate();
+  const remainingDays = Math.max(0, monthLength - asOf.getDate());
+  const averageDailyExpense = monthExpense / elapsedDays;
+  const averageDailyNet = (monthIncome - monthExpense) / elapsedDays;
+  const accountBalances = accounts.map(account => ({
+    accountId: account.id,
+    name: account.name,
+    balance: calculateAccountBalance(account, transactions)
+  }));
+  const totalBalance = accountBalances.reduce((total, account) => total + account.balance, 0);
+  const categoryTotals = currentMonth.filter(item => item.type === "expense").reduce<Record<string, number>>((result, item) => {
+    result[item.category] = (result[item.category] || 0) + item.amount;
+    return result;
+  }, {});
+  const topCategory = Object.entries(categoryTotals).sort((a, b) => b[1] - a[1])[0] || null;
+  const recurringGroups = new Map<string, { type: "income" | "expense"; amount: number; dates: Set<string>; desc: string; category: string }>();
+  for (const item of transactions) {
+    const key = [item.type, Math.round(item.amount), item.desc.trim().toLowerCase(), item.category].join("|");
+    const group = recurringGroups.get(key) || {
+      type: item.type, amount: item.amount, dates: new Set<string>(),
+      desc: item.desc.trim(), category: item.category
+    };
+    group.dates.add(item.date.slice(0, 7));
+    recurringGroups.set(key, group);
+  }
+  const recurringPatterns = [...recurringGroups.values()].filter(group => group.dates.size >= 2);
+  const recurringIncome = recurringPatterns.filter(group => group.type === "income");
+  const fixedExpenses = recurringPatterns.filter(group => group.type === "expense");
+  const subscriptions = fixedExpenses.filter(group => /اشتراک|subscription|عضویت|تمدید|stream|cloud|music/i.test(group.desc + " " + group.category));
+  const duplicateKeys = new Set<string>();
+  const duplicateTransactions = transactions.filter(item => {
+    const key = transactionFingerprint(item);
+    if (duplicateKeys.has(key)) return true;
+    duplicateKeys.add(key);
+    return false;
+  });
+  const upcomingObligations = obligations
+    .filter(item => item.status === "open" && item.dueDate >= asOfDate && item.dueDate <= new Date(asOf.getTime() + 7 * 86400000).toISOString().slice(0, 10))
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+  return {
+    asOfDate,
+    todayExpense: transactions.filter(item => item.type === "expense" && item.date === asOfDate).reduce((total, item) => total + item.amount, 0),
+    monthIncome,
+    monthExpense,
+    previousMonthExpense,
+    expenseChangePercent: previousMonthExpense > 0 ? Math.round((monthExpense - previousMonthExpense) / previousMonthExpense * 100) : null,
+    topCategory,
+    accountBalances,
+    totalBalance,
+    estimatedRemainingExpense: Math.round(averageDailyExpense * remainingDays),
+    projectedMonthEndBalance: Math.round(totalBalance + averageDailyNet * remainingDays),
+    savingsCapacity: Math.max(0, Math.round(monthIncome - monthExpense)),
+    recurringIncome: recurringIncome.map(({ type, amount, desc, category }) => ({ type, amount, desc, category })),
+    fixedExpenses: fixedExpenses.map(({ type, amount, desc, category }) => ({ type, amount, desc, category })),
+    subscriptions: subscriptions.map(({ amount, desc, category }) => ({ amount, desc, category })),
+    upcomingObligations,
+    goals: goals.map(goal => ({
+      ...goal,
+      progressPercent: goal.targetAmount > 0 ? Math.min(100, Math.round(goal.currentAmount / goal.targetAmount * 100)) : 0,
+      remainingAmount: Math.max(0, goal.targetAmount - goal.currentAmount)
+    })),
+    duplicateTransactions
+  };
+}
