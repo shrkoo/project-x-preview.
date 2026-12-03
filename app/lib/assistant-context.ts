@@ -75,6 +75,12 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
       ...(typeof item.currency === "string" ? { currency: item.currency.slice(0, 12) } : {}),
       ...(Number.isFinite(Number(item.openingBalance)) ? { openingBalance: Number(item.openingBalance) } : {})
     }));
+  const byCategory = new Map<string, number>();
+  for (const item of cleanItems) {
+    if (item.kind === "expense" && inCurrentPeriod(item.date)) {
+      byCategory.set(item.category || "سایر", (byCategory.get(item.category || "سایر") || 0) + item.amount);
+    }
+  }
   const monthlyBudget = amountOf(input.monthlyBudget);
   const categoryBudgets = Object.entries(input.categoryBudgets || {})
     .slice(0, 40)
