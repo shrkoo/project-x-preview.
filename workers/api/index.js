@@ -1929,6 +1929,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
       if(typeof content==="string") messages[lastUser].content=[{type:"text",text:content}];
       messages[lastUser].content.push({type:"image_url",image_url:{url:item.dataUrl}});
     }
+    if(imageCount>0&&!xaiKey&&!(env.AI&&typeof env.AI.run==="function")) return fail("برای خواندن رسید، سرویس تصویری XAI یا Workers AI باید پیکربندی باشد.",503);
     const systemPrompt=[
       personalFinanceMode
         ? "You are Homa AI, a premium personal-finance assistant. This workspace is strictly for the user's own personal finances. Never mix in business accounting, companies, customers, suppliers, payroll, inventory, invoices issued to customers, business taxes or business cash flow. Reply in the language of the latest user message. For Persian, use clear natural Persian; for Kurdish, respond in Sorani when appropriate."
@@ -2026,7 +2027,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
         reply=String(result?.output_text||"").trim();
         if(!reply&&Array.isArray(result?.output)) reply=result.output.filter(item=>item?.type==="message").flatMap(item=>Array.isArray(item.content)?item.content:[]).filter(item=>item?.type==="output_text"||item?.type==="text").map(item=>String(item.text||"")).join("\\n").trim();
         if(!reply&&draftCall) reply=transactionDraft?"پیش‌نویس تراکنش آماده بررسی است. برای تکمیل و ثبت نهایی، آن را در فرم برنامه بازبینی کن.":"برای ساخت پیش‌نویس، نوع تراکنش، عنوان، مبلغ، تاریخ و دسته باید مشخص باشند. اطلاعات ناقص را بفرست.";
-      } else if(groqKey) {
+      } else if(groqKey && imageCount===0) {
         const draftTools=[{type:"function",function:{
           name:"prepare_transaction_draft",
           description:"Prepare a personal income or expense transaction draft for the user to review in Homa AI. Never save or execute it.",
