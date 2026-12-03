@@ -27,9 +27,13 @@ export type PersonalCommitment = {
   title: string;
   amount: number;
   dueDate: string;
-  kind?: "bill" | "installment" | "debt" | "receivable" | "subscription";
+  kind?: "bill" | "installment" | "debt" | "receivable" | "subscription" | "check" | "promissory_note";
   status: "open" | "paid";
   accountId?: string;
+  instrumentNumber?: string;
+  counterparty?: string;
+  bankName?: string;
+  direction?: "payable" | "receivable";
 };
 export type BankSmsExtraction = {
   amount: number | null;
