@@ -815,16 +815,19 @@ export default function NovyraAssistantCenter(props: Props) {
     let safeDraft: ExpenseDraft | undefined;
     let usage: number | null = null;
     try {
-      if (props.accountType === "personal" && !financialDataConsent) {
+      const inputSource = sendAttachments.some(item => item.mime.startsWith("image/") || item.mime === "application/pdf") ? "photo" : voiceTurnRef.current ? "voice" : "manual";
+      if (props.accountType === "personal" && !financialDataConsent && /هزینه|خرج|درآمد|موجودی|حساب|تراکنش|بودجه|پس‌انداز|قسط|بدهی|طلب|expense|spend|income|balance|account|transaction|budget|saving|installment|debt|receivable/i.test(userPrompt)) {
         reply = buildOfflineAccountingReply(userPrompt, { items: props.items, accounts: props.accounts, currency: props.currency, periodStart: props.periodStart, periodEnd: props.periodEnd });
       } else {
-        const inputSource = sendAttachments.some(item => item.mime.startsWith("image/") || item.mime === "application/pdf") ? "photo" : voiceTurnRef.current ? "voice" : "manual";
+        const safeMessages = props.accountType === "personal" && !financialDataConsent
+          ? [{ role: "user", content: userPrompt }]
+          : next.slice(-12).map(message => ({ role: message.role, content: message.content }));
         const result = await financeRequest<{ reply?: string; usageCount?: number; draft?: ExpenseDraft | null }>("/ai/chat", {
           method: "POST",
           body: JSON.stringify({
             ...(sendAttachments.length ? { attachments: sendAttachments.map(({ name, mime, dataUrl, text }) => ({ name, mime, dataUrl, text })) } : {}),
-            messages: next.slice(-12).map(message => ({ role: message.role, content: message.content })),
-            financialContext: getFinancialContext(),
+            messages: safeMessages,
+            financialContext: props.accountType === "personal" && !financialDataConsent ? "" : getFinancialContext(),
             inputSource,
             assistantStyle,
           }),
