@@ -97,9 +97,11 @@ export function parseBankSms(rawText: string): ParsedBankSms {
   const text = toLatinDigits(rawText).replace(/[\u200c\u200f\u202a-\u202e]/g, " ");
   const dateMatch = text.match(/\b\d{4}[/-]\d{1,2}[/-]\d{1,2}\b/);
   const date = dateMatch ? normalizeDate(dateMatch[0]) : null;
+  const cardSection = text.match(/(?:کارت|card)[^\d]{0,12}([\d*Xx -]{12,24})/i);
+  const cardDigits = cardSection?.[1].replace(/\D/g, "") || "";
   const cardMatch = text.match(/(?:\*{2,}|x{2,}|کارت\s*(?:به\s*نام)?\s*)[\s-]*(\d{4})\b/i)
     || text.match(/(?:^|\D)(\d{4})\s*[- ]?\d{4}\s*[- ]?\d{4}\s*[- ]?(\d{4})(?:\D|$)/);
-  const cardLast4 = cardMatch ? (cardMatch[2] || cardMatch[1]) : null;
+  const cardLast4 = cardDigits.length >= 4 ? cardDigits.slice(-4) : cardMatch ? (cardMatch[2] || cardMatch[1]) : null;
   const bankName = bankNames.find(([alias]) => new RegExp(alias.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i").test(text))?.[1] || null;
   const type = /واریز|دریافت|افزایش موجودی|deposit|credited|credit/i.test(text)
     ? "income"
@@ -109,7 +111,8 @@ export function parseBankSms(rawText: string): ParsedBankSms {
   const labeled = text.match(/(?:مبلغ(?:\s*تراکنش)?|برداشت|واریز|مبلغ\s*انتقال|amount)\s*[:：]?\s*([\d][\d,٬،.\s]{1,})/i);
   let amount = labeled ? normalizeAmount(labeled[1]) : null;
   if (!amount) {
-    const candidates = [...text.matchAll(/(?:^|\D)(\d[\d,٬،]{2,})(?:\s*(?:ریال|تومان|IRR| toman))?/g)]
+    const amountSource = cardSection ? text.replace(cardSection[0], " ") : text;
+    const candidates = [...amountSource.matchAll(/(?:^|\D)(\d[\d,٬،]{2,})(?:\s*(?:ریال|تومان|IRR| toman))?/g)]
       .map(match => normalizeAmount(match[1]))
       .filter((value): value is number => value !== null && value >= 100);
     if (candidates.length) amount = Math.max(...candidates);
