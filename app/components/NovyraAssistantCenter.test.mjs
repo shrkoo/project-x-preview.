@@ -18,11 +18,11 @@ test("assistant follows the selected language and direction while preserving the
   assert.match(component, /font-size:17px!important;line-height:2!important/);
 });
 
-test("assistant header has only menu, temporary chat and new-chat controls with no Pro chip", () => {
+test("empty assistant header centers the blue Pro upgrade and hides new-chat until a message exists", () => {
   assert.match(component, /className="nva-menu-trigger nva-round-top-action"/);
+  assert.match(component, /className="nva-pro-upgrade-chip" onClick=\{props\.onUpgrade\}>ارتقا به Pro/);
+  assert.match(component, /visibleMessages\.length > 0 && <button type="button" className="nva-new-chat-trigger/);
   assert.match(component, /className="nva-temporary-trigger nva-round-top-action"/);
-  assert.match(component, /className="nva-new-chat-trigger nva-round-top-action"/);
-  assert.doesNotMatch(component, /className="nva-pro-upgrade-chip"/);
 });
 
 test("failed, empty or slow API responses fall back to local accounting calculations", () => {
@@ -310,4 +310,28 @@ test("assistant answers show exactly copy, like, dislike and share actions in th
 test("temporary chat settings open as a bottom sheet with a close control", () => {
   assert.match(component, /className="nva-temporary-close"/);
   assert.match(component, /align-items:flex-end!important/);
+});
+
+
+test("empty assistant state shows exactly the three personal suggestions and no voice conversation choices", () => {
+  assert.match(component, /برای شروع، پرسشت را برای هما بنویس/);
+  assert.match(component, /ثبت هزینه جدید/);
+  assert.match(component, /بررسی موجودی حساب‌ها/);
+  assert.match(component, /تحلیل فاکتور با عکس/);
+  assert.doesNotMatch(component, /نوا-voice-chat|className="nva-voice-chat"/);
+});
+
+test("photo uploads are limited to five per local calendar day and show an upgrade action", () => {
+  assert.match(component, /homai-assistant-photo-usage-v1:/);
+  assert.match(component, /Math\.max\(0, 5 -/);
+  assert.match(component, /setPhotoLimitReached\(nextUsage\.count >= 5\)/);
+  assert.match(component, /سهم روزانه شما تمام شد، فردا تمدید می‌شود/);
+  assert.match(component, /ارتقا حرفه‌ای/);
+});
+
+test("sent invoice images render as clickable previews with a full-screen lightbox", () => {
+  assert.match(component, /className="nva-chat-image-preview"/);
+  assert.match(component, /setEnlargedImage\(item\.dataUrl\)/);
+  assert.match(component, /className="nva-image-lightbox"/);
+  assert.match(component, /attachments\?: PendingAttachment\[\]/);
 });
