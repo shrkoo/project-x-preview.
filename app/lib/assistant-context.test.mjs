@@ -170,5 +170,7 @@ test("assistant context keeps currencies separate and summarizes the full histor
   assert.equal(context.totalsByCurrency.EUR.expense, 900);
   assert.equal(context.historicalMonthlySummary.length, 3);
   assert.equal(context.historicalCategorySummary.find(item => item.currency === "EUR").expense, 900);
+  assert.equal(context.personalInsights.currentPeriod.expenses, 400);
+  assert.equal(context.personalInsights.dataCoverage.totalValidTransactions, 4);
   assert.doesNotThrow(() => JSON.parse(JSON.stringify(context)));
 });
