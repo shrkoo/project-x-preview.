@@ -103,7 +103,7 @@ test("invalid dates and amounts are excluded and personal notes or internal IDs 
 
 test("large finance contexts stay within the worker payload limit and report omitted records", () => {
   const items = Array.from({ length: 100 }, (_, index) => ({
-    kind: "expense" as const,
+    kind: "expense",
     amount: index + 1,
     date: "2026-12-" + String((index % 28) + 1).padStart(2, "0"),
     title: "Personal expense " + index + " " + "x".repeat(90)
