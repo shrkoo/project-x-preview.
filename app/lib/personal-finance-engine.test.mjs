@@ -35,6 +35,19 @@ test("bank SMS parsing handles Persian and Latin digits, bank, card and Gregoria
   assert.equal(toLatinDigits("۱۲۳٤٥"),"12345");
 });
 
+test("bank SMS parser converts Persian Jalali dates and decimal amounts without confusing separators",()=>{
+  const parsed=parsePersonalBankSms("برداشت مبلغ 2,450.50 بانک ملت کارت ****1234 تاریخ 1405/08/18");
+  assert.equal(parsed?.amount,2450.5);
+  assert.equal(parsed?.type,"expense");
+  assert.equal(parsed?.bankName,"ملت");
+  assert.equal(parsed?.last4,"1234");
+  assert.equal(parsed?.date,"2026-11-09");
+  const persian=parsePersonalBankSms("واریز مبلغ ۱٬۲۵۰٬۰۰۰ بانک ملی تاریخ ۱۴۰۵/۰۸/۱۸");
+  assert.equal(persian?.amount,1250000);
+  assert.equal(persian?.type,"income");
+  assert.equal(persian?.date,"2026-11-09");
+});
+
 test("duplicate detection requires same account, type, amount, date and normalized description",()=>{
   const original={id:"1",accountId:"a",type:"expense",amount:100,date:"2026-12-03",desc:"Cafe",category:"Food",source:"manual",currency:"USD"};
   assert.equal(findDuplicatePersonalTransaction({...original,id:"new",desc:" cafe "},[original])?.id,"1");
@@ -55,6 +68,8 @@ test("deterministic insights cover comparisons, anomalies, subscriptions, upcomi
     savingsGoal:{target:5000,saved:1000}
   });
   assert.equal(result.currentMonth.income,3000);
+  assert.equal(result.dailyPulse.todayExpenses,0);
+  assert.equal(result.dailyPulse.yesterdayExpenses,500);
   assert.ok(result.currentMonth.expenses>=600);
   assert.ok(result.topCategories[0].amount>=600);
   assert.equal(result.upcomingCommitments.length,1);
@@ -72,10 +87,12 @@ test("model context is not created without explicit consent and contains no acco
     transactions:[{id:"id-tx",accountId:"id-secret",type:"expense",amount:5,category:"Food",date:"2026-12-02",desc:"Private shop",source:"manual",currency:"USD"}]
   });
   assert.equal(buildAnonymousModelContext({consent:false,currency:"USD",asOfDate:"2026-12-03",analysis}),null);
-  const context=buildAnonymousModelContext({consent:true,currency:"USD",asOfDate:"2026-12-03",analysis});
+  const context=buildAnonymousModelContext({consent:true,currency:"USD",asOfDate:"2026-12-03",analysis,transactions:[{id:"id-tx",accountId:"id-secret",type:"expense",amount:5,category:"Food",date:"2026-12-02",desc:"Private shop",source:"manual",currency:"USD"}]});
   assert.ok(context);
   assert.equal(JSON.stringify(context).includes("My private account"),false);
   assert.equal(JSON.stringify(context).includes("Private shop"),false);
+  assert.equal(context?.transactions[0].accountId,undefined);
+  assert.equal(context?.transactions[0].desc,undefined);
 });
 
 test("category suggestion only returns a rule-based match",()=>{
