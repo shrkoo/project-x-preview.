@@ -44,4 +44,6 @@ test("personal receipt images use the vision fallback rather than the text-only 
   assert.match(chat, /imageCount===0 && xaiFileInputs\.length===0/);
   assert.match(chat, /extract the merchant or description, total amount, date, currency/);
   assert.match(chat, /transactionSource/);
+  assert.match(chat, /env\.AI&&typeof env\.AI\.toMarkdown==="function"/);
+  assert.match(chat, /IMAGE OCR \/ VISION EXTRACTION/);
 });
