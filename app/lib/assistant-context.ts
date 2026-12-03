@@ -37,7 +37,7 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
   const periodStart = validDate(input.periodStart) ? input.periodStart : fallbackMonth + "-01";
   const periodEnd = validDate(input.periodEnd) ? input.periodEnd : fallbackMonth + "-" + String(new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()).padStart(2, "0");
   const inCurrentPeriod = (date: string) => date >= periodStart && date <= periodEnd;
-  const monthKey = periodStart === fallbackMonth + "-01" ? fallbackMonth : periodStart + "…" + periodEnd;
+  const monthKey = periodStart === fallbackMonth + "-01" ? fallbackMonth : periodStart + " to " + periodEnd;
   const cleanItems = (Array.isArray(input.items) ? input.items : [])
     .filter(item => item && validDate(item.date) && ["income", "expense", "transfer"].includes(item.kind))
     .map(item => ({
