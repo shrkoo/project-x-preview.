@@ -247,7 +247,7 @@ export function parsePersonalBankSms(message: string): {
     rawAmount = candidates.sort((a,b)=>b.length-a.length)[0] || "";
   }
   const value = parseSmsAmount(rawAmount);
-  if (!Number.isSafeInteger(value) || value<=0) return null;
+  if (!Number.isFinite(value) || value<=0) return null;
   const last4 = text.match(/(?:\*{2,}|x{2,}|×{2,})\s*(\d{4})/i)?.[1]
     || text.match(/(?:کارت|شماره\s*کارت|card|ending(?:\s+in)?)\s*[:：\-]*\s*(?:\d{0,8}[\*x×]{2,}\s*)?(\d{4})/i)?.[1];
   const banks: Array<[RegExp,string]> = [
