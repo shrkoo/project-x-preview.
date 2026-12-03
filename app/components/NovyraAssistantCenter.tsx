@@ -623,9 +623,9 @@ export default function NovyraAssistantCenter(props: Props) {
     const deepStages = deepThinking ? animateDeepStages() : Promise.resolve();
     const extra = sendAttachments.map(item => item.text || "").filter(Boolean).join("\n");
     const personalizationPrompt = temporaryPersonalized
-      ? "\\n\\nدستورهای شخصی‌سازی کاربر: " + assistantMemory.trim() + (assistantPersona === "friendly" ? "\\nلحن پاسخ دوستانه باشد." : "\\nلحن پاسخ حرفه‌ای باشد.")
+      ? "\n\nدستورهای شخصی‌سازی کاربر: " + assistantMemory.trim() + (assistantPersona === "friendly" ? "\nلحن پاسخ دوستانه باشد." : "\nلحن پاسخ حرفه‌ای باشد.")
       : "";
-    const modelPrompt = (deepThinking ? prompt + "\\n\\nپاسخ را با خلاصه، ریسک‌ها و اقدام بعدی توضیح بده. تعداد تراکنش‌های بررسی‌شده را ذکر کن و فقط محاسبات قابل اتکا را گزارش کن؛ داده ناموجود را حدس نزن و زنجیره تفکر پنهان را افشا نکن." : prompt) + personalizationPrompt;
+    const modelPrompt = (deepThinking ? prompt + "\n\nپاسخ را با خلاصه، ریسک‌ها و اقدام بعدی توضیح بده. تعداد تراکنش‌های بررسی‌شده را ذکر کن و فقط محاسبات قابل اتکا را گزارش کن؛ داده ناموجود را حدس نزن و زنجیره تفکر پنهان را افشا نکن." : prompt) + personalizationPrompt;
     const requestPromise = apiRequest<{ reply?: string; usageCount?: number }>("/ai/chat", {
       method: "POST",
       body: JSON.stringify({
