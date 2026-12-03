@@ -31,7 +31,7 @@ const categoryDisplayLabel=(c:string,en:boolean)=>en?({"عمومی":"General","�
 
 export default function NovyraLuxuryApp({account,language,notice,onClearNotice,onLanguageChange,onLogout}:Props){
 const t=words[language],homeT=words.fa,dir=language==="en"?"ltr":"rtl",loc="en-US";
-const [tab,setTab]=useState<Tab>("overview"),[items,setItems]=useState<Tx[]>([]),[ready,setReady]=useState(false),[show,setShow]=useState(false),[msg,setMsg]=useState(notice||""),[query,setQuery]=useState(""),[kindFilter,setKindFilter]=useState("all"),[currency,setCurrency]=useState(language==="en"?"USD":"IRR"),[saving,setSaving]=useState("500000"),[months,setMonths]=useState("12"),[theme,setTheme]=useState<"light"|"dark"|"auto">("light"),[showBalance,setShowBalance]=useState(true),[noticeOpen,setNoticeOpen]=useState(false),[spendCategory,setSpendCategory]=useState(""),[prefs,setPrefs]=useState<Preferences>(defaultPreferences); const homeDemoMode=ready&&!items.some(x=>x.kind==="expense"); const viewItems=items; const viewCurrency=currency;
+const [tab,setTab]=useState<Tab>("overview"),[items,setItems]=useState<Tx[]>([]),[ready,setReady]=useState(false),[show,setShow]=useState(false),[msg,setMsg]=useState(notice||""),[query,setQuery]=useState(""),[kindFilter,setKindFilter]=useState("all"),[currency,setCurrency]=useState(language==="en"?"USD":"IRR"),[saving,setSaving]=useState("500000"),[months,setMonths]=useState("12"),[theme,setTheme]=useState<"light"|"dark"|"auto">("light"),[showBalance,setShowBalance]=useState(true),[noticeOpen,setNoticeOpen]=useState(false),[spendCategory,setSpendCategory]=useState(""),[prefs,setPrefs]=useState<Preferences>(defaultPreferences); const viewItems=items; const viewCurrency=currency;
 const [form,setForm]=useState({title:"",amount:"",kind:"expense" as "income"|"expense",category:"عمومی",date:today(),note:"",recurring:false,frequency:"monthly" as "monthly"|"weekly"}); const [plan,setPlan]=useState<"free"|"pro">("free"); const [paywall,setPaywall]=useState(false); const [smsText,setSmsText]=useState(""); const [repeatItems,setRepeatItems]=useState<any[]>([]);
 useEffect(()=>{try{const raw=localStorage.getItem("novyra-finance-transactions-v1");if(raw){const d=JSON.parse(raw);if(Array.isArray(d))setItems(d)}}catch{}const c=localStorage.getItem("novyra-finance-currency");if(c)setCurrency(c);const savedTheme=localStorage.getItem("novyra-theme");if(savedTheme==="dark"||savedTheme==="auto"||savedTheme==="light")setTheme(savedTheme);try{const p=localStorage.getItem("novyra-preferences-v1");if(p){const parsed=JSON.parse(p);setPrefs({...defaultPreferences,...parsed,reminders:{...defaultPreferences.reminders,...parsed.reminders},categoryBudgets:parsed.categoryBudgets||{},categories:Array.isArray(parsed.categories)&&parsed.categories.length?parsed.categories:defaultPreferences.categories});if(parsed.hideAmounts)setShowBalance(false)}}catch{}try{const p=localStorage.getItem("novyra-plan:"+account.id);if(p==="pro")setPlan(localStorage.getItem("novyra-trial-expiry:"+account.id)&&Number(localStorage.getItem("novyra-trial-expiry:"+account.id))>Date.now()?"pro":"free");const r=JSON.parse(localStorage.getItem("novyra-recurring:"+account.id)||"[]");if(Array.isArray(r))setRepeatItems(r)}catch{}setReady(true)},[]);
 useEffect(()=>{if(ready){localStorage.setItem("novyra-finance-transactions-v1",JSON.stringify(items));localStorage.setItem("novyra-finance-currency",currency);localStorage.setItem("novyra-theme",theme);localStorage.setItem("novyra-preferences-v1",JSON.stringify({...prefs,theme}))}},[items,currency,theme,prefs,ready]);
@@ -62,8 +62,8 @@ return <main id={tab==="spending"?"analytics-screen":undefined} className={"nv-f
  <div className="nv-ref-balance-head">
   <div>
    <small>موجودی کل</small>
-   <div className="nv-ref-balance-value-row"><strong>{showBalance?<><bdi dir="ltr">{fmt(homeDemoMode?45764960:balance)}</bdi><small> ریال</small></>:"••••••"}</strong><button className="nv-ref-eye" onClick={()=>setShowBalance(v=>!v)} aria-label={showBalance?"مخفی کردن موجودی":"نمایش موجودی"}>{showBalance?<EyeOff size={19}/>:<Eye size={19}/>}</button></div>
-   {(homeDemoMode?954230:mi-me)>0&&<div className="nv-ref-net-row"><span className="nv-ref-net-chip"><TrendingUp size={13}/><span>{dashboardCash(homeDemoMode?954230:mi-me,"fa")}</span></span><span className="nv-ref-cheer-text">آفرین! این ماه پس‌انداز کردی</span></div>}
+   <div className="nv-ref-balance-value-row"><strong>{showBalance?<><bdi dir="ltr">{fmt(balance)}</bdi><small> ریال</small></>:"••••••"}</strong><button className="nv-ref-eye" onClick={()=>setShowBalance(v=>!v)} aria-label={showBalance?"مخفی کردن موجودی":"نمایش موجودی"}>{showBalance?<EyeOff size={19}/>:<Eye size={19}/>}</button></div>
+   {(mi-me)>0&&<div className="nv-ref-net-row"><span className="nv-ref-net-chip"><TrendingUp size={13}/><span>{dashboardCash(mi-me,"fa")}</span></span><span className="nv-ref-cheer-text">آفرین! این ماه پس‌انداز کردی</span></div>}
   </div>
  </div>
  <div className="nv-ref-actions">
@@ -72,11 +72,14 @@ return <main id={tab==="spending"?"analytics-screen":undefined} className={"nv-f
   <button className="nv-ref-action-income" onClick={()=>{setForm(v=>({...v,kind:"income"}));setShow(true)}}><ArrowDownLeft size={17}/><span>ثبت درآمد</span></button>
  </div>
 </section>
-<section className="nv-ref-insight" onClick={()=>setTab("reports")}>
- <div><b><Sparkles size={17}/> بینش مالی</b>
-  <p className="nv-insight-rtl">{!viewItems.some(x=>x.kind==="expense")?"اولین هزینه‌ات را ثبت کن تا بینش بگیری":diningChange!==null?<>هزینه خوراک نسبت به هفته قبل <strong className="nv-insight-highlight">{diningChange>0?"+":""}{diningChange}%</strong></>:"هزینه‌هایت را ثبت کن تا بینش دقیق‌تری بگیری"}</p>
+<section className="nv-ref-insight" onClick={()=>setTab("assistant")}>
+ <div><b><Sparkles size={17}/> تحلیل هوشمند مالی شخصی</b>
+  <p className="nv-insight-rtl">{!monthItems.length
+    ? "هنوز تراکنشی برای این ماه ثبت نشده است؛ بعد از ثبت داده واقعی، تحلیل شخصی نمایش داده می‌شود. هیچ مبلغ نمونه‌ای جایگزین اطلاعات تو نمی‌شود."
+    : <>این ماه {fmt(mi)} ریال درآمد و {fmt(me)} ریال هزینه ثبت شده؛ خالص جریان پول {fmt(mi-me)} ریال است.{prevMonthExpense>0?<> هزینه‌ها نسبت به ماه قبل <strong className="nv-insight-highlight">{Math.round((me-prevMonthExpense)/prevMonthExpense*100)>0?"+":""}{Math.round((me-prevMonthExpense)/prevMonthExpense*100)}٪</strong> تغییر کرده‌اند.</>: " برای مقایسه با ماه قبل هنوز داده کافی وجود ندارد."}{monthCategoryTotals[0]?<> بیشترین دسته هزینه: {monthCategoryTotals[0][0]}.</>:null}</>}</p>
+  <small>فقط بر اساس تراکنش‌های ثبت‌شده در همین دستگاه</small>
  </div>
- <button type="button" className="nv-ref-insight-arrow" aria-label="مشاهده گزارش مالی" onClick={e=>{e.stopPropagation();setTab("reports")}}><ArrowLeft size={18}/></button>
+ <button type="button" className="nv-ref-insight-arrow" aria-label="باز کردن دستیار هوشمند" onClick={e=>{e.stopPropagation();setTab("assistant")}}><ArrowLeft size={18}/></button>
 </section>
 <section className="nv-ref-section">
  <div className="nv-ref-section-head"><h2>سطح هزینه‌های ماهانه</h2><button onClick={()=>{setSpendCategory("");setTab("spending")}}>جزئیات بیشتر ←</button></div>
@@ -87,23 +90,17 @@ return <main id={tab==="spending"?"analytics-screen":undefined} className={"nv-f
    {name:"خرید",keys:["Shopping","خرید"],tone:"shopping"},
    {name:"سایر",keys:["سایر","Other"],tone:"other"}
   ].map(c=>{
-    const demoByTone:Record<string,{total:number;statusKey:"normal"|"moderate"|"over";series:number[]}>={
-      food:{total:205760,statusKey:"moderate",series:makeSeries("plateau",11,40)},
-      travel:{total:653120,statusKey:"over",series:makeSeries("rising",23,40)},
-      shopping:{total:185430,statusKey:"normal",series:makeSeries("falling",37,40)},
-      other:{total:82400,statusKey:"normal",series:makeSeries("plateau",49,40)}
-    };
     const matches=(x:Tx)=>x.kind==="expense"&&c.keys.includes(x.category);
     const total=monthItems.filter(matches).reduce((n,x)=>n+x.amount,0);
-    const chartSeries=homeDemoMode?demoByTone[c.tone].series:total>0?Array.from({length:30},(_,i)=>{
+    const chartSeries=total>0?Array.from({length:30},(_,i)=>{
       const day=new Date();day.setHours(0,0,0,0);day.setDate(1+i);
       return viewItems.filter(x=>matches(x)&&x.date===day.toISOString().slice(0,10)).reduce((n,x)=>n+x.amount,0);
-    }):makeSeries("plateau",c.tone==="food"?11:c.tone==="travel"?23:c.tone==="shopping"?37:49,40);
-    const hasCategoryData=true;
+    }):[];
+    const hasCategoryData=total>0;
     const displaySeries=chartSeries;
-    const amount=homeDemoMode?demoByTone[c.tone].total:total;
+    const amount=total;
     const categoryBudget=Number(c.keys.map(key=>Number(prefs.categoryBudgets[key]||0)).find(value=>value>0)||0);
-    const statusKey:"normal"|"moderate"|"over"=homeDemoMode?demoByTone[c.tone].statusKey:categoryBudget>0&&total/categoryBudget>1?"over":categoryBudget>0&&total/categoryBudget>=.7?"moderate":"normal";
+    const statusKey:"normal"|"moderate"|"over"=categoryBudget>0&&total/categoryBudget>1?"over":categoryBudget>0&&total/categoryBudget>=.7?"moderate":"normal";
     const statusLabel=statusKey==="over"?"بیش از سقف":statusKey==="moderate"?"متوسط":"عادی";
     return <article key={c.name} role="button" tabIndex={0} onClick={()=>{setSpendCategory(c.name);setTab("spending")}} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){setSpendCategory(c.name);setTab("spending")}}} className={"nv-ref-category nv-ref-chart-card home-status-"+statusKey+" "+c.tone+(hasCategoryData?" has-data":" is-empty")}>
       <div className="nv-ref-category-top"><small>{c.name}</small></div>
@@ -181,8 +178,8 @@ const high=recentExpenses.reduce<Tx|null>((a,x)=>!a||x.amount>a.amount?x:a,null)
 const isDemo=days.every(v=>v===0);
 const previousWeekStart=new Date(weekStart);previousWeekStart.setDate(weekStart.getDate()-7);
 const categoryWeekChange=(category:string)=>{const current=expenses.filter(x=>x.category===category&&new Date(x.date+"T12:00:00")>=weekStart).reduce((n,x)=>n+x.amount,0);const previous=expenses.filter(x=>x.category===category&&new Date(x.date+"T12:00:00")>=previousWeekStart&&new Date(x.date+"T12:00:00")<weekStart).reduce((n,x)=>n+x.amount,0);return previous>0?(current-previous)/previous*100:0};
-const highTrend=isDemo?4.65:high?categoryWeekChange(high.category):0;
-const lowTrend=isDemo?-2.43:low?categoryWeekChange(low.category):0;
+const highTrend=high?categoryWeekChange(high.category):0;
+const lowTrend=low?categoryWeekChange(low.category):0;
 const demo=[3_200_000,3_650_000,4_100_000,4_800_000,5_200_000,5_900_000,6_400_000,7_100_000,7_650_000,7_900_000,7_400_000,6_850_000,6_300_000,5_900_000,5_500_000,5_100_000,4_700_000,4_300_000,3_900_000,3_500_000,3_100_000,2_800_000,2_500_000,2_250_000,2_100_000,2_350_000,2_600_000,2_450_000,2_300_000,2_200_000];
 const chartValues=isDemo?demo:days;
 const hasData=chartValues.some(v=>v>0);
@@ -193,10 +190,7 @@ const lastDataIndex=points.reduce((last,p,i)=>p.v>0?i:last,-1);
 const selected=activeDay===null?(lastDataIndex>=0?points[Math.min(lastDataIndex,points.length-3)]:null):points[Math.min(points.length-1,Math.max(0,activeDay-1))];
 const yLabels=[10_000_000,8_000_000,6_000_000,4_000_000,2_000_000,0];
 
-const demoTotal=6_650_000,demoPrevious=6_354_860;
-const displayTotal=isDemo?demoTotal:currentTotal;
-const displayPrevious=isDemo?demoPrevious:prevTotal;
-const trend=displayPrevious?((displayTotal-displayPrevious)/displayPrevious*100):0;
+const displayTotal=currentTotal;
 const spendFmt=(n:number)=>Math.round(n).toLocaleString("fa-IR").replace(/,/g,"٬");
 const pct=(n:number)=>`${n>0?"+":n<0?"−":""}٪${spendFmt(Math.abs(n))}`;
 return <div className="nv-ref-spending-page an-screen">
@@ -210,7 +204,7 @@ return <div className="nv-ref-spending-page an-screen">
 <defs><linearGradient id="spendFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#22A06B" stopOpacity=".30"/><stop offset="100%" stopColor="#22A06B" stopOpacity="0"/></linearGradient><linearGradient id="spendEdgeFade" x1="0" x2="1" y1="0" y2="0"><stop offset="0%" stopColor="white" stopOpacity="0"/><stop offset="8%" stopColor="white" stopOpacity="1"/><stop offset="92%" stopColor="white" stopOpacity="1"/><stop offset="100%" stopColor="white" stopOpacity="0"/></linearGradient><mask id="spendAreaMask"><rect x="0" y="0" width="600" height="190" fill="url(#spendEdgeFade)"/></mask></defs>
 {yLabels.map((v,i)=><line key={"h"+v} x1="0" x2="600" y1={26+i*30} y2={26+i*30} stroke="#64748B" strokeOpacity=".12" strokeWidth="1" strokeDasharray="3 5"/>)}
 
-<path d={area} fill="url(#spendFill)" mask="url(#spendAreaMask)" opacity={isDemo ? 0.72 : 1}/>
+<path d={area} fill="url(#spendFill)" mask="url(#spendAreaMask)" />
 <path d={line} fill="none" stroke="#22A06B" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round"/>
 {hasData&&selected&&<><line x1={selected.x} x2={selected.x} y1={selected.y} y2="176" stroke="#22A06B" strokeOpacity=".65" strokeWidth="1"/></>}
 </svg>
@@ -225,8 +219,8 @@ return <div className="nv-ref-spending-page an-screen">
 </section>
 <h2 className="nv-spend-heading">برجسته‌های این هفته</h2>
 <div className="nv-spend-highlights an-highlights">
-<article className="high an-highlight-card"><small><TrendingUp size={14} aria-hidden="true"/> بیشترین هزینه</small><div className="nv-spend-highlight-value an-highlight-value"><b><bdi dir="ltr">{spendFmt(isDemo?1850000:high?high.amount:0)}</bdi><small> ریال</small></b><i className="up"><bdi dir="ltr" style={{unicodeBidi:"isolate"}}>({pct(highTrend)})</bdi></i></div><p className="nv-spend-month-note an-highlight-subtitle"><span>ماه گذشته هزینه‌ات </span><bdi dir="ltr" style={{whiteSpace:"nowrap"}}>{spendFmt(isDemo?6354860:prevTotal)}</bdi>{" "}ریال{" "}<span>بود</span></p></article>
-<article className="low an-highlight-card"><small><TrendingDown size={14} aria-hidden="true"/> کمترین هزینه</small><div className="nv-spend-highlight-value an-highlight-value"><b><bdi dir="ltr">{spendFmt(isDemo?125000:low?low.amount:0)}</bdi><small> ریال</small></b><i className="down"><bdi dir="ltr" style={{unicodeBidi:"isolate"}}>({pct(lowTrend)})</bdi></i></div><p className="nv-spend-month-note an-highlight-subtitle an-highlight-subtitle-ellipsis"><span>ماه گذشته هزینه‌ات </span><bdi dir="ltr" style={{whiteSpace:"nowrap"}}>{spendFmt(isDemo?6354860:prevTotal)}</bdi>{" "}ریال{" "}<span>بود</span></p></article>
+<article className="high an-highlight-card"><small><TrendingUp size={14} aria-hidden="true"/> بیشترین هزینه</small><div className="nv-spend-highlight-value an-highlight-value"><b><bdi dir="ltr">{high?spendFmt(high.amount):"—"}</bdi><small> ریال</small></b><i className="up"><bdi dir="ltr" style={{unicodeBidi:"isolate"}}>({high?pct(highTrend):"—"})</bdi></i></div><p className="nv-spend-month-note an-highlight-subtitle"><span>ماه گذشته هزینه‌ات </span><bdi dir="ltr" style={{whiteSpace:"nowrap"}}>{spendFmt(prevTotal)}</bdi>{" "}ریال{" "}<span>بود</span></p></article>
+<article className="low an-highlight-card"><small><TrendingDown size={14} aria-hidden="true"/> کمترین هزینه</small><div className="nv-spend-highlight-value an-highlight-value"><b><bdi dir="ltr">{low?spendFmt(low.amount):"—"}</bdi><small> ریال</small></b><i className="down"><bdi dir="ltr" style={{unicodeBidi:"isolate"}}>({low?pct(lowTrend):"—"})</bdi></i></div><p className="nv-spend-month-note an-highlight-subtitle an-highlight-subtitle-ellipsis"><span>ماه گذشته هزینه‌ات </span><bdi dir="ltr" style={{whiteSpace:"nowrap"}}>{spendFmt(isDemo?6354860:prevTotal)}</bdi>{" "}ریال{" "}<span>بود</span></p></article>
 </div>
 <h2 className="nv-spend-heading">اقدام‌های سریع</h2>
 <div className="nv-spend-quick an-quick-cards"><button className="an-quick-card" onClick={()=>setTab("reports")}><span><b>بررسی بودجه ماهانه</b></span><span className="nv-quick-chevron"><ArrowLeft size={16}/></span></button><button className="an-quick-card" onClick={()=>setTab("transactions")}><span><b>به‌روزرسانی دسته‌ها</b></span><span className="nv-quick-chevron"><ArrowLeft size={16}/></span></button></div>
