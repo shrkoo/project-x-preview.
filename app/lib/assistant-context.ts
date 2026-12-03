@@ -126,7 +126,7 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
     progressPercent: Math.min(100, Math.round(savedForGoal / savingsTarget * 1000) / 10)
   } : null;
   const maxTransactions = Math.max(1, Math.min(30, Math.floor(input.maxTransactions || 20)));
-  const recentTransactions = cleanItems.slice(0, maxTransactions).map((item, index) => ({
+  const recentTransactions = selectedItems.slice(0, maxTransactions).map((item, index) => ({
     reference: "transaction-" + (index + 1),
     date: item.date,
     kind: item.kind,
@@ -145,11 +145,11 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
     createdAt: item.createdAt || "1970-01-01T00:00:00.000Z", currency: item.currency || input.currency,
     openingDate: item.openingDate || "1970-01-01", type: item.type as any, last4: item.last4
   }));
-  const engineTransactions = (input.items || []).filter(item => item.kind === "income" || item.kind === "expense").map((item, index) => ({
+  const engineTransactions = (input.items || []).filter(item => (item.kind === "income" || item.kind === "expense") && (!input.currency || !item.currency || item.currency === input.currency)).map((item, index) => ({
     id: item.id || "legacy-transaction-" + index,
     accountId: item.accountId || accountIdByName.get(String(item.account || "")) || "",
     type: item.kind as "income" | "expense", amount: Number(item.amount), category: item.category || "سایر",
-    date: item.date, desc: item.title || item.category || "", source: item.source || "manual" as const, currency: item.currency || input.currency
+    date: item.date, desc: item.title || item.category || "", source: (item.source || "manual") as "manual" | "sms" | "voice" | "photo", currency: item.currency || input.currency
   })).filter(item => item.accountId);
   const rawEngine = input.accountType === "personal" && engineAccounts.length ? analyzePersonalFinance({
     accounts: engineAccounts, transactions: engineTransactions, commitments: input.commitments || [],
