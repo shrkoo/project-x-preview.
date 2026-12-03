@@ -72,7 +72,9 @@ function recurringCandidates(items: AssistantTransaction[]) {
     const amounts = ordered.map(item => item.amount);
     const average = amounts.reduce((a, b) => a + b, 0) / amounts.length;
     const stable = amounts.every(value => Math.abs(value - average) <= Math.max(1, average * 0.08));
-    const gaps = ordered.slice(1).map((item, index) => daysBetween(ordered[index].date, item.date) - 1 + 1);
+    const gaps = ordered.slice(1).map((item, index) =>
+      Math.max(1, Math.round((Date.parse(item.date + "T12:00:00Z") - Date.parse(ordered[index].date + "T12:00:00Z")) / 86400000))
+    );
     const sortedGaps = [...gaps].sort((a, b) => a - b);
     const medianGap = sortedGaps[Math.floor(sortedGaps.length / 2)] || 0;
     if (!stable || medianGap < 20 || medianGap > 40) return [];
@@ -94,8 +96,12 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
   const periodEnd = validDate(input.periodEnd) ? input.periodEnd : fallbackMonth + "-" + String(new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()).padStart(2, "0");
   const asOfDate = validDate(input.asOfDate) ? input.asOfDate : new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const duration = daysBetween(periodStart, periodEnd);
+  const elapsedDays = Math.max(0, Math.min(duration, daysBetween(periodStart, asOfDate)));
+  const effectiveCurrentEnd = elapsedDays > 0
+    ? (asOfDate < periodEnd ? asOfDate : periodEnd)
+    : shiftDate(periodStart, -1);
   const previousStart = shiftDate(periodStart, -duration);
-  const previousEnd = shiftDate(periodStart, -1);
+  const previousEnd = elapsedDays > 0 ? shiftDate(previousStart, elapsedDays - 1) : shiftDate(previousStart, -1);
   const cleanItems = (Array.isArray(input.items) ? input.items : [])
     .filter(item => item && validDate(item.date) && ["income", "expense", "transfer"].includes(item.kind))
     .map(item => ({
@@ -110,7 +116,7 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
     }))
     .filter(item => item.amount > 0)
     .sort((a, b) => b.date.localeCompare(a.date));
-  const currentItems = cleanItems.filter(item => item.date >= periodStart && item.date <= periodEnd);
+  const currentItems = cleanItems.filter(item => item.date >= periodStart && item.date <= effectiveCurrentEnd);
   const previousItems = cleanItems.filter(item => item.date >= previousStart && item.date <= previousEnd);
   const allTotals = sumKinds(cleanItems);
   const currentTotals = sumKinds(currentItems);
@@ -120,7 +126,6 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
     .slice(0, 30)
     .map(item => ({ name: item.name.trim().slice(0, 48), balance: Number.isFinite(Number(item.balance)) ? Number(item.balance) : 0 }));
   const maxTransactions = Math.max(1, Math.min(80, Math.floor(input.maxTransactions || 60)));
-  const elapsedDays = Math.max(0, Math.min(duration, daysBetween(periodStart, asOfDate)));
   const categoryCurrent = groupExpenses(currentItems);
   const categoryPrevious = new Map(groupExpenses(previousItems).map(item => [item.category, item.amount]));
   const categoryChanges = categoryCurrent.flatMap(item => {
@@ -161,7 +166,7 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
     currency: String(input.currency || "").slice(0, 12),
     period: {
       current: { start: periodStart, end: periodEnd, asOfDate, calendar: String(input.calendar || "gregory").slice(0, 24), dateFormat: String(input.dateFormat || "YYYY-MM-DD").slice(0, 24) },
-      previousComparable: { start: previousStart, end: previousEnd, durationDays: duration },
+      previousComparable: { start: previousStart, end: previousEnd, durationDays: elapsedDays },
       elapsedDays
     },
     totals: {
