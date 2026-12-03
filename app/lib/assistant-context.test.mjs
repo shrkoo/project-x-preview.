@@ -111,3 +111,31 @@ test("assistant context excludes impossible calendar dates", () => {
   assert.equal(context.totals.recordedIncome, 50);
   assert.equal(context.totals.transactionCount, 1);
 });
+
+test("personal assistant context includes deterministic insights without mixing business data", () => {
+  const personal = JSON.parse(buildAssistantFinanceContext({
+    accountType: "personal",
+    currency: "USD",
+    now: new Date("2026-12-10T12:00:00Z"),
+    periodStart: "2026-12-01",
+    periodEnd: "2026-12-31",
+    asOfDate: "2026-12-10",
+    items: [
+      { kind: "income", amount: 2000, date: "2026-12-02", category: "Salary" },
+      { kind: "expense", amount: 400, date: "2026-12-03", category: "Food" },
+      { kind: "transfer", amount: 1000, date: "2026-12-04", category: "Transfer" }
+    ],
+    accounts: [{ name: "Bank", balance: 900 }]
+  }));
+  assert.equal(personal.personalInsights.currentPeriod.income, 2000);
+  assert.equal(personal.personalInsights.currentPeriod.expenses, 400);
+  assert.equal(personal.personalInsights.accounts.totalTrackedBalance, 900);
+  const business = JSON.parse(buildAssistantFinanceContext({
+    accountType: "business",
+    currency: "USD",
+    now: new Date("2026-12-10T12:00:00Z"),
+    items: [],
+    accounts: []
+  }));
+  assert.equal(business.personalInsights, null);
+});
