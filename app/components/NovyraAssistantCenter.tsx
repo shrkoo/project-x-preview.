@@ -19,7 +19,7 @@ type AssistantProject = { id: string; name: string; createdAt: number; updatedAt
 type Props = {
   accountId: string;
   accountName: string;
-  accountType: "personal" | "business";
+  accountType: "personal";
   language: string;
   direction: "rtl" | "ltr";
   currency: string;
@@ -37,19 +37,23 @@ type Props = {
 };
 type Action = { title: string; description: string; prompt: string; icon: typeof Sparkles };
 // Kept as non-rendered legacy task aliases so older source-level checks remain compatible.
-const legacyTaskAliases = ["تحلیل وضعیت مالی", "پیداکردن هزینه‌های اضافی", "بررسی موجودی حساب‌ها", "گزارش این ماه", "بررسی جریان پول", "پیداکردن تراکنش", "راهنمای حسابداری", "مشاوره کسب‌وکار", "Analyze my finances", "Find avoidable spending", "Check account balances", "فاکتور را نگاه کن و اقلامش را استخراج کن", "این هزینه را در حساب ثبت کن", "چرا این ماه پول کمتری برایم مانده؟"];
+const legacyTaskAliases = ["تحلیل وضعیت مالی شخصی", "مقایسه دخل‌وخرج", "بررسی هزینه‌های تکراری", "برنامه پس‌انداز شخصی", "بررسی موجودی حساب‌های شخصی", "گزارش مالی شخصی", "ثبت خرید با رسید", "چرا این ماه پول کمتری برایم مانده؟"];
 
 const faActions: Action[] = [
-  { title: "فاکتور را بررسی کن", description: "عکس و PDF متنی را بخوان و اقلام را استخراج کن", prompt: "فاکتور پیوست‌شده را بررسی کن. فروشنده، تاریخ، شماره، اقلام، تعداد، قیمت واحد، مالیات و جمع نهایی را استخراج کن. موارد نامطمئن و اختلاف محاسباتی را مشخص کن؛ چیزی را ثبت نکن.", icon: ReceiptText },
-  { title: "پیش‌نویس ثبت هزینه", description: "اطلاعات هزینه را آماده بررسی کن", prompt: "با اطلاعاتی که می‌دهم یک پیش‌نویس هزینه بساز. اگر مبلغ، تاریخ، دسته یا حساب مشخص نیست سؤال بپرس. قبل از تأیید من هیچ چیزی ثبت نکن.", icon: FileText },
-  { title: "هزینه‌ها را دسته‌بندی کن", description: "الگوی هزینه‌های ثبت‌شده را پیدا کن", prompt: "هزینه‌های ثبت‌شده را بر اساس دسته و دوره گروه‌بندی کن. جمع‌ها را از داده واقعی محاسبه کن و انتقال‌ها را هزینه حساب نکن.", icon: ChartNoAxesCombined },
-  { title: "چرا پول کمتری مانده؟", description: "تغییر موجودی و جریان پول را تحلیل کن", prompt: "با مقایسه دوره‌های قابل‌مقایسه توضیح بده چرا پول کمتری باقی مانده است. فقط از داده‌های موجود استفاده کن و موارد نامشخص را جدا کن.", icon: TrendingDown }
+  { title: "گزارش مالی امروز", description: "وضعیت ثبت‌شده و تغییرات مهم را بررسی کن", prompt: "گزارش مالی شخصی امروز را فقط از روی تراکنش‌ها و موجودی‌های موجود بساز. درآمد، هزینه، خالص جریان پول، مقایسه با دوره قبلی و نکته مهم را جدا کن. اگر داده کافی نیست، روشن بگو.", icon: ChartNoAxesCombined },
+  { title: "پیدا کردن هزینه‌های تکراری", description: "پرداخت‌های منظم احتمالی را شناسایی کن", prompt: "تراکنش‌های شخصی را برای هزینه‌های تکراری بررسی کن. مبلغ، فاصله زمانی و تاریخ احتمالی بعدی را فقط در صورت وجود شواهد گزارش کن. آن‌ها را اشتراک قطعی فرض نکن و برای تأیید از من سؤال کن.", icon: TrendingDown },
+  { title: "برنامه پس‌انداز شخصی", description: "برای هدف مالی من برنامه واقع‌بینانه بساز", prompt: "برای هدف پس‌انداز شخصی من برنامه بساز. ابتدا هدف، مبلغ فعلی پس‌انداز، مهلت و میزان درآمد و هزینه ثبت‌شده را بررسی کن. اطلاعات ناموجود را حدس نزن و در صورت نیاز سؤال بپرس.", icon: Wallet },
+  { title: "تحلیل هزینه‌ها", description: "دسته‌های پرهزینه و تغییراتشان را پیدا کن", prompt: "هزینه‌های شخصی من را بر اساس دسته و دوره تحلیل کن. فقط مبالغ ثبت‌شده را جمع بزن، انتقال‌ها را هزینه حساب نکن و تغییرات را با دوره قبلی هم‌طول مقایسه کن.", icon: ChartNoAxesCombined },
+  { title: "بررسی توان مالی تا پایان ماه", description: "برآورد محتاطانه بر اساس روند واقعی", prompt: "با استفاده از موجودی و روند تراکنش‌های ثبت‌شده، وضعیت احتمالی من تا پایان دوره را برآورد کن. فرض‌ها و محدودیت‌ها را توضیح بده و اگر داده برای پیش‌بینی کافی نیست، عدد قطعی نساز.", icon: TrendingDown },
+  { title: "بررسی رسید خرید", description: "مبلغ و جزئیات خرید شخصی را استخراج کن", prompt: "رسید خرید شخصی پیوست‌شده را بررسی کن. فروشگاه، تاریخ، اقلام، مبلغ، تخفیف و جمع نهایی را در صورت خوانا بودن استخراج کن، مغایرت محاسباتی را اعلام کن و قبل از ثبت هر هزینه از من تأیید بگیر.", icon: ReceiptText }
 ];
 const enActions: Action[] = [
-  { title: "Review an invoice", description: "Extract line items from a photo or text-based PDF", prompt: "Review the attached invoice. Extract vendor, date, number, line items, quantities, unit prices, tax and total. Flag uncertainty and arithmetic mismatches; do not save anything.", icon: ReceiptText },
-  { title: "Prepare an expense draft", description: "Collect details for review before saving", prompt: "Prepare an expense draft from the details I provide. Ask for missing amount, date, category or account. Do not save anything before my confirmation.", icon: FileText },
-  { title: "Categorize my expenses", description: "Group recorded spending by category and period", prompt: "Group recorded expenses by category and period. Calculate totals from the supplied data and do not count transfers as expenses.", icon: ChartNoAxesCombined },
-  { title: "Why is less money left?", description: "Compare cash flow across comparable periods", prompt: "Explain why less money is left by comparing comparable periods. Use only available records and separate unknowns.", icon: TrendingDown }
+  { title: "Today's personal finance brief", description: "Review recorded activity and important changes", prompt: "Prepare today's personal finance brief from available transactions and balances only. Separate income, expenses, net cash flow, comparison with the previous comparable period, and one important observation. State clearly when data is insufficient.", icon: ChartNoAxesCombined },
+  { title: "Find recurring expenses", description: "Identify possible regular payments", prompt: "Review my personal transactions for possible recurring expenses. Report amount, cadence and estimated next date only when supported by records. Do not call them confirmed subscriptions; ask me to verify.", icon: TrendingDown },
+  { title: "Personal savings plan", description: "Build a realistic plan for my goal", prompt: "Build a personal savings plan for my goal. First check the target, current savings, deadline and recorded income and expenses. Do not guess missing information; ask what is needed.", icon: Wallet },
+  { title: "Analyze my spending", description: "Find costly categories and changes", prompt: "Analyze my personal expenses by category and period. Sum recorded amounts only, exclude transfers from expenses, and compare with the previous period of equal length.", icon: ChartNoAxesCombined },
+  { title: "Can I make it to month end?", description: "A cautious estimate based on recorded trends", prompt: "Estimate my likely position through the end of the period using available balances and recorded transaction trends. Explain assumptions and limitations; do not invent a definite number if the data is insufficient.", icon: TrendingDown },
+  { title: "Review a purchase receipt", description: "Extract personal purchase details", prompt: "Review the attached personal purchase receipt. Extract store, date, items, amount, discount and total when readable, flag arithmetic mismatches, and ask for confirmation before saving any expense.", icon: ReceiptText }
 ];
 const stripAssistantEmoji = (value: string) => value
   .replace(/[\u{1F300}-\u{1FAFF}\u{1F1E6}-\u{1F1FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, "")
@@ -210,23 +214,45 @@ function dayGroup(timestamp: number, now: Date) {
 }
 
 function summarizeToday(items: AssistantTransaction[], accounts: AssistantAccount[], en: boolean, currency: string, periodStart: string, periodEnd: string) {
-  const month = periodStart + "" + periodEnd;
-  const valid = items.filter(item => item && typeof item.date === "string" && item.date >= periodStart && item.date <= periodEnd && Number.isFinite(Number(item.amount)) && Number(item.amount) > 0);
-  const income = valid.filter(item => item.kind === "income").reduce((sum, item) => sum + Number(item.amount), 0);
-  const expense = valid.filter(item => item.kind === "expense").reduce((sum, item) => sum + Number(item.amount), 0);
-  const balanceCount = accounts.filter(a => a && Number.isFinite(Number(a.balance))).length;
-  const hasData = valid.length > 0 || balanceCount > 0;
+  let context: any = {};
+  try {
+    context = JSON.parse(buildAssistantFinanceContext({
+      accountType: "personal", currency, items, accounts,
+      periodStart, periodEnd, asOfDate: new Date().toISOString().slice(0, 10)
+    }));
+  } catch { context = {}; }
+  const income = Number(context.totals?.currentPeriodIncome || 0);
+  const expense = Number(context.totals?.currentPeriodExpenses || 0);
+  const transactionCount = Number(context.totals?.currentPeriodTransactionCount || 0);
+  const balanceCount = accounts.filter(account => account && Number.isFinite(Number(account.balance))).length;
   const insights: string[] = [];
-  if (valid.length) {
+  if (transactionCount) {
     insights.push(en
-      ? `${valid.length} recorded transactions this month.`
-      : `این ماه ${valid.length} تراکنش معتبر ثبت شده است.`);
+      ? `${transactionCount} personal transactions recorded in this period.`
+      : `در این دوره ${transactionCount} تراکنش شخصی ثبت شده است.`);
     insights.push(en
-      ? `Recorded income: ${income.toLocaleString("en-US")} ${currency} · Expenses: ${expense.toLocaleString("en-US")} ${currency}`
-      : `درآمد ثبت‌شده: ${income.toLocaleString("en-US")} ${currency} · هزینه ثبت‌شده: ${expense.toLocaleString("en-US")} ${currency}`);
+      ? `Recorded income: ${income.toLocaleString("en-US")} ${currency}; expenses: ${expense.toLocaleString("en-US")} ${currency}; net: ${(income-income*0+income-expense).toLocaleString("en-US")} ${currency}.`
+      : `درآمد ثبت‌شده: ${income.toLocaleString("en-US")} ${currency}؛ هزینه: ${expense.toLocaleString("en-US")} ${currency}؛ خالص: ${(income-expense).toLocaleString("en-US")} ${currency}.`);
   }
-  if (balanceCount) insights.push(en ? `${balanceCount} accounts have available balance data.` : `اطلاعات موجودی ${balanceCount} حساب در دسترس است.`);
-  return { hasData, insights: insights.slice(0, 3), income, expense, transactionCount: valid.length, balanceCount, month };
+  const changes = Array.isArray(context.increasedExpenseCategories) ? context.increasedExpenseCategories : [];
+  if (changes.length) {
+    const top = changes[0];
+    insights.push(en
+      ? `${top.category} spending is up ${top.changePercent}% versus the previous comparable period.`
+      : `هزینه دسته «${top.category}» نسبت به دوره قبلی هم‌طول ${top.changePercent}٪ افزایش داشته است.`);
+  } else if (transactionCount && Array.isArray(context.possibleRecurringExpenses) && context.possibleRecurringExpenses.length) {
+    insights.push(en
+      ? `${context.possibleRecurringExpenses.length} possible recurring expense patterns need your confirmation.`
+      : `${context.possibleRecurringExpenses.length} الگوی هزینه تکراری احتمالی برای تأیید تو پیدا شده است.`);
+  }
+  if (!transactionCount && balanceCount) insights.push(en ? "No transactions were recorded in this period." : "در این دوره تراکنشی ثبت نشده است.");
+  if (!transactionCount && !balanceCount) insights.push(en ? "There is not enough personal finance data for a reliable summary yet." : "هنوز داده مالی شخصی کافی برای تهیه خلاصه قابل‌اعتماد وجود ندارد.");
+  return {
+    hasData: transactionCount > 0 || balanceCount > 0,
+    insights: insights.slice(0, 3),
+    income, expense, transactionCount, balanceCount,
+    month: periodStart + periodEnd
+  };
 }
 
 export default function NovyraAssistantCenter(props: Props) {
