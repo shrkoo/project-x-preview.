@@ -2164,7 +2164,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
             const note=String(args.note||"").trim().slice(0,300);
             const parsedDate=new Date(date+"T12:00:00Z");
             const valid=["income","expense"].includes(kind)&&(kind!=="income"||personalFinanceMode)&&title&&Number.isFinite(amount)&&amount>0&&amount<=1e15&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&!Number.isNaN(parsedDate.getTime())&&parsedDate.toISOString().slice(0,10)===date&&category;
-            if(valid) transactionDraft={kind:args.kind==="income"?"income":/income|درآمد|واریز|salary|received/i.test(messages[lastUser].content)?"income":"expense",title,amount,date,category,...(account?{account}:{}),...(note?{note}:{})};
+            if(valid) transactionDraft={kind,title,amount,date,category,...(account?{account}:{}),...(note?{note}:{})};
           } catch(error) {
             console.error("novyra-ai-transaction-draft-extraction-error",String(error?.message||error).slice(0,120));
           }
