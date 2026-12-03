@@ -6,14 +6,11 @@ export type AssistantTransaction = {
   kind: "income" | "expense" | "transfer";
   date: string;
   account?: string;
-  accountId?: string;
   fromAccount?: string;
   toAccount?: string;
-  fromAccountId?: string;
-  toAccountId?: string;
   currency?: string;
 };
-export type AssistantAccount = { id?: string; name: string; balance: number; type?: string; currency?: string; openingBalance?: number; bankName?: string; last4?: string };
+export type AssistantAccount = { name: string; balance: number; type?: string; currency?: string; openingBalance?: number; bankName?: string };
 type AssistantContextInput = {
   accountType: "personal" | "business";
   currency: string;
@@ -56,11 +53,8 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
       title: String(item.title || "").trim().slice(0, 72),
       category: String(item.category || "").trim().slice(0, 48),
       account: String(item.account || "").trim().slice(0, 48),
-      accountId: String(item.accountId || "").trim().slice(0, 128),
       fromAccount: String(item.fromAccount || "").trim().slice(0, 48),
       toAccount: String(item.toAccount || "").trim().slice(0, 48),
-      fromAccountId: String(item.fromAccountId || "").trim().slice(0, 128),
-      toAccountId: String(item.toAccountId || "").trim().slice(0, 128),
       currency: String(item.currency || input.currency || "").trim().slice(0, 12)
     }))
     .filter(item => item.amount > 0)
@@ -79,10 +73,8 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
     .filter(item => item && typeof item.name === "string" && item.name.trim())
     .slice(0, 30)
     .map(item => ({
-      ...(typeof item.id === "string" ? { id: item.id.slice(0, 128) } : {}),
       name: item.name.trim().slice(0, 48),
       bankName: String(item.bankName || "").trim().slice(0, 48),
-      last4: String(item.last4 || "").replace(/[^0-9]/g, "").slice(-4),
       balance: Number.isFinite(Number(item.balance)) ? Number(item.balance) : 0,
       ...(typeof item.type === "string" ? { type: item.type.slice(0, 24) } : {}),
       ...(typeof item.currency === "string" ? { currency: item.currency.slice(0, 12) } : {}),
