@@ -1949,7 +1949,7 @@ export default function NovyraAssistantCenter(props: Props) {
 `}</style>
       <header className="nva-heading nva-heading-redesign nva-mobile-topbar" dir="rtl">
         <button type="button" className="nva-menu-trigger nva-round-top-action" onClick={() => { setDrawerOpen(true); setHistoryOpen(false); }} aria-label="منو" title="منو"><svg viewBox="0 0 22 18" width="22" height="18" aria-hidden="true" focusable="false"><path d="M2 4H20 M2 14H20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg></button>
-        {!visibleMessages.length ? <button type="button" className="nva-pro-upgrade-chip" onClick={props.onUpgrade}><svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="m10 1.8 2.2 5.1 5.5.5-4.2 3.6 1.3 5.4-4.8-2.9-4.8 2.9 1.3-5.4-4.2-3.6 5.5-.5z" fill="currentColor"/></svg><span>دریافت Pro</span></button> : <span className="nva-header-spacer" aria-hidden="true"/>}
+        {!visibleMessages.length ? <button type="button" className="nva-pro-upgrade-chip" onClick={props.onUpgrade}><svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="m10 1.8 2.2 5.1 5.5.5-4.2 3.6 1.3 5.4-4.8-2.9-4.8 2.9 1.3-5.4-4.2-3.6 5.5-.5z" fill="currentColor"/></svg><span>دریافت Plus</span></button> : <span className="nva-header-spacer" aria-hidden="true"/>}
         <div className="nva-header-left-actions">
           <button type="button" className="nva-temporary-trigger nva-round-top-action" onClick={toggleTemporaryChat} aria-label="چت موقت" title="چت موقت" aria-pressed={temporaryMode}><MessageCircleDashed size={24}/></button>
           {visibleMessages.length > 0 && <button type="button" className="nva-new-chat-trigger nva-round-top-action" onClick={startNewChat} aria-label="گفتگوی جدید" title="گفتگوی جدید"><Pencil size={24}/></button>}
@@ -2098,11 +2098,3 @@ export default function NovyraAssistantCenter(props: Props) {
                   </>}
                 </article>)}
               </section>)}
-              {!filteredHistory.length && <div className="nva-empty-history">{copy.noHistory}</div>}
-            </div>
-          </section>
-        </div>
-      )}
-    </section>
-  );
-}
