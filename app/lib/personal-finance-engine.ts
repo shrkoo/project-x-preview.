@@ -236,6 +236,8 @@ export function analyzePersonalFinance(input: PersonalFinanceAnalysisInput) {
   });
   const recurringIncome = recurring(incomeByTitle);
   const fixedExpenses = recurring(expenseByTitle);
+  const expenseMedian = median(current.filter(tx => tx.type === "expense").map(tx => tx.amount));
+  const suspiciousWithdrawals = current.filter(tx => tx.type === "expense" && /(برداشت|withdrawal|withdraw|\batm\b|cashout)/i.test(tx.desc || "") && expenseMedian > 0 && tx.amount >= expenseMedian * 3).map(tx => ({ transactionId: tx.id, date: tx.date, amount: tx.amount, category: tx.category, baseline: expenseMedian, multiple: Math.round(tx.amount / expenseMedian * 10) / 10 }));
   const duplicateIds = new Set<string>();
   for (let i = 0; i < validTransactions.length; i++) for (let j = i + 1; j < validTransactions.length; j++) {
     const a = validTransactions[i], b = validTransactions[j];
@@ -280,6 +282,7 @@ export function analyzePersonalFinance(input: PersonalFinanceAnalysisInput) {
     accounts: totalBalanceByAccount,
     upcomingCommitments: upcoming.map(item => ({ id: item.id, title: item.title, amount: item.amount, dueDate: item.dueDate, kind: classifyCommitmentKind(item), accountId: item.accountId || null })),
     unusualExpenses,
+    suspiciousWithdrawals,
     recurringIncome,
     fixedExpenses,
     detectedSubscriptions,
