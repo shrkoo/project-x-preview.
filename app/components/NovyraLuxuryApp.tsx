@@ -440,6 +440,8 @@ localStorage.setItem(idsKey,JSON.stringify(idMap));
 localStorage.setItem("nv-personal-accounts:"+viewCurrency,JSON.stringify(safeNext));
 if(accountType==="personal"){
 let details:Record<string,any>={};try{details=JSON.parse(localStorage.getItem("nv-personal-account-details:"+viewCurrency)||"{}")}catch{}
+for(const name of removed)if(!blocked.includes(name))delete details[name];
+localStorage.setItem("nv-personal-account-details:"+viewCurrency,JSON.stringify(details));
 const nextAccounts:PersonalAccount[]=safeNext.map(name=>({id:idMap[name]||financeCollectionStableId("accounts",name,viewCurrency),name,type:(details[name]?.type||"cash") as PersonalAccount["type"],currency:viewCurrency,openingBalance:Number(details[name]?.initialBalance||0),openingDate:String(details[name]?.openingDate||today()).slice(0,10),createdAt:String(details[name]?.createdAt||new Date().toISOString())}));
 const unassigned=personalAccounts.filter(item=>item.currency===viewCurrency&&item.type==="unassigned");
 const otherCurrencies=personalAccounts.filter(item=>item.currency!==viewCurrency);
