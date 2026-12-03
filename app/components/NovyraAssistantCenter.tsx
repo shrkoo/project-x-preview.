@@ -409,8 +409,12 @@ export default function NovyraAssistantCenter(props: Props) {
       setMessageFeedback(saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {});
     } catch { setMessageFeedback({}); }
   }, [feedbackStorageKey]);
-  const financeSummary = useMemo(() => summarizeToday(props.items, props.accounts, en, props.currency, props.periodStart, props.periodEnd), [props.items, props.accounts, en, props.currency, props.periodStart, props.periodEnd]);
+  const financeSummary = useMemo(() => temporaryMode && !temporaryPersonalized
+    ? summarizeToday([], [], en, props.currency, props.periodStart, props.periodEnd)
+    : summarizeToday(props.items, props.accounts, en, props.currency, props.periodStart, props.periodEnd),
+    [props.items, props.accounts, en, props.currency, props.periodStart, props.periodEnd, temporaryMode, temporaryPersonalized]);
   const dynamicSuggestions = useMemo<Action[]>(() => {
+    if (temporaryMode && !temporaryPersonalized) return [];
     const rows = (props.items || []).filter(item => item && (item.kind === "income" || item.kind === "expense") && Number.isFinite(Number(item.amount)) && Number(item.amount) > 0);
     const suggestions: Action[] = [];
     const uncategorized = rows.filter(item => item.kind === "expense" && (!String(item.category || "").trim() || ["سایر", "متفرقه", "uncategorized", "other"].includes(String(item.category || "").trim().toLowerCase())));
@@ -439,7 +443,7 @@ export default function NovyraAssistantCenter(props: Props) {
     else if (!suggestions.length && props.accounts.length) suggestions.push({ title: en ? "Check account balances" : "بررسی موجودی حساب‌ها", description: en ? "Summarize available balances" : "خلاصه موجودی حساب‌های ثبت‌شده", prompt: "موجودی حساب‌های ثبت‌شده‌ام را همراه با جمع کل و واحد پول هر حساب گزارش کن.", icon: Wallet });
     suggestions.push({ title: en ? "Analyze a receipt (take a photo)" : "تحلیل فاکتور (عکس بگیر)", description: en ? "Attach a receipt or invoice for review" : "عکس رسید یا فاکتور را پیوست کن", prompt: "فاکتور یا رسید پیوست‌شده را تحلیل کن و فروشنده، تاریخ، مبلغ نهایی و اقلام قابل‌خواندن را در قالب جدول نشان بده. موارد نامشخص را حدس نزن و چیزی را ثبت نکن.", icon: ReceiptText });
     return suggestions.slice(0, 4);
-  }, [props.items, props.accounts, props.commitments, props.asOfDate, props.periodStart, props.periodEnd, en]);
+  }, [props.items, props.accounts, props.commitments, props.asOfDate, props.periodStart, props.periodEnd, en, temporaryMode, temporaryPersonalized]);
   function buildSpokenTransactionDraft(prompt: string): ExpenseDraft | undefined {
     const normalized = toLatinDigits(String(prompt || "").trim()).replace(/[٬،]/g, ",").toLowerCase();
     const amountMatch = normalized.match(/(\d[\d,]*(?:\.\d+)?)\s*(میلیارد|میلیون|هزار)?/);
