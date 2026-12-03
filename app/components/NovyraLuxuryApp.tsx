@@ -175,13 +175,11 @@ const days=Array.from({length:30},(_,i)=>{const d=new Date(now.getFullYear(),now
 const max=10_000_000,weekStart=new Date(now);weekStart.setDate(now.getDate()-6);
 const recentExpenses=expenses.filter(x=>new Date(x.date+"T12:00:00")>=weekStart);
 const high=recentExpenses.reduce<Tx|null>((a,x)=>!a||x.amount>a.amount?x:a,null),low=recentExpenses.reduce<Tx|null>((a,x)=>!a||x.amount<a.amount?x:a,null);
-const isDemo=days.every(v=>v===0);
 const previousWeekStart=new Date(weekStart);previousWeekStart.setDate(weekStart.getDate()-7);
-const categoryWeekChange=(category:string)=>{const current=expenses.filter(x=>x.category===category&&new Date(x.date+"T12:00:00")>=weekStart).reduce((n,x)=>n+x.amount,0);const previous=expenses.filter(x=>x.category===category&&new Date(x.date+"T12:00:00")>=previousWeekStart&&new Date(x.date+"T12:00:00")<weekStart).reduce((n,x)=>n+x.amount,0);return previous>0?(current-previous)/previous*100:0};
-const highTrend=high?categoryWeekChange(high.category):0;
-const lowTrend=low?categoryWeekChange(low.category):0;
-const demo=[3_200_000,3_650_000,4_100_000,4_800_000,5_200_000,5_900_000,6_400_000,7_100_000,7_650_000,7_900_000,7_400_000,6_850_000,6_300_000,5_900_000,5_500_000,5_100_000,4_700_000,4_300_000,3_900_000,3_500_000,3_100_000,2_800_000,2_500_000,2_250_000,2_100_000,2_350_000,2_600_000,2_450_000,2_300_000,2_200_000];
-const chartValues=isDemo?demo:days;
+const categoryWeekChange=(category:string):number|null=>{const current=expenses.filter(x=>x.category===category&&new Date(x.date+"T12:00:00")>=weekStart).reduce((n,x)=>n+x.amount,0);const previous=expenses.filter(x=>x.category===category&&new Date(x.date+"T12:00:00")>=previousWeekStart&&new Date(x.date+"T12:00:00")<weekStart).reduce((n,x)=>n+x.amount,0);return previous>0?(current-previous)/previous*100:null};
+const highTrend=high?categoryWeekChange(high.category):null;
+const lowTrend=low?categoryWeekChange(low.category):null;
+const chartValues=days;
 const hasData=chartValues.some(v=>v>0);
 const points=chartValues.map((v,i)=>({x:i*600/(chartValues.length-1),y:176-(Math.min(v,max)/max)*150,v,day:i+1}));
 const line=points.map((p,i)=>{if(i===0)return `M ${p.x} ${p.y}`;const prev=points[i-1],dx=p.x-prev.x;return ` C ${prev.x+dx/3} ${prev.y}, ${p.x-dx/3} ${p.y}, ${p.x} ${p.y}`}).join("");
@@ -219,8 +217,8 @@ return <div className="nv-ref-spending-page an-screen">
 </section>
 <h2 className="nv-spend-heading">برجسته‌های این هفته</h2>
 <div className="nv-spend-highlights an-highlights">
-<article className="high an-highlight-card"><small><TrendingUp size={14} aria-hidden="true"/> بیشترین هزینه</small><div className="nv-spend-highlight-value an-highlight-value"><b><bdi dir="ltr">{high?spendFmt(high.amount):"—"}</bdi><small> ریال</small></b><i className="up"><bdi dir="ltr" style={{unicodeBidi:"isolate"}}>({high?pct(highTrend):"—"})</bdi></i></div><p className="nv-spend-month-note an-highlight-subtitle"><span>ماه گذشته هزینه‌ات </span><bdi dir="ltr" style={{whiteSpace:"nowrap"}}>{spendFmt(prevTotal)}</bdi>{" "}ریال{" "}<span>بود</span></p></article>
-<article className="low an-highlight-card"><small><TrendingDown size={14} aria-hidden="true"/> کمترین هزینه</small><div className="nv-spend-highlight-value an-highlight-value"><b><bdi dir="ltr">{low?spendFmt(low.amount):"—"}</bdi><small> ریال</small></b><i className="down"><bdi dir="ltr" style={{unicodeBidi:"isolate"}}>({low?pct(lowTrend):"—"})</bdi></i></div><p className="nv-spend-month-note an-highlight-subtitle an-highlight-subtitle-ellipsis"><span>ماه گذشته هزینه‌ات </span><bdi dir="ltr" style={{whiteSpace:"nowrap"}}>{spendFmt(isDemo?6354860:prevTotal)}</bdi>{" "}ریال{" "}<span>بود</span></p></article>
+<article className="high an-highlight-card"><small><TrendingUp size={14} aria-hidden="true"/> بیشترین هزینه</small><div className="nv-spend-highlight-value an-highlight-value"><b><bdi dir="ltr">{high?spendFmt(high.amount):"—"}</bdi><small> ریال</small></b><i className="up"><bdi dir="ltr" style={{unicodeBidi:"isolate"}}>({highTrend!==null?pct(highTrend):"—"})</bdi></i></div><p className="nv-spend-month-note an-highlight-subtitle"><span>ماه گذشته هزینه‌ات </span><bdi dir="ltr" style={{whiteSpace:"nowrap"}}>{spendFmt(prevTotal)}</bdi>{" "}ریال{" "}<span>بود</span></p></article>
+<article className="low an-highlight-card"><small><TrendingDown size={14} aria-hidden="true"/> کمترین هزینه</small><div className="nv-spend-highlight-value an-highlight-value"><b><bdi dir="ltr">{low?spendFmt(low.amount):"—"}</bdi><small> ریال</small></b><i className="down"><bdi dir="ltr" style={{unicodeBidi:"isolate"}}>({lowTrend!==null?pct(lowTrend):"—"})</bdi></i></div><p className="nv-spend-month-note an-highlight-subtitle an-highlight-subtitle-ellipsis"><span>ماه گذشته هزینه‌ات </span><bdi dir="ltr" style={{whiteSpace:"nowrap"}}>{spendFmt(prevTotal)}</bdi>{" "}ریال{" "}<span>بود</span></p></article>
 </div>
 <h2 className="nv-spend-heading">اقدام‌های سریع</h2>
 <div className="nv-spend-quick an-quick-cards"><button className="an-quick-card" onClick={()=>setTab("reports")}><span><b>بررسی بودجه ماهانه</b></span><span className="nv-quick-chevron"><ArrowLeft size={16}/></span></button><button className="an-quick-card" onClick={()=>setTab("transactions")}><span><b>به‌روزرسانی دسته‌ها</b></span><span className="nv-quick-chevron"><ArrowLeft size={16}/></span></button></div>
