@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "prebuild": "node scripts/write-version.mjs",
+    "prebuild": "node scripts/write-version.mjs && npm run test:assistant",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
