@@ -26,6 +26,8 @@ type Props = {
   currency: string;
   items: AssistantTransaction[];
   accounts: AssistantAccount[];
+  monthlyBudget?: number | null;
+  categoryBudgets?: Record<string, number>;
   periodStart: string;
   periodEnd: string;
   asOfDate: string;
@@ -298,7 +300,8 @@ export default function NovyraAssistantCenter(props: Props) {
   function getFinancialContext() {
     const regional = readRegionalPreferences(profilePreferences("US"));
     return buildAssistantFinanceContext({
-      accountType: props.accountType, currency: props.currency, items: props.items, accounts: props.accounts, now: new Date(),
+      accountType: props.accountType, currency: props.currency, items: props.items, accounts: props.accounts,
+      monthlyBudget: props.monthlyBudget, categoryBudgets: props.categoryBudgets, now: new Date(),
       periodStart: props.periodStart, periodEnd: props.periodEnd, asOfDate: props.asOfDate,
       calendar: regional.calendar, dateFormat: regional.dateFormat
     });
