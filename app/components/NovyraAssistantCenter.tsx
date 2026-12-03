@@ -224,33 +224,58 @@ function summarizeToday(items: AssistantTransaction[], accounts: AssistantAccoun
   const income = Number(context.totals?.currentPeriodIncome || 0);
   const expense = Number(context.totals?.currentPeriodExpenses || 0);
   const transactionCount = Number(context.totals?.currentPeriodTransactionCount || 0);
-  const balanceCount = accounts.filter(account => account && Number.isFinite(Number(account.balance))).length;
+  const balanceRows = accounts.filter(account => account && Number.isFinite(Number(account.balance)));
+  const balanceCount = balanceRows.length;
+  const balanceTotal = balanceRows.reduce((sum, account) => sum + Number(account.balance), 0);
   const insights: string[] = [];
   if (transactionCount) {
     insights.push(en
-      ? `${transactionCount} personal transactions recorded in this period.`
-      : `در این دوره ${transactionCount} تراکنش شخصی ثبت شده است.`);
+      ? `${transactionCount} personal transactions recorded in the selected period.`
+      : `در بازه انتخاب‌شده ${transactionCount} تراکنش شخصی ثبت شده است.`);
     insights.push(en
-      ? `Recorded income: ${income.toLocaleString("en-US")} ${currency}; expenses: ${expense.toLocaleString("en-US")} ${currency}; net: ${(income-expense).toLocaleString("en-US")} ${currency}.`
-      : `درآمد ثبت‌شده: ${income.toLocaleString("en-US")} ${currency}؛ هزینه: ${expense.toLocaleString("en-US")} ${currency}؛ خالص: ${(income-expense).toLocaleString("en-US")} ${currency}.`);
+      ? `Recorded income: ${income.toLocaleString("en-US")} ${currency}; expenses: ${expense.toLocaleString("en-US")} ${currency}; net cash flow: ${(income-expense).toLocaleString("en-US")} ${currency}.`
+      : `درآمد ثبت‌شده: ${income.toLocaleString("en-US")} ${currency}؛ هزینه ثبت‌شده: ${expense.toLocaleString("en-US")} ${currency}؛ خالص جریان پول: ${(income-expense).toLocaleString("en-US")} ${currency}.`);
+  }
+  const previousCount = Number(context.totals?.previousPeriodTransactionCount || 0);
+  const previousExpense = Number(context.totals?.previousPeriodExpenses || 0);
+  if (transactionCount && previousCount && previousExpense > 0) {
+    const change = Math.round(((expense - previousExpense) / previousExpense) * 100);
+    insights.push(en
+      ? (change > 0 ? `Recorded spending is up ${change}%` : change < 0 ? `Recorded spending is down ${Math.abs(change)}%` : "Recorded spending is unchanged") + " versus the same number of days in the previous period."
+      : (change > 0 ? `هزینه ثبت‌شده ${change}٪ افزایش` : change < 0 ? `هزینه ثبت‌شده ${Math.abs(change)}٪ کاهش` : "هزینه ثبت‌شده تغییری نکرده") + " نسبت به همین تعداد روز در بازه قبلی.");
   }
   const changes = Array.isArray(context.increasedExpenseCategories) ? context.increasedExpenseCategories : [];
   if (changes.length) {
     const top = changes[0];
     insights.push(en
-      ? `${top.category} spending is up ${top.changePercent}% versus the previous comparable period.`
-      : `هزینه دسته «${top.category}» نسبت به دوره قبلی هم‌طول ${top.changePercent}٪ افزایش داشته است.`);
-  } else if (transactionCount && Array.isArray(context.possibleRecurringExpenses) && context.possibleRecurringExpenses.length) {
-    insights.push(en
-      ? `${context.possibleRecurringExpenses.length} possible recurring expense patterns need your confirmation.`
-      : `${context.possibleRecurringExpenses.length} الگوی هزینه تکراری احتمالی برای تأیید تو پیدا شده است.`);
+      ? `${top.category} spending is up ${top.changePercent}% compared with the previous comparable period.`
+      : `هزینه دسته «${top.category}» نسبت به بازه قابل‌مقایسه قبلی ${top.changePercent}٪ بیشتر شده است.`);
   }
-  if (!transactionCount && balanceCount) insights.push(en ? "No transactions were recorded in this period." : "در این دوره تراکنشی ثبت نشده است.");
+  const recurring = Array.isArray(context.possibleRecurringExpenses) ? context.possibleRecurringExpenses : [];
+  if (recurring.length) {
+    const top = recurring[0];
+    insights.push(en
+      ? `${top.label} may be a recurring payment; estimated next date: ${top.estimatedNextDate}. Please verify it.`
+      : `پرداخت «${top.label}» ممکن است تکرارشونده باشد؛ تاریخ احتمالی بعدی ${top.estimatedNextDate} است. آن را تأیید کن.`);
+  }
+  const dailyExpenses = Array.isArray(context.dailyExpenses) ? context.dailyExpenses : [];
+  const elapsedDays = Number(context.period?.elapsedDays || 0);
+  const period = context.period?.current;
+  const periodDuration = period?.start && period?.end
+    ? Math.max(1, Math.round((Date.parse(period.end + "T12:00:00Z") - Date.parse(period.start + "T12:00:00Z")) / 86400000) + 1)
+    : 0;
+  if (transactionCount && elapsedDays >= 7 && dailyExpenses.length >= 3 && periodDuration > elapsedDays) {
+    const projectedExpenses = Math.round((expense / elapsedDays) * periodDuration);
+    insights.push(en
+      ? `At the recorded daily pace, period expenses could reach about ${projectedExpenses.toLocaleString("en-US")} ${currency}. This is an estimate, not a bank-balance forecast.`
+      : `اگر میانگین روزانه ثبت‌شده ادامه پیدا کند، هزینه این بازه ممکن است به حدود ${projectedExpenses.toLocaleString("en-US")} ${currency} برسد. این فقط برآورد هزینه است، نه پیش‌بینی موجودی بانکی.`);
+  }
+  if (!transactionCount && balanceCount) insights.push(en ? "No transactions are recorded in this period yet." : "هنوز تراکنشی برای این بازه ثبت نشده است.");
   if (!transactionCount && !balanceCount) insights.push(en ? "There is not enough personal finance data for a reliable summary yet." : "هنوز داده مالی شخصی کافی برای تهیه خلاصه قابل‌اعتماد وجود ندارد.");
   return {
     hasData: transactionCount > 0 || balanceCount > 0,
-    insights: insights.slice(0, 3),
-    income, expense, transactionCount, balanceCount,
+    insights: insights.slice(0, 4),
+    income, expense, net: income - expense, transactionCount, balanceCount, balanceTotal,
     month: periodStart + periodEnd
   };
 }
@@ -404,6 +429,7 @@ export default function NovyraAssistantCenter(props: Props) {
     } catch { setMessageFeedback({}); }
   }, [feedbackStorageKey]);
   const financeSummary = useMemo(() => summarizeToday(props.items, props.accounts, en, props.currency, props.periodStart, props.periodEnd, props.asOfDate), [props.items, props.accounts, en, props.currency, props.periodStart, props.periodEnd, props.asOfDate]);
+  const formatPersonalMoney = (value: number) => new Intl.NumberFormat(en ? "en-US" : "fa-IR", { maximumFractionDigits: 2 }).format(Number.isFinite(value) ? value : 0) + (props.currency ? " " + props.currency : "");
   async function animateDeepStages() {
     const stages = ["در حال تفکر", "در حال بررسی اعداد", "در حال مقایسه درآمد و هزینه", "در حال تدوین پیشنهاد"];
     for (const stage of stages) { setDeepStage(stage); await new Promise(resolve => window.setTimeout(resolve, 190)); }
@@ -1308,6 +1334,27 @@ export default function NovyraAssistantCenter(props: Props) {
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-message-actions{direction:rtl!important;justify-content:flex-start!important}
 `}
 
+.nva-personal-brief{width:100%;max-width:760px;margin:18px auto 16px;padding:20px;border:1px solid #2a2a2e;border-radius:22px;background:linear-gradient(145deg,#17191e,#101114);color:#f5f5f7;box-sizing:border-box;box-shadow:0 12px 32px #0003}
+.nva-personal-brief-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.nva-personal-brief-head span{font-size:10px;font-weight:700;letter-spacing:1.5px;color:#75aaff}
+.nva-personal-brief-head h2{margin:5px 0 0;font-size:19px;font-weight:700}
+.nva-personal-brief-head time{font-size:11px;color:#9ca3af;direction:ltr}
+.nva-personal-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.nva-personal-metrics>div{min-width:0;padding:12px;border:1px solid #30333a;border-radius:14px;background:#1d2026}
+.nva-personal-metrics small{display:block;color:#a6acb8;font-size:11px;margin-bottom:7px}
+.nva-personal-metrics strong{display:block;color:#f8fafc;font-size:15px;line-height:1.6;overflow-wrap:anywhere}
+.nva-personal-metrics strong.is-positive{color:#86d6aa}.nva-personal-metrics strong.is-negative{color:#ff9b9b}
+.nva-personal-insights{list-style:none;padding:0;margin:15px 0 0;display:grid;gap:9px}
+.nva-personal-insights li{position:relative;padding:0 17px 0 0;color:#d4d7de;font-size:13px;line-height:1.9}
+.nva-personal-insights li:before{content:"";position:absolute;right:0;top:.75em;width:6px;height:6px;border-radius:50%;background:#5798ff}
+.nva-personal-brief-empty p{margin:0 0 12px;color:#c5c9d2;font-size:13px;line-height:1.9}
+.nva-personal-brief-empty button{border:0;border-radius:12px;background:#2563eb;color:#fff;padding:10px 15px;font:inherit;font-size:12px;font-weight:700}
+.nva-personal-suggestions{max-width:760px;margin:0 auto 18px}
+.nva-personal-suggestions button{display:flex;align-items:center;gap:13px;text-align:right}
+.nva-personal-suggestions button>span:last-child{display:flex;flex-direction:column;gap:4px;min-width:0}
+.nva-personal-suggestions button b{font-size:13px;color:inherit}
+.nva-personal-suggestions button small{font-size:11px;line-height:1.6;color:#9ca3af}
+@media(max-width:620px){.nva-personal-brief{margin:12px auto;padding:15px;border-radius:18px}.nva-personal-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.nva-personal-metrics strong{font-size:14px}.nva-personal-insights li{font-size:12px}.nva-personal-suggestions button{min-height:64px}}
 </style>
       <header className="nva-heading nva-heading-redesign nva-mobile-topbar" dir="rtl">
         <button type="button" className="nva-menu-trigger nva-round-top-action" onClick={() => setDrawerOpen(true)} aria-label="منو و تاریخچه" title="منو"><svg viewBox="0 0 22 18" width="22" height="18" aria-hidden="true" focusable="false"><path d="M2 4H20 M2 14H20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg></button>
@@ -1316,12 +1363,36 @@ export default function NovyraAssistantCenter(props: Props) {
       </header>
 
       {!activeId && !temporaryMode ? (
-        <section className="nva-home-prompts nva-accounting-suggestions" aria-label={en ? "Accounting suggestions" : "پیشنهادهای حسابداری"}>
-          {(en ? ["Start a transaction or expense", "Analyze an invoice or balance sheet", "Calculate tax or net profit"] : ["ثبت سند و هزینه را شروع کنید", "تحلیل فاکتور یا ترازنامه", "محاسبه مالیات یا سود خالص"]).map((question,index) => <button key={question} type="button" onClick={() => void sendMessage(question)} disabled={sending}>
-            <span className="nva-home-prompt-icon">{index===0?<ClipboardList size={21}/>:index===1?<ReceiptText size={21}/>:<ChartNoAxesCombined size={21}/>}</span>
-            <span>{question}</span>
-          </button>)}
-        </section>
+        <>
+          <section className="nva-personal-brief" aria-label={en ? "Personal finance brief" : "خلاصه مالی شخصی"}>
+            <div className="nva-personal-brief-head">
+              <div><span>{en ? "PERSONAL FINANCE" : "مدیریت مالی شخصی"}</span><h2>{copy.summary}</h2></div>
+              <time>{props.asOfDate}</time>
+            </div>
+            {financeSummary.hasData ? (
+              <>
+                <div className="nva-personal-metrics">
+                  <div><small>{en ? "Income" : "درآمد ثبت‌شده"}</small><strong>{formatPersonalMoney(financeSummary.income)}</strong></div>
+                  <div><small>{en ? "Expenses" : "هزینه ثبت‌شده"}</small><strong>{formatPersonalMoney(financeSummary.expense)}</strong></div>
+                  <div><small>{en ? "Net cash flow" : "خالص جریان پول"}</small><strong className={financeSummary.net >= 0 ? "is-positive" : "is-negative"}>{formatPersonalMoney(financeSummary.net)}</strong></div>
+                  {financeSummary.balanceCount > 0 && <div><small>{en ? "Recorded balances" : "مجموع موجودی ثبت‌شده"}</small><strong>{formatPersonalMoney(financeSummary.balanceTotal)}</strong></div>}
+                </div>
+                <ul className="nva-personal-insights">{financeSummary.insights.map((insight,index) => <li key={index}>{insight}</li>)}</ul>
+              </>
+            ) : (
+              <div className="nva-personal-brief-empty"><p>{copy.summaryEmpty}</p><button type="button" onClick={() => props.onAddTransaction()}>{en ? "Add your first transaction" : "اولین تراکنش را ثبت کن"}</button></div>
+            )}
+          </section>
+          <section className="nva-home-prompts nva-personal-suggestions" aria-label={copy.actions}>
+            {actions.slice(0,3).map((action,index) => {
+              const Icon = action.icon;
+              return <button key={action.title} type="button" onClick={() => void sendMessage(action.prompt)} disabled={sending}>
+                <span className="nva-home-prompt-icon"><Icon size={21}/></span>
+                <span><b>{action.title}</b><small>{action.description}</small></span>
+              </button>;
+            })}
+          </section>
+        </>
       ) : (
         <>
            <section className="nva-chat-panel" aria-label={temporaryMode ? (en ? "Temporary chat" : "چت موقت") : (en ? "Conversation" : "گفتگو")}>
