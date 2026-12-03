@@ -44,11 +44,11 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
       date: item.date,
       kind: item.kind,
       amount: amountOf(item.amount),
-      title: String(item.title || "").trim().slice(0, 72),
-      category: String(item.category || "").trim().slice(0, 48),
-      account: String(item.account || "").trim().slice(0, 48),
-      fromAccount: String(item.fromAccount || "").trim().slice(0, 48),
-      toAccount: String(item.toAccount || "").trim().slice(0, 48)
+      title: "",
+      category: String(item.category || "").trim().slice(0, 32),
+      account: "",
+      fromAccount: "",
+      toAccount: ""
     }))
     .filter(item => item.amount > 0)
     .sort((a, b) => b.date.localeCompare(a.date));
@@ -65,7 +65,7 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
   const accounts = (Array.isArray(input.accounts) ? input.accounts : [])
     .filter(item => item && typeof item.name === "string" && item.name.trim())
     .slice(0, 30)
-    .map(item => ({ name: item.name.trim().slice(0, 48), balance: Number.isFinite(Number(item.balance)) ? Number(item.balance) : 0 }));
+    .map((item, index) => ({ name: "Account " + String(index + 1), balance: Number.isFinite(Number(item.balance)) ? Number(item.balance) : 0 }));
   const maxTransactions = Math.max(1, Math.min(80, Math.floor(input.maxTransactions || 60)));
   const payload = {
     scope: "Only the data included here is available. This may be incomplete and is not necessarily a full ledger.",
