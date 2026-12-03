@@ -131,7 +131,7 @@ async function extractInvoiceText(file: File, mime: string): Promise<string> {
 
 
 function normalizeExpenseDraft(value: any): ExpenseDraft | undefined {
-  if (!value || value.kind !== "expense") return undefined;
+  if (!value || (value.kind !== "expense" && value.kind !== "income")) return undefined;
   const title = typeof value.title === "string" ? value.title.trim().slice(0, 100) : "";
   const amount = Number(value.amount);
   const date = typeof value.date === "string" ? value.date : "";
@@ -142,7 +142,8 @@ function normalizeExpenseDraft(value: any): ExpenseDraft | undefined {
       Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== date || !category) return undefined;
   const account = typeof value.account === "string" ? value.account.trim().slice(0, 48) : "";
   const note = typeof value.note === "string" ? value.note.trim().slice(0, 300) : "";
-  return { kind: "expense", title, amount, date, category, ...(account ? { account } : {}), ...(note ? { note } : {}) };
+  const source = value.source === "voice" || value.source === "photo" ? value.source : "manual";
+  return { kind: value.kind, title, amount, date, category, ...(account ? { account } : {}), ...(note ? { note } : {}), source };
 }
 
 const historyKey = (id: string, type: string) => "homai-assistant-conversations-v2:" + id + ":" + type;
