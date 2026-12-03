@@ -247,7 +247,8 @@ test("account balance action calculates ledger balances and keeps currencies sep
   assert.match(component, /جمع بر اساس ارز/);
   assert.match(component, /بررسی موجودی حساب‌ها/);
   assert.match(component, /Check account balances/);
-  assert.match(component, /برای بررسی موجودی حساب‌ها، ابتدا گزینه اجازه ارسال خلاصه ناشناس مالی را/);
+  assert.match(component, /financialDataConsent \|\| isAccountBalanceRequest\(userPrompt\)/);
+  assert.match(component, /در گفتگوی موقت با شخصی‌سازی خاموش، دسترسی به موجودی حساب‌ها غیرفعال است/);
 });
 
 test("invoice photo action uses the existing server vision pipeline and never auto-saves", () => {
