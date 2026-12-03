@@ -125,3 +125,19 @@ test("personal finance context includes comparable periods and recurring expense
   assert.match(context, /PERSONAL FINANCE ONLY/);
   assert.match(context, /bankConnections: false/);
 });
+
+
+test("assistant home shows a live personal finance brief and personal quick actions only", () => {
+  assert.match(component, /nva-personal-brief/);
+  assert.match(component, /financeSummary\.insights\.map/);
+  assert.match(component, /actions\.slice\(0,3\)/);
+  assert.match(component, /گزارش مالی امروز/);
+  assert.match(component, /پیدا کردن هزینه‌های تکراری/);
+  assert.doesNotMatch(component, /Analyze an invoice or balance sheet|Calculate tax or net profit|ثبت سند و هزینه را شروع کنید|تحلیل فاکتور یا ترازنامه/);
+});
+
+test("assistant home uses the selected app language and date for its personal brief", () => {
+  assert.match(component, /props\.language === "en"/);
+  assert.match(component, /props\.periodEnd, props\.asOfDate/);
+  assert.match(component, /<time>\{props\.asOfDate\}<\/time>/);
+});
