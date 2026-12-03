@@ -135,17 +135,51 @@ function normalizeDigits(value: string) {
   return value.replace(/[۰-۹٠-٩]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit) >= 0 ? "۰۱۲۳۴۵۶۷۸۹".indexOf(digit) : "٠١٢٣٤٥٦٧٨٩".indexOf(digit)));
 }
 
-export function parseBankSms(message: string): { amount: number; kind: "income" | "expense" } | null {
-  const text = normalizeDigits(message);
-  const kind = /(واریز|دریافت|وصول|بستانکار|واریز به|deposit|credited|received)/i.test(text) ? "income" : /(برداشت|خرید|پرداخت|انتقال|بدهکار|کسر|withdraw|debit|purchase)/i.test(text) ? "expense" : null;
+export function parseBankSms(message: string): { amount: number; kind: "income" | "expense"; bankName?: string; last4?: string } | null {
+  const text = normalizeDigits(message).normalize("NFKC");
+  const kind = /(واریز|دریافت|وصول|بستانکار|واریز به|deposit|credited|received)/i.test(text) ? "income" : /(برداشت|خرید|پرداخت|انتقال|بدهکار|کسر|withdraw|debit|purchase|charged)/i.test(text) ? "expense" : null;
   if (!kind) return null;
-  const candidates = [...text.matchAll(/(?:مبلغ|به مبلغ|برداشت|واریز|خرید|پرداخت)?\s*[:：]?\s*(\d[\d,٬،.\s]*\d|\d+)/g)]
-    .map(match => match[1].replace(/[\s,٬،.]/g, ""))
-    .map(Number).filter(value => Number.isSafeInteger(value) && value > 0);
-  if (!candidates.length) return null;
-  const amountMatch = text.match(/(?:مبلغ|به مبلغ)\s*[:：]?\s*([\d,٬،.]+)/);
-  const amount = amountMatch ? Number(amountMatch[1].replace(/[\s,٬،.]/g, "")) : candidates[0];
-  return Number.isSafeInteger(amount) && amount > 0 ? { amount, kind } : null;
+  const amountPatterns = [
+    /(?:مبلغ(?:\\s+تراکنش)?|به\\s+مبلغ|amount)\\s*[:：]?\\s*([\\d,٬،.]+)/i,
+    /(?:برداشت|واریز|خرید|پرداخت|انتقال|credited|debited|charged)\\s*[:：]?\\s*([\\d,٬،.]+)/i
+  ];
+  let amountText = "";
+  for (const pattern of amountPatterns) {
+    const match = text.match(pattern);
+    if (match?.[1]) { amountText = match[1]; break; }
+  }
+  if (!amountText) {
+    const candidates = [...text.matchAll(/\\d[\\d,٬،.\\s]{1,14}\\d|\\d+/g)]
+      .map(match => match[0].replace(/[\\s,٬،.]/g, ""))
+      .filter(value => value.length <= 12 && Number.isSafeInteger(Number(value)) && Number(value) > 0);
+    amountText = candidates[0] || "";
+  }
+  const amount = Number(amountText.replace(/[\\s,٬،.]/g, ""));
+  if (!Number.isSafeInteger(amount) || amount <= 0) return null;
+  const last4Match = text.match(/(?:\\*{2,}|x{2,}|×{2,})\\s*(\\d{4})/i)
+    || text.match(/(?:کارت|شماره\\s*کارت|شماره\\s*حساب|card|account|ending(?:\\s+in)?)\\s*[:：\\-]*\\s*(?:\\d{0,8}[\\*x×]{2,}\\s*)?(\\d{4})/i);
+  const bankPatterns: Array<[RegExp, string]> = [
+    [/بانک\\s*ملت|\\bmellat\\b/i, "ملت"],
+    [/بانک\\s*ملی|\\bmelli\\b/i, "ملی"],
+    [/بانک\\s*صادرات|\\bsaderat\\b/i, "صادرات"],
+    [/بانک\\s*تجارت|\\btejarat\\b/i, "تجارت"],
+    [/بانک\\s*سامان|\\bsaman\\b/i, "سامان"],
+    [/بانک\\s*پاسارگاد|\\bpasargad\\b/i, "پاسارگاد"],
+    [/بانک\\s*پارسیان|\\bparsian\\b/i, "پارسیان"],
+    [/بانک\\s*کشاورزی|\\bkeshavarzi\\b/i, "کشاورزی"],
+    [/بانک\\s*رفاه|\\brefah\\b/i, "رفاه"],
+    [/بانک\\s*آینده|\\bayandeh\\b/i, "آینده"],
+    [/بانک\\s*شهر|\\bshahr\\b/i, "شهر"],
+    [/بانک\\s*سپه|\\bsepah\\b/i, "سپه"],
+    [/بانک\\s*مسکن|\\bmaskan\\b/i, "مسکن"],
+    [/بانک\\s*اقتصاد\\s*نوین|\\beghtesad\\s*novin\\b/i, "اقتصاد نوین"],
+    [/بلوبانک|\\bblu\\s*bank\\b/i, "بلوبانک"],
+    [/بانک\\s*رسالت|\\bresalat\\b/i, "رسالت"],
+    [/بانک\\s*سینا|\\bsina\\b/i, "سینا"],
+    [/بانک\\s*دی|\\bbank\\s*day\\b/i, "دی"]
+  ];
+  const bankName = bankPatterns.find(([pattern]) => pattern.test(text))?.[1];
+  return { amount, kind, ...(bankName ? { bankName } : {}), ...(last4Match?.[1] ? { last4: last4Match[1] } : {}) };
 }
 
 /** Shared transaction validation used by both the sheet and its parent save handler. */
