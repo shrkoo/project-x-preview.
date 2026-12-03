@@ -1,6 +1,6 @@
-// Keep authentication and existing workspace APIs on the established production API.
-// Isolated personal-finance ledger and Grok requests use the preview-only Worker.
-export const API_BASE = "https://project-x-api.projectx-novyratam.workers.dev";
+// The standalone Homa AI site uses an isolated Preview API and D1 database.
+// Its accounts and finance records are separate from the existing production site.
+export const API_BASE = "https://novyra-preview-api.projectx-novyratam.workers.dev";
 export const FINANCE_API_BASE = "https://novyra-preview-api.projectx-novyratam.workers.dev";
 
 export function setSession(token: string) {
