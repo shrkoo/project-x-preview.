@@ -1957,6 +1957,7 @@ const transactions=body.transactions.map(item=>{
     if(!usage) return fail("ثبت میزان استفادهٔ دستیار ناموفق بود؛ دوباره تلاش کن.",503);
     const xaiFileInputs=[];
     let imageCount=0;
+    let imageAttachmentCount=0;
     for(const item of rawAttachments) {
       const mime=String(item?.mime||"").toLowerCase();
       if(mime==="application/pdf") {
@@ -2012,10 +2013,31 @@ const transactions=body.transactions.map(item=>{
         }
         continue;
       }
-      const match=String(item?.dataUrl||"").match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+      const match=String(item?.dataUrl||"").match(/^data:(image\\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
       if(!match||match[1]!==mime||match[2].length>14_000_000) return fail("فقط عکس JPEG، PNG و WebP پشتیبانی می‌شود.",415);
+      imageAttachmentCount++;
+      if(imageAttachmentCount>3) return fail("حداکثر سه تصویر در هر پیام پشتیبانی می‌شود.",413);
+      let extractedImageText="";
+      if(env.AI&&typeof env.AI.toMarkdown==="function") {
+        try {
+          const binary=atob(match[2]);
+          const bytes=new Uint8Array(binary.length);
+          for(let index=0;index<binary.length;index++) bytes[index]=binary.charCodeAt(index);
+          const filename=String(item?.name||"receipt-image").replace(/[^A-Za-z0-9._-]/g,"_").slice(0,100)||"receipt-image";
+          const converted=await env.AI.toMarkdown({name:filename,blob:new Blob([bytes],{type:mime})},{conversionOptions:{image:{descriptionLanguage:"en"}}});
+          extractedImageText=String(converted?.data||"").trim().slice(0,12000);
+          if(converted?.format==="error") extractedImageText="";
+        } catch(error) {
+          console.error("novyra-workers-ai-image-ocr-error",String(error?.message||error).slice(0,160));
+        }
+      }
+      if(extractedImageText) {
+        const addition="\\n\\nIMAGE OCR / VISION EXTRACTION ("+String(item?.name||"receipt").slice(0,100)+"):\\n"+extractedImageText;
+        const content=messages[lastUser].content;
+        messages[lastUser].content=typeof content==="string"?content+addition:[...content,{type:"text",text:addition}];
+      }
+      if(!xaiKey&&extractedImageText) continue;
       imageCount++;
-      if(imageCount>3) return fail("حداکثر سه تصویر در هر پیام پشتیبانی می‌شود.",413);
       if(!xaiKey&&!groqKey&&!(env.AI&&typeof env.AI.run==="function")) return fail("سرویس تحلیل تصویر پیکربندی نشده است.",503);
       const content=messages[lastUser].content;
       if(typeof content==="string") messages[lastUser].content=[{type:"text",text:content}];
