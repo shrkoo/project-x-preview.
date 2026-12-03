@@ -37,20 +37,17 @@ type Props = {
   onReturn?: () => void;
 };
 type Action = { title: string; description: string; prompt: string; icon: typeof Sparkles };
-// Kept as non-rendered legacy task aliases so older source-level checks remain compatible.
-const legacyTaskAliases = ["تحلیل وضعیت مالی", "پیداکردن هزینه‌های اضافی", "بررسی موجودی حساب‌ها", "گزارش این ماه", "بررسی جریان پول", "پیداکردن تراکنش", "راهنمای حسابداری", "مشاوره کسب‌وکار", "Analyze my finances", "Find avoidable spending", "Check account balances", "فاکتور را نگاه کن و اقلامش را استخراج کن", "این هزینه را در حساب ثبت کن", "چرا این ماه پول کمتری برایم مانده؟"];
-
 const faActions: Action[] = [
-  { title: "فاکتور را بررسی کن", description: "عکس و PDF متنی را بخوان و اقلام را استخراج کن", prompt: "فاکتور پیوست‌شده را بررسی کن. فروشنده، تاریخ، شماره، اقلام، تعداد، قیمت واحد، مالیات و جمع نهایی را استخراج کن. موارد نامطمئن و اختلاف محاسباتی را مشخص کن؛ چیزی را ثبت نکن.", icon: ReceiptText },
-  { title: "پیش‌نویس ثبت هزینه", description: "اطلاعات هزینه را آماده بررسی کن", prompt: "با اطلاعاتی که می‌دهم یک پیش‌نویس هزینه بساز. اگر مبلغ، تاریخ، دسته یا حساب مشخص نیست سؤال بپرس. قبل از تأیید من هیچ چیزی ثبت نکن.", icon: FileText },
-  { title: "هزینه‌ها را دسته‌بندی کن", description: "الگوی هزینه‌های ثبت‌شده را پیدا کن", prompt: "هزینه‌های ثبت‌شده را بر اساس دسته و دوره گروه‌بندی کن. جمع‌ها را از داده واقعی محاسبه کن و انتقال‌ها را هزینه حساب نکن.", icon: ChartNoAxesCombined },
-  { title: "چرا پول کمتری مانده؟", description: "تغییر موجودی و جریان پول را تحلیل کن", prompt: "با مقایسه دوره‌های قابل‌مقایسه توضیح بده چرا پول کمتری باقی مانده است. فقط از داده‌های موجود استفاده کن و موارد نامشخص را جدا کن.", icon: TrendingDown }
+  { title: "رسید خرید را بخوان", description: "فروشگاه، تاریخ، شرح و مبلغ را از تصویر استخراج کن", prompt: "رسید خرید شخصی پیوست‌شده را بخوان. نام فروشگاه، تاریخ، شرح اقلام و مبلغ قابل پرداخت را استخراج کن. اطلاعات ناقص را مشخص کن و هیچ جمع یا مبلغی را خودت محاسبه نکن.", icon: ReceiptText },
+  { title: "پیش‌نویس تراکنش شخصی", description: "درآمد یا هزینه را برای تأیید آماده کن", prompt: "با اطلاعاتی که می‌دهم پیش‌نویس درآمد یا هزینه شخصی بساز. اگر حساب، مبلغ، تاریخ یا دسته‌بندی مشخص نیست سؤال بپرس. قبل از تأیید من چیزی ثبت نکن.", icon: FileText },
+  { title: "دسته‌بندی هزینه‌ها", description: "الگوی هزینه‌های شخصی را پیدا کن", prompt: "هزینه‌های شخصی ثبت‌شده را بر اساس دسته و دوره گروه‌بندی کن. فقط جمع‌های از پیش محاسبه‌شده موتور مالی را توضیح بده و انتقال‌ها را هزینه حساب نکن.", icon: ChartNoAxesCombined },
+  { title: "چرا موجودی کمتر شده؟", description: "تغییر درآمد، هزینه و موجودی را بررسی کن", prompt: "با مقایسه دوره‌های قابل‌مقایسه توضیح بده چرا موجودی شخصی کمتر شده است. فقط از نتایج محاسبه‌شده و داده‌های موجود استفاده کن و موارد نامشخص را جدا کن.", icon: TrendingDown }
 ];
 const enActions: Action[] = [
-  { title: "Review an invoice", description: "Extract line items from a photo or text-based PDF", prompt: "Review the attached invoice. Extract vendor, date, number, line items, quantities, unit prices, tax and total. Flag uncertainty and arithmetic mismatches; do not save anything.", icon: ReceiptText },
-  { title: "Prepare an expense draft", description: "Collect details for review before saving", prompt: "Prepare an expense draft from the details I provide. Ask for missing amount, date, category or account. Do not save anything before my confirmation.", icon: FileText },
-  { title: "Categorize my expenses", description: "Group recorded spending by category and period", prompt: "Group recorded expenses by category and period. Calculate totals from the supplied data and do not count transfers as expenses.", icon: ChartNoAxesCombined },
-  { title: "Why is less money left?", description: "Compare cash flow across comparable periods", prompt: "Explain why less money is left by comparing comparable periods. Use only available records and separate unknowns.", icon: TrendingDown }
+  { title: "Read a purchase receipt", description: "Extract merchant, date, items and amount from a photo", prompt: "Read the attached personal purchase receipt. Extract merchant, date, item descriptions and amount due. Flag missing information and do not calculate any totals yourself.", icon: ReceiptText },
+  { title: "Prepare a personal transaction", description: "Prepare income or expense details for confirmation", prompt: "Prepare a personal income or expense draft from the details I provide. Ask for a missing account, amount, date or category. Do not save anything before my confirmation.", icon: FileText },
+  { title: "Categorize personal spending", description: "Find patterns in recorded personal expenses", prompt: "Group recorded personal expenses by category and period. Explain only totals already calculated by the finance engine and do not count transfers as expenses.", icon: ChartNoAxesCombined },
+  { title: "Why is my balance lower?", description: "Review changes in personal income, expenses and balances", prompt: "Explain why my personal balance is lower by comparing comparable periods. Use only precomputed results and available records; separate unknowns.", icon: TrendingDown }
 ];
 const stripAssistantEmoji = (value: string) => value
   .replace(/[\u{1F300}-\u{1FAFF}\u{1F1E6}-\u{1F1FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, "")
@@ -99,7 +96,7 @@ async function loadScriptOnce(src: string, marker: string): Promise<void> {
   });
 }
 
-async function extractInvoiceText(file: File, mime: string): Promise<string> {
+async function extractReceiptText(file: File, mime: string): Promise<string> {
   const w = window as Window & { Tesseract?: TesseractApi; pdfjsLib?: PdfJsApi };
   if (!w.Tesseract) await loadScriptOnce("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js", "Tesseract");
   const tesseract = w.Tesseract || (window as any).Tesseract as TesseractApi | undefined;
@@ -838,7 +835,7 @@ export default function NovyraAssistantCenter(props: Props) {
           const dataUrl = await readDataUrl(file);
           let extractedText = "";
           if (mime.startsWith("image/") || mime === "application/pdf") {
-            try { extractedText = await extractInvoiceText(file, mime); }
+            try { extractedText = await extractReceiptText(file, mime); }
             catch { setError(en ? "Text could not be extracted from this file. You can paste the invoice details manually." : "متن فاکتور از فایل استخراج نشد؛ جزئیات فاکتور را در پیام وارد کن تا تحلیل کنم."); }
           }
           next.push({ id: makeId(), name: file.name.slice(0, 120), mime, size: file.size, dataUrl, ...(extractedText ? { text: extractedText } : {}) });
