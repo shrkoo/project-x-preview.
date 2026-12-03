@@ -1141,7 +1141,7 @@ export default function NovyraAssistantCenter(props: Props) {
   const accountSnapshot = props.accounts.map(item=>item.name+": "+Number(item.balance||0).toLocaleString("en-US")+" "+props.currency).join("؛ ");
   const suggestionIcons: Record<SuggestionId,typeof Sparkles> = {balances:Wallet,expense:ClipboardList,income:TrendingDown,invoice:ReceiptText,week:History,topCategory:ChartNoAxesCombined,budget:Wallet,today:FileText,commitments:CalendarClock,savings:ChartNoAxesCombined,monthCompare:ChartNoAxesCombined,reduce:BookOpen,largestExpense:TrendingDown,dailyAverage:ChartNoAxesCombined,categoryShare:ChartNoAxesCombined,incomeExpense:Wallet,cashFlow:TrendingDown,accountBalance:Wallet,dueSoon:CalendarClock,budgetPace:Gauge,expenseTrend:ChartNoAxesCombined,incomeTrend:TrendingDown,recurringSpend:CalendarClock,savingsPotential:BookOpen,transactionReview:ClipboardList};
   const dynamicSuggestions: Action[] = suggestionIds.map(id => {
-    const title = assistantSuggestionLabel(language,id);
+    const title = getAssistantSuggestionText(language,id as Parameters<typeof getAssistantSuggestionText>[1]) || assistantSuggestionLabel(language,id);
     if(id==="expense") return {title,description:title,prompt:title,icon:suggestionIcons[id],onSelect:()=>props.onAddTransaction({kind:"expense",title:"",amount:0,date:props.asOfDate,category:"عمومی"})};
     if(id==="income") return {title,description:title,prompt:title,icon:suggestionIcons[id],onSelect:()=>props.onAddTransaction({kind:"income",title:"",amount:0,date:props.asOfDate,category:"عمومی"})};
     if(id==="invoice") return {title,description:title,prompt:title,icon:suggestionIcons[id],onSelect:()=>photoInputRef.current?.click()};
