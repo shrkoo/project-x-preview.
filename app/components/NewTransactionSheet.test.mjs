@@ -11,7 +11,7 @@ test("bank SMS account matching requires explicit user confirmation before savin
   assert.match(source, /parsePersonalBankSms\(sms\)/);
   assert.match(source, /smsSuggestedAccount/);
   assert.match(source, /disabled=\{!account\}/);
-  assert.match(source, /پیش از ثبت، حساب شناسایی‌شده از پیامک را تأیید کن/);
+  assert.match(source, /حساب مربوط به پیامک را انتخاب و تأیید کن/);
   assert.match(source, /setSmsAccountConfirmed\(true\)/);
   assert.match(source, /setSmsAccountMatched\(false\)/);
 });
