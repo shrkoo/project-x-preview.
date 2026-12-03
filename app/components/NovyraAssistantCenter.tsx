@@ -1332,8 +1332,6 @@ export default function NovyraAssistantCenter(props: Props) {
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-message.from-assistant .nva-message-content{background:transparent!important;border:0!important;box-shadow:none!important;color:#fff!important;font-family:Vazirmatn,sans-serif!important;font-size:17px!important;line-height:2!important}
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-message-mark{display:none!important}
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-message-actions{direction:rtl!important;justify-content:flex-start!important}
-`}
-
 .nva-personal-brief{width:100%;max-width:760px;margin:18px auto 16px;padding:20px;border:1px solid #2a2a2e;border-radius:22px;background:linear-gradient(145deg,#17191e,#101114);color:#f5f5f7;box-sizing:border-box;box-shadow:0 12px 32px #0003}
 .nva-personal-brief-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
 .nva-personal-brief-head span{font-size:10px;font-weight:700;letter-spacing:1.5px;color:#75aaff}
@@ -1355,6 +1353,8 @@ export default function NovyraAssistantCenter(props: Props) {
 .nva-personal-suggestions button b{font-size:13px;color:inherit}
 .nva-personal-suggestions button small{font-size:11px;line-height:1.6;color:#9ca3af}
 @media(max-width:620px){.nva-personal-brief{margin:12px auto;padding:15px;border-radius:18px}.nva-personal-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.nva-personal-metrics strong{font-size:14px}.nva-personal-insights li{font-size:12px}.nva-personal-suggestions button{min-height:64px}}
+`}
+
 </style>
       <header className="nva-heading nva-heading-redesign nva-mobile-topbar" dir="rtl">
         <button type="button" className="nva-menu-trigger nva-round-top-action" onClick={() => setDrawerOpen(true)} aria-label="منو و تاریخچه" title="منو"><svg viewBox="0 0 22 18" width="22" height="18" aria-hidden="true" focusable="false"><path d="M2 4H20 M2 14H20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg></button>
