@@ -90,3 +90,17 @@ test("assistant toolbar is ordered copy, like, dislike, speech, share", () => {
   assert.ok(toolbar.indexOf('data-assistant-action="dislike"') < toolbar.indexOf('data-assistant-action="speak"'));
   assert.ok(toolbar.indexOf('data-assistant-action="speak"') < toolbar.indexOf('data-assistant-action="share"'));
 });
+
+test("assistant silently normalizes digits and does not hardcode a number-writing instruction in the system prompt", async () => {
+  const worker = await readFile(new URL("../../workers/api/index.js", import.meta.url), "utf8");
+  assert.match(component, /toLatinDigits/);
+  assert.doesNotMatch(worker, /use Latin digits 0-9/);
+  assert.match(worker, /Never echo, quote, or paraphrase the user prompt/);
+});
+
+test("microphone status has no ellipsis and assistant styling keeps the requested RTL geometry", () => {
+  assert.doesNotMatch(component, /در حال ضبط صدا \.\.\.|…/);
+  assert.match(component, /font-size:17px!important;line-height:2!important/);
+  assert.match(component, /background:#1E40AF!important/);
+  assert.match(component, /nva-message\.from-assistant \.nva-message-content\{[^}]*background:transparent!important/);
+});

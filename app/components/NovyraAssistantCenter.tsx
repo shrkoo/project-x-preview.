@@ -1159,7 +1159,7 @@ export default function NovyraAssistantCenter(props: Props) {
 .nva-page.nva-fullscreen.nva-redesign-v3 .nva-round-top-action{width:46px!important;height:46px!important;min-width:46px!important;border-radius:50%!important;background:#2F2F2F!important;border:1px solid #39393b!important;color:#f5f5f5!important;display:grid!important;place-items:center!important;padding:0!important}
 .nva-page.nva-fullscreen.nva-redesign-v3 .nva-menu-trigger svg{display:block!important;width:22px!important;height:18px!important;overflow:visible!important}
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-round-top-action{width:46px!important;height:46px!important;min-width:46px!important;border-radius:50%!important;background:#2F2F2F!important;border:1px solid #39393b!important;color:#f5f5f5!important;display:grid!important;place-items:center!important;padding:0!important}
-.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3{background:#000!important;color:#fff!important;font-family:"Vazirmatn",sans-serif!important;font-size:17px!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3{background:#000!important;color:#fff!important;font-family:"Vazirmatn",sans-serif!important;font-size:17px!important;line-height:2!important}
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-composer textarea{font-family:"Vazirmatn",sans-serif!important;font-size:17px!important;line-height:2!important;color:#fff!important}
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-mobile-topbar{display:flex!important;flex-direction:row!important;direction:rtl!important;justify-content:flex-start!important;align-items:center!important;gap:8px!important;grid-template-columns:none!important;grid-template-rows:none!important;padding:0 14px!important;box-sizing:border-box!important;overflow:visible!important}
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-mobile-topbar>.nva-menu-trigger{position:static!important;grid-column:auto!important;grid-row:auto!important;justify-self:auto!important;align-self:center!important;order:0!important;flex:0 0 46px!important;width:46px!important}
@@ -1339,7 +1339,7 @@ export default function NovyraAssistantCenter(props: Props) {
           <button type="button" className="nva-mic-confirm" onClick={confirmDictation} aria-label="تأیید گفتار"><Check size={32}/></button>
           <button type="button" className="nva-mic-control" onClick={stopDictation} aria-label="توقف ضبط"><Square size={22}/></button>
         </div>
-        <div className="nva-voice-listening">{isRecording ? "در حال ضبط صدا ..." : "ضبط متوقف شد"}</div>
+        <div className="nva-voice-listening">{isRecording ? "در حال ضبط صدا" : "ضبط متوقف شد"}</div>
         <div className="nva-mic-timer" dir="ltr">{String(Math.floor(recordingSeconds/60)).padStart(2,"0")}:{String(recordingSeconds%60).padStart(2,"0")}</div>
         <div className="nva-voice-wave nva-live-wave" aria-hidden="true">{waveLevels.map((height,index)=><i key={index} style={{height:height+"px"}}/>)}</div>
         <p className="nva-voice-transcript">{(finalTranscript+" "+interimTranscript).trim() || "متن گفتار شما اینجا نمایش داده می‌شود"}</p>
