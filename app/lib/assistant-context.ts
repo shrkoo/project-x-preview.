@@ -8,7 +8,7 @@ export type AssistantTransaction = {
   fromAccount?: string;
   toAccount?: string;
 };
-export type AssistantAccount = { name: string; balance: number };
+export type AssistantAccount = { id?: string; name: string; balance: number };
 type AssistantContextInput = {
   accountType: "personal" | "business";
   currency: string;
