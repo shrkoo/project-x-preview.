@@ -208,7 +208,25 @@ export function analyzePersonalFinance(input: PersonalFinanceAnalysisInput) {
   const dailyAverage = daysElapsed ? expenses / daysElapsed : null;
   const forecastExpenses = dailyAverage === null ? null : Math.round((expenses + dailyAverage * daysRemaining) * 100) / 100;
   const expectedIncome = recurringIncome.reduce((sum, item) => sum + item.estimatedMonthly, 0);
-  const forecastBalance = forecastExpenses === null ? null : Object.values(balances).reduce((sum, value) => sum + value, 0) + expectedIncome - Math.max(0, forecastExpenses - expenses) - commitments.reduce((sum, item) => sum + item.amount, 0);
+  const projectedEndingBalances = input.accounts.map(account => {
+    const accountTransactions = current.filter(tx => tx.accountId === account.id);
+    const accountIncome = accountTransactions.filter(tx => tx.type === "income").reduce((sum, tx) => sum + tx.amount, 0);
+    const accountExpenses = accountTransactions.filter(tx => tx.type === "expense").reduce((sum, tx) => sum + tx.amount, 0);
+    const accountRecurringIncome = recurringIncome.filter(pattern => pattern.transactionIds.some(id => validTransactions.find(tx => tx.id === id)?.accountId === account.id)).reduce((sum, pattern) => sum + pattern.estimatedMonthly, 0);
+    const accountDailyExpense = daysElapsed ? accountExpenses / daysElapsed : null;
+    const remainingExpense = accountDailyExpense === null ? null : accountDailyExpense * daysRemaining;
+    const due = commitments.filter(item => item.accountId === account.id).reduce((sum, item) => sum + item.amount, 0);
+    return { accountId: account.id, name: account.name, currency: account.currency || "", currentBalance: balances[account.id] || 0, projectedIncome: accountRecurringIncome, estimatedRemainingExpenses: remainingExpense === null ? null : Math.round(remainingExpense * 100) / 100, upcomingCommitments: due, projectedEndingBalance: remainingExpense === null ? null : Math.round(((balances[account.id] || 0) + accountRecurringIncome - remainingExpense - due) * 100) / 100 };
+  });
+  const monthStart = input.asOfDate.slice(0, 7) + "-01";
+  const monthBefore = parseIsoDate(monthStart);
+  const previousMonthStart = monthBefore ? dayKey(new Date(Date.UTC(monthBefore.getUTCFullYear(), monthBefore.getUTCMonth() - 1, 1, 12))) : "";
+  const previousMonthEnd = monthBefore ? dayKey(new Date(Date.UTC(monthBefore.getUTCFullYear(), monthBefore.getUTCMonth(), 0, 12))) : "";
+  const currentMonthExpenses = validTransactions.filter(tx => tx.type === "expense" && tx.date >= monthStart && tx.date <= input.asOfDate).reduce((sum, tx) => sum + tx.amount, 0);
+  const previousMonthExpenses = validTransactions.filter(tx => tx.type === "expense" && tx.date >= previousMonthStart && tx.date <= previousMonthEnd).reduce((sum, tx) => sum + tx.amount, 0);
+  const monthChangePercent = previousMonthExpenses > 0 ? Math.round((currentMonthExpenses - previousMonthExpenses) / previousMonthExpenses * 1000) / 10 : null;
+  const detectedSubscriptions = fixedExpenses.filter(pattern => /اشتراک|subscription|netflix|spotify|stream|سرویس/.test(normalizeToken(pattern.title)));
+  const savingPlan = goal ? { target: goal.target, saved: goal.saved, remaining: goal.remaining, progressPercent: goal.progressPercent, monthlyRequired: goal.remaining > 0 && goal.dueDate ? Math.ceil(goal.remaining / Math.max(1, Math.ceil((new Date(goal.dueDate + "T12:00:00Z").getTime() - (asOf?.getTime() || Date.now())) / (30 * DAY)))) : null } : null;
   const lowBalanceThreshold = Math.max(0, Number(input.lowBalanceThreshold) || 0);
   const lowBalanceAlerts = totalBalanceByAccount.filter(account => account.balance < lowBalanceThreshold && lowBalanceThreshold > 0).map(account => ({ ...account, threshold: lowBalanceThreshold }));
   const savingsCapacity = Math.max(0, income - expenses);
@@ -222,11 +240,14 @@ export function analyzePersonalFinance(input: PersonalFinanceAnalysisInput) {
     unusualExpenses,
     recurringIncome,
     fixedExpenses,
+    detectedSubscriptions,
     duplicateTransactions,
-    forecast: { projectedPeriodExpenses: forecastExpenses, estimatedEndingBalance: forecastBalance, daysRemaining, estimated: true },
+    monthComparison: { currentMonthExpenses, previousMonthExpenses, changePercent: monthChangePercent },
+    forecast: { projectedPeriodExpenses: forecastExpenses, projectedEndingBalances, daysRemaining, estimated: true },
     lowBalanceAlerts,
     savingsCapacity,
-    goal
+    goal,
+    savingPlan
   };
 }
 export const PERSONAL_FINANCE_FEATURES = {
