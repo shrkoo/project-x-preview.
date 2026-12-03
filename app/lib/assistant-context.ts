@@ -153,6 +153,7 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
       accounts,
       periodStart,
       periodEnd,
+      currency: input.currency,
       asOfDate: validDate(input.asOfDate) ? input.asOfDate : new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
     }) : null,
     recentTransactions: cleanItems.slice(0, maxTransactions),
