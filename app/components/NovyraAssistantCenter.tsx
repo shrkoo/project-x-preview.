@@ -329,6 +329,7 @@ export default function NovyraAssistantCenter(props: Props) {
   const visibleMessages = temporaryMode ? temporaryMessages : messages;
   const localDayKey = () => { const date = new Date(); return [date.getFullYear(), String(date.getMonth()+1).padStart(2,"0"), String(date.getDate()).padStart(2,"0")].join("-"); };
   const photosRemaining = Math.max(0, 5 - (photoUsage.date === localDayKey() ? photoUsage.count : 0));
+  useEffect(() => { if (photoUsage.date && photoUsage.date !== localDayKey()) { const reset = { date: localDayKey(), count: 0 }; setPhotoUsage(reset); setPhotoLimitReached(false); try { localStorage.setItem(photoUsageKey, JSON.stringify(reset)); } catch {} } }, [photoUsage.date, photoUsageKey]);
 
   useEffect(() => {
     if (!voiceMode) { setVoiceElapsed(0); return; }
@@ -985,7 +986,7 @@ export default function NovyraAssistantCenter(props: Props) {
     const imageCount = sendAttachments.filter(item => item.mime.startsWith("image/")).length;
     if (imageCount) { const today = localDayKey(); const used = photoUsage.date === today ? photoUsage.count : 0; if (used + imageCount > 5) { setPhotoLimitReached(true); setSending(false); setTypingVisible(false); return; } const nextUsage = { date: today, count: used + imageCount }; setPhotoUsage(nextUsage); setPhotoLimitReached(nextUsage.count >= 5); try { localStorage.setItem(photoUsageKey, JSON.stringify(nextUsage)); } catch {} }
     const userPrompt = content || "لطفاً فایل‌های پیوست‌شده را بررسی کن و فروشنده، تاریخ، مبلغ نهایی و اقلام قابل‌خواندن را در قالب جدول استخراج کن. موارد نامشخص را حدس نزن و چیزی را ثبت نکن.";
-    const displayContent = userPrompt + (sendAttachments.length ? "\n\n" + sendAttachments.map(item => item.name).join("، ") : "");
+    const displayContent = userPrompt + (sendAttachments.some(item => !item.mime.startsWith("image/")) ? "\n\n" + sendAttachments.filter(item => !item.mime.startsWith("image/")).map(item => item.name).join("، ") : "");
     const now = Date.now();
     let conversationId = activeId;
     const conversationMessages = baseOverride || messages;
