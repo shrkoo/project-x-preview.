@@ -45,13 +45,26 @@ export default function NovyraSettingsHub(p:Props){
     if((!legacy&&!personal)||!Array.isArray(data.transactions))throw new Error("Invalid backup");
     if(personal){
      if(p.accountType!=="personal"||!Array.isArray(data.accounts)||!Array.isArray(data.commitments)||!Array.isArray(data.recurring))throw new Error("Invalid personal backup");
-     const accountIds=new Set(data.accounts.filter((item:any)=>item&&typeof item.id==="string").map((item:any)=>item.id));
-     const validTransactions=data.transactions.every((item:any)=>item&&typeof item.id==="string"&&Number.isFinite(Number(item.amount))&&Number(item.amount)>0&&(item.kind==="transfer"?(accountIds.has(item.fromAccountId)&&accountIds.has(item.toAccountId)&&item.fromAccountId!==item.toAccountId):((item.kind==="income"||item.kind==="expense")&&accountIds.has(item.accountId))));
-     if(!validTransactions)throw new Error("Invalid personal ledger links");
+     const validAccounts=data.accounts.every((item:any)=>item&&typeof item.id==="string"&&item.id.trim()&&typeof item.name==="string"&&item.name.trim()&&typeof item.currency==="string"&&Number.isFinite(Number(item.openingBalance))&&typeof item.createdAt==="string");
+     if(!validAccounts)throw new Error("Invalid personal accounts");
+     const accountById=new Map(data.accounts.map((item:any)=>[item.id,item]));
+     const validTransactions=data.transactions.every((item:any)=>{
+      if(!item||typeof item.id!=="string"||!Number.isFinite(Number(item.amount))||Number(item.amount)<=0||!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(item.date||""))||!["manual","sms","voice","photo"].includes(item.source||"manual"))return false;
+      if(item.kind==="transfer"){
+       const from:any=accountById.get(item.fromAccountId),to:any=accountById.get(item.toAccountId);
+       return !!from&&!!to&&item.fromAccountId!==item.toAccountId&&from.currency===to.currency&&(!item.currency||item.currency===from.currency);
+      }
+      const account:any=accountById.get(item.accountId);
+      return !!account&&(item.kind==="income"||item.kind==="expense")&&(!item.currency||item.currency===account.currency);
+     });
+     const validCommitments=data.commitments.every((item:any)=>item&&typeof item.id==="string"&&typeof item.title==="string"&&Number.isFinite(Number(item.amount))&&Number(item.amount)>0&&/^\\d{4}-\\d{2}-\\d{2}$/.test(String(item.dueDate||""))&&accountById.has(item.accountId)&&["bill","installment","debt","receivable"].includes(item.kind||"bill"));
+     if(!validTransactions||!validCommitments)throw new Error("Invalid personal ledger links");
      p.onRestorePersonalAccounts?.(data.accounts);
      p.onRestoreCommitments?.(data.commitments);
      p.onRestoreRecurringItems?.(data.recurring);
      try{
+      if(Array.isArray(data.goals))localStorage.setItem("novyra-custom-goals",JSON.stringify(data.goals));
+      if(typeof data.savingTarget==="string")localStorage.setItem("novyra-saving-target",data.savingTarget);
       localStorage.setItem("novyra-finance-transactions-v1:"+p.account.id+":"+p.accountType,JSON.stringify(data.transactions));
       localStorage.setItem("novyra-finance-commitments-v1:"+p.account.id+":"+p.accountType,JSON.stringify(data.commitments));
       localStorage.setItem("novyra-recurring:"+p.account.id+":"+p.accountType,JSON.stringify(data.recurring));
