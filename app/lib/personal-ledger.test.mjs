@@ -41,3 +41,9 @@ test("transfers reject same-account, cross-currency and invalid-amount requests"
   assert.match(validateTransfer(accounts[0], accounts[1], 0) || "", /معتبر/);
   assert.equal(validateTransfer(accounts[0], accounts[1], 10), null);
 });
+
+
+test("negative opening balance represents personal credit-card debt", () => {
+  const debt = { id: "credit", name: "Credit card", type: "card", currency: "USD", openingBalance: -350, openingDate: "2026-01-01", createdAt: "2026-01-01" };
+  assert.equal(calculateAccountBalances([debt], [])[debt.id], -350);
+});
