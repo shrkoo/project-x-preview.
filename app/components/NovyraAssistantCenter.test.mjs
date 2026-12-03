@@ -375,7 +375,7 @@ test("chat image previews are exactly 200 pixels wide with 16 pixel corners", ()
 
 test("Homa AI settings persist deeper thinking and expose document, image and voice input capabilities", () => {
   assert.match(component, /setDeepThinking\(savedPreferences\.deepThinking === true\)/);
-  assert.match(component, /deepThinking: deepThinking/);
+  assert.match(component, /memory: assistantMemory, deepThinking \}/);
   assert.match(component, /تفکر عمیق‌تر و بازبینی پاسخ/);
   assert.match(component, /تحلیل عکس و فایل/);
   assert.match(component, /ورودی صوتی/);
