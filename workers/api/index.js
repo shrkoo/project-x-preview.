@@ -1816,7 +1816,8 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
       const binary=atob(match[1]), bytes=new Uint8Array(binary.length);
       for(let i=0;i<binary.length;i++) bytes[i]=binary.charCodeAt(i);
       const ext={"audio/webm":"webm","audio/ogg":"ogg","audio/wav":"wav","audio/mpeg":"mp3","audio/mp4":"m4a","audio/aac":"aac"}[mime];
-      const language=body?.language==="en"||body?.language==="fa"?body.language:"";
+      const languageCandidate=String(body?.language||"").trim().toLowerCase().split("-")[0];
+      const language=/^[a-z]{2}$/.test(languageCandidate)?languageCandidate:"";
       let textValue="", detectedLanguage=language||"auto";
       if(xaiKey) {
         const form=new FormData();
@@ -1863,11 +1864,10 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
    if(path==="/ai/tts" && request.method==="POST") {
     const xaiKey=env.XAI_PAID_OPT_IN==="true"&&env.AI_PROVIDER==="xai"&&env.XAI_ENABLED==="true"?env.XAI_API_KEY:"";
     const groqKey=env.GROQ_API_KEY;
-    if(!xaiKey&&!groqKey) return fail("سرویس تبدیل متن به گفتار در دسترس نیست.",503);
+    if(!xaiKey&&!groqKey&&!(env.AI&&typeof env.AI.run==="function")) return fail("سرویس تبدیل متن به گفتار در دسترس نیست.",503);
     const body=await readBody(request), textValue=String(body?.text||"").trim().slice(0,5000);
     if(!textValue) return fail("متنی برای خواندن وارد نشده است.");
-    if(textValue.length>(xaiKey?5000:200)) return fail("متن برای سرویس صوتی بیش از حد طولانی است.",413);
-    if(body?.language!=="en"&&!xaiKey) return fail("برای فارسی و کردی، پخش صدای دستگاه استفاده می‌شود.",501);
+    if(textValue.length>(xaiKey||env.AI?5000:200)) return fail("متن برای سرویس صوتی بیش از حد طولانی است.",413);
     const day=new Date().toISOString().slice(0,10);
     const usage=await db.prepare("INSERT INTO ai_daily_usage (user_id,usage_day,request_count,updated_at) VALUES (?,?,1,CURRENT_TIMESTAMP) ON CONFLICT(user_id,usage_day) DO UPDATE SET request_count=request_count+1,updated_at=CURRENT_TIMESTAMP RETURNING request_count").bind(user.id,day).first();
     if(!usage) return fail("ثبت میزان استفادهٔ دستیار ناموفق بود؛ دوباره تلاش کن.",503);
@@ -1884,6 +1884,23 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
         let binary="";
         for(let i=0;i<audioBytes.length;i+=0x8000) binary+=String.fromCharCode(...audioBytes.subarray(i,i+0x8000));
         return json({audio:btoa(binary),contentType:response.headers.get("content-type")||"audio/mpeg",provider:"xai",usageCount:Number(usage.request_count||1)});
+      }
+      if(env.AI&&typeof env.AI.run==="function") {
+        const rawLanguage=String(body?.language||"auto").trim().toLowerCase();
+        const languageAliases={ar:"ar-SA",es:"es-ES",pt:"pt-PT"};
+        const supported=new Set(["auto","en","ar-EG","ar-SA","ar-AE","bn","zh","fr","de","hi","id","it","ja","ko","pt-BR","pt-PT","ru","es-MX","es-ES","tr","vi"]);
+        const language=languageAliases[rawLanguage]||rawLanguage;
+        if(!supported.has(language)) return fail("برای این زبان هنوز صدای هوش مصنوعی سروری در دسترس نیست؛ صدای دستگاه را امتحان کن.",501);
+        const generated=await env.AI.run("xai/grok-tts",{text:textValue,language,voice_id:"ara",output_format:{codec:"mp3",sample_rate:24000,bit_rate:128000}});
+        const audioUrl=String(generated?.result?.audio||generated?.audio||"");
+        if(!/^https:\/\//i.test(audioUrl)) throw new Error("workers_ai_tts_audio_missing");
+        const audioResponse=await fetch(audioUrl);
+        if(!audioResponse.ok) throw new Error("workers_ai_tts_download_failed");
+        const audioBytes=new Uint8Array(await audioResponse.arrayBuffer());
+        if(!audioBytes.length||audioBytes.length>12_000_000) throw new Error("workers_ai_tts_audio_size_invalid");
+        let binary="";
+        for(let i=0;i<audioBytes.length;i+=0x8000) binary+=String.fromCharCode(...audioBytes.subarray(i,i+0x8000));
+        return json({audio:btoa(binary),contentType:audioResponse.headers.get("content-type")||"audio/mpeg",provider:"cloudflare-ai-grok-tts",usageCount:Number(usage.request_count||1)});
       }
       const response=await fetch("https://api.groq.com/openai/v1/audio/speech",{
         method:"POST",
