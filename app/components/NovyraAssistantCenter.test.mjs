@@ -144,3 +144,17 @@ test("assistant drafts support personal income and expense while remaining revie
   assert.match(component, /message\.draft\.kind === "income"/);
   assert.match(component, /Nothing has been saved yet/);
 });
+
+test("financial context is withheld unless the user explicitly enables consent", () => {
+  assert.match(component, /financeDataConsent/);
+  assert.match(component, /financeConsentKey/);
+  assert.match(component, /financeDataConsent \? \{ financialContext: getFinancialContext\(\) \} : \{\}/);
+  assert.match(component, /Share anonymized finance data with AI|اجازه ارسال داده مالی ناشناس/);
+});
+
+test("deep analysis and advanced voice require premium access", () => {
+  assert.match(component, /props\.premium !== true/);
+  assert.match(component, /parseNaturalLanguagePersonalTransaction/);
+  assert.match(component, /source: "voice"/);
+  assert.match(component, /source: "photo"/);
+});
