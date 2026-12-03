@@ -32,6 +32,7 @@ type Props = {
   savingsGoalTarget?: number | null;
   savedForGoal?: number | null;
   commitments?: PersonalCommitment[];
+  premium?: boolean;
   periodStart: string;
   periodEnd: string;
   asOfDate: string;
@@ -320,7 +321,7 @@ export default function NovyraAssistantCenter(props: Props) {
     return buildAssistantFinanceContext({
       accountType: props.accountType, currency: props.currency, items: props.items, accounts: props.accounts,
       monthlyBudget: props.monthlyBudget, categoryBudgets: props.categoryBudgets,
-      savingsGoalTarget: props.savingsGoalTarget, savedForGoal: props.savedForGoal, commitments: props.commitments, now: new Date(),
+      savingsGoalTarget: props.savingsGoalTarget, savedForGoal: props.savedForGoal, commitments: props.commitments, premium: props.premium===true, now: new Date(),
       periodStart: props.periodStart, periodEnd: props.periodEnd, asOfDate: props.asOfDate,
       calendar: regional.calendar, dateFormat: regional.dateFormat
     });
@@ -1136,7 +1137,7 @@ export default function NovyraAssistantCenter(props: Props) {
       ) : draft.trim() || attachments.length ? (
         <button type="submit" className="nva-send" aria-label={copy.send} title={copy.send}><Send size={18}/></button>
       ) : (
-        microphoneAvailable ? <button type="button" className="nva-voice-chat" onClick={() => { if (isPro !== true) { props.onUpgrade(); return; } setVoiceMode(true); voiceTurnRef.current = true; void startDictation(); }} disabled={isRecording} aria-label={en ? "Voice conversation" : "گفتگوی صوتی"} title={en ? "Voice conversation" : "گفتگوی صوتی"}><Phone size={19}/></button> : null
+        microphoneAvailable ? <button type="button" className="nva-voice-chat" onClick={() => { if (props.premium !== true) { props.onUpgrade(); return; } setVoiceMode(true); voiceTurnRef.current = true; void startDictation(); }} disabled={isRecording} aria-label={en ? "Voice conversation" : "گفتگوی صوتی"} title={en ? "Voice conversation" : "گفتگوی صوتی"}><Phone size={19}/></button> : null
       )}
       {deepThinking && <span className="nva-deep-badge"><Sparkles size={11}/>{en ? "Deeper analysis" : "تحلیل عمیق"}</span>}
       {attachments.length > 0 && <div className="nva-pending-attachments">{attachments.map(item => <span className="nva-attachment-preview" key={item.id}>
@@ -1307,7 +1308,7 @@ export default function NovyraAssistantCenter(props: Props) {
           <button type="button" className="nva-attach-menu-row" onClick={() => { setAttachMenuOpen(false); cameraInputRef.current?.click(); }}><span className="nva-attach-menu-icon"><Camera size={22}/></span><span className="nva-attach-menu-copy">{en ? "Camera" : "دوربین"}</span></button>
           <button type="button" className="nva-attach-menu-row" onClick={() => { setAttachMenuOpen(false); photoInputRef.current?.click(); }}><span className="nva-attach-menu-icon"><ImageIcon size={22}/></span><span className="nva-attach-menu-copy">{en ? "Photos" : "عکس‌ها"}</span></button>
           <button type="button" className="nva-attach-menu-row" onClick={() => { setAttachMenuOpen(false); fileInputRef.current?.click(); }}><span className="nva-attach-menu-icon"><Paperclip size={22}/></span><span className="nva-attach-menu-copy">{en ? "Files" : "فایل‌ها"}</span></button>
-          <button type="button" className={"nva-attach-menu-row nva-deep-toggle" + (deepThinking ? " is-active" : "")} onClick={() => { if (isPro !== true) { props.onUpgrade(); return; } setDeepThinking(value => !value); }} aria-pressed={deepThinking}>
+          <button type="button" className={"nva-attach-menu-row nva-deep-toggle" + (deepThinking ? " is-active" : "")} onClick={() => { if (props.premium !== true) { props.onUpgrade(); return; } setDeepThinking(value => !value); }} aria-pressed={deepThinking}>
             <span className="nva-attach-menu-icon"><Gauge size={22}/></span>
             <span className="nva-attach-menu-copy"><b>{en ? "Deeper thinking" : "تفکر عمیق‌تر"}</b><small>{en ? "A closer review with visible calculation steps" : "بررسی دقیق‌تر با نمایش مراحل محاسبه"}</small></span>
             <span className="nva-deep-switch" aria-hidden="true"><i/></span>
