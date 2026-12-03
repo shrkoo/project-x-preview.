@@ -5,6 +5,7 @@ import { chromium } from "@playwright/test";
 
 const component = await readFile(new URL("./NovyraAssistantCenter.tsx", import.meta.url), "utf8");
 const styles = await readFile(new URL("../homai-responsive.css", import.meta.url), "utf8");
+const worker = await readFile(new URL("../../workers/api/index.js", import.meta.url), "utf8");
 
 test("assistant follows the selected language and direction while preserving the requested dark palette", () => {
   assert.match(component, /const en = props\.language !== "fa"/);
@@ -93,6 +94,17 @@ test("Android microphone uses the selected language and completes voice turns af
   assert.match(component, /MediaRecorder\.isTypeSupported/);
   assert.match(component, /financeRequest<\{ text\?: string \}>\("\/ai\/stt"/);
   assert.match(component, /ارسال گفتار/);
+});
+
+test("voice capture falls back to multilingual server transcription and cloud speech", () => {
+  assert.match(component, /async function startMediaRecorderDictation/);
+  assert.match(component, /recognition\.lang = speechLocale/);
+  assert.match(component, /if \(!voice\)/);
+  assert.match(component, /utterance\.lang = speechLocale/);
+  assert.match(worker, /const languageCandidate=String\(body\?\.language\|\|""\)/);
+  assert.match(worker, /@cf\/openai\/whisper-large-v3-turbo/);
+  assert.match(worker, /xai\/grok-tts/);
+  assert.match(worker, /reply in the language of the latest user message/i);
 });
 
 test("chat text strips emoji and automatic speech is enabled only for voice conversations", () => {
