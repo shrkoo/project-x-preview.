@@ -300,6 +300,27 @@ export function parseNaturalLanguagePersonalTransaction(input: {
   const title = text.replace(amountMatch[0], "").replace(/امروز|دیروز|today|yesterday|امروز|دیروز/g, "").trim().slice(0, 100);
   return { accountId: input.accountId, type: kind, amount, category: classifyPersonalCategory(title, kind), date, desc: title || "تراکنش شخصی", currency: input.currency };
 }
+
+export type PersonalFinancePulseCursor = { version: 1; initialized: true; transactions: Record<string, string> };
+export function collectPersonalFinanceChanges(
+  transactions: Array<{ id: string; updatedAt?: string; date?: string; amount?: number; type?: "income" | "expense" | "transfer"; category?: string }>,
+  previous: PersonalFinancePulseCursor | null
+) {
+  const current = new Map(transactions.filter(item => item && item.id).map(item => [item.id, String(item.updatedAt || item.date || "")]));
+  if (!previous?.initialized || previous.version !== 1) {
+    return { baseline: true, newTransactions: [] as typeof transactions, updatedTransactions: [] as typeof transactions, removedTransactionIds: [] as string[], nextCursor: { version: 1 as const, initialized: true as const, transactions: Object.fromEntries([...current.entries()].slice(-2000)) } };
+  }
+  const newTransactions = transactions.filter(item => item?.id && !(item.id in previous.transactions));
+  const updatedTransactions = transactions.filter(item => item?.id && item.id in previous.transactions && current.get(item.id) !== previous.transactions[item.id]);
+  const removedTransactionIds = Object.keys(previous.transactions).filter(id => !current.has(id));
+  return {
+    baseline: false,
+    newTransactions,
+    updatedTransactions,
+    removedTransactionIds,
+    nextCursor: { version: 1 as const, initialized: true as const, transactions: Object.fromEntries([...current.entries()].slice(-2000)) }
+  };
+}
 export const PERSONAL_FINANCE_FEATURES = {
   automaticCategories: true,
   unusualExpenseDetection: true,
