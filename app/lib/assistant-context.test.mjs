@@ -174,3 +174,20 @@ test("assistant context keeps currencies separate and summarizes the full histor
   assert.equal(context.personalInsights.dataCoverage.totalValidTransactions, 4);
   assert.doesNotThrow(() => JSON.parse(JSON.stringify(context)));
 });
+
+
+test("assistant context includes scheduled recurring items and due commitments separately from ledger totals", () => {
+  const context = JSON.parse(buildAssistantFinanceContext({
+    accountType: "personal", currency: "USD", now: new Date("2026-12-10T12:00:00Z"),
+    items: [{ kind: "expense", amount: 40, currency: "USD", date: "2026-12-01", title: "Groceries", note: "Weekly shopping" }],
+    accounts: [],
+    recurringItems: [{ title: "Rent", amount: 900, kind: "expense", category: "Housing", frequency: "monthly", anchorDate: "2026-12-01", completed: false }],
+    commitments: [{ title: "Phone installment", amount: 50, dueDate: "2026-12-20", category: "Debt", status: "open", installmentNumber: 2, installmentCount: 12 }]
+  }));
+  assert.equal(context.totals.recordedExpenses, 40);
+  assert.equal(context.recurringItems[0].amount, 900);
+  assert.equal(context.commitments[0].amount, 50);
+  assert.equal(context.dataAvailability.recurringItemCount, 1);
+  assert.equal(context.dataAvailability.commitmentCount, 1);
+  assert.equal(context.recentTransactions[0].note, "Weekly shopping");
+});
