@@ -106,3 +106,16 @@ test("ignores dates when extracting unlabeled SMS and spoken amounts", () => {
   const spoken = parseNaturalLanguagePersonalTransaction({text:"در تاریخ 2026/12/02 برای خرید ۳۵۰ هزار تومان هزینه کردم",accountId:"a",asOfDate:"2026-12-03"});
   assert.equal(spoken?.amount, 350000);
 });
+
+test("flags low or negative balances and recalculates the savings plan from ledger totals", () => {
+  const accounts = [{ id: "a", name: "حساب اصلی", openingBalance: 0, createdAt: "2026-01-01", currency: "IRR" }];
+  const transactions = [{ id: "x", accountId: "a", type: "expense", amount: 200, category: "خوراک", date: "2026-12-02", source: "manual", currency: "IRR", desc: "خرید" }];
+  const result = analyzePersonalFinance({
+    accounts, transactions, asOfDate: "2026-12-03", periodStart: "2026-12-01", periodEnd: "2026-12-31",
+    savingsGoal: { target: 1000, saved: 250, dueDate: "2026-12-31" }
+  });
+  assert.equal(result.accounts[0].balance, -200);
+  assert.equal(result.lowBalanceAlerts[0].accountId, "a");
+  assert.equal(result.goal.progressPercent, 25);
+  assert.equal(result.savingPlan.monthlyRequired, 750);
+});
