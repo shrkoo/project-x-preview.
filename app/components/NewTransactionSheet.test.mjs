@@ -6,9 +6,11 @@ const source = readFileSync(new URL("./NewTransactionSheet.tsx", import.meta.url
 
 test("bank SMS account matching requires explicit user confirmation before saving", () => {
   assert.match(source, /matchedAccounts=accounts\.filter/);
-  assert.match(source, /if\(matchedAccounts\.length===1\)\{setAccount\(matchedAccounts\[0\]\)/);
-  assert.match(source, /smsAccountMatched&&!smsAccountConfirmed/);
-  assert.match(source, /Confirm the account matched from the SMS before saving/);
+  assert.match(source, /const suggestion=matchedAccounts\.length===1\?matchedAccounts\[0\]:""/);
+  assert.match(source, /smsFilled&&!smsAccountConfirmed/);
+  assert.match(source, /parsePersonalBankSms\(sms\)/);
+  assert.match(source, /smsSuggestedAccount/);
+  assert.match(source, /disabled=\{!account\}/);
   assert.match(source, /پیش از ثبت، حساب شناسایی‌شده از پیامک را تأیید کن/);
   assert.match(source, /setSmsAccountConfirmed\(true\)/);
   assert.match(source, /setSmsAccountMatched\(false\)/);
