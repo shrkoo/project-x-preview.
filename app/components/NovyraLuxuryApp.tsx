@@ -444,7 +444,34 @@ const top=Object.entries(viewItems.filter(x=>x.kind==="expense"&&x.category!=="T
 const diningKeys=["خوراک","غذا","Food","Dining","رستوران"];
 const diningComparison=compareWeeklyExpenses(viewItems.filter(x=>diningKeys.includes(x.category||"")),weekStartKey,localDateKey());const weeklyDiningExpense=diningComparison.currentTotal,priorWeeklyDiningExpense=diningComparison.previousTotal,diningChange=diningComparison.changePercent===null?null:Math.round(diningComparison.changePercent);
 const future=balance+Math.max(0,Number(saving)||0)*Math.max(1,Number(months)||1);
-function addCommitment(item:Commitment){setCommitments(current=>[item,...current]);setMsg(language==="en"?"Due date saved.":"سررسید ذخیره شد.")}function toggleCommitment(id:string){const commitment=commitments.find(item=>item.id===id);if(!commitment)return;if(commitment.status==="open"){const transactionId=crypto.randomUUID();const transaction:Tx={id:transactionId,title:commitment.title,amount:commitment.amount,kind:"expense",category:commitment.category,date:commitment.dueDate,note:commitment.note||"پرداخت سررسید",updatedAt:new Date().toISOString()};if(workspaceId){enqueueFinanceUpserts(localStorage,financeOutboxStorageKey(account.id,accountType,workspaceId),[transaction]);flushOutboxRef.current?.()}setItems(current=>[transaction,...current]);setCommitments(current=>current.map(item=>item.id===id?{...item,status:"paid",paidTransactionId:transactionId}:item));setMsg(language==="en"?"Payment recorded in transactions.":"پرداخت در تراکنش‌ها ثبت شد.")}else{if(commitment.paidTransactionId){if(workspaceId)enqueueFinanceDelete(localStorage,financeOutboxStorageKey(account.id,accountType,workspaceId),commitment.paidTransactionId);setItems(current=>current.filter(item=>item.id!==commitment.paidTransactionId))}setCommitments(current=>current.map(item=>item.id===id?{...item,status:"open",paidTransactionId:undefined}:item));setMsg(language==="en"?"Payment was undone.":"ثبت پرداخت برگردانده شد.")}}
+function addCommitment(item:Commitment){setCommitments(current=>[item,...current]);setMsg(language==="en"?"Due date saved.":"سررسید ذخیره شد.")}function toggleCommitment(id:string){
+ const commitment=commitments.find(item=>item.id===id);
+ if(!commitment)return;
+ if(commitment.status==="open"){
+  let paymentAccount=personalAccounts.find(item=>item.id===commitment.accountId&&item.currency===(commitment.currency||viewCurrency)&&item.type!=="unassigned");
+  if(!paymentAccount){
+   const candidates=personalAccounts.filter(item=>item.currency===(commitment.currency||viewCurrency)&&item.type!=="unassigned");
+   if(candidates.length===1)paymentAccount=candidates[0];
+  }
+  if(!paymentAccount){
+   setMsg(language==="en"?"Choose a linked payment account for this due date before recording it.":"برای ثبت پرداخت، باید حساب پرداخت مرتبط با این سررسید مشخص باشد.");
+   return;
+  }
+  const transactionId=crypto.randomUUID();
+  const transaction:Tx={id:transactionId,title:commitment.title,amount:commitment.amount,kind:"expense",category:commitment.category,date:commitment.dueDate,note:commitment.note||"پرداخت سررسید",account:paymentAccount.name,accountId:paymentAccount.id,currency:paymentAccount.currency,source:"manual",updatedAt:new Date().toISOString()};
+  if(workspaceId){enqueueFinanceUpserts(localStorage,financeOutboxStorageKey(account.id,accountType,workspaceId),[transaction]);flushOutboxRef.current?.()}
+  setItems(current=>[transaction,...current]);
+  setCommitments(current=>current.map(item=>item.id===id?{...item,status:"paid",paidTransactionId:transactionId,accountId:paymentAccount!.id,currency:paymentAccount!.currency}:item));
+  setMsg(language==="en"?"Payment recorded in the linked account.":"پرداخت در حساب متصل ثبت شد.");
+ }else{
+  if(commitment.paidTransactionId){
+   if(workspaceId)enqueueFinanceDelete(localStorage,financeOutboxStorageKey(account.id,accountType,workspaceId),commitment.paidTransactionId);
+   setItems(current=>current.filter(item=>item.id!==commitment.paidTransactionId));
+  }
+  setCommitments(current=>current.map(item=>item.id===id?{...item,status:"open",paidTransactionId:undefined}:item));
+  setMsg(language==="en"?"Payment was undone.":"ثبت پرداخت برگردانده شد.");
+ }
+}
 function logEvent(name:string,meta:Record<string,unknown>={}){try{const key="novyra-events:"+account.id;const list=JSON.parse(localStorage.getItem(key)||"[]");list.push({name,at:new Date().toISOString(),...meta});localStorage.setItem(key,JSON.stringify(list.slice(-500)))}catch{}} function openPaywall(reason="feature"){logEvent(reason==="limit"?"limit_reached":"upgrade_clicked",{reason});setPaywall(true)} function add(e:FormEvent,submittedForm?:TransactionSheetForm):string|void{e.preventDefault();setUndoTransferId(null);const currentForm=submittedForm||formRef.current;let amount:number;try{amount=parseMoney(currentForm.amount,viewCurrency)}catch(error){const message=language==="en"?"Enter a valid amount.":"مبلغ واردشده معتبر نیست.";setMsg(message);return message}const validationError=validatePersonalTransaction(amount);if(validationError){const message=language==="en"?"Enter an amount greater than zero.":validationError;setMsg(message);return message}if(!editingId&&plan==="free"&&monthItems.length>=50){openPaywall("limit");const message=language==="en"?"Transaction limit reached.":"به سقف ثبت تراکنش رسیده‌ای.";setMsg(message);return message}const title=resolvePersonalTransactionTitle(currentForm.title,currentForm.category,currentForm.kind);let accountId:string|undefined;let selectedAccount:PersonalAccount|undefined;if(accountType==="personal"){selectedAccount=personalAccounts.find(item=>item.name===currentForm.account&&item.currency===viewCurrency&&item.type!=="unassigned");if(!selectedAccount&&currentForm.account){let ids:Record<string,string>={};try{ids=JSON.parse(localStorage.getItem("nv-personal-account-ids:"+viewCurrency)||"{}")}catch{}const id=ids[currentForm.account]||financeCollectionStableId("accounts",currentForm.account,viewCurrency);accountId=id;selectedAccount={id,name:currentForm.account,type:"cash",currency:viewCurrency,openingBalance:0,openingDate:today(),createdAt:new Date().toISOString()};setPersonalAccounts(current=>current.some(item=>item.id===id)?current:[...current,selectedAccount!]);}else accountId=selectedAccount?.id;if(!accountId&&editingId)accountId=items.find(item=>item.id===editingId)?.accountId;if(!accountId){const message=language==="en"?"Choose or create an account before saving this transaction.":"برای ثبت تراکنش، ابتدا یک حساب انتخاب یا ایجاد کن.";setMsg(message);return message;}}if(accountType==="personal"&&accountId){
  const existingRecords=items.filter(existing=>existing.id!==editingId&&(existing.kind==="income"||existing.kind==="expense")&&!!existing.accountId).map(existing=>({
   id:existing.id,accountId:existing.accountId!,type:existing.kind as "income"|"expense",amount:existing.amount,category:existing.category,date:existing.date,desc:existing.title,source:existing.source||"manual",currency:existing.currency||viewCurrency
