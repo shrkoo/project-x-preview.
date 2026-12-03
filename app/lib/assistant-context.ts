@@ -94,6 +94,7 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
   const safeAccounts = accounts.map((item, index) => ({
     reference: "account-" + (index + 1),
     balance: item.balance,
+    openingBalance: item.openingBalance || 0,
     type: item.type || "other",
     currency: item.currency || input.currency
   }));
