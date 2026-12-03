@@ -742,6 +742,24 @@ export default function NovyraAssistantCenter(props: Props) {
     } else {
       reply = buildOfflineAccountingReply(userPrompt + (extra ? "\n" + extra : ""), { items: props.items, accounts: props.accounts, currency: props.currency, periodStart: props.periodStart, periodEnd: props.periodEnd });
     }
+    if (sendAttachments.length) {
+      const receiptText = sendAttachments.map(item => item.text || "").filter(Boolean).join("\n");
+      if (receiptText) {
+        const receipt = parseReceiptText(receiptText);
+        if (receipt.missingFields.length) {
+          const labels = receipt.missingFields.map(field => field === "merchant" ? "نام فروشگاه" : field === "amount" ? "مبلغ" : "تاریخ").join("، ");
+          reply += "\n\nبرای ثبت رسید، این اطلاعات ناقص است: " + labels + ". لطفاً آن‌ها را تأیید یا تکمیل کن.";
+        }
+        if (!safeDraft && receipt.amount && receipt.date && receipt.merchant) {
+          safeDraft = { kind: "expense", title: receipt.merchant, amount: receipt.amount, date: receipt.date, category: classifyPersonalCategory(receipt.description || receipt.merchant, "expense"), note: receipt.description || "", source: "photo" };
+        }
+      }
+    }
+    if (!safeDraft && content) {
+      const targetAccount = props.accounts[0];
+      const parsed = parseNaturalLanguagePersonalTransaction({ text: content, accountId: targetAccount?.id || "", asOfDate: props.asOfDate, currency: props.currency });
+      if (parsed) safeDraft = { kind: parsed.type, title: parsed.desc || "تراکنش شخصی", amount: parsed.amount, date: parsed.date, category: parsed.category, account: targetAccount?.name, source: inputSource };
+    }
     await deepStages;
     setDeepStage("");    if (!reply || /دوباره تلاش کنید|تلاش مجدد|خطا رخ داد|try again|temporarily unavailable|request failed/i.test(reply)) reply = buildOfflineAccountingReply(userPrompt, { items: props.items, accounts: props.accounts, currency: props.currency, periodStart: props.periodStart, periodEnd: props.periodEnd });
     setConnection("ready"); setUsageCount(usage); setAttachments([]); retryAttachmentsRef.current = []; setTypingVisible(false);
