@@ -17,7 +17,7 @@ type InsightInput = {
 };
 const DAY = 86_400_000;
 function parseDate(value: unknown): Date | null {
-  if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return null;
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
   const date = new Date(value + "T12:00:00Z");
   return Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value ? null : date;
 }
@@ -71,7 +71,7 @@ export function buildPersonalFinanceInsights(input: InsightInput) {
   const recentExpenses = eligible.filter(item=>item.kind==="expense" && item.date>=recentWindowStart);
   const groups = new Map<string,typeof recentExpenses>();
   for (const item of recentExpenses) {
-    const normalizedTitle=item.title.toLocaleLowerCase().replace(/\\s+/g," ").trim();
+    const normalizedTitle=item.title.toLocaleLowerCase().replace(/\s+/g," ").trim();
     if(!normalizedTitle) continue;
     const key=normalizedTitle+"|"+item.category+"|"+item.account;
     const list=groups.get(key)||[];list.push(item);groups.set(key,list);
