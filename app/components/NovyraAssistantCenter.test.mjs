@@ -18,12 +18,11 @@ test("assistant follows the selected language and direction while preserving the
   assert.match(component, /font-size:17px!important;line-height:2!important/);
 });
 
-test("assistant header exposes history, temporary chat, new-chat pencil and Pro upgrade", () => {
+test("assistant header has only menu, temporary chat and new-chat controls with no Pro chip", () => {
   assert.match(component, /className="nva-menu-trigger nva-round-top-action"/);
   assert.match(component, /className="nva-temporary-trigger nva-round-top-action"/);
   assert.match(component, /className="nva-new-chat-trigger nva-round-top-action"/);
-  assert.match(component, /ارتقا به Pro/);
-  assert.doesNotMatch(component, /Homa AI Plus|ChatGPT|افزونه/);
+  assert.doesNotMatch(component, /className="nva-pro-upgrade-chip"/);
 });
 
 test("failed, empty or slow API responses fall back to local accounting calculations", () => {
@@ -81,7 +80,7 @@ test("Android microphone uses the selected language and completes voice turns af
   assert.match(component, /SpeechRecognition/);
   assert.match(component, /webkitSpeechRecognition/);
   assert.match(component, /recognition\.lang = speechLocale/);
-  assert.match(component, /voiceSilenceTimerRef\.current = window\.setTimeout/);
+  assert.doesNotMatch(component, /voiceSilenceTimerRef\.current = window\.setTimeout/);
   assert.match(component, /if \(spoken\) void sendMessage\(spoken\)/);
   assert.match(component, /recognition\.interimResults = true/);
   assert.match(component, /recognition\.continuous = true/);
@@ -169,25 +168,18 @@ test("assistant drafts support personal income and expense while remaining revie
   assert.match(component, /Nothing has been saved yet/);
 });
 
-test("speech playback exposes a floating close, progress, elapsed time and pause or resume controls", () => {
-  assert.match(component, /className="nva-speech-player"/);
-  assert.match(component, /className="nva-speech-track"/);
-  assert.match(component, /className="nva-speech-close"/);
-  assert.match(component, /className="nva-speech-toggle"/);
-  assert.match(component, /window\.speechSynthesis\.pause\(\)/);
-  assert.match(component, /window\.speechSynthesis\.resume\(\)/);
+test("assistant has no answer playback or telephone conversation controls", () => {
+  assert.doesNotMatch(component, /data-assistant-action="speak"/);
+  assert.doesNotMatch(component, /setVoiceMode\(true\)/);
+  assert.doesNotMatch(component, /className="nva-voice-fullscreen"/);
+  assert.match(component, /className="nva-mic"/);
 });
 
-test("voice conversation has a full-screen orb, microphone, text entry and two-minute timer", () => {
-  assert.match(component, /className="nva-voice-fullscreen"/);
-  assert.match(component, /className="nva-voice-orb-wrap"/);
-  assert.match(component, /className="nva-voice-controls"/);
-  assert.match(component, /className="nva-voice-text"/);
-  assert.match(component, /className="nva-voice-close"/);
-  assert.match(component, /className=\{"nva-voice-mic"/);
-  assert.match(component, /Math\.min\(120,/);
-  assert.match(component, /createAnalyser\(\)/);
-  assert.match(component, /getByteTimeDomainData/);
+test("dictation is available only through the composer microphone", () => {
+  assert.match(component, /onClick=\{\(\) => void startDictation\(\)\}/);
+  assert.match(component, /recognition\.continuous = true/);
+  assert.match(component, /recognition\.interimResults = true/);
+  assert.doesNotMatch(component, /className="nva-voice-fullscreen"/);
 });
 
 test("personal financial data stays local until explicit consent and is anonymized before AI use", () => {
@@ -292,4 +284,29 @@ test("temporary messages use the isolated temporary handler and never enter pers
   assert.match(component, /if \(temporaryMode\) \{ if \(content \|\| sendAttachments\.length\) await sendTemporaryMessage\(content, retry, sendAttachments\); return; \}/);
   assert.match(component, /async function sendTemporaryMessage\(/);
   assert.doesNotMatch(component, /homai-temporary-intro-seen/);
+});
+
+test("initial assistant view is an ordinary empty conversation, not home cards or temporary chat", () => {
+  assert.doesNotMatch(component, /\{!activeId && !temporaryMode \? \(/);
+  assert.match(component, /copy\.noMessages/);
+  assert.match(component, /setTemporaryMode\(true\); setTemporarySettingsOpen\(true\)/);
+  assert.doesNotMatch(component, /className="nva-temporary-banner"/);
+});
+test("composer has only add, text, microphone and conditional send controls", () => {
+  assert.match(component, /className="nva-attach"/);
+  assert.match(component, /placeholder=\{en \? "Ask Homa" : "از هما بپرس"\}/);
+  assert.match(component, /className=\{isRecording \? "nva-mic is-recording" : "nva-mic"\}/);
+  assert.match(component, /draft\.trim\(\) && <button type="submit" className="nva-send"/);
+  assert.doesNotMatch(component, /className="nva-voice-chat"/);
+});
+test("assistant answers show exactly copy, like, dislike and share actions in the requested order", () => {
+  const block = component.slice(component.indexOf('className="nva-message-actions"'), component.indexOf('</div>', component.indexOf('className="nva-message-actions"')));
+  assert.ok(block.indexOf('data-assistant-action="copy"') < block.indexOf('data-assistant-action="like"'));
+  assert.ok(block.indexOf('data-assistant-action="like"') < block.indexOf('data-assistant-action="dislike"'));
+  assert.ok(block.indexOf('data-assistant-action="dislike"') < block.indexOf('data-assistant-action="share"'));
+  assert.doesNotMatch(block, /speak|MoreHorizontal/);
+});
+test("temporary chat settings open as a bottom sheet with a close control", () => {
+  assert.match(component, /className="nva-temporary-close"/);
+  assert.match(component, /align-items:flex-end!important/);
 });
