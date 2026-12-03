@@ -155,12 +155,13 @@ export type PersonalFinanceAnalysisInput = {
   periodEnd: string;
   savingsGoal?: { target: number; saved: number; dueDate?: string } | null;
   lowBalanceThreshold?: number;
+  currency?: string;
 };
 export function analyzePersonalFinance(input: PersonalFinanceAnalysisInput) {
   const asOf = parseIsoDate(input.asOfDate);
   const start = parseIsoDate(input.periodStart);
   const end = parseIsoDate(input.periodEnd);
-  const validTransactions = input.transactions.filter(tx => parseIsoDate(tx.date) && Number.isFinite(tx.amount) && tx.amount > 0 && input.accounts.some(account => account.id === tx.accountId));
+  const validTransactions = input.transactions.filter(tx => parseIsoDate(tx.date) && Number.isFinite(tx.amount) && tx.amount > 0 && input.accounts.some(account => account.id === tx.accountId) && (!input.currency || !tx.currency || tx.currency === input.currency));
   const current = validTransactions.filter(tx => tx.date >= input.periodStart && tx.date <= input.asOfDate);
   const todayExpense = current.filter(tx => tx.date === input.asOfDate && tx.type === "expense").reduce((sum, tx) => sum + tx.amount, 0);
   const priorDaily = current.filter(tx => tx.date < input.asOfDate && tx.type === "expense");
@@ -207,10 +208,8 @@ export function analyzePersonalFinance(input: PersonalFinanceAnalysisInput) {
   const daysRemaining = asOf && end ? Math.max(0, Math.floor((end.getTime() - asOf.getTime()) / DAY)) : 0;
   const dailyAverage = daysElapsed ? expenses / daysElapsed : null;
   const forecastExpenses = dailyAverage === null ? null : Math.round((expenses + dailyAverage * daysRemaining) * 100) / 100;
-  const expectedIncome = recurringIncome.reduce((sum, item) => sum + item.estimatedMonthly, 0);
   const projectedEndingBalances = input.accounts.map(account => {
     const accountTransactions = current.filter(tx => tx.accountId === account.id);
-    const accountIncome = accountTransactions.filter(tx => tx.type === "income").reduce((sum, tx) => sum + tx.amount, 0);
     const accountExpenses = accountTransactions.filter(tx => tx.type === "expense").reduce((sum, tx) => sum + tx.amount, 0);
     const accountRecurringIncome = recurringIncome.filter(pattern => pattern.transactionIds.some(id => validTransactions.find(tx => tx.id === id)?.accountId === account.id)).reduce((sum, pattern) => sum + pattern.estimatedMonthly, 0);
     const accountDailyExpense = daysElapsed ? accountExpenses / daysElapsed : null;
@@ -226,11 +225,11 @@ export function analyzePersonalFinance(input: PersonalFinanceAnalysisInput) {
   const previousMonthExpenses = validTransactions.filter(tx => tx.type === "expense" && tx.date >= previousMonthStart && tx.date <= previousMonthEnd).reduce((sum, tx) => sum + tx.amount, 0);
   const monthChangePercent = previousMonthExpenses > 0 ? Math.round((currentMonthExpenses - previousMonthExpenses) / previousMonthExpenses * 1000) / 10 : null;
   const detectedSubscriptions = fixedExpenses.filter(pattern => /اشتراک|subscription|netflix|spotify|stream|سرویس/.test(normalizeToken(pattern.title)));
-  const savingPlan = goal ? { target: goal.target, saved: goal.saved, remaining: goal.remaining, progressPercent: goal.progressPercent, monthlyRequired: goal.remaining > 0 && goal.dueDate ? Math.ceil(goal.remaining / Math.max(1, Math.ceil((new Date(goal.dueDate + "T12:00:00Z").getTime() - (asOf?.getTime() || Date.now())) / (30 * DAY)))) : null } : null;
   const lowBalanceThreshold = Math.max(0, Number(input.lowBalanceThreshold) || 0);
   const lowBalanceAlerts = totalBalanceByAccount.filter(account => account.balance < lowBalanceThreshold && lowBalanceThreshold > 0).map(account => ({ ...account, threshold: lowBalanceThreshold }));
   const savingsCapacity = Math.max(0, income - expenses);
   const goal = input.savingsGoal && input.savingsGoal.target > 0 ? { ...input.savingsGoal, progressPercent: Math.min(100, Math.round(input.savingsGoal.saved / input.savingsGoal.target * 1000) / 10), remaining: Math.max(0, input.savingsGoal.target - input.savingsGoal.saved) } : null;
+  const savingPlan = goal ? { target: goal.target, saved: goal.saved, remaining: goal.remaining, progressPercent: goal.progressPercent, monthlyRequired: goal.remaining > 0 && goal.dueDate ? Math.ceil(goal.remaining / Math.max(1, Math.ceil((new Date(goal.dueDate + "T12:00:00Z").getTime() - (asOf?.getTime() || Date.now())) / (30 * DAY)))) : null } : null;
   return {
     coverage: { transactionCount: validTransactions.length, accountCount: input.accounts.length, hasCurrentData: current.length > 0 },
     today: { expense: todayExpense, previousActiveDayAverage: priorAverage, versusAverage: priorAverage === null ? null : todayExpense - priorAverage },
