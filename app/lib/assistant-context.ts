@@ -179,6 +179,7 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
       previousPeriodIncome: previousTotals.income,
       previousPeriodExpenses: previousTotals.expenses,
       previousPeriodNet: previousTotals.income - previousTotals.expenses,
+      previousPeriodTransactionCount: previousItems.length,
       currentPeriodTransferCount: currentTotals.transferCount,
       transactionCount: cleanItems.length,
       currentPeriodTransactionCount: currentItems.length
