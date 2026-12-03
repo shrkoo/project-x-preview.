@@ -186,5 +186,11 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
     insights,
     recentTransactions: cleanItems.slice(0, maxTransactions)
   };
-  return JSON.stringify(payload).slice(0, 16000);
+  let serialized = JSON.stringify(payload);
+  while (serialized.length > 16000 && payload.recentTransactions.length) {
+    payload.recentTransactions.pop();
+    payload.dataAvailability.omittedRecentTransactionCount = cleanItems.length - payload.recentTransactions.length;
+    serialized = JSON.stringify(payload);
+  }
+  return serialized;
 }
