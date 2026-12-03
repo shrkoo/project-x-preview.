@@ -7,6 +7,8 @@ export type PersonalAccount = {
   openingBalance: number;
   openingDate: string;
   createdAt: string;
+  bankName?: string;
+  last4?: string;
 };
 export type PersonalTransaction = {
   id: string;
