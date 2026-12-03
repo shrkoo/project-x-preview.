@@ -17,6 +17,8 @@ type AssistantContextInput = {
   accounts: AssistantAccount[];
   monthlyBudget?: number | null;
   categoryBudgets?: Record<string, number>;
+  savingsGoalTarget?: number | null;
+  savedForGoal?: number | null;
   now?: Date;
   maxTransactions?: number;
   periodStart?: string;
@@ -94,6 +96,14 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
     usedPercent: monthlyBudget > 0 ? Math.round(totals.monthExpense / monthlyBudget * 1000) / 10 : null,
     categoryBudgets
   };
+  const savingsTarget = amountOf(input.savingsGoalTarget);
+  const savedForGoal = amountOf(input.savedForGoal);
+  const savingsGoal = savingsTarget > 0 ? {
+    target: savingsTarget,
+    saved: savedForGoal,
+    remaining: Math.max(0, savingsTarget - savedForGoal),
+    progressPercent: Math.min(100, Math.round(savedForGoal / savingsTarget * 1000) / 10)
+  } : null;
   const maxTransactions = Math.max(1, Math.min(80, Math.floor(input.maxTransactions || 60)));
   const payload = {
     scope: "Only the data included here is available. This may be incomplete and is not necessarily a full ledger.",
@@ -119,6 +129,7 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
     },
     accounts,
     budgetStatus,
+    savingsGoal,
     personalInsights: input.accountType === "personal" ? buildPersonalFinanceInsights({
       items: cleanItems,
       accounts,
