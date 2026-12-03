@@ -279,7 +279,7 @@ export default function NovyraAssistantCenter(props: Props) {
   const photoInputRef = useRef<HTMLInputElement>(null);
   const recognitionRef = useRef<any>(null);
   const voiceTranscriptRef = useRef("");
-  const voiceSilenceTimerRef = useRef<ReturnType<typeof window.setTimeout> | null>(null);
+  const voiceSilenceTimerRef = useRef<number | null>(null);
   const isRecordingRef = useRef(false);
   const recognitionSessionRef = useRef(0);
   const speechSessionRef = useRef(0);
