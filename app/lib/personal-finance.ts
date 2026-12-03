@@ -257,9 +257,15 @@ export function buildPersonalFinanceInsights(
   const upcomingObligations = obligations
     .filter(item => item.status === "open" && item.dueDate >= asOfDate && item.dueDate <= new Date(asOf.getTime() + 7 * 86400000).toISOString().slice(0, 10))
     .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+  const todayExpense = transactions.filter(item => item.type === "expense" && item.date === asOfDate).reduce((total, item) => total + item.amount, 0);
+  const priorDailyExpense = Array.from({ length: 7 }, (_, index) => { const day = new Date(asOf); day.setDate(day.getDate() - index - 1); const key = day.toISOString().slice(0, 10); return transactions.filter(item => item.type === "expense" && item.date === key).reduce((total, item) => total + item.amount, 0); });
+  const priorDailyAverage = priorDailyExpense.reduce((total, value) => total + value, 0) / 7;
+  const unusual = todayExpense > 0 && priorDailyAverage > 0 && todayExpense >= priorDailyAverage * 2.5;
   return {
     asOfDate,
-    todayExpense: transactions.filter(item => item.type === "expense" && item.date === asOfDate).reduce((total, item) => total + item.amount, 0),
+    todayExpense,
+    priorDailyAverage: Math.round(priorDailyAverage),
+    unusual,
     monthIncome,
     monthExpense,
     previousMonthExpense,
