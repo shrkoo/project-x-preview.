@@ -53,3 +53,22 @@ test("invalid dates, zero values and future transactions are ignored",()=>{
  assert.equal(result.dataCoverage.validTransactions,1);
  assert.equal(result.currentPeriod.expenses,100);
 });
+
+test("credit liabilities, liquid runway and possible duplicates are evidence-based",()=>{
+ const result=buildPersonalFinanceInsights({
+  periodStart:"2026-12-01",periodEnd:"2026-12-31",asOfDate:"2026-12-10",
+  accounts:[
+   {name:"Bank",balance:1000,type:"bank"},
+   {name:"Credit card",balance:-400,type:"credit"}
+  ],
+  items:[
+   {kind:"expense",amount:100,date:"2026-12-02",category:"Food",title:"Market",account:"Bank"},
+   {kind:"expense",amount:100,date:"2026-12-02",category:"Food",title:"Market",account:"Bank"}
+  ]
+ });
+ assert.equal(result.accounts.liabilities.creditCardDebt,400);
+ assert.equal(result.accounts.liquidity.liquidAvailableBalance,1000);
+ assert.equal(result.accounts.liquidity.estimatedRunwayDays,100);
+ assert.equal(result.possibleDuplicates.length,1);
+ assert.equal(result.possibleDuplicates[0].occurrences,2);
+});
