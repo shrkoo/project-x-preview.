@@ -19,6 +19,10 @@ test("parses Persian bank SMS and suggests a matching account", () => {
   assert.equal(parsed.cardLast4, "1234");
   assert.equal(parsed.date, "2026-12-03");
   assert.equal(guessAccount([account], parsed)?.id, "a1");
+  const masked = parseBankSms("بانک ملت\\nبرداشت: ۲۵۰,۰۰۰\\nکارت: ۶۰۳۷-****-****-۱۲۳۴\\nتاریخ: ۱۴۰۵/۰۹/۱۲");
+  assert.equal(masked.cardLast4, "1234");
+  assert.equal(masked.amount, 250000);
+  assert.equal(masked.date, "2026-12-03");
 });
 
 test("account balances are opening balance plus own income minus own expenses", () => {
