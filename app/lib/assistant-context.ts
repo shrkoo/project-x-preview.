@@ -163,9 +163,9 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
   const payload = {
     scope: "PERSONAL FINANCE ONLY. This is a partial record of transactions entered by the user in this app, not a bank feed or verified complete ledger. Do not infer business accounts, business revenue, payroll, tax filings, or external financial activity.",
     dataAvailability: {
-      source: "User-entered records in this app",
+      source: "User-entered records in this app, synced to the authenticated user ledger",
       bankConnections: false,
-      cloudSync: false,
+      cloudSync: true,
       completeHistoryGuaranteed: false,
       omittedRecentTransactionCount: Math.max(0, cleanItems.length - maxTransactions)
     },
