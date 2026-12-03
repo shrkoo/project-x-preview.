@@ -1699,18 +1699,7 @@ export default function NovyraAssistantCenter(props: Props) {
         placeholder={en ? "Ask Homa" : "از هما بپرس"} rows={1} maxLength={4000} disabled={sending} />
       {isRecording && <span className="nva-inline-wave" role="status" aria-label="موج زنده میکروفون">{Array.from({ length: 7 }, (_, index) => <i key={index} style={{ height: (7 + Math.round(audioLevel * (index % 2 ? 26 : 20))) + "px" }}/>)}</span>}
       <button type="button" onClick={() => void startDictation()} disabled={sending} aria-label={isRecording ? "توقف میکروفون" : "میکروفون"} title={isRecording ? "توقف میکروفون" : "میکروفون"} className={isRecording ? "nva-mic is-recording" : "nva-mic"}><Mic size={18}/></button>
-      {sending ? (
-        <button type="button" className="nva-stop" onClick={stopResponse} aria-label={en ? "Stop response" : "توقف پاسخ"} title={en ? "Stop response" : "توقف پاسخ"}><Square size={16} fill="currentColor"/></button>
-      ) : draft.trim() || attachments.length ? (
-        <button type="submit" className="nva-send" aria-label={copy.send} title={copy.send}><Send size={18}/></button>
-      ) : (
-        microphoneAvailable ? <button type="button" className="nva-voice-chat" onClick={() => { if (!isPersonalFinanceFeatureAvailable("advancedVoice", isPro === true ? "pro" : "free")) { props.onUpgrade(); return; } setVoiceMode(true); voiceTurnRef.current = true; voiceTranscriptRef.current = ""; void startDictation(); }} disabled={isRecording} aria-label={en ? "Voice conversation" : "گفتگوی صوتی"} title={en ? "Voice conversation" : "گفتگوی صوتی"}><Phone size={19}/></button> : null
-      )}
-      {!temporaryMode && props.accountType === "personal" && <label className="nva-finance-consent" style={{display:"flex",alignItems:"center",gap:8,width:"100%",gridColumn:"1 / -1",padding:"5px 8px",fontSize:11,lineHeight:1.6,color:"#a8a8a8",direction:props.direction}}>
-        <input type="checkbox" checked={financialDataConsent} onChange={event => updateFinancialDataConsent(event.target.checked)} style={{accentColor:"#3B8FDD",width:15,height:15,flex:"0 0 auto"}}/>
-        <span>{en ? "Allow anonymized personal-finance summaries to be shared with the AI for analysis" : "اجازه ارسال خلاصه ناشناس مالی شخصی به هوش مصنوعی برای تحلیل"}</span>
-      </label>}
-      {deepThinking && <span className="nva-deep-badge"><Sparkles size={11}/>{en ? "Deeper analysis" : "تحلیل عمیق"}</span>}
+      {draft.trim() && <button type="submit" className="nva-send" aria-label={copy.send} title={copy.send} disabled={sending}><Send size={18}/></button>}
       {attachments.length > 0 && <div className="nva-pending-attachments">{attachments.map(item => <span className="nva-attachment-preview" key={item.id}>
         {item.mime.startsWith("image/") ? <img src={item.dataUrl} alt={item.name}/> : <span className="nva-attachment-file-icon"><FileText size={18}/></span>}
         <span className="nva-attachment-name">{item.name}</span>
@@ -1898,13 +1887,11 @@ export default function NovyraAssistantCenter(props: Props) {
                        </div>
                     </> ) : <div className="nva-message-content">{message.content}</div>}
                     {message.role === "assistant" && <div className="nva-message-actions" role="group" aria-label="عملیات پاسخ">
-                       <button type="button" data-assistant-action="share" data-message-id={message.id} aria-label="اشتراک‌گذاری پاسخ" title="اشتراک‌گذاری"><Share2 size={18}/></button>
-                       <button type="button" data-assistant-action="speak" data-message-id={message.id} className={speakingMessageId === message.id ? "is-selected" : ""} aria-label={speakingMessageId === message.id ? "توقف خواندن" : "پخش صوتی پاسخ"} aria-pressed={speakingMessageId === message.id} title="پخش صوتی">{speakingMessageId === message.id ? <Square size={18}/> : <Volume2 size={18}/>}</button>
-                       <button type="button" data-assistant-action="dislike" data-message-id={message.id} className={messageFeedback[message.id] === "dislike" ? "is-selected" : ""} aria-label="نپسندیدن پاسخ" aria-pressed={messageFeedback[message.id] === "dislike"} title="نپسندیدن"><ThumbsDown size={18}/></button>
-                       <button type="button" data-assistant-action="like" data-message-id={message.id} className={messageFeedback[message.id] === "like" ? "is-selected" : ""} aria-label="پسندیدن پاسخ" aria-pressed={messageFeedback[message.id] === "like"} title="پسندیدن"><ThumbsUp size={18}/></button>
-                       <button type="button" data-assistant-action="copy" data-message-id={message.id} aria-label="کپی پاسخ" title="کپی">{lastCopied === message.id ? <Check size={18}/> : <Copy size={18}/>}</button>
-                       
-                     </div>}
+                        <button type="button" data-assistant-action="copy" data-message-id={message.id} aria-label="کپی پاسخ" title="کپی">{lastCopied === message.id ? <Check size={18}/> : <Copy size={18}/>}</button>
+                        <button type="button" data-assistant-action="like" data-message-id={message.id} className={messageFeedback[message.id] === "like" ? "is-selected" : ""} aria-label="پسندیدن پاسخ" aria-pressed={messageFeedback[message.id] === "like"} title="پسندیدن"><ThumbsUp size={18}/></button>
+                        <button type="button" data-assistant-action="dislike" data-message-id={message.id} className={messageFeedback[message.id] === "dislike" ? "is-selected" : ""} aria-label="نپسندیدن پاسخ" aria-pressed={messageFeedback[message.id] === "dislike"} title="نپسندیدن"><ThumbsDown size={18}/></button>
+                        <button type="button" data-assistant-action="share" data-message-id={message.id} aria-label="اشتراک‌گذاری پاسخ" title="اشتراک‌گذاری"><Share2 size={18}/></button>
+                      </div>
                   </div>
                 </article>
               ))}
