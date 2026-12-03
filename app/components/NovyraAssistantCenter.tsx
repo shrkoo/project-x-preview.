@@ -29,7 +29,7 @@ type Props = {
   periodStart: string;
   periodEnd: string;
   asOfDate: string;
-  commitments: Array<{ id: string; title: string; amount: number; dueDate: string; kind?: "bill" | "installment" | "debt" | "receivable" | "subscription"; status: "open" | "paid" }>;
+  commitments: Array<{ id: string; title: string; amount: number; dueDate: string; kind?: "bill" | "installment" | "debt" | "receivable" | "subscription" | "check" | "promissory_note"; status: "open" | "paid"; instrumentNumber?: string; counterparty?: string; direction?: "payable" | "receivable" }>;
   onAddTransaction: (draft?: ExpenseDraft) => void;
   onOpenTransactions: () => void;
   onOpenReports: () => void;
@@ -1023,7 +1023,7 @@ export default function NovyraAssistantCenter(props: Props) {
   const topCategory = Object.entries(categoryTotals).sort((left, right) => right[1] - left[1])[0];
   const dynamicSuggestions: Action[] = [
     ...(uncategorizedItems.length ? [{ title: "هزینه‌های دسته‌بندی‌نشده", description: uncategorizedItems.length + " هزینه نیازمند بررسی", prompt: "هزینه‌های دسته‌بندی‌نشده ثبت‌شده را بررسی کن. فقط همین تراکنش‌ها را نام ببر و برای هر مورد دسته پیشنهادی بده؛ چیزی را ثبت یا تغییر نده.", icon: ClipboardList }] : []),
-    ...(upcomingCommitments.length ? [{ title: "سررسیدهای پیش‌رو", description: upcomingCommitments.map(item => item.title + " · " + item.dueDate).join("، "), prompt: "سررسیدهای باز پیش‌رو را بر اساس اطلاعات واقعی زیر خلاصه کن: " + upcomingCommitments.map(item => item.title + "، " + item.kind + "، " + item.amount + "، " + item.dueDate).join("؛ ") + ". موارد را حدس نزن.", icon: Wallet }] : []),
+    ...(upcomingCommitments.length ? [{ title: "سررسیدهای پیش‌رو", description: upcomingCommitments.map(item => item.title + " · " + item.dueDate + (item.instrumentNumber ? " · شماره " + item.instrumentNumber : "")).join("، "), prompt: "سررسیدهای باز پیش‌رو را بر اساس اطلاعات واقعی زیر خلاصه کن: " + upcomingCommitments.map(item => item.title + "، " + item.kind + "، " + item.amount + "، " + item.dueDate + (item.instrumentNumber ? "، شماره " + item.instrumentNumber : "") + (item.counterparty ? "، طرف حساب " + item.counterparty : "") + (item.direction ? "، " + item.direction : "")).join("؛ ") + ". موارد را حدس نزن.", icon: Wallet }] : []),
     ...(topCategory ? [{ title: "بیشترین هزینه: " + topCategory[0], description: "بررسی هزینه‌های ثبت‌شده در دوره جاری", prompt: "هزینه‌های دسته «" + topCategory[0] + "» در دوره جاری را با داده‌های واقعی بررسی کن. مبلغ ثبت‌شده این دسته " + topCategory[1] + " " + props.currency + " است. فقط از این داده و تراکنش‌های موجود استفاده کن.", icon: ChartNoAxesCombined }] : []),
     { title: "تحلیل رسید خرید", description: "استخراج فروشگاه، تاریخ و مبلغ از تصویر یا PDF", prompt: "می‌خواهم یک رسید خرید را بررسی کنم. راهنمایی کن تصویر یا PDF رسید را از دکمه پیوست ارسال کنم و سپس اطلاعات قابل‌خواندن را استخراج کن.", icon: ReceiptText }
   ];
