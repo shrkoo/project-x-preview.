@@ -346,6 +346,19 @@ export function analyzePersonalFinance(input: PersonalFinanceInput) {
     const account = item.accountId?ledger.accounts.find(row=>row.id===item.accountId):null;
     return account&&account.balance<amount(item.amount)?[{id:item.id,title:item.title,dueDate:item.dueDate,amount:amount(item.amount),accountName:account.name,shortfall:amount(item.amount)-account.balance}]:[];
   });
+  const projectedAccountBalances = ledger.accounts.filter(account=>account.currency===input.currency&&account.type!=="unassigned").map(account=>{
+    const accountExpenses=inPeriod.filter(tx=>tx.type==="expense"&&tx.accountId===account.id).reduce((sum,tx)=>sum+amount(tx.amount),0);
+    const expectedRemainingExpense=Math.round(accountExpenses/elapsed*daysRemaining*100)/100;
+    return {accountId:account.id,name:account.name,currency:account.currency,currentBalance:account.balance,expectedRemainingExpense,projectedBalance:Math.round((account.balance-expectedRemainingExpense)*100)/100};
+  });
+  const recordedCreditLiabilities=ledger.accounts.filter(account=>account.type==="credit"&&account.balance<0).reduce((sum,account)=>sum+Math.abs(account.balance),0);
+  const upcomingDebtAndInstallments=upcoming.filter(item=>item.kind==="debt"||item.kind==="installment").reduce((sum,item)=>sum+amount(item.amount),0);
+  const savingsCoach={
+    monthlySurplus:savingsCapacity,
+    goalRemaining:goal?.remaining??null,
+    estimatedMonthsAtCurrentSurplus:goal?.estimatedMonths??null,
+    status:savingsCapacity>0?(goal?"on_track":"surplus_available"):"no_monthly_surplus"
+  };
   return {
     ledger,
     currentMonth:{income:currentIncome,expenses:currentExpenses,net:currentIncome-currentExpenses,transactionCount:inPeriod.length},
@@ -382,6 +395,10 @@ export function analyzePersonalFinance(input: PersonalFinanceInput) {
     savingsGoal:goal,
     lowBalanceAccounts,
     upcomingWarnings,
+    projectedAccountBalances,
+    recordedCreditLiabilities,
+    upcomingDebtAndInstallments,
+    savingsCoach,
     dataCoverage:{recordCount:items.length,accountCount:input.accounts.length,daysElapsed:elapsed,daysInMonth}
   };
 }
@@ -418,8 +435,12 @@ export function buildAnonymousModelContext(input: {
     upcomingPayments:{count:input.analysis.upcomingCommitments.length,total:input.analysis.upcomingCommitmentsTotal,warningCount:input.analysis.upcomingWarnings.length,dueDates:input.analysis.upcomingCommitments.map(item=>({dueDate:item.dueDate,amount:item.amount,currency:item.currency||input.currency}))},
     estimatedRemainingExpense:input.analysis.estimatedRemainingExpense,
     projectedMonthExpense:input.analysis.projectedMonthExpense,
+    projectedAccountBalances:input.analysis.projectedAccountBalances.map(account=>({currency:account.currency,currentBalance:account.currentBalance,expectedRemainingExpense:account.expectedRemainingExpense,projectedBalance:account.projectedBalance})),
+    recordedCreditLiabilities:input.analysis.recordedCreditLiabilities,
+    upcomingDebtAndInstallments:input.analysis.upcomingDebtAndInstallments,
     savingsCapacity:input.analysis.savingsCapacity,
     savingsGoal:input.analysis.savingsGoal,
+    savingsCoach:input.analysis.savingsCoach,
     budgetStatus:input.monthlyBudget&&input.monthlyBudget>0?{
       monthlyLimit:input.monthlyBudget,spent:input.analysis.currentMonth.expenses,
       remaining:Math.max(0,input.monthlyBudget-input.analysis.currentMonth.expenses),
