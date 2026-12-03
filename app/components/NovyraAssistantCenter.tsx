@@ -311,8 +311,6 @@ export default function NovyraAssistantCenter(props: Props) {
   const [temporarySettingsOpen, setTemporarySettingsOpen] = useState(false);
   const [temporaryIntroOpen, setTemporaryIntroOpen] = useState(false);
   const [proSheetOpen, setProSheetOpen] = useState(false);
-  const [voiceMode, setVoiceMode] = useState(false);
-  const [microphoneAvailable, setMicrophoneAvailable] = useState(false);
   const [isPro, setIsPro] = useState<boolean | null>(null);
 
   const [isRecording, setIsRecording] = useState(false);
@@ -336,10 +334,8 @@ export default function NovyraAssistantCenter(props: Props) {
   const analyserRef = useRef<AnalyserNode | null>(null);
   const waveformFrameRef = useRef<number | null>(null);
   const recognitionSessionRef = useRef(0);
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const recordedChunksRef = useRef<BlobPart[]>([]);
-  const voiceTurnRef = useRef(false);
   const retryAttachmentsRef = useRef<PendingAttachment[]>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -764,7 +760,6 @@ export default function NovyraAssistantCenter(props: Props) {
     const streamController = new AbortController(); abortRef.current = streamController;
     await typeAssistantText(reply, partial => setConversations(current => current.map(item => item.id === conversationId
       ? { ...item, messages: item.messages.map(message => message.id === assistantMessage.id ? { ...message, content: partial } : message) } : item)), streamController.signal);
-    voiceTurnRef.current = false;
     if (abortRef.current === streamController) abortRef.current = null;
     manualAbortRef.current = false; setSending(false); setTypingVisible(false); setError("");
   }
@@ -857,13 +852,13 @@ export default function NovyraAssistantCenter(props: Props) {
     mediaStreamRef.current?.getTracks().forEach(track => track.stop()); mediaStreamRef.current = null;
     if (waveformFrameRef.current !== null) cancelAnimationFrame(waveformFrameRef.current);
     waveformFrameRef.current = null; audioContextRef.current?.close().catch(() => undefined); audioContextRef.current = null; analyserRef.current = null;
-    setIsRecording(false); setVoiceMode(false);
+    setIsRecording(false); 
   }
   function discardDictation() {
     isRecordingRef.current = false; recognitionSessionRef.current += 1;
     try { recognitionRef.current?.abort(); } catch { /* already stopped */ }
     recognitionRef.current = null; finalTranscriptRef.current = ""; interimTranscriptRef.current = "";
-    setFinalTranscript(""); setInterimTranscript(""); setDraft(""); setIsRecording(false); setVoiceMode(false); setRecordingSeconds(0);
+    setFinalTranscript(""); setInterimTranscript(""); setDraft(""); setIsRecording(false);  setRecordingSeconds(0);
     mediaStreamRef.current?.getTracks().forEach(track => track.stop()); mediaStreamRef.current = null;
     if (waveformFrameRef.current !== null) cancelAnimationFrame(waveformFrameRef.current);
     waveformFrameRef.current = null; audioContextRef.current?.close().catch(() => undefined); audioContextRef.current = null; analyserRef.current = null;
@@ -872,7 +867,7 @@ export default function NovyraAssistantCenter(props: Props) {
     const complete = toLatinDigits((finalTranscriptRef.current + " " + interimTranscriptRef.current).replace(/\\s+/g," ").trim());
     isRecordingRef.current = false; try { recognitionRef.current?.stop(); } catch { /* already stopped */ }
     recognitionSessionRef.current += 1; recognitionRef.current = null; if (complete) { setDraft(complete); setVoiceSourcePending(true); }
-    setIsRecording(false); setVoiceMode(false);
+    setIsRecording(false); 
     mediaStreamRef.current?.getTracks().forEach(track => track.stop()); mediaStreamRef.current = null;
     if (waveformFrameRef.current !== null) cancelAnimationFrame(waveformFrameRef.current);
     waveformFrameRef.current = null; audioContextRef.current?.close().catch(() => undefined); audioContextRef.current = null; analyserRef.current = null;
@@ -893,10 +888,10 @@ export default function NovyraAssistantCenter(props: Props) {
     if(isRecordingRef.current)return;
     const speechWindow=window as Window & {SpeechRecognition?:new()=>any;webkitSpeechRecognition?:new()=>any};
     const Recognition=speechWindow.SpeechRecognition||speechWindow.webkitSpeechRecognition;
-    if(!Recognition){setVoiceMode(false);setError("تشخیص گفتار در این مرورگر پشتیبانی نمی‌شود.");return;}
+    if(!Recognition){setError("تشخیص گفتار در این مرورگر پشتیبانی نمی‌شود.");return;}
     try {
       setError(""); finalTranscriptRef.current=""; interimTranscriptRef.current=""; setFinalTranscript(""); setInterimTranscript(""); setDraft(""); setRecordingSeconds(0);
-      recordingStartedAtRef.current=Date.now(); isRecordingRef.current=true; setVoiceMode(false); setIsRecording(true);
+      recordingStartedAtRef.current=Date.now(); isRecordingRef.current=true;  setIsRecording(true);
       const session=++recognitionSessionRef.current;
       const createRecognition=()=>{
         if(!isRecordingRef.current||recognitionSessionRef.current!==session)return;
@@ -918,7 +913,7 @@ export default function NovyraAssistantCenter(props: Props) {
         try{recognition.start();}catch{window.setTimeout(()=>{if(isRecordingRef.current&&recognitionSessionRef.current===session)createRecognition();},350);}
       };
       createRecognition(); void startWaveform();
-    }catch{isRecordingRef.current=false;setIsRecording(false);setVoiceMode(false);setError("شروع میکروفون ممکن نشد؛ مجوز میکروفون را بررسی کن.");}
+    }catch{isRecordingRef.current=false;setIsRecording(false);setError("شروع میکروفون ممکن نشد؛ مجوز میکروفون را بررسی کن.");}
   }
 
   function setFeedback(messageId: string, value: "like" | "dislike") {
@@ -1014,8 +1009,7 @@ export default function NovyraAssistantCenter(props: Props) {
     stopDictation();
     mediaStreamRef.current?.getTracks().forEach(track => track.stop());
     abortRef.current?.abort();
-    voiceTurnRef.current = false;
-    setIsRecording(false); setVoiceMode(false); setSending(false);
+    setIsRecording(false);  setSending(false);
   }
 
   const expenseItems = props.items.filter(item => item.kind === "expense" && Number(item.amount) > 0);
@@ -1131,19 +1125,7 @@ export default function NovyraAssistantCenter(props: Props) {
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-answer-card,.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-message.from-user .nva-message-content{background:#1e1f22!important;color:#f5f5f5!important;border:1px solid #333!important}
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 button{cursor:pointer!important}
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-attach-menu,.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-drawer{background:#17181b!important}
-.nva-voice-fullscreen{position:fixed;inset:0;z-index:10080;background:#0B0F17;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#f2f2f7;gap:22px;padding:24px env(safe-area-inset-right) calc(24px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
-.nva-voice-end{position:absolute;top:calc(16px + env(safe-area-inset-top));right:18px;display:flex;gap:8px;align-items:center;border:1px solid #444;background:#242426;color:#fff;border-radius:24px;padding:12px 18px}
-.nva-voice-orb{width:132px;height:132px;border-radius:50%;display:grid;place-items:center;color:#8cc8ff;background:radial-gradient(circle,#234f79,#101a29 72%);box-shadow:0 0 60px #24629a55}
-.nva-voice-fullscreen h2{font-size:24px;font-weight:600}.nva-voice-fullscreen p{color:#999}
-.nva-voice-fullscreen.nva-mic-overlay{z-index:12000;background:rgba(0,0,0,.92);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);gap:24px;padding:calc(30px + env(safe-area-inset-top)) 24px calc(30px + env(safe-area-inset-bottom))}
 .nva-voice-listening{font:600 19px/1.8 Vazirmatn,sans-serif;color:#fff}
-.nva-voice-orb.nva-mic-orb{width:190px;height:190px;border:0;background:#3B8FDD;color:#fff;box-shadow:0 0 0 0 #3B8FDD66;animation:nva-mic-orb-pulse 1.35s ease-in-out infinite;cursor:pointer}
-.nva-voice-wave{height:56px;display:flex;align-items:center;justify-content:center;gap:6px;direction:ltr}
-.nva-voice-wave i{display:block;width:5px;height:14px;border-radius:8px;background:#3B8FDD;animation:nva-voice-wave .8s ease-in-out infinite alternate}
-.nva-voice-wave i:nth-child(3n){animation-delay:.18s}.nva-voice-wave i:nth-child(3n+1){animation-delay:.34s}.nva-voice-wave i:nth-child(3n+2){animation-delay:.08s}
-.nva-voice-transcript{width:min(560px,100%);min-height:84px;max-height:28vh;overflow:auto;text-align:center;direction:rtl;color:#fff;font:17px/2 Vazirmatn,sans-serif;white-space:pre-wrap}
-@keyframes nva-mic-orb-pulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 #3B8FDD66}50%{transform:scale(1.055);box-shadow:0 0 0 22px #3B8FDD00}}
-@keyframes nva-voice-wave{from{height:10px;opacity:.5}to{height:44px;opacity:1}}
 .nv-finance.nv-assistant-active .nva-deep-inline{width:38px;height:38px;border:1px solid #343943;border-radius:50%;background:#17191e;color:#a8b4c6;display:grid;place-items:center}
 .nv-finance.nv-assistant-active .nva-deep-inline.is-active{background:#173d79;color:#4DA3FF;border-color:#3B8FDD}
 .nv-finance.nv-assistant-active .nva-deep-stage{width:100%;padding:4px 12px;color:#9bbfff;font:12px/1.8 Vazirmatn,sans-serif;text-align:right}
@@ -1206,16 +1188,10 @@ export default function NovyraAssistantCenter(props: Props) {
 @keyframes nva-dot{0%,80%,100%{opacity:.35;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}\n.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-composer-section .nva-mic.is-recording{background:#dc2626!important;color:#fff!important;animation:nva-mic-pulse 1.15s ease-in-out infinite!important;box-shadow:0 0 0 0 #dc262688!important}\n@keyframes nva-mic-pulse{0%{box-shadow:0 0 0 0 #dc262688!important;transform:scale(1)}70%{box-shadow:0 0 0 10px #dc262600!important;transform:scale(1.05)}100%{box-shadow:0 0 0 0 #dc262600!important;transform:scale(1)}}
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-error{position:fixed!important;z-index:1500!important;bottom:90px!important;left:50%!important;transform:translateX(-50%)!important;width:max-content!important;max-width:calc(100% - 32px)!important;padding:7px 12px!important;border-radius:10px!important;background:#292929!important;color:#fff!important;font-size:12px!important;line-height:1.6!important;box-shadow:0 4px 16px #0008!important}
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-copy-toast{position:absolute!important;left:0!important;top:50%!important;transform:translateY(-50%)!important;font-size:11px!important;color:#4DA3FF!important;white-space:nowrap!important}
-
-.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-mic-overlay{background:rgba(0,0,0,.94)!important;backdrop-filter:blur(22px)!important;-webkit-backdrop-filter:blur(22px)!important;justify-content:flex-start!important;gap:22px!important;padding:calc(26px + env(safe-area-inset-top)) 24px calc(28px + env(safe-area-inset-bottom))!important}
 .nva-mic-controls{width:min(360px,100%);display:flex;align-items:center;justify-content:space-between;direction:rtl;margin-bottom:26px}
 .nva-mic-control{width:52px;height:52px;border:0;border-radius:50%;display:grid;place-items:center;background:#202020;color:#fff}
 .nva-mic-confirm{width:76px;height:76px;border:0;border-radius:50%;display:grid;place-items:center;background:#3B8FDD;color:#fff;box-shadow:0 8px 34px #3B8FDD55}
 .nva-mic-timer{font:500 30px/1.3 system-ui,sans-serif;letter-spacing:2px;color:#fff}
-.nva-voice-wave.nva-live-wave{width:min(420px,100%);height:70px;gap:5px}
-.nva-voice-wave.nva-live-wave i{width:5px;min-height:4px;max-height:46px;background:#fff;animation:none;transition:height 55ms linear}
-.nva-voice-wave.nva-live-wave i:nth-child(3n){background:#3B8FDD}
-.nva-voice-transcript{font-family:Vazirmatn,sans-serif!important;font-size:17px!important;line-height:2!important}
 .nva-page.nva-fullscreen.nva-redesign-v3 .nva-message-actions{direction:rtl!important;justify-content:flex-start!important}
 .nva-page.nva-fullscreen.nva-redesign-v3 .nva-message-actions button{border-radius:50%!important}
 .nva-page.nva-fullscreen.nva-redesign-v3 .nva-error{position:fixed!important;z-index:15000!important;left:50%!important;bottom:calc(90px + env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important;width:max-content!important;max-width:calc(100% - 32px)!important;padding:9px 15px!important;border:1px solid #333!important;border-radius:20px!important;background:#222!important;color:#fff!important;box-shadow:0 6px 22px #0008!important;font-size:12px!important}
