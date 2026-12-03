@@ -11,7 +11,6 @@ import { apiRequest } from "../lib/api";
 import { buildAssistantFinanceContext, type AssistantAccount, type AssistantTransaction } from "../lib/assistant-context";
 import { buildOfflineAccountingReply, toLatinDigits } from "../lib/assistant-offline";
 import { getAssistantSuggestionText } from "../lib/i18n-strings";
-import { getAssistantSuggestionText } from "../lib/i18n-strings";
 import { classifyPersonalCategory, parseNaturalLanguagePersonalTransaction, parseReceiptText, PERSONAL_FINANCE_PREMIUM } from "../lib/personal-finance-engine";
 
 type ExpenseDraft = { kind: "income" | "expense"; title: string; amount: number; date: string; category: string; account?: string; note?: string; source?: "manual" | "voice" | "photo" };
