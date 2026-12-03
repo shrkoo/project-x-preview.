@@ -896,7 +896,7 @@ export default function NovyraAssistantCenter(props: Props) {
       setDraft(""); setError(""); setSending(false); setAttachments([]); setActiveId(null);
       return;
     }
-    setActiveId(null); setTemporaryMessages([]); setTemporaryPersonalized(true); setTemporaryMode(true); setTemporaryIntroOpen(true); setAttachmentsConfirmed(false);
+    setActiveId(null); setTemporaryMessages([]); setTemporaryPersonalized(true); setTemporaryMode(true); setTemporarySettingsOpen(true); setTemporaryIntroOpen(false); setAttachmentsConfirmed(false);
     setDraft(""); setError(""); setRetryPrompt(""); setSending(false); setAttachments([]); setHistoryOpen(false); setDrawerOpen(false); setSettingsOpen(false); setAttachMenuOpen(false);
   }
 
@@ -1696,7 +1696,7 @@ export default function NovyraAssistantCenter(props: Props) {
       <input ref={fileInputRef} className="nva-file-input" type="file" accept=".csv,.pdf,text/csv,application/pdf" multiple onChange={event => void handleFiles(event.target.files)}/>
       <button type="button" className="nva-attach" onClick={() => setAttachMenuOpen(open => !open)} disabled={sending} aria-expanded={attachMenuOpen} aria-haspopup="dialog" aria-label={en ? "Add attachment" : "افزودن پیوست"} title={en ? "افزودن پیوست" : "افزودن پیوست"}><Plus size={21}/></button>
       <textarea id="nva-message" ref={textareaRef} value={draft} onChange={event => { setDraft(event.target.value); event.currentTarget.style.setProperty("height", "auto", "important"); event.currentTarget.style.setProperty("height", Math.min(event.currentTarget.scrollHeight, 120) + "px", "important"); }}
-        placeholder={isRecording ? "در حال شنیدن... دوباره بزن تا تمام شود" : (temporaryMode ? (en ? "Temporary chat" : "چت موقت") : (en ? "Ask Homa" : "از هما بپرس"))} rows={1} maxLength={4000} disabled={sending} />
+        placeholder={en ? "Ask Homa" : "از هما بپرس"} rows={1} maxLength={4000} disabled={sending} />
       {isRecording && <span className="nva-inline-wave" role="status" aria-label="موج زنده میکروفون">{Array.from({ length: 7 }, (_, index) => <i key={index} style={{ height: (7 + Math.round(audioLevel * (index % 2 ? 26 : 20))) + "px" }}/>)}</span>}
       <button type="button" onClick={() => void startDictation()} disabled={sending} aria-label={isRecording ? "توقف میکروفون" : "میکروفون"} title={isRecording ? "توقف میکروفون" : "میکروفون"} className={isRecording ? "nva-mic is-recording" : "nva-mic"}><Mic size={18}/></button>
       {sending ? (
@@ -1867,7 +1867,7 @@ export default function NovyraAssistantCenter(props: Props) {
         <div className="nva-header-left-actions">
           <button type="button" className="nva-temporary-trigger nva-round-top-action" onClick={toggleTemporaryChat} aria-label="چت موقت" title="چت موقت" aria-pressed={temporaryMode}><MessageCircleDashed size={19}/></button>
           <button type="button" className="nva-new-chat-trigger nva-round-top-action" onClick={startNewChat} aria-label="گفتگوی جدید" title="گفتگوی جدید"><Pencil size={19}/></button>
-          {isPro === false && <button type="button" className="nva-pro-upgrade-chip" onClick={props.onUpgrade}>ارتقا به Pro <Sparkles size={13}/></button>}
+          
         </div>
       </header>
 
@@ -1884,7 +1884,7 @@ export default function NovyraAssistantCenter(props: Props) {
       ) : (
         <>
            <section className="nva-chat-panel" aria-label={temporaryMode ? (en ? "Temporary chat" : "چت موقت") : (en ? "Conversation" : "گفتگو")}>
-             {temporaryMode && <div className="nva-temporary-banner"><MessageCircleDashed size={28}/><b>{en ? "Temporary chat" : "چت موقت"}</b><span>{en ? "This conversation is not saved to history." : "این گفتگو در تاریخچه ذخیره نمی‌شود"}</span><button type="button" onClick={() => setTemporarySettingsOpen(true)}>{temporaryPersonalized ? (en ? "Personalized ▾" : "شخصی‌سازی‌شده ▾") : (en ? "Not personalized ▾" : "بدون شخصی‌سازی ▾")}</button></div>}
+             
              <div className="nva-chat-messages" ref={scrollRef} role="log" aria-live="polite">
               {visibleMessages.length === 0 && <p className="nva-chat-empty">{temporaryMode ? (en ? "Start a temporary conversation." : "گفتگوی موقت را شروع کن.") : copy.noMessages}</p>}
               {visibleMessages.map(message => (
