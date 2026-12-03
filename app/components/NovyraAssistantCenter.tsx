@@ -15,7 +15,7 @@ import { classifyPersonalCategory, parseNaturalLanguagePersonalTransaction, pars
 type ExpenseDraft = { kind: "income" | "expense"; title: string; amount: number; date: string; category: string; account?: string; note?: string; source?: "manual" | "voice" | "photo" };
 type ChatMessage = { id: string; role: "user" | "assistant"; content: string; createdAt: number; draft?: ExpenseDraft };
 type Conversation = { id: string; title: string; updatedAt: number; messages: ChatMessage[]; projectId?: string | null };
-type PendingAttachment = { id: string; name: string; mime: string; size: number; dataUrl: string; text?: string };
+type PendingAttachment = { id: string; name: string; mime: string; size: number; dataUrl: string; text?: string; receipt?: ReturnType<typeof parseReceiptText> };
 type AssistantProject = { id: string; name: string; createdAt: number; updatedAt?: number };
 type Props = {
   accountId: string;
@@ -827,11 +827,14 @@ export default function NovyraAssistantCenter(props: Props) {
         } else {
           const dataUrl = await readDataUrl(file);
           let extractedText = "";
+          let receipt: ReturnType<typeof parseReceiptText> | undefined;
           if (mime.startsWith("image/") || mime === "application/pdf") {
-            try { extractedText = await extractReceiptText(file, mime); }
-            catch { setError(en ? "Text could not be extracted from this file. You can paste the receipt details manually." : "متن رسید از فایل استخراج نشد؛ جزئیات رسید را در پیام وارد کن تا بررسی کنم."); }
+            try {
+              extractedText = await extractReceiptText(file, mime);
+              if (extractedText.trim()) receipt = parseReceiptText(extractedText);
+            } catch { setError(en ? "Text could not be extracted from this file. You can paste the receipt details manually." : "متن رسید از فایل استخراج نشد؛ جزئیات رسید را در پیام وارد کن تا بررسی کنم."); }
           }
-          next.push({ id: makeId(), name: file.name.slice(0, 120), mime, size: file.size, dataUrl, ...(extractedText ? { text: extractedText } : {}) });
+          next.push({ id: makeId(), name: file.name.slice(0, 120), mime, size: file.size, dataUrl, ...(extractedText ? { text: extractedText } : {}), ...(receipt ? { receipt } : {}) });
         }
       } catch (cause) {
         setError(cause instanceof Error && cause.message === "pdf_text_unavailable"
@@ -852,7 +855,8 @@ export default function NovyraAssistantCenter(props: Props) {
     mediaStreamRef.current?.getTracks().forEach(track => track.stop()); mediaStreamRef.current = null;
     if (waveformFrameRef.current !== null) cancelAnimationFrame(waveformFrameRef.current);
     waveformFrameRef.current = null; audioContextRef.current?.close().catch(() => undefined); audioContextRef.current = null; analyserRef.current = null;
-    setIsRecording(false); 
+    setIsRecording(false);
+    if ((finalTranscriptRef.current + interimTranscriptRef.current).trim()) setVoiceSourcePending(true);
   }
   function discardDictation() {
     isRecordingRef.current = false; recognitionSessionRef.current += 1;
@@ -890,7 +894,7 @@ export default function NovyraAssistantCenter(props: Props) {
     const Recognition=speechWindow.SpeechRecognition||speechWindow.webkitSpeechRecognition;
     if(!Recognition){setError("تشخیص گفتار در این مرورگر پشتیبانی نمی‌شود.");return;}
     try {
-      setError(""); finalTranscriptRef.current=""; interimTranscriptRef.current=""; setFinalTranscript(""); setInterimTranscript(""); setDraft(""); setRecordingSeconds(0);
+      setError(""); finalTranscriptRef.current=""; interimTranscriptRef.current=""; setFinalTranscript(""); setInterimTranscript(""); setDraft(""); setVoiceSourcePending(false); setRecordingSeconds(0);
       recordingStartedAtRef.current=Date.now(); isRecordingRef.current=true;  setIsRecording(true);
       const session=++recognitionSessionRef.current;
       const createRecognition=()=>{
@@ -1064,6 +1068,7 @@ export default function NovyraAssistantCenter(props: Props) {
       <button type="button" className="nva-attach" onClick={() => setAttachMenuOpen(open => !open)} disabled={sending} aria-expanded={attachMenuOpen} aria-haspopup="dialog" aria-label={en ? "Add attachment" : "افزودن پیوست"} title={en ? "افزودن پیوست" : "افزودن پیوست"}><Plus size={21}/></button>
       <textarea id="nva-message" ref={textareaRef} value={draft} onChange={event => { setDraft(event.target.value); event.currentTarget.style.setProperty("height", "auto", "important"); event.currentTarget.style.setProperty("height", Math.min(event.currentTarget.scrollHeight, 120) + "px", "important"); }}
         placeholder={isRecording ? "در حال شنیدن" : (temporaryMode ? (en ? "Temporary chat" : "چت موقت") : (en ? "Ask Homa" : "از هما بپرس"))} rows={1} maxLength={4000} />
+      {isRecording && <span className="nva-inline-wave" role="img" aria-label="موج زنده میکروفون">{waveLevels.slice(0, 18).map((height, index) => <i key={index} style={{ height: height + "px" }}/>)}</span>}
       <button type="button" className={"nva-deep-inline" + (deepThinking ? " is-active" : "")} onClick={() => { if (PERSONAL_FINANCE_PREMIUM.deepAnalysis && isPro !== true) setProSheetOpen(true); else setDeepThinking(value => !value); }} aria-pressed={deepThinking} aria-label={en ? "Deep analysis" : "تحلیل عمیق"} title={en ? "Deep analysis" : "تحلیل عمیق"}><Gauge size={18}/></button>
       <button type="button" onClick={() => { if (isRecordingRef.current) stopDictation(); else if (!sending) void startDictation(); }} disabled={sending} aria-label={isRecording ? "توقف میکروفون" : "میکروفون"} title={isRecording ? "توقف میکروفون" : "میکروفون"} className={isRecording ? "nva-mic is-recording" : "nva-mic"}><Mic size={18}/></button>
       {sending ? (
@@ -1075,7 +1080,20 @@ export default function NovyraAssistantCenter(props: Props) {
       {attachments.length > 0 && <div className="nva-pending-attachments">{attachments.map(item => <span className="nva-attachment-preview" key={item.id}>
         {item.mime.startsWith("image/") ? <img src={item.dataUrl} alt={item.name}/> : item.mime === "application/pdf" ? <iframe className="nva-pdf-preview" src={item.dataUrl} title={item.name}/> : <span className="nva-attachment-file-icon"><FileText size={18}/></span>}
         <span className="nva-attachment-name">{item.name}</span>
-        {item.text && <small className="nva-ocr-preview">{item.text.slice(0, 180)}</small>}
+        {item.receipt && <div className="nva-receipt-preview">
+          <b>{en ? "Extracted receipt fields" : "اطلاعات استخراج‌شده از رسید"}</b>
+          <table className="nva-receipt-table"><tbody>
+            <tr><th>{en ? "Merchant" : "فروشگاه"}</th><td>{item.receipt.merchant || (en ? "Not read" : "خوانده نشد")}</td></tr>
+            <tr><th>{en ? "Amount" : "مبلغ"}</th><td>{item.receipt.amount ? item.receipt.amount.toLocaleString("en-US") + " " + props.currency : (en ? "Not read" : "خوانده نشد")}</td></tr>
+            <tr><th>{en ? "Date" : "تاریخ"}</th><td>{item.receipt.date || (en ? "Not read" : "خوانده نشد")}</td></tr>
+            <tr><th>{en ? "Description" : "شرح"}</th><td>{item.receipt.description || (en ? "Not identified" : "تشخیص داده نشد")}</td></tr>
+          </tbody></table>
+          {item.receipt.missingFields.length > 0
+            ? <small className="nva-receipt-low-confidence">{en ? "Low confidence. Review missing fields: " : "اطمینان پایین؛ این فیلدها خوانده نشدند: "}{item.receipt.missingFields.map(field => field === "merchant" ? (en ? "merchant" : "فروشگاه") : field === "amount" ? (en ? "amount" : "مبلغ") : (en ? "date" : "تاریخ")).join("، ")}</small>
+            : <small className="nva-receipt-confidence">{en ? "Main fields were read. Review before sending." : "فیلدهای اصلی خوانده شدند؛ پیش از ارسال بررسی کن."}</small>}
+          {item.text && <details className="nva-receipt-lines"><summary>{en ? "Recognized receipt lines" : "سطرهای خوانده‌شده"}</summary><table><tbody>{item.text.split(/\r?\n/).map(line => line.trim()).filter(Boolean).slice(0, 16).map((line, index) => <tr key={index}><td>{index + 1}</td><td>{line}</td></tr>)}</tbody></table></details>}
+        </div>}
+        {!item.receipt && item.text && <small className="nva-ocr-preview">{item.text.slice(0, 180)}</small>}
         <button type="button" onClick={() => { setAttachments(current => current.filter(file => file.id !== item.id)); setAttachmentsConfirmed(false); }} aria-label={en ? "Remove attachment" : "حذف پیوست"}><X size={14}/></button>
       </span>)}<button type="button" className="nva-attachment-confirm" onClick={() => setAttachmentsConfirmed(true)}>{attachmentsConfirmed ? (en ? "Preview confirmed" : "پیش‌نمایش تأیید شد") : (en ? "Confirm preview" : "تأیید پیش‌نمایش")}</button><small>{en ? "Images, CSV and PDF are sent for accounting analysis" : "تصویر، CSV و PDF برای تحلیل حسابداری ارسال می‌شوند"}</small></div>}
     </form>
@@ -1124,6 +1142,17 @@ export default function NovyraAssistantCenter(props: Props) {
 .nv-finance.nv-assistant-active .nva-deep-inline.is-active{background:#173d79;color:#4DA3FF;border-color:#3B8FDD}
 .nv-finance.nv-assistant-active .nva-deep-stage{width:100%;padding:4px 12px;color:#9bbfff;font:12px/1.8 Vazirmatn,sans-serif;text-align:right}
 .nv-finance.nv-assistant-active .nva-ocr-preview{display:block;max-width:180px;color:#aab3c0;font-size:10px;white-space:normal;overflow:hidden}
+.nv-finance.nv-assistant-active .nva-inline-wave{display:flex!important;align-items:center!important;justify-content:center!important;gap:2px!important;flex:0 0 76px!important;width:76px!important;min-width:76px!important;height:44px!important;direction:ltr!important;overflow:hidden!important}
+.nv-finance.nv-assistant-active .nva-inline-wave i{display:block!important;width:3px!important;min-height:4px!important;max-height:40px!important;border-radius:4px!important;background:#3B8FDD!important;transition:height .08s linear!important}
+.nv-finance.nv-assistant-active .nva-receipt-preview{display:flex!important;flex-direction:column!important;gap:7px!important;width:100%!important;max-width:100%!important;min-width:0!important;padding:8px!important;border:1px solid #343943!important;border-radius:12px!important;background:#101722!important;color:#e7edf5!important}
+.nv-finance.nv-assistant-active .nva-receipt-table,.nv-finance.nv-assistant-active .nva-receipt-lines table{width:100%!important;border-collapse:collapse!important;font-size:11px!important;line-height:1.7!important;text-align:right!important}
+.nv-finance.nv-assistant-active .nva-receipt-table th,.nv-finance.nv-assistant-active .nva-receipt-table td,.nv-finance.nv-assistant-active .nva-receipt-lines td{padding:4px 6px!important;border-bottom:1px solid #29313e!important;vertical-align:top!important}
+.nv-finance.nv-assistant-active .nva-receipt-table th{width:76px!important;color:#9eb4cc!important;font-weight:600!important}
+.nv-finance.nv-assistant-active .nva-receipt-low-confidence{color:#f3b66b!important}
+.nv-finance.nv-assistant-active .nva-receipt-confidence{color:#8ac8a2!important}
+.nv-finance.nv-assistant-active .nva-receipt-lines summary{cursor:pointer!important;color:#9bcaff!important;font-size:11px!important}
+.nv-finance.nv-assistant-active .nva-receipt-lines{max-height:150px!important;overflow:auto!important}
+
 .nv-finance.nv-assistant-active .nva-pdf-preview{width:58px;height:72px;border:0;border-radius:6px;background:#fff}
 @media(max-width:390px){.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-home-prompts{padding-inline:22px!important}.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-composer-section{left:12px!important;right:12px!important}}
 /* Final mobile header geometry: fixed RTL columns prevent the temporary-chat control from being clipped. */
