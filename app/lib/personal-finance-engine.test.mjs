@@ -89,7 +89,7 @@ test("model context is not created without explicit consent and contains no acco
   const analysis=analyzePersonalFinance({
     currency:"USD",asOfDate:"2026-12-03",monthStart:"2026-12-01",monthEnd:"2026-12-31",
     accounts:[{id:"id-secret",name:"My private account",currency:"USD",openingBalance:50,createdAt:"2026-01-01"}],
-    transactions:[{id:"id-tx",accountId:"id-secret",type:"expense",amount:5,category:"Food",date:"2026-12-02",desc:"Private shop",source:"manual",currency:"USD"}]
+    transactions:[{id:"id-tx",accountId:"cash",type:"expense",amount:5,category:"Food",date:"2026-12-02",desc:"Private shop",source:"manual",currency:"USD"}]
   });
   assert.equal(buildAnonymousModelContext({consent:false,currency:"USD",asOfDate:"2026-12-03",analysis}),null);
   const context=buildAnonymousModelContext({consent:true,currency:"USD",asOfDate:"2026-12-03",analysis,transactions:[{id:"id-tx",accountId:"id-secret",type:"expense",amount:5,category:"Food",date:"2026-12-02",desc:"Private shop",source:"manual",currency:"USD"}]});
