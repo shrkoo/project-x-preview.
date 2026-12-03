@@ -81,3 +81,89 @@ export function getAssistantSuggestionText(
   const locale = language === "en" || language === "ar" || language === "tr" ? language : "fa";
   return assistantSuggestionStrings[locale][key];
 }
+
+
+export type AssistantUiKey =
+  | "photoQuota" | "deepQuota" | "upgradePlus" | "reading" | "analyzing"
+  | "done" | "needsConfirmation" | "failed" | "retry" | "editText"
+  | "save" | "cancel" | "remove" | "previewImage" | "text" | "file";
+
+const assistantUiStrings: Record<"fa" | "en" | "ar" | "tr", Record<AssistantUiKey, string>> = {
+  fa: {
+    photoQuota: "تحلیل عکس: ۵ از ۵",
+    deepQuota: "تفکر عمیق‌تر: ۲ از ۲",
+    upgradePlus: "ارتقا به Plus",
+    reading: "در حال خواندن…",
+    analyzing: "در حال تحلیل…",
+    done: "تمام شد",
+    needsConfirmation: "نیاز به تأیید",
+    failed: "خطا در خواندن فایل",
+    retry: "تلاش دوباره",
+    editText: "ویرایش متن",
+    save: "ذخیره",
+    cancel: "انصراف",
+    remove: "حذف پیوست",
+    previewImage: "پیش‌نمایش تصویر",
+    text: "متن",
+    file: "فایل"
+  },
+  en: {
+    photoQuota: "Image analysis: 5 of 5",
+    deepQuota: "Deeper thinking: 2 of 2",
+    upgradePlus: "Upgrade to Plus",
+    reading: "Reading…",
+    analyzing: "Analyzing…",
+    done: "Done",
+    needsConfirmation: "Needs confirmation",
+    failed: "File reading failed",
+    retry: "Try again",
+    editText: "Edit text",
+    save: "Save",
+    cancel: "Cancel",
+    remove: "Remove attachment",
+    previewImage: "Image preview",
+    text: "Text",
+    file: "File"
+  },
+  ar: {
+    photoQuota: "تحليل الصور: ٥ من ٥",
+    deepQuota: "التفكير الأعمق: ٢ من ٢",
+    upgradePlus: "الترقية إلى Plus",
+    reading: "جارٍ القراءة…",
+    analyzing: "جارٍ التحليل…",
+    done: "اكتمل",
+    needsConfirmation: "بحاجة إلى تأكيد",
+    failed: "تعذرت قراءة الملف",
+    retry: "حاول مرة أخرى",
+    editText: "تعديل النص",
+    save: "حفظ",
+    cancel: "إلغاء",
+    remove: "إزالة المرفق",
+    previewImage: "معاينة الصورة",
+    text: "نص",
+    file: "ملف"
+  },
+  tr: {
+    photoQuota: "Görsel analizi: 5 / 5",
+    deepQuota: "Derin düşünme: 2 / 2",
+    upgradePlus: "Plus'a yükselt",
+    reading: "Okunuyor…",
+    analyzing: "Analiz ediliyor…",
+    done: "Tamamlandı",
+    needsConfirmation: "Onay gerekiyor",
+    failed: "Dosya okunamadı",
+    retry: "Yeniden dene",
+    editText: "Metni düzenle",
+    save: "Kaydet",
+    cancel: "Vazgeç",
+    remove: "Eki kaldır",
+    previewImage: "Görsel önizleme",
+    text: "Metin",
+    file: "Dosya"
+  }
+};
+
+export function getAssistantUiText(language: string, key: AssistantUiKey): string {
+  const locale = language === "en" || language === "ar" || language === "tr" ? language : "fa";
+  return assistantUiStrings[locale][key];
+}
