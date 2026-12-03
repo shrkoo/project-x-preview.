@@ -33,7 +33,7 @@ test("assistant context sorts recent records, applies caps and reports omitted r
     title: "Expense " + index
   }));
   const context = JSON.parse(buildAssistantFinanceContext({
-    accountType: "business", currency: "EUR", items, accounts: [],
+    accountType: "personal", currency: "EUR", items, accounts: [],
     now: new Date(2026, 11, 1, 12), maxTransactions: 3
   }));
   assert.equal(context.recentTransactions.length, 3);
@@ -110,4 +110,68 @@ test("assistant context excludes impossible calendar dates", () => {
   }));
   assert.equal(context.totals.recordedIncome, 50);
   assert.equal(context.totals.transactionCount, 1);
+});
+
+
+test("personal context compares equal-length periods and identifies evidence-based spending changes", () => {
+  const context = JSON.parse(buildAssistantFinanceContext({
+    accountType: "personal",
+    currency: "EUR",
+    now: new Date("2026-12-15T12:00:00Z"),
+    periodStart: "2026-12-01",
+    periodEnd: "2026-12-15",
+    asOfDate: "2026-12-15",
+    items: [
+      { kind: "expense", amount: 100, date: "2026-11-16", title: "Groceries", category: "Food" },
+      { kind: "expense", amount: 200, date: "2026-12-03", title: "Groceries", category: "Food" },
+      { kind: "income", amount: 1000, date: "2026-12-01", title: "Salary", category: "Income" },
+      { kind: "transfer", amount: 400, date: "2026-12-02", title: "Move money" }
+    ],
+    accounts: [{ name: "Personal account", balance: 800 }]
+  }));
+  assert.equal(context.accountType, "personal");
+  assert.equal(context.dataAvailability.bankConnections, false);
+  assert.equal(context.period.previousComparable.start, "2026-11-16");
+  assert.equal(context.period.previousComparable.end, "2026-11-30");
+  assert.equal(context.totals.currentPeriodIncome, 1000);
+  assert.equal(context.totals.currentPeriodExpenses, 200);
+  assert.equal(context.totals.currentPeriodTransferCount, 1);
+  assert.equal(context.increasedExpenseCategories[0].changePercent, 100);
+  assert.match(context.scope, /PERSONAL FINANCE ONLY/);
+});
+
+test("personal context marks repeated charges as possible, never confirmed subscriptions", () => {
+  const context = JSON.parse(buildAssistantFinanceContext({
+    accountType: "personal",
+    currency: "USD",
+    now: new Date("2026-12-03T12:00:00Z"),
+    asOfDate: "2026-12-03",
+    periodStart: "2026-12-01",
+    periodEnd: "2026-12-31",
+    items: [
+      { kind: "expense", amount: 12, date: "2026-09-03", title: "Streaming", category: "Subscriptions" },
+      { kind: "expense", amount: 12, date: "2026-10-03", title: "Streaming", category: "Subscriptions" },
+      { kind: "expense", amount: 12, date: "2026-11-03", title: "Streaming", category: "Subscriptions" },
+      { kind: "expense", amount: 12, date: "2026-12-03", title: "Streaming", category: "Subscriptions" }
+    ],
+    accounts: []
+  }));
+  assert.equal(context.possibleRecurringExpenses.length, 1);
+  assert.equal(context.possibleRecurringExpenses[0].label, "Streaming");
+  assert.equal(context.possibleRecurringExpenses[0].estimatedNextDate, "2027-01-03");
+});
+
+test("personal context excludes invalid records and does not invent activity when empty", () => {
+  const context = JSON.parse(buildAssistantFinanceContext({
+    accountType: "personal",
+    currency: "USD",
+    now: new Date("2026-12-03T12:00:00Z"),
+    periodStart: "2026-12-01",
+    periodEnd: "2026-12-31",
+    items: [{ kind: "expense", amount: 10, date: "2026-02-31" }],
+    accounts: []
+  }));
+  assert.equal(context.totals.transactionCount, 0);
+  assert.equal(context.totals.currentPeriodTransactionCount, 0);
+  assert.match(context.insights.join(" "), /داده کافی|تراکنش ثبت‌شده‌ای/);
 });
