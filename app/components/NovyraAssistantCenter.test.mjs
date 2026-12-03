@@ -94,7 +94,7 @@ test("Android microphone uses the selected language and completes voice turns af
   assert.match(component, /navigator\.mediaDevices/);
   assert.match(component, /MediaRecorder\.isTypeSupported/);
   assert.match(component, /financeRequest<\{ text\?: string \}>\("\/ai\/stt"/);
-  assert.match(component, /ارسال گفتار/);
+  assert.match(component, /تشخیص گفتار/);
 });
 
 test("voice capture falls back to multilingual server transcription and cloud speech", () => {
@@ -182,14 +182,14 @@ test("voice conversation has a full-screen orb, microphone, text entry and two-m
   assert.match(component, /className="nva-voice-controls"/);
   assert.match(component, /className="nva-voice-text"/);
   assert.match(component, /className="nva-voice-close"/);
-  assert.match(component, /className="nva-voice-mic"/);
+  assert.match(component, /className=\{"nva-voice-mic"/);
   assert.match(component, /Math\.min\(120,/);
   assert.match(component, /createAnalyser\(\)/);
   assert.match(component, /getByteTimeDomainData/);
 });
 
 test("personal financial data stays local until explicit consent and is anonymized before AI use", () => {
-  assert.match(component, /if \(props\.accountType === "personal" && !financialDataConsent\)/);
+  assert.match(component, /const hasPersonalizationConsent = temporaryMode \? temporaryPersonalized : financialDataConsent/);
   assert.match(component, /buildAnonymousModelContext/);
   assert.match(component, /financialDataConsent/);
   assert.match(component, /nva-finance-consent/);
@@ -209,11 +209,11 @@ test("temporary chat intro and messages are memory-only and never write a conver
   assert.match(component, /setTemporaryMode\(true\); setTemporaryIntroOpen\(true\)/);
   assert.match(component, /setTemporaryMessages\(current => \[\.\.\.current, assistantMessage\]\.slice/);
   assert.doesNotMatch(component, /homai-temporary-intro-seen/);
-  assert.match(component, /temporaryPersonalized \? \{ financialContext: getFinancialContext\(\) \} : \{\}/);
+  assert.match(component, /\.\.\.\(temporaryPersonalized \? \{ financialContext: getFinancialContext\(true\) \} : \{\}\)/);
 });
 
 test("without personalization the temporary request omits financial context and offline account data", () => {
-  assert.match(component, /temporaryPersonalized \? \{ financialContext: getFinancialContext\(\) \} : \{\}/);
+  assert.match(component, /\.\.\.\(temporaryPersonalized \? \{ financialContext: getFinancialContext\(true\) \} : \{\}\)/);
   assert.match(component, /temporaryPersonalized \? \{ items: props\.items, accounts: props\.accounts, currency: props\.currency/);
 });
 
