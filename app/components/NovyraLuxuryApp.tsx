@@ -53,7 +53,7 @@ function readAllPersonalAccountsFromStorage():PersonalAccount[]{
       const allowed=["bank","cash","card","credit","savings","wallet","other","unassigned"];
       const type=allowed.includes(detail.type)?detail.type as PersonalAccount["type"]:"cash";
       const id=ids[name]||financeCollectionStableId("accounts",name,currency);
-      byId.set(id,{id,name,type,currency,openingBalance:Number(detail.initialBalance??detail.openingBalance??0)||0,openingDate:String(detail.openingDate||today()).slice(0,10),createdAt:String(detail.createdAt||new Date().toISOString()),bankName:String(detail.bankName||"").slice(0,48)||undefined,last4:String(detail.last4||"").replace(/\\D/g,"").slice(-4)||undefined});
+      byId.set(id,{id,name,type,currency,openingBalance:Number(detail.initialBalance??detail.openingBalance??0)||0,openingDate:String(detail.openingDate||today()).slice(0,10),createdAt:String(detail.createdAt||new Date().toISOString()),bankName:String(detail.bankName||"").slice(0,48)||undefined,last4:String(detail.last4||"").replace(/\D/g,"").slice(-4)||undefined});
     }
   }
   return [...byId.values()];
@@ -445,7 +445,7 @@ if(accountType==="personal"){
 let details:Record<string,any>={};try{details=JSON.parse(localStorage.getItem("nv-personal-account-details:"+viewCurrency)||"{}")}catch{}
 for(const name of removed)if(!blocked.includes(name))delete details[name];
 localStorage.setItem("nv-personal-account-details:"+viewCurrency,JSON.stringify(details));
-const nextAccounts:PersonalAccount[]=safeNext.map(name=>({id:idMap[name]||financeCollectionStableId("accounts",name,viewCurrency),name,type:(details[name]?.type||"cash") as PersonalAccount["type"],currency:viewCurrency,openingBalance:Number(details[name]?.initialBalance||0),openingDate:String(details[name]?.openingDate||today()).slice(0,10),createdAt:String(details[name]?.createdAt||new Date().toISOString()),bankName:String(details[name]?.bankName||"").slice(0,48)||undefined,last4:String(details[name]?.last4||"").replace(/\\D/g,"").slice(-4)||undefined}));
+const nextAccounts:PersonalAccount[]=safeNext.map(name=>({id:idMap[name]||financeCollectionStableId("accounts",name,viewCurrency),name,type:(details[name]?.type||"cash") as PersonalAccount["type"],currency:viewCurrency,openingBalance:Number(details[name]?.initialBalance||0),openingDate:String(details[name]?.openingDate||today()).slice(0,10),createdAt:String(details[name]?.createdAt||new Date().toISOString()),bankName:String(details[name]?.bankName||"").slice(0,48)||undefined,last4:String(details[name]?.last4||"").replace(/\D/g,"").slice(-4)||undefined}));
 const unassigned=personalAccounts.filter(item=>item.currency===viewCurrency&&item.type==="unassigned");
 const otherCurrencies=personalAccounts.filter(item=>item.currency!==viewCurrency);
 const merged=[...otherCurrencies,...nextAccounts,...unassigned.filter(item=>!nextAccounts.some(account=>account.id===item.id))];
