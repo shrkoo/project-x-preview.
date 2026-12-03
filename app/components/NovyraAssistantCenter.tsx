@@ -494,8 +494,8 @@ export default function NovyraAssistantCenter(props: Props) {
     }
     return null;
   }
-  function deepVerificationNote(): string {
-    if (!deepThinking || !financialDataConsent || props.accountType !== "personal") return "";
+  function deepVerificationNote(temporaryConsent = false): string {
+    if (!deepThinking || (!financialDataConsent && !temporaryConsent) || props.accountType !== "personal") return "";
     const valid = props.items.filter(item => item && (item.kind === "income" || item.kind === "expense") && Number.isFinite(Number(item.amount)) && Number(item.amount) > 0);
     const first = valid.reduce((sum, item) => ({ income: sum.income + (item.kind === "income" ? Number(item.amount) : 0), expense: sum.expense + (item.kind === "expense" ? Number(item.amount) : 0) }), { income: 0, expense: 0 });
     let income = 0, expense = 0;
@@ -503,9 +503,9 @@ export default function NovyraAssistantCenter(props: Props) {
     const matched = first.income === income && first.expense === expense;
     return "\n\nمراحل بررسی:\n1. بازه و تعداد رکوردهای تراکنش بررسی شد.\n2. جمع درآمد و هزینه با یک پیمایش مستقل دوباره محاسبه شد.\nبازبینی دوم: " + (matched ? "جمع‌ها با محاسبه اول تطبیق داشت." : "در جمع داده‌ها اختلاف دیده شد و نتیجه قطعی نیست.") + "\nمبنای داده: بر اساس " + valid.length + " تراکنش در دسترس.";
   }
-  function getFinancialContext() {
+  function getFinancialContext(temporaryConsent = false) {
     if (props.accountType === "personal") {
-      if (!financialDataConsent) return "";
+      if (!financialDataConsent && !temporaryConsent) return "";
       const accounts: PersonalAccountRecord[] = props.accounts.map((item, index) => ({
         id: String(item.id || "account-" + index),
         name: String(item.name || "Account"),
@@ -832,10 +832,6 @@ export default function NovyraAssistantCenter(props: Props) {
   async function sendTemporaryMessage(raw: string, retry = false, sendAttachments: PendingAttachment[] = []) {
     const content = stripAssistantEmoji(toLatinDigits(raw.trim())).slice(0, 4000);
     if ((!content && !sendAttachments.length) || sending) return;
-    if (props.accountType === "personal" && sendAttachments.length && !financialDataConsent && temporaryPersonalized) {
-      setError(en ? "Allow anonymized finance data sharing before sending financial files." : "برای ارسال رسید یا فایل مالی، ابتدا اجازه اشتراک خلاصه ناشناس مالی را فعال کن.");
-      return;
-    }
     const hasReceiptAttachment = sendAttachments.some(item => item.mime.startsWith("image/") || item.mime === "application/pdf");
     const prompt = content || "لطفاً فایل پیوست‌شده را بررسی کن و فروشنده، تاریخ، مبلغ نهایی و اقلام قابل‌خواندن را در قالب جدول استخراج کن. موارد نامشخص را حدس نزن و چیزی را ثبت نکن.";
     const lastMessage = temporaryMessages[temporaryMessages.length - 1];
@@ -847,13 +843,14 @@ export default function NovyraAssistantCenter(props: Props) {
     const timeout = window.setTimeout(() => requestController.abort(), 30000);
     let reply = "";
     let usage: number | null = null;
-    const deepNote = deepVerificationNote();
+    const deepNote = deepVerificationNote(temporaryPersonalized);
     try {
       const localPersonalReply = temporaryPersonalized ? buildPersonalDataReply(prompt) : null;
       if (localPersonalReply) {
         reply = localPersonalReply;
       } else {
       const temporaryRequestMessages = next.slice(-12).map(message => ({ role: message.role, content: message.content }));
+      if (temporaryPersonalized && assistantMemory.trim() && temporaryRequestMessages.length) temporaryRequestMessages[temporaryRequestMessages.length - 1].content += "\n\nدستورالعمل‌های سفارشی کاربر: " + assistantMemory.trim().slice(0, 1200);
       if (hasReceiptAttachment && temporaryRequestMessages.length) temporaryRequestMessages[temporaryRequestMessages.length - 1].content += "\n\nفروشنده، تاریخ، مبلغ نهایی، واحد پول و اقلام قابل‌خواندن را در یک جدول خلاصه کن؛ موارد ناخوانا را «نامشخص» بنویس، درباره اطمینان OCR ادعای عددی نکن و چیزی را ثبت نکن.";
       if (deepThinking && temporaryRequestMessages.length) temporaryRequestMessages[temporaryRequestMessages.length - 1].content += temporaryPersonalized
         ? "\n\nلطفاً مراحل محاسبه را روشن بنویس، تعداد تراکنش‌های استفاده‌شده را ذکر کن و جمع‌ها را دوباره از روی داده‌ها بررسی کن."
@@ -862,7 +859,7 @@ export default function NovyraAssistantCenter(props: Props) {
         method: "POST",
         body: JSON.stringify({
           messages: temporaryRequestMessages,
-          ...(temporaryPersonalized ? { financialContext: getFinancialContext() } : {}),
+          ...(temporaryPersonalized ? { financialContext: getFinancialContext(true) } : {}),
           assistantStyle: deepThinking ? "detailed" : assistantStyle,
           ...(sendAttachments.length ? { attachments: sendAttachments.map(({ name, mime, dataUrl, text }) => ({ name, mime, dataUrl, text })) } : {}),
           temporary: true
