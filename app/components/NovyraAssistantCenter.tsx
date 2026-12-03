@@ -1106,8 +1106,14 @@ export default function NovyraAssistantCenter(props: Props) {
       if (speechSessionRef.current !== session) return;
       const languageBase = speechLocale.toLowerCase().split("-")[0];
       const voice = voices.find(item => item.lang?.toLowerCase() === speechLocale.toLowerCase())
-        || voices.find(item => item.lang?.toLowerCase().split("-")[0] === languageBase)
-        || voices.find(item => item.default);
+        || voices.find(item => item.lang?.toLowerCase().split("-")[0] === languageBase);
+      if (!voice) {
+        speechSessionRef.current += 1;
+        speech.cancel();
+        setSpeakingMessageId(null);
+        void playServerSpeech(text, messageId);
+        return;
+      }
       const chunks = splitSpeechText(text);
       if (!chunks.length) { setSpeakingMessageId(null); return; }
 
@@ -1142,7 +1148,7 @@ export default function NovyraAssistantCenter(props: Props) {
       };
 
       // One short utterance at a time is more reliable in Chrome on Android.
-      speakChunk(0, Boolean(voice));
+      speakChunk(0, true);
     })().catch(() => {
       if (speechSessionRef.current === session) {
         speechSessionRef.current += 1;
