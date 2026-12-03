@@ -1372,7 +1372,7 @@ export default function NovyraAssistantCenter(props: Props) {
 
 
 </style>
-      {!activeId && !temporaryMode ? (
+      {!activeId && !temporaryMode && (
         <>
           <header className="nva-heading nva-heading-redesign nva-mobile-topbar nva-mobile-topbar-empty as-header" dir={props.direction}>
             <button type="button" className="nva-new-chat-trigger nva-round-top-action as-round" onClick={() => { startNewChat(); setSuggestionIds(chooseAssistantSuggestions(latestPropsRef.current)); }} aria-label={en ? "New chat" : getAssistantSuggestionText(language,"newChat")} title={en ? "New chat" : getAssistantSuggestionText(language,"newChat")}><Pencil size={20}/></button>
@@ -1389,9 +1389,7 @@ export default function NovyraAssistantCenter(props: Props) {
             })}
           </section>
         </>
-      ) : (
-        <>
-          <header className="nva-heading nva-heading-redesign nva-mobile-topbar" dir={props.direction}>
+      )}\n      {(activeId || temporaryMode) && (\n        <>\n          <header className="nva-heading nva-heading-redesign nva-mobile-topbar" dir={props.direction}>
             <button type="button" className="nva-menu-trigger nva-round-top-action" onClick={() => setDrawerOpen(true)} aria-label={getAssistantSuggestionText(language,"menu")} title={getAssistantSuggestionText(language,"menu")}><Menu size={21}/></button>
             <span className="nva-header-spacer" aria-hidden="true"/>
             <button type="button" className="nva-temporary-trigger nva-round-top-action" onClick={toggleTemporaryChat} aria-label="چت موقت" title="چت موقت"><MessageCircleDashed size={19}/></button>
