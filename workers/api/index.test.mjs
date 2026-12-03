@@ -32,3 +32,10 @@ test("client waits for cloud AI and reads the returned usage count", () => {
   assert.match(assistant, /abort\(\), 30000/);
   assert.match(chat, /usageCount:Number\(usage\.request_count/);
 });
+
+test("AI is an explanation layer and receipt images never route to text-only Groq", () => {
+  assert.match(chat, /The deterministic JavaScript finance engine is the only authority for arithmetic/);
+  assert.match(chat, /Only quote and explain values already supplied in deterministicPersonalEngine/);
+  assert.match(chat, /imageCount>0&&!xaiKey&&!\(env\.AI&&typeof env\.AI\.run==="function"\)/);
+  assert.match(chat, /groqKey && imageCount===0/);
+});
