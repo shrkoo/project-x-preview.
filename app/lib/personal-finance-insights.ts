@@ -132,7 +132,7 @@ export function buildPersonalFinanceInsights(input: InsightInput) {
     cashFlowProjection:{averageDailyExpense,projectedPeriodExpense,daysRemaining,daysInPeriod,clearlyAnEstimate:true},
     possibleDuplicates,
     accounts:{
-      count:accountRows.length,totalTrackedBalance,totalTrackedBalancesByCurrency:trackedBalancesByCurrency,balances:accountRows,
+      count:accountRows.length,totalTrackedBalance,totalTrackedBalancesByCurrency:trackedBalancesByCurrency,balances:accountRows.map(({id,...account})=>account),
       liabilities:{creditCardDebt:totalCreditDebt,creditCardDebtByCurrency:creditDebtByCurrency,creditAccounts:creditDebtAccounts,interestRatesKnown:false},
       liquidity:{liquidAvailableBalance,liquidAvailableByCurrency:liquidByCurrency,estimatedRunwayDays,estimateOnly:true},
       balanceDefinition:"Opening balance plus linked income, expenses and transfers. Income minus expenses is not an account balance; currencies are never added together."
