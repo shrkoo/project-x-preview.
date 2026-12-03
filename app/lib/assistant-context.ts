@@ -80,6 +80,13 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
       ...(typeof item.currency === "string" ? { currency: item.currency.slice(0, 12) } : {}),
       ...(Number.isFinite(Number(item.openingBalance)) ? { openingBalance: Number(item.openingBalance) } : {})
     }));
+  const accountRefs = new Map(accounts.map((item, index) => [item.name, "account-" + (index + 1)]));
+  const safeAccounts = accounts.map((item, index) => ({
+    reference: "account-" + (index + 1),
+    balance: item.balance,
+    type: item.type || "other",
+    currency: item.currency || input.currency
+  }));
   const byCategory = new Map<string, number>();
   for (const item of cleanItems) {
     if (item.kind === "expense" && inCurrentPeriod(item.date)) {
@@ -108,6 +115,40 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
     progressPercent: Math.min(100, Math.round(savedForGoal / savingsTarget * 1000) / 10)
   } : null;
   const maxTransactions = Math.max(1, Math.min(80, Math.floor(input.maxTransactions || 60)));
+  const recentTransactions = cleanItems.slice(0, maxTransactions).map((item, index) => ({
+    reference: "transaction-" + (index + 1),
+    date: item.date,
+    kind: item.kind,
+    amount: item.amount,
+    category: item.category || "سایر",
+    currency: item.currency,
+    ...(item.account && accountRefs.has(item.account) ? { accountRef: accountRefs.get(item.account) } : {})
+  }));
+  const rawInsights = input.accountType === "personal" ? buildPersonalFinanceInsights({
+    items: cleanItems, accounts, periodStart, periodEnd, currency: input.currency,
+    asOfDate: validDate(input.asOfDate) ? input.asOfDate : new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
+  }) : null;
+  const safePersonalInsights = rawInsights ? {
+    dataCoverage: rawInsights.dataCoverage,
+    currentPeriod: rawInsights.currentPeriod,
+    previousComparablePeriod: rawInsights.previousComparablePeriod,
+    comparison: rawInsights.comparison,
+    savingsRatePercent: rawInsights.savingsRatePercent,
+    categoryBreakdown: rawInsights.categoryBreakdown,
+    recurringExpenseCandidates: rawInsights.recurringExpenseCandidates.map(({ category, occurrences, typicalIntervalDays, typicalAmount, estimatedMonthlyAmount }) => ({ category, occurrences, typicalIntervalDays, typicalAmount, estimatedMonthlyAmount })),
+    unusualExpenses: rawInsights.unusualExpenses.map(({ category, date, amount, categoryMedian, multipleOfMedian }) => ({ category, date, amount, categoryMedian, multipleOfMedian })),
+    cashFlowProjection: rawInsights.cashFlowProjection,
+    possibleDuplicates: rawInsights.possibleDuplicates.map(({ date, amount, occurrences }) => ({ date, amount, occurrences })),
+    accounts: {
+      count: rawInsights.accounts.count,
+      totalTrackedBalance: rawInsights.accounts.totalTrackedBalance,
+      totalTrackedBalancesByCurrency: rawInsights.accounts.totalTrackedBalancesByCurrency,
+      balances: rawInsights.accounts.balances.map(item => ({ reference: accountRefs.get(item.name) || "account-unmapped", balance: item.balance, type: item.type, currency: item.currency })),
+      liabilities: rawInsights.accounts.liabilities,
+      liquidity: rawInsights.accounts.liquidity,
+      balanceDefinition: rawInsights.accounts.balanceDefinition
+    }
+  } : null;
   const payload = {
     scope: "PERSONAL FINANCE ONLY. Use only this user's personal accounts and records. Data may be incomplete and is not a verified full ledger.",
     accountType: input.accountType,
@@ -137,20 +178,13 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
       recordedTransfers: totals.transfers,
       transactionCount: cleanItems.length
     },
-    accounts,
+    accounts: safeAccounts,
     accountBalanceSemantics: "Only each account's balance is a tracked account balance: opening balance plus linked income, expenses and transfers. recordedNet is income minus expenses and is not a bank balance. Unassigned legacy transactions are excluded from tracked account totals.",
     totalTrackedAccountBalances: accounts.filter(item => item.type !== "unassigned").reduce<Record<string, number>>((totals, item) => { const currency = item.currency || input.currency; totals[currency] = (totals[currency] || 0) + item.balance; return totals; }, {}),
     budgetStatus,
     savingsGoal,
-    personalInsights: input.accountType === "personal" ? buildPersonalFinanceInsights({
-      items: cleanItems,
-      accounts,
-      periodStart,
-      periodEnd,
-      currency: input.currency,
-      asOfDate: validDate(input.asOfDate) ? input.asOfDate : new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
-    }) : null,
-    recentTransactions: cleanItems.slice(0, maxTransactions),
+    personalInsights: safePersonalInsights,
+    recentTransactions,
     includedRecentTransactionCount: Math.min(cleanItems.length, maxTransactions),
     omittedTransactionCount: Math.max(0, cleanItems.length - maxTransactions)
   };
