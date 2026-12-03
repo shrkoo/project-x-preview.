@@ -261,7 +261,7 @@ export function analyzePersonalFinance(input: PersonalFinanceAnalysisInput) {
     detectedSubscriptions,
     duplicateTransactions,
     monthComparison: { currentMonthExpenses, previousMonthExpenses, changePercent: monthChangePercent },
-    forecast: { projectedPeriodExpenses: forecastExpenses, projectedEndingBalances, daysRemaining, estimated: true },
+    forecast: { projectedPeriodExpenses: forecastExpenses, estimatedRemainingExpenses: dailyAverage === null ? null : Math.round(dailyAverage * daysRemaining * 100) / 100, projectedEndingBalances, daysRemaining, estimated: true },
     lowBalanceAlerts,
     savingsCapacity,
     goal,
