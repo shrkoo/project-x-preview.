@@ -231,7 +231,7 @@ function summarizeToday(items: AssistantTransaction[], accounts: AssistantAccoun
       ? `${transactionCount} personal transactions recorded in this period.`
       : `در این دوره ${transactionCount} تراکنش شخصی ثبت شده است.`);
     insights.push(en
-      ? `Recorded income: ${income.toLocaleString("en-US")} ${currency}; expenses: ${expense.toLocaleString("en-US")} ${currency}; net: ${(income-income*0+income-expense).toLocaleString("en-US")} ${currency}.`
+      ? `Recorded income: ${income.toLocaleString("en-US")} ${currency}; expenses: ${expense.toLocaleString("en-US")} ${currency}; net: ${(income-expense).toLocaleString("en-US")} ${currency}.`
       : `درآمد ثبت‌شده: ${income.toLocaleString("en-US")} ${currency}؛ هزینه: ${expense.toLocaleString("en-US")} ${currency}؛ خالص: ${(income-expense).toLocaleString("en-US")} ${currency}.`);
   }
   const changes = Array.isArray(context.increasedExpenseCategories) ? context.increasedExpenseCategories : [];
