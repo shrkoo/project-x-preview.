@@ -62,7 +62,7 @@ test("deterministic insights cover comparisons, anomalies, subscriptions, upcomi
     {id:"big",accountId:"bank",type:"expense",amount:500,category:"Food",date:"2026-12-06",desc:"Large meal",source:"manual",currency:"USD"}
   ];
   const result=analyzePersonalFinance({
-    currency:"USD",asOfDate:"2026-12-10",monthStart:"2026-12-01",monthEnd:"2026-12-31",
+    currency:"USD",asOfDate:"2026-12-07",monthStart:"2026-12-01",monthEnd:"2026-12-31",
     accounts:[{id:"bank",name:"Bank",currency:"USD",openingBalance:1000,createdAt:"2026-01-01"}],
     transactions,commitments:[{id:"bill",title:"Electricity",amount:120,dueDate:"2026-12-15",status:"open",currency:"USD",accountId:"bank"}],
     savingsGoal:{target:5000,saved:1000}
