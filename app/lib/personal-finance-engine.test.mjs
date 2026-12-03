@@ -1,0 +1,70 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  toLatinDigits, parseBankSmsDetailed, matchBankSmsAccount,
+  calculatePersonalAccountBalances, isDuplicatePersonalTransaction,
+  analyzePersonalFinance, classifyPersonalCategory
+} from "./personal-finance-engine.ts";
+
+test("normalizes Persian and Arabic digits without changing surrounding text", () => {
+  assert.equal(toLatinDigits("مبلغ ۱۲۳۴ و ٥٦"), "مبلغ 1234 و 56");
+});
+
+test("extracts bank SMS amount, date, bank and masked card suffix", () => {
+  const parsed = parseBankSmsDetailed("بانک ملت\nبرداشت مبلغ: ۱,۲۵۰,۰۰۰ ریال\nکارت: ۶۰۳۷-****-****-۱۲۳۴\n۱۴۰۵/۰۹/۱۲");
+  assert.ok(parsed);
+  assert.equal(parsed.amount, 1250000);
+  assert.equal(parsed.type, "expense");
+  assert.equal(parsed.bankName, "ملت");
+  assert.equal(parsed.cardLast4, "1234");
+  assert.equal(parsed.date, "1405-09-12");
+});
+
+test("suggests the matching account but does not persist a transaction", () => {
+  const parsed = parseBankSmsDetailed("بانک ملت برداشت مبلغ 250000 کارت: 6037-****-****-1234");
+  assert.ok(parsed);
+  const match = matchBankSmsAccount(parsed, [{id:"a1",name:"حساب ملت",bankName:"ملت",last4:"1234",openingBalance:0,createdAt:"2026-01-01"}]);
+  assert.equal(match?.accountId, "a1");
+  assert.equal(match?.confidence, "high");
+});
+
+test("account balance is opening balance plus linked income minus linked expense", () => {
+  const accounts = [
+    {id:"a",name:"ملت",openingBalance:1000,createdAt:"2026-01-01",currency:"IRR"},
+    {id:"b",name:"نقدی",openingBalance:200,createdAt:"2026-01-01",currency:"IRR"}
+  ];
+  const transactions = [
+    {id:"1",accountId:"a",type:"income",amount:500,category:"حقوق",date:"2026-12-01",source:"manual",currency:"IRR"},
+    {id:"2",accountId:"a",type:"expense",amount:125,category:"خوراک",date:"2026-12-02",source:"sms",currency:"IRR"},
+    {id:"3",accountId:"b",type:"expense",amount:50,category:"خرید",date:"2026-12-02",source:"manual",currency:"IRR"}
+  ];
+  assert.deepEqual(calculatePersonalAccountBalances(accounts, transactions), {a:1375,b:150});
+});
+
+test("detects duplicates only within the same account and identifies categories", () => {
+  const item = {id:"1",accountId:"a",type:"expense",amount:100,date:"2026-12-01",category:"خوراک",desc:"کافه",source:"sms"};
+  assert.equal(isDuplicatePersonalTransaction(item, [item]), true);
+  assert.equal(isDuplicatePersonalTransaction({...item,accountId:"b"}, [item]), false);
+  assert.equal(classifyPersonalCategory("خرید از سوپرمارکت", "expense"), "خوراک");
+});
+
+test("analysis produces account-level projections and linked alerts", () => {
+  const accounts = [{id:"a",name:"بانک",openingBalance:1000,createdAt:"2026-01-01",currency:"IRR"}];
+  const transactions = [
+    {id:"1",accountId:"a",type:"income",amount:1000,category:"حقوق",date:"2026-12-01",source:"manual",currency:"IRR",desc:"حقوق"},
+    {id:"2",accountId:"a",type:"expense",amount:100,category:"خوراک",date:"2026-12-01",source:"manual",currency:"IRR",desc:"خرید غذا"},
+    {id:"3",accountId:"a",type:"expense",amount:900,category:"خرید",date:"2026-12-02",source:"sms",currency:"IRR",desc:"خرید بزرگ"}
+  ];
+  const result = analyzePersonalFinance({
+    accounts, transactions, asOfDate:"2026-12-02", periodStart:"2026-12-01", periodEnd:"2026-12-31",
+    commitments:[{id:"c1",title:"قسط",amount:100,dueDate:"2026-12-05",kind:"installment",status:"open",accountId:"a"}],
+    savingsGoal:{target:1000,saved:250}
+  });
+  assert.equal(result.period.income, 1000);
+  assert.equal(result.period.expenses, 1000);
+  assert.equal(result.accounts[0].balance, 1000);
+  assert.equal(result.upcomingCommitments[0].id, "c1");
+  assert.equal(result.goal.progressPercent, 25);
+  assert.equal(result.forecast.projectedEndingBalances[0].accountId, "a");
+  assert.ok(result.unusualExpenses.length > 0);
+});
