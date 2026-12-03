@@ -9,7 +9,7 @@ const chat = worker.slice(chatStart, chatEnd);
 
 test("preview Worker preserves the personal ledger API and passes personal insights to the AI", () => {
   assert.ok(chatStart >= 0 && chatEnd > chatStart);
-  assert.match(worker, /path==="\\/finance\\/ledger"/);
+  assert.ok(worker.includes('path==="/finance/ledger"'));
   assert.match(worker, /startsWith\("PERSONAL FINANCE ONLY"\)/);
   assert.match(worker, /personalInsights/);
   assert.match(worker, /budgetStatus/);
