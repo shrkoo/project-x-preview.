@@ -586,7 +586,7 @@ export default {
     if(!Number.isSafeInteger(revision)||revision<1) return fail("نسخه همگام‌سازی معتبر نیست.");
     if(accounts.length>100||transactions.length>5000) return fail("تعداد حساب‌ها یا تراکنش‌ها از حد مجاز بیشتر است.",413);
     const accountIds=new Set(), accountMap=new Map(), cleanAccounts=[];
-    const isoDate=value=>typeof value==="string"&&new RegExp("^\\\\d{4}-\\\\d{2}-\\\\d{2}$").test(value)&&!Number.isNaN(Date.parse(value+"T12:00:00Z"))&&new Date(value+"T12:00:00Z").toISOString().slice(0,10)===value;
+    const isoDate=value=>typeof value==="string"&&new RegExp("^\\d{4}-\\d{2}-\\d{2}$").test(value)&&!Number.isNaN(Date.parse(value+"T12:00:00Z"))&&new Date(value+"T12:00:00Z").toISOString().slice(0,10)===value;
     for(const item of accounts) {
       if(!item||typeof item!=="object") return fail("ساختار حساب نامعتبر است.");
       const id=String(item.id||"").trim(),name=String(item.name||"").trim().slice(0,48),type=String(item.type||"");
