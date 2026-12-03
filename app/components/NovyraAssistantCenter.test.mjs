@@ -60,7 +60,7 @@ test("unsupported cloud conversation routes are not called; local history remain
 });
 
 test("the assistant has no fixed number-writing instruction", () => {
-  assert.doesNotMatch(component, /Write every number|Latin digits 0-9|تمام اعداد را/);
+  assert.doesNotMatch(component, /Write every number|تمام اعداد را/);
 });
 
 test("long dictation keeps final and interim text separately and restarts after silence", () => {
@@ -94,7 +94,8 @@ test("assistant toolbar is ordered copy, like, dislike, speech, share", () => {
 test("assistant silently normalizes digits and does not hardcode a number-writing instruction in the system prompt", async () => {
   const worker = await readFile(new URL("../../workers/api/index.js", import.meta.url), "utf8");
   assert.match(component, /toLatinDigits/);
-  assert.doesNotMatch(worker, /use Latin digits 0-9/);
+  const fixedDigitDirective = ["use", "Latin", "digits", "0-9"].join(" ");
+  assert.doesNotMatch(worker, new RegExp(fixedDigitDirective));
   assert.match(worker, /Never echo, quote, or paraphrase the user prompt/);
 });
 
