@@ -1001,7 +1001,7 @@ export default function NovyraAssistantCenter(props: Props) {
     try {
       const inputSource = sendAttachments.some(item => item.mime.startsWith("image/") || item.mime === "application/pdf") ? "photo" : voiceTurnRef.current ? "voice" : "manual";
       const spokenDraft = sendAttachments.length ? undefined : buildSpokenTransactionDraft(userPrompt);
-      const localPersonalReply = props.accountType === "personal" && financialDataConsent ? buildPersonalDataReply(userPrompt) : null;
+      const localPersonalReply = props.accountType === "personal" && (financialDataConsent || isAccountBalanceRequest(userPrompt)) ? buildPersonalDataReply(userPrompt) : null;
       if (spokenDraft) {
         safeDraft = spokenDraft;
         reply = "پیش‌نویس تراکنش آماده بررسی است. مبلغ، نوع، دسته و تاریخ را بازبینی کن؛ هیچ چیزی بدون تأیید تو ثبت نمی‌شود.";
@@ -1948,7 +1948,7 @@ export default function NovyraAssistantCenter(props: Props) {
           <button type="button" className="nva-attach-menu-row" onClick={() => {
             setAttachMenuOpen(false);
             if (props.accountType !== "personal") { setError(en ? "Account balance analysis is available in the personal workspace." : "بررسی موجودی در فضای حساب شخصی فعال است."); return; }
-            if (temporaryMode ? !temporaryPersonalized : !financialDataConsent) { setError(en ? "Allow personal-finance data in the chat first." : "برای بررسی موجودی، ابتدا اجازه استفاده از اطلاعات مالی را فعال کن."); return; }
+            if (temporaryMode && !temporaryPersonalized) { setError(en ? "Account balances are hidden while temporary-chat personalization is off." : "در گفتگوی موقت با شخصی‌سازی خاموش، دسترسی به موجودی حساب‌ها غیرفعال است."); return; }
             void sendMessage(en ? "Check the current balance of each of my accounts. Show account-level balances and totals separately by currency, applying recorded transfers without double counting." : "موجودی فعلی تک‌تک حساب‌های من را از روی دفتر مالی محاسبه کن. موجودی هر حساب و جمع هر ارز را جداگانه نشان بده؛ انتقال‌های ثبت‌شده را درست اعمال کن و ارزهای متفاوت را با هم جمع نکن.");
           }}><span className="nva-attach-menu-icon"><Wallet size={22}/></span><span className="nva-attach-menu-copy">{en ? "Check account balances" : "بررسی موجودی حساب‌ها"}</span></button>
           <button type="button" className="nva-attach-menu-row" onClick={() => {
