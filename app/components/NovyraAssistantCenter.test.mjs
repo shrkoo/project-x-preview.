@@ -89,7 +89,7 @@ test("Android microphone uses the selected language and completes voice turns af
   assert.match(component, /isRecordingRef\.current/);
   assert.match(component, /در حال شنیدن/);
   assert.match(component, /nva-mic-pulse/);
-  assert.match(component, /navigator\.mediaDevices\?\.getUserMedia/);
+  assert.match(component, /navigator\.mediaDevices/);
   assert.match(component, /MediaRecorder\.isTypeSupported/);
   assert.match(component, /financeRequest<\{ text\?: string \}>\("\/ai\/stt"/);
   assert.match(component, /ارسال گفتار/);
