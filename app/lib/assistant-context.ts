@@ -9,7 +9,6 @@ export type AssistantTransaction = {
   fromAccount?: string;
   toAccount?: string;
   currency?: string;
-  note?: string;
 };
 export type AssistantAccount = { name: string; balance: number; type?: string; currency?: string; openingBalance?: number; bankName?: string };
 type AssistantContextInput = {
@@ -59,8 +58,7 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
       account: String(item.account || "").trim().slice(0, 48),
       fromAccount: String(item.fromAccount || "").trim().slice(0, 48),
       toAccount: String(item.toAccount || "").trim().slice(0, 48),
-      currency: String(item.currency || input.currency || "").trim().slice(0, 12),
-      note: String(item.note || "").trim().slice(0, 160)
+      currency: String(item.currency || input.currency || "").trim().slice(0, 12)
     }))
     .filter(item => item.amount > 0)
     .sort((a, b) => b.date.localeCompare(a.date));
