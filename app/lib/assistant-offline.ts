@@ -252,31 +252,36 @@ export function buildOfflineAccountingReply(prompt: string, context: OfflineFina
   if (/سلام|درود|صبح بخیر|عصر بخیر|شب بخیر/.test(text)) return "سلام، خوش آمدی. چه موضوعی را می‌خواهی بررسی کنیم؟";
   if (/ممنون|متشکرم|سپاس/.test(text)) return "خواهش می‌کنم. هر زمان پرسشی داشتی، در خدمتم.";
   if (/تو کی هستی|دستیار چه کار|چه کارهایی می.?توانی|کمک/.test(text)) {
-    return "من دستیار هوشمند هما هستم. می‌توانم اطلاعات مالی ثبت‌شده را تحلیل کنم، جمع و تفریق و میانگین بگیرم، سود و زیان و مالیات اعلام‌شده را محاسبه کنم، فاکتور و تراز را بررسی کنم و پیش‌نویس سند بسازم.";
+    return "من دستیار مالی شخصی هما هستم. می‌توانم دخل‌وخرج ثبت‌شده را تحلیل کنم، هزینه‌ها را مقایسه کنم، الگوهای تکراری احتمالی را پیدا کنم، برای پس‌انداز برنامه‌ریزی کنم و رسید خرید را بررسی کنم. فقط از اطلاعاتی استفاده می‌کنم که در برنامه ثبت شده یا خودت ارائه می‌کنی.";
   }
   if (/سود چیست/.test(text)) return "سود خالص از کسر مجموع هزینه‌های مرتبط از درآمد به دست می‌آید. اگر هزینه از درآمد بیشتر باشد، نتیجه زیان است.";
   if (/فاکتور چیست/.test(text)) return "فاکتور سندی است که فروشنده، خریدار، تاریخ، شرح کالا یا خدمت، تعداد، قیمت واحد، تخفیف، مالیات و مبلغ نهایی معامله را ثبت می‌کند.";
   if (/ترازنامه چیست/.test(text)) return "ترازنامه وضعیت مالی در یک تاریخ مشخص را نشان می‌دهد و بر پایه معادله دارایی = بدهی + حقوق مالکانه تنظیم می‌شود.";
 
-  const accountingIntent = /تحلیل|ثبت درآمد|ثبت هزینه|درآمد|هزینه|سود|زیان|فاکتور|مالیات|حقوق|ثبت سند|تراز|مانده/.test(text);
-  if (accountingIntent && income === null && expense === null) {
+  const personalFinanceIntent = /تحلیل|گزارش|دخل.?خرج|مقایسه|درآمد|هزینه|سود|زیان|مانده|پس.?انداز|وضعیت مالی/.test(text);
+  if (personalFinanceIntent && income === null && expense === null) {
     if (items.length) {
-      const net=totalsAll.income-totalsAll.expense, expenseCount=items.filter(item=>item.kind==="expense").length;
-      const averageExpense=expenseCount?totalsAll.expense/expenseCount:0;
-      return "تحلیل بر اساس داده‌های واقعی موجود در برنامه:\n| شاخص | مبلغ |\n|---|---:|\n"
-        +"| درآمد ثبت‌شده | "+money(totalsAll.income,currency)+" |\n| هزینه ثبت‌شده | "+money(totalsAll.expense,currency)+" |\n"
-        +"| "+(net>=0?"سود خالص":"زیان خالص")+" | "+money(Math.abs(net),currency)+" |\n| تعداد تراکنش‌ها | "+items.length+" |\n| میانگین هر هزینه | "+money(averageExpense,currency)+" |\n\n"
-        +"محاسبه: "+money(totalsAll.income,currency)+" - "+money(totalsAll.expense,currency)+" = "+money(net,currency)
-        +"\n\nپیشنهاد سند: بدهکار هزینه‌ها و بستانکار بانک/صندوق؛ برای درآمد، بدهکار بانک/صندوق و بستانکار درآمد. ثبت نهایی فقط با تأیید شما انجام می‌شود."
-        +"\n\nبرای تکمیل تحلیل: 1. این تحلیل مربوط به کدام بازه زمانی است؟ 2. آیا تراکنش ثبت‌نشده یا بدهی/مطالبه دیگری وجود دارد؟";
+      const net = totalsAll.income - totalsAll.expense;
+      const expenseCount = items.filter(item => item.kind === "expense").length;
+      const averageExpense = expenseCount ? totalsAll.expense / expenseCount : 0;
+      return "خلاصه مالی شخصی بر اساس تراکنش‌های ثبت‌شده:\\n| شاخص | مبلغ |\\n|---|---:|\\n"
+        + "| مجموع درآمد ثبت‌شده | " + money(totalsAll.income, currency) + " |\\n"
+        + "| مجموع هزینه ثبت‌شده | " + money(totalsAll.expense, currency) + " |\\n"
+        + "| خالص جریان ثبت‌شده | " + money(net, currency) + " |\\n"
+        + "| تعداد تراکنش‌ها | " + items.length + " |\\n"
+        + "| میانگین هر هزینه ثبت‌شده | " + money(averageExpense, currency) + " |\\n\\n"
+        + "این جمع‌ها فقط مربوط به داده‌های موجود در برنامه‌اند و لزوماً همه فعالیت مالی تو را پوشش نمی‌دهند. انتقال بین حساب‌ها درآمد یا هزینه محسوب نشده است.";
     }
-    if (values.length >= 2) { const revenue=income ?? values[0]; const cost=expense ?? (income !== null ? values[0] : values[1]); const net=revenue-cost; return "تحلیل ارقام شناسایی‌شده:\nدرآمد: "+money(revenue,currency)+"\nهزینه: "+money(cost,currency)+"\n"+(net>=0?"سود خالص: ":"زیان خالص: ")+money(Math.abs(net),currency)+"\nمحاسبه: "+format(revenue)+" - "+format(cost)+" = "+format(net)+".\nبرای دقیق‌تر شدن، مشخص کن این ارقام مربوط به چه بازه‌ای هستند و آیا مالیات یا هزینه دیگری باید لحاظ شود."; }
-    const sampleIncome=100000,sampleExpense=65000,sampleNet=sampleIncome-sampleExpense;
-    return "تحلیل اولیه حسابداری با داده‌های فعلی:\nدر این گفتگو هنوز عدد واقعی درآمد یا هزینه دریافت نشده است؛ ارقام زیر فقط نمونه آموزشی‌اند و اطلاعات واقعی شما نیستند.\n\n"
-      +"| شاخص | مبلغ نمونه |\n|---|---:|\n| درآمد | "+format(sampleIncome)+" |\n| هزینه | "+format(sampleExpense)+" |\n| سود خالص | "+format(sampleNet)+" |\n\n"
-      +"محاسبه مرحله‌ای: "+format(sampleIncome)+" - "+format(sampleExpense)+" = "+format(sampleNet)+".\n"
-      +"پیشنهاد سند نمونه: بدهکار بانک "+format(sampleIncome)+" و بستانکار درآمد "+format(sampleIncome)+"؛ بدهکار هزینه "+format(sampleExpense)+" و بستانکار بانک "+format(sampleExpense)+". توازن هر سند برقرار است.\n\n"
-      +"پیش‌نویس سند واقعی به شرح معامله، تاریخ و حساب‌های طرف سند نیاز دارد؛ هیچ سندی بدون تأیید شما ثبت نمی‌شود.\n\nبرای تحلیل واقعی: 1. مبلغ درآمد این دوره چقدر است؟ 2. مبلغ کل هزینه‌های همین دوره چقدر است؟";
+    if (values.length >= 2) {
+      const revenue = income ?? values[0];
+      const cost = expense ?? (income !== null ? values[0] : values[1]);
+      const net = revenue - cost;
+      return "محاسبه بر اساس ارقام واردشده:\\nدرآمد: " + money(revenue, currency)
+        + "\\nهزینه: " + money(cost, currency)
+        + "\\n" + (net >= 0 ? "مازاد: " : "کسری: ") + money(Math.abs(net), currency)
+        + "\\nاین نتیجه فقط بر اساس همین دو رقم است و گزارش کامل مالی محسوب نمی‌شود.";
+    }
+    return "برای تهیه تحلیل واقعی، هنوز تراکنش مالی کافی در اطلاعات در دسترس نیست. هیچ مبلغ نمونه‌ای را به‌جای اطلاعات تو قرار نمی‌دهم. ابتدا درآمدها و هزینه‌های واقعی‌ات را در برنامه ثبت کن؛ بعد می‌توانم آن‌ها را جمع‌بندی و مقایسه کنم.";
   }
 
   if (values.length) {
