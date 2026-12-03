@@ -841,7 +841,8 @@ export default function NovyraAssistantCenter(props: Props) {
       window.clearTimeout(timeout);
       if (abortRef.current === requestController) abortRef.current = null;
     }
-    if (!reply || /دوباره تلاش کنید|تلاش مجدد|خطا رخ داد|try again|temporarily unavailable|request failed/i.test(reply)) reply = buildOfflineAccountingReply(userPrompt, { items: props.items, accounts: props.accounts, currency: props.currency, periodStart: props.periodStart, periodEnd: props.periodEnd });
+    reply = stripAssistantEmoji(toLatinDigits(String(reply || "").trim()));
+    if (!reply || /دوباره تلاش کنید|تلاش مجدد|خطا رخ داد|try again|temporarily unavailable|request failed/i.test(reply)) reply = stripAssistantEmoji(toLatinDigits(buildOfflineAccountingReply(userPrompt, { items: props.items, accounts: props.accounts, currency: props.currency, periodStart: props.periodStart, periodEnd: props.periodEnd })));
     setConnection("ready"); setUsageCount(usage); setAttachments([]); retryAttachmentsRef.current = []; setTypingVisible(false);
     const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: "", createdAt: Date.now(), ...(safeDraft ? { draft: safeDraft } : {}) };
     setConversations(current => current.map(item => item.id === conversationId
