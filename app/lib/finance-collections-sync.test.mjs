@@ -126,6 +126,38 @@ test("legacy account migration persists the exact ID used by later account delet
   assert.deepEqual(JSON.parse(store.getItem(key) || "[]"), []);
 });
 
+test("skipAccountWrites preserves local personal accounts instead of replacing them with an empty remote collection", async () => {
+  const store = storage({
+    "nv-personal-accounts:IRT": JSON.stringify(["Cash", "Savings"]),
+    "nv-personal-account-details:IRT": JSON.stringify({
+      Cash: { type: "cash", initialBalance: 1200 },
+      Savings: { type: "savings", initialBalance: 4500 }
+    })
+  });
+  const { api, db } = mockApi();
+  const result = await syncFinanceCollections({
+    storage: store, accountId: "user", workspaceId: "workspace", currency: "IRT", accountType: "personal",
+    preferences: {}, recurring: [], api, skipAccountWrites: true,
+  });
+  assert.deepEqual(result.accounts.map(item => item.name).sort(), ["Cash", "Savings"]);
+  assert.equal(db.accounts.length, 0);
+  assert.deepEqual(JSON.parse(store.getItem("nv-personal-accounts:IRT")), ["Cash", "Savings"]);
+  assert.equal(store.getItem(financeCollectionMigrationKey("user", "workspace")), "1");
+});
+
+test("skipAccountWrites still respects remote account tombstones", async () => {
+  const store = storage({ "nv-personal-accounts:IRT": JSON.stringify(["Cash"]) });
+  const { api, db } = mockApi();
+  const id = financeCollectionStableId("accounts", "Cash", "IRT");
+  db.accounts.push({ id, name: "Cash", currency: "IRT", deletedAt: "2026-11-28T12:00:00.000Z" });
+  const result = await syncFinanceCollections({
+    storage: store, accountId: "user", workspaceId: "workspace", currency: "IRT", accountType: "personal",
+    preferences: {}, recurring: [], api, skipAccountWrites: true,
+  });
+  assert.deepEqual(result.accounts, []);
+  assert.equal(db.accounts.length, 1);
+});
+
 test("migration marker is not written when server confirmation fails", async () => {
   const store = storage({ "nv-personal-accounts:IRT": JSON.stringify(["Cash"]) });
   const api = async (path, options = {}) => {
