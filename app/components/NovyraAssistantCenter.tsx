@@ -1334,7 +1334,7 @@ export default function NovyraAssistantCenter(props: Props) {
 
       {!activeId && !temporaryMode ? (
         <section className="nva-home-prompts nva-accounting-suggestions" aria-label={en ? "Accounting suggestions" : "پیشنهادهای حسابداری"}>
-          {(en ? ["Start a transaction or expense", "Analyze an invoice or balance sheet", "Calculate tax or net profit"] : ["ثبت سند و هزینه را شروع کنید", "تحلیل فاکتور یا ترازنامه", "محاسبه مالیات یا سود خالص"]).map((question,index) => <button key={question} type="button" onClick={() => void sendMessage(question)} disabled={sending}>
+          {(en ? ["Record personal income or expense", "Read a purchase receipt", "Review personal spending and savings"] : ["ثبت درآمد یا هزینه شخصی", "خواندن رسید خرید و ثبت هزینه", "بررسی هزینه‌های شخصی و هدف پس‌انداز"]).map((question,index) => <button key={question} type="button" onClick={() => void sendMessage(question)} disabled={sending}>
             <span className="nva-home-prompt-icon">{index===0?<ClipboardList size={21}/>:index===1?<ReceiptText size={21}/>:<ChartNoAxesCombined size={21}/>}</span>
             <span>{question}</span>
           </button>)}
