@@ -10,10 +10,11 @@ const worker = await readFile(new URL("../../workers/api/index.js", import.meta.
 test("assistant follows the selected language and direction while preserving the requested dark palette", () => {
   assert.match(component, /const en = props\.language !== "fa"/);
   assert.match(component, /dir=\{props\.direction\} lang=\{props\.language\}/);
-  assert.match(component, /background:#000!important/);
-  assert.match(component, /#1E40AF/);
-  assert.match(component, /#4DA3FF/);
-  assert.match(component, /#2F2F2F/);
+  assert.match(component, /background:#0B0F17!important/);
+  assert.match(component, /#3B8FDD/);
+  assert.match(component, /:active/);
+  assert.match(component, /min-height:44px/);
+  assert.doesNotMatch(component, /#1E40AF|#4DA3FF|#2F2F2F/);
   assert.match(component, /font-size:17px!important;line-height:2!important/);
 });
 
