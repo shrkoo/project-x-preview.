@@ -260,26 +260,26 @@ export function buildOfflineAccountingReply(prompt: string, context: OfflineFina
 
   const personalFinanceIntent = /تحلیل|گزارش|دخل.?خرج|مقایسه|درآمد|هزینه|سود|زیان|مانده|پس.?انداز|وضعیت مالی/.test(text);
   if (personalFinanceIntent && income === null && expense === null) {
-    if (items.length) {
-      const net = totalsAll.income - totalsAll.expense;
-      const expenseCount = items.filter(item => item.kind === "expense").length;
-      const averageExpense = expenseCount ? totalsAll.expense / expenseCount : 0;
-      return "خلاصه مالی شخصی بر اساس تراکنش‌های ثبت‌شده:\\n| شاخص | مبلغ |\\n|---|---:|\\n"
-        + "| مجموع درآمد ثبت‌شده | " + money(totalsAll.income, currency) + " |\\n"
-        + "| مجموع هزینه ثبت‌شده | " + money(totalsAll.expense, currency) + " |\\n"
-        + "| خالص جریان ثبت‌شده | " + money(net, currency) + " |\\n"
-        + "| تعداد تراکنش‌ها | " + periodItems.length + " |\\n"
-        + "| میانگین هر هزینه ثبت‌شده | " + money(averageExpense, currency) + " |\\n\\n"
+    if (periodItems.length) {
+      const net = periodTotals.income - periodTotals.expense;
+      const expenseCount = periodItems.filter(item => item.kind === "expense").length;
+      const averageExpense = expenseCount ? periodTotals.expense / expenseCount : 0;
+      return "خلاصه مالی شخصی بر اساس تراکنش‌های ثبت‌شده:\n| شاخص | مبلغ |\n|---|---:|\n"
+        + "| مجموع درآمد ثبت‌شده | " + money(periodTotals.income, currency) + " |\n"
+        + "| مجموع هزینه ثبت‌شده | " + money(periodTotals.expense, currency) + " |\n"
+        + "| خالص جریان ثبت‌شده | " + money(net, currency) + " |\n"
+        + "| تعداد تراکنش‌ها | " + periodItems.length + " |\n"
+        + "| میانگین هر هزینه ثبت‌شده | " + money(averageExpense, currency) + " |\n\n"
         + "این جمع‌ها فقط مربوط به داده‌های موجود در برنامه‌اند و لزوماً همه فعالیت مالی تو را پوشش نمی‌دهند. انتقال بین حساب‌ها درآمد یا هزینه محسوب نشده است.";
     }
     if (values.length >= 2) {
       const revenue = income ?? values[0];
       const cost = expense ?? (income !== null ? values[0] : values[1]);
       const net = revenue - cost;
-      return "محاسبه بر اساس ارقام واردشده:\\nدرآمد: " + money(revenue, currency)
-        + "\\nهزینه: " + money(cost, currency)
-        + "\\n" + (net >= 0 ? "مازاد: " : "کسری: ") + money(Math.abs(net), currency)
-        + "\\nاین نتیجه فقط بر اساس همین دو رقم است و گزارش کامل مالی محسوب نمی‌شود.";
+      return "محاسبه بر اساس ارقام واردشده:\nدرآمد: " + money(revenue, currency)
+        + "\nهزینه: " + money(cost, currency)
+        + "\n" + (net >= 0 ? "مازاد: " : "کسری: ") + money(Math.abs(net), currency)
+        + "\nاین نتیجه فقط بر اساس همین دو رقم است و گزارش کامل مالی محسوب نمی‌شود.";
     }
     return "برای تهیه تحلیل واقعی، هنوز تراکنش مالی کافی در اطلاعات در دسترس نیست. هیچ مبلغ نمونه‌ای را به‌جای اطلاعات تو قرار نمی‌دهم. ابتدا درآمدها و هزینه‌های واقعی‌ات را در برنامه ثبت کن؛ بعد می‌توانم آن‌ها را جمع‌بندی و مقایسه کنم.";
   }
