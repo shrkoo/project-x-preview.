@@ -178,4 +178,14 @@ test("AI finance context is anonymized and does not aggregate different currenci
   assert.equal(JSON.stringify(context).includes("My private bank"), false);
   assert.equal(JSON.stringify(context).includes("Private merchant"), false);
   assert.ok(context.deterministicPersonalEngine);
+  assert.equal(context.deterministicPersonalEngine.forecast, null);
+  assert.equal(context.personalInsights.cashFlowProjection, null);
+  const premiumContext = JSON.parse(buildAssistantFinanceContext({
+    accountType: "personal", currency: "USD", premium: true,
+    now: new Date("2026-12-03T12:00:00Z"), periodStart: "2026-12-01", periodEnd: "2026-12-31", asOfDate: "2026-12-03",
+    items: [{id:"tx",accountId:"private-account-1",kind:"expense",amount:20,date:"2026-12-01",title:"Private merchant",category:"Food",currency:"USD"}],
+    accounts: [{id:"private-account-1",name:"My private bank",balance:80,openingBalance:100,type:"bank",currency:"USD"}]
+  }));
+  assert.ok(premiumContext.deterministicPersonalEngine.forecast);
+  assert.ok(premiumContext.personalInsights.cashFlowProjection);
 });
