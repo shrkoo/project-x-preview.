@@ -249,6 +249,57 @@ export function analyzePersonalFinance(input: PersonalFinanceAnalysisInput) {
     savingPlan
   };
 }
+
+export type ReceiptTextExtraction = {
+  merchant: string | null;
+  amount: number | null;
+  date: string | null;
+  description: string | null;
+  missingFields: Array<"merchant" | "amount" | "date">;
+};
+export function parseReceiptText(raw: string): ReceiptTextExtraction {
+  const text = clean(raw).replace(/[،٬]/g, ",");
+  const lines = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  const merchant = lines.find(line => !/(\d{3,}|تاریخ|date|فاکتور|رسید|invoice|receipt|مبلغ|total|جمع کل)/i.test(line))?.slice(0, 80) || null;
+  const amountMatch = text.match(/(?:مبلغ قابل پرداخت|قابل پرداخت|جمع کل|مبلغ کل|مبلغ|total due|grand total|total|amount due)\s*[:：=]?\s*([0-9][0-9,٬،.\s]*)/i);
+  const amount = amountMatch ? Number(amountMatch[1].replace(/[\s,٬،.]/g, "")) : null;
+  const date = dateFrom(text);
+  const description = lines.slice(1, 4).join(" ").slice(0, 180) || null;
+  const safeAmount = amount !== null && Number.isSafeInteger(amount) && amount > 0 ? amount : null;
+  const missingFields: ReceiptTextExtraction["missingFields"] = [];
+  if (!merchant) missingFields.push("merchant");
+  if (!safeAmount) missingFields.push("amount");
+  if (!date) missingFields.push("date");
+  return { merchant, amount: safeAmount, date, description, missingFields };
+}
+export function parseNaturalLanguagePersonalTransaction(input: {
+  text: string;
+  accountId: string;
+  asOfDate: string;
+  currency?: string;
+}): Omit<PersonalLedgerTransaction, "id" | "source"> | null {
+  const text = clean(input.text);
+  if (!input.accountId || !validDate(input.asOfDate)) return null;
+  const kind: "income" | "expense" | null = /(حقوق|درآمد|واریز|دریافت|گرفتم|وصول|salary|income|received)/i.test(text) ? "income"
+    : /(خرج|هزینه|خرید|پرداخت|برداشت|دادم|پرداختم|expense|spent|paid)/i.test(text) ? "expense" : null;
+  if (!kind) return null;
+  const amountMatch = text.match(/([0-9][0-9,٬،.]*)(?:\s*(هزار|میلیون|میلیارد|thousand|million|billion))?/i);
+  if (!amountMatch) return null;
+  let amount = Number(amountMatch[1].replace(/[٬،,]/g, "").replace(/\.(?=\d{3}(?:\D|$))/g, ""));
+  const unit = String(amountMatch[2] || "").toLowerCase();
+  if (/هزار|thousand/.test(unit)) amount *= 1_000;
+  else if (/میلیون|million/.test(unit)) amount *= 1_000_000;
+  else if (/میلیارد|billion/.test(unit)) amount *= 1_000_000_000;
+  if (!Number.isSafeInteger(amount) || amount <= 0) return null;
+  let date = dateFrom(text) || input.asOfDate;
+  if (/دیروز|yesterday/i.test(text)) {
+    const previous = parseIsoDate(input.asOfDate)!;
+    previous.setUTCDate(previous.getUTCDate() - 1);
+    date = dayKey(previous);
+  }
+  const title = text.replace(amountMatch[0], "").replace(/امروز|دیروز|today|yesterday|امروز|دیروز/g, "").trim().slice(0, 100);
+  return { accountId: input.accountId, type: kind, amount, category: classifyPersonalCategory(title, kind), date, desc: title || "تراکنش شخصی", currency: input.currency };
+}
 export const PERSONAL_FINANCE_FEATURES = {
   automaticCategories: true,
   unusualExpenseDetection: true,
