@@ -1036,7 +1036,7 @@ export default function NovyraAssistantCenter(props: Props) {
       : { title: "گزارش مالی این ماه", description: "مرور درآمد، هزینه و روند موجودی", prompt: "یک گزارش مالی از داده‌های واقعی این حساب برای دوره جاری تهیه کن. درآمد، هزینه، خالص جریان نقدی و موجودی حساب‌ها را فقط بر اساس داده‌های محاسبه‌شده توضیح بده و اگر داده‌ای موجود نیست صریح بگو.", icon: ChartNoAxesCombined };
   const dynamicSuggestions: Action[] = [
     { title: "ثبت هزینه", description: "ثبت سریع یک هزینه جدید", prompt: "", icon: ClipboardList, onSelect: () => props.onAddTransaction({ kind: "expense", title: "", amount: 0, date: props.asOfDate, category: "عمومی" }) },
-    { title: "ثبت درآمد", description: "ثبت سریع یک درآمد جدید", prompt: "", icon: TrendingDown, onSelect: () => props.onAddTransaction({ kind: "income", title: "", amount: 0, date: props.asOfDate, category: "عمومی" }) },
+    { title: "ثبت درآمد", description: "ثبت سریع یک درآمد جدید", prompt: "", icon: TrendingUp, onSelect: () => props.onAddTransaction({ kind: "income", title: "", amount: 0, date: props.asOfDate, category: "عمومی" }) },
     { title: "موجودی حساب‌ها", description: props.accounts.length ? props.accounts.length + " حساب ثبت‌شده" : "هنوز حسابی ثبت نشده است", prompt: props.accounts.length ? "موجودی حساب‌های من را با این اطلاعات واقعی بررسی و خلاصه کن: " + accountSnapshot + ". اگر تراکنشی برای توضیح تغییر موجودی لازم است، فقط داده‌های موجود را بررسی کن." : "برای شروع، راهنمایی‌ام کن چطور حساب بانکی شخصی را در برنامه ثبت کنم. هیچ اطلاعاتی را حدس نزن.", icon: Wallet },
     { title: "گزارش مالی", description: "مشاهده گزارش درآمد و هزینه", prompt: "", icon: ChartNoAxesCombined, onSelect: props.onOpenReports },
     contextualSuggestion
