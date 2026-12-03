@@ -32,3 +32,16 @@ test("client waits for cloud AI and reads the returned usage count", () => {
   assert.match(assistant, /abort\(\), 30000/);
   assert.match(chat, /usageCount:Number\(usage\.request_count/);
 });
+
+test("personal ledger API requires every income and expense to reference a real account and preserves its source", () => {
+  assert.match(worker, /else if\(!accountId\|\|!accountCurrencyById\.has\(accountId\)\) return null/);
+  assert.match(worker, /!\["manual","sms","voice","photo"\]\.includes\(source\)/);
+  assert.match(worker, /fromAccountId===toAccountId/);
+  assert.match(worker, /accountCurrencyById\.get\(fromAccountId\)!==accountCurrencyById\.get\(toAccountId\)/);
+});
+
+test("personal receipt images use the vision fallback rather than the text-only Groq model", () => {
+  assert.match(chat, /imageCount===0 && xaiFileInputs\.length===0/);
+  assert.match(chat, /extract the merchant or description, total amount, date, currency/);
+  assert.match(chat, /transactionSource/);
+});
