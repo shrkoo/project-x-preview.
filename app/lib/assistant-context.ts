@@ -91,6 +91,7 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
       ...(Number.isFinite(Number(item.openingBalance)) ? { openingBalance: Number(item.openingBalance) } : {})
     }));
   const accountRefs = new Map<string, string>(accounts.map((item, index) => [item.name, "account-" + (index + 1)] as const));
+  const accountRefsById = new Map<string, string>(accounts.filter(item => item.id).map((item, index) => [item.id, "account-" + (index + 1)] as const));
   const safeAccounts = accounts.map((item, index) => ({
     reference: "account-" + (index + 1),
     balance: item.balance,
@@ -133,7 +134,7 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
     amount: item.amount,
     category: item.category || "سایر",
     currency: item.currency,
-    ...(item.account && accountRefs.has(item.account) ? { accountRef: accountRefs.get(item.account) } : {})
+    ...(item.accountId && accountRefsById.has(item.accountId) ? { accountRef: accountRefsById.get(item.accountId) } : item.account && accountRefs.has(item.account) ? { accountRef: accountRefs.get(item.account) } : {})
   }));
   const rawInsights = input.accountType === "personal" ? buildPersonalFinanceInsights({
     items: selectedItems, accounts, periodStart, periodEnd, currency: input.currency,
