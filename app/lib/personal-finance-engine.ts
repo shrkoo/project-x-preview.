@@ -75,7 +75,7 @@ function jalaliToGregorian(jy: number, jm: number, jd: number): string {
   return `${String(gy).padStart(4, "0")}-${String(gm).padStart(2, "0")}-${String(gd).padStart(2, "0")}`;
 }
 const dateFrom = (text: string): string | null => {
-  const match = text.match(/(?:^|\\D)(\\d{4})[-/.](\\d{1,2})[-/.](\\d{1,2})(?:\\D|$)/);
+  const match = text.match(/(?:^|\D)(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:\D|$)/);
   if (!match) return null;
   const year = Number(match[1]), month = Number(match[2]), day = Number(match[3]);
   if (year >= 1200 && year < 1600 && month >= 1 && month <= 12 && day >= 1 && day <= 31) return jalaliToGregorian(year, month, day);
@@ -110,7 +110,7 @@ export function parseBankSmsDetailed(raw: string): BankSmsExtraction | null {
   const amount = amountFrom(normalizedText);
   const date = dateFrom(normalizedText);
   const bank = BANKS.find(([, aliases]) => aliases.some(alias => normalizeToken(normalizedText).includes(normalizeToken(alias))));
-  const cardSection = normalizedText.match(/(?:کارت|card)[^\d]{0,12}([\d*Xx\s-]{8,28})/i);
+  const cardSection = normalizedText.match(/(?:کارت|card)[^\d]{0,12}([\d*Xx -]{12,24})/i);
   const cardDigits = (cardSection?.[1] || "").replace(/\D/g, "");
   const cardLast4 = cardDigits.length >= 4 ? cardDigits.slice(-4) : null;
   const fingerprint = [type || "unknown", amount ?? "", date || "", bank?.[0] || "", cardLast4 || "", normalizeToken(normalizedText).slice(0, 180)].join("|");
