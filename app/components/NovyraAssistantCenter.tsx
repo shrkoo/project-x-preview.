@@ -10,7 +10,7 @@ import {
 import { apiRequest, financeRequest } from "../lib/api";
 import { buildAssistantFinanceContext, type AssistantAccount, type AssistantTransaction } from "../lib/assistant-context";
 import { buildOfflineAccountingReply, toLatinDigits } from "../lib/assistant-offline";
-import type { PersonalCommitment } from "../lib/personal-finance-engine";
+import { parseNaturalLanguagePersonalTransaction, type PersonalCommitment } from "../lib/personal-finance-engine";
 import { profilePreferences, readRegionalPreferences } from "../lib/regional-preferences";
 
 type ExpenseDraft = { kind: "income" | "expense"; title: string; amount: number; date: string; category: string; account?: string; note?: string; source?: "manual" | "sms" | "voice" | "photo" };
@@ -662,6 +662,9 @@ export default function NovyraAssistantCenter(props: Props) {
     const timeout = window.setTimeout(() => requestController.abort(), 30000);
     let reply = "";
     let safeDraft: ExpenseDraft | undefined;
+    const voiceAccount = props.accounts.find(account => account.id && userPrompt.toLocaleLowerCase().includes(account.name.toLocaleLowerCase())) || props.accounts.find(account => account.id);
+    const voiceTransaction = voiceTurnRef.current && voiceAccount?.id ? parseNaturalLanguagePersonalTransaction({ text: userPrompt, accountId: voiceAccount.id, asOfDate: props.asOfDate, currency: props.currency }) : null;
+    if (voiceTransaction) safeDraft = { kind: voiceTransaction.type, title: voiceTransaction.desc || voiceTransaction.category, amount: voiceTransaction.amount, date: voiceTransaction.date, category: voiceTransaction.category, account: voiceAccount?.name, source: "voice" };
     let usage: number | null = null;
     try {
       const result = await financeRequest<{ reply?: string; usageCount?: number; draft?: ExpenseDraft | null }>("/ai/chat", {
@@ -675,8 +678,10 @@ export default function NovyraAssistantCenter(props: Props) {
         signal: requestController.signal
       } as RequestInit) as { reply?: string; usageCount?: number; draft?: ExpenseDraft | null };
       reply = stripAssistantEmoji(toLatinDigits(String(result.reply || "").trim()));
-      const draftSource = voiceTurnRef.current ? "voice" : sendAttachments.some(item => item.mime.startsWith("image/")) ? "photo" : "manual";
-      safeDraft = normalizeTransactionDraft(result.draft ? { ...result.draft, source: draftSource } : null);
+      if (!safeDraft) {
+        const draftSource = voiceTurnRef.current ? "voice" : sendAttachments.some(item => item.mime.startsWith("image/")) ? "photo" : "manual";
+        safeDraft = normalizeTransactionDraft(result.draft ? { ...result.draft, source: draftSource } : null);
+      }
       usage = typeof result.usageCount === "number" ? result.usageCount : null;
     } catch {
       if (manualAbortRef.current) { setTypingVisible(false); setSending(false); setError(""); return; }
