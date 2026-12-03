@@ -4241,7 +4241,9 @@ main.nv-finance button.nf-brand{width:48px!important;min-width:48px!important;mi
  box-shadow:0 10px 30px rgba(28,75,120,.16)!important;backdrop-filter:blur(22px)!important;
  -webkit-backdrop-filter:blur(22px)!important;font-size:12px!important;line-height:1.35!important;
  white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+ animation:nf-toast-fade 2s ease-in-out forwards;
 }
+@keyframes nf-toast-fade{0%{opacity:0;transform:translateX(-50%) translateY(6px)}10%{opacity:1;transform:translateX(-50%) translateY(0)}80%{opacity:1}100%{opacity:0}}
 .nf-toast:before,.nvbd-toast:before,.nbo-toast:before,.nvsh-toast:before,.toast:before{
  content:"✓";flex:0 0 20px;width:20px;height:20px;display:grid;place-items:center;
  border-radius:50%;background:#e8f3ff;color:#2878d0;font-weight:900;
