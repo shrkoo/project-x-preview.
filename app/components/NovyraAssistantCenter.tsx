@@ -1265,15 +1265,7 @@ export default function NovyraAssistantCenter(props: Props) {
         if (liveTranscript) {
           voiceTranscriptRef.current = finalTranscript;
           setDraft(toLatinDigits(liveTranscript));
-          if (voiceTurnRef.current) {
-            if (voiceSilenceTimerRef.current) window.clearTimeout(voiceSilenceTimerRef.current);
-            voiceSilenceTimerRef.current = window.setTimeout(() => {
-              if (!voiceTurnRef.current || !isRecordingRef.current) return;
-              isRecordingRef.current = false;
-              try { recognition.stop(); } catch { /* onend handles the completed voice turn */ }
-              setIsRecording(false);
-            }, 4000);
-          }
+
           requestAnimationFrame(() => {
             const field = textareaRef.current;
             if (!field) return;
@@ -1849,7 +1841,38 @@ export default function NovyraAssistantCenter(props: Props) {
 .nva-page.nva-fullscreen.nva-redesign-v3 .nva-assistant-result-table th,.nva-page.nva-fullscreen.nva-redesign-v3 .nva-assistant-result-table td{border:1px solid #34465b;padding:8px 10px;vertical-align:top}
 .nva-page.nva-fullscreen.nva-redesign-v3 .nva-assistant-result-table th{background:#15263a;color:#d7eaff}
 .nva-page.nva-fullscreen.nva-redesign-v3 .nva-assistant-result-table td{color:#edf4fc}
-`}</style>
+`}
+/* Clean Homa assistant layout overrides */
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3{background:#000!important;color:#fff!important;padding-top:calc(env(safe-area-inset-top) + 6px)!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-mobile-topbar{display:flex!important;direction:rtl!important;flex-direction:row!important;justify-content:flex-start!important;align-items:center!important;gap:8px!important;width:100%!important;height:64px!important;min-height:64px!important;flex:0 0 64px!important;margin:0!important;padding:0 14px!important;background:#000!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-mobile-topbar>.nva-menu-trigger{order:1!important;flex:0 0 44px!important;width:44px!important;height:44px!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-mobile-topbar>.nva-header-spacer{order:2!important;flex:1 1 auto!important;display:block!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-mobile-topbar>.nva-header-left-actions{order:3!important;display:flex!important;flex-direction:row!important;direction:rtl!important;gap:8px!important;flex:0 0 auto!important;width:auto!important;max-width:none!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-round-top-action,.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-new-chat-trigger{width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;flex:0 0 44px!important;border-radius:50%!important;background:#292929!important;border:0!important;color:#f5f5f5!important;display:grid!important;place-items:center!important;padding:0!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-home-prompts,.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-pro-upgrade-chip,.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-temporary-banner{display:none!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-chat-panel{display:flex!important;flex:1 1 auto!important;min-height:0!important;flex-direction:column!important;background:#000!important;padding:8px 18px 100px!important;overflow:auto!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-chat-messages{width:100%!important;max-width:820px!important;margin:0 auto!important;flex:1 1 auto!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-chat-empty{color:#aaa!important;text-align:center!important;margin:28vh auto 0!important;line-height:1.9!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-composer-section{position:fixed!important;z-index:10020!important;left:14px!important;right:14px!important;bottom:calc(12px + env(safe-area-inset-bottom))!important;width:auto!important;max-width:820px!important;margin:0 auto!important;min-height:60px!important;box-sizing:border-box!important;display:flex!important;flex-direction:row!important;align-items:center!important;gap:7px!important;padding:7px 9px!important;border-radius:32px!important;background:#292929!important;border:0!important;box-shadow:0 5px 24px #0008!important;direction:rtl!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-composer-section textarea{order:2!important;flex:1 1 auto!important;min-width:0!important;min-height:40px!important;max-height:120px!important;margin:0!important;padding:8px 5px!important;background:transparent!important;color:#fff!important;border:0!important;outline:0!important;font-size:16px!important;line-height:1.8!important;text-align:right!important;resize:none!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-composer-section textarea::placeholder{color:#bdbdbd!important;opacity:1!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-composer-section .nva-attach{order:1!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-composer-section .nva-mic{order:3!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-composer-section .nva-send{order:4!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-composer-section .nva-attach,.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-composer-section .nva-mic,.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-composer-section .nva-send{width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;flex:0 0 42px!important;border:0!important;border-radius:50%!important;background:transparent!important;color:#fff!important;display:grid!important;place-items:center!important;padding:0!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-composer-section .nva-send{background:#414141!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-composer-section .nva-inline-wave,.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-finance-consent,.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-deep-badge{display:none!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-message-actions{display:flex!important;direction:rtl!important;justify-content:flex-start!important;align-items:center!important;gap:4px!important;margin:10px 0 18px!important;width:100%!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-message-actions button{width:36px!important;height:36px!important;min-width:36px!important;border:0!important;border-radius:50%!important;background:transparent!important;color:#aaa!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-message.from-user .nva-message-content{background:#102a55!important;border:0!important;border-radius:20px 20px 6px 20px!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-message.from-assistant .nva-message-content{background:transparent!important;border:0!important;line-height:2!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-error{position:fixed!important;left:50%!important;right:auto!important;bottom:calc(90px + env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important;text-align:center!important;z-index:15000!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-temporary-settings-backdrop{position:fixed!important;inset:0!important;z-index:12000!important;display:flex!important;align-items:flex-end!important;justify-content:center!important;background:#0009!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-temporary-settings{position:relative!important;width:100%!important;max-width:560px!important;max-height:78dvh!important;overflow:auto!important;margin:0!important;padding:28px 20px calc(22px + env(safe-area-inset-bottom))!important;border-radius:24px 24px 0 0!important;background:#202020!important;color:#fff!important;box-sizing:border-box!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-temporary-close{position:absolute!important;top:14px!important;left:14px!important;width:38px!important;height:38px!important;border:0!important;border-radius:50%!important;background:#343434!important;color:#fff!important;display:grid!important;place-items:center!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-temporary-settings .nva-temporary-done{width:100%!important;min-height:48px!important;margin-top:16px!important;border:0!important;border-radius:14px!important;background:#414141!important;color:#fff!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-speech-player,.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-voice-fullscreen{display:none!important}
+</style>
       <header className="nva-heading nva-heading-redesign nva-mobile-topbar" dir="rtl">
         <button type="button" className="nva-menu-trigger nva-round-top-action" onClick={() => { setDrawerOpen(true); setHistoryOpen(false); }} aria-label="تاریخچه گفتگوها" title="تاریخچه"><svg viewBox="0 0 22 18" width="22" height="18" aria-hidden="true" focusable="false"><path d="M2 4H20 M2 14H20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg></button>
         <span className="nva-header-spacer" aria-hidden="true"/>
@@ -1860,18 +1883,8 @@ export default function NovyraAssistantCenter(props: Props) {
         </div>
       </header>
 
-      {!activeId && !temporaryMode ? (
-        <section className="nva-home-prompts nva-accounting-suggestions" aria-label={en ? "Accounting suggestions" : "پیشنهادهای حسابداری"}>
-          {dynamicSuggestions.map((action) => {
-            const Icon = action.icon;
-            return <button key={action.title} type="button" onClick={() => void sendMessage(action.prompt)} disabled={sending}>
-              <span className="nva-home-prompt-icon"><Icon size={21}/></span>
-              <span>{action.title}</span>
-            </button>;
-          })}
-        </section>
-      ) : (
-        <>
+      <>
+
            <section className="nva-chat-panel" aria-label={temporaryMode ? (en ? "Temporary chat" : "چت موقت") : (en ? "Conversation" : "گفتگو")}>
              
              <div className="nva-chat-messages" ref={scrollRef} role="log" aria-live="polite">
@@ -1902,7 +1915,7 @@ export default function NovyraAssistantCenter(props: Props) {
           </section>
           {error && <div className="nva-error" role="status"><span>{error}</span></div>}
          </>
-      )}
+
 
       {speakingMessageId && <div className="nva-speech-player" role="region" aria-label={en ? "Audio playback" : "پخش صوتی"} dir="ltr">
         <button type="button" className="nva-speech-close" onClick={stopSpeaking} aria-label={en ? "Close audio" : "بستن پخش"}><X size={18}/></button>
@@ -1926,7 +1939,7 @@ export default function NovyraAssistantCenter(props: Props) {
       </div>}
       {temporaryIntroOpen && <div className="nva-temporary-settings-backdrop" role="presentation"><section className="nva-temporary-settings nva-temporary-intro" role="dialog" aria-modal="true"><button type="button" onClick={() => setTemporaryIntroOpen(false)} aria-label="Close"><X size={18}/></button><span className="nva-temporary-intro-icon"><MessageCircleDashed size={30}/></span><h2>{en ? "Temporary chat" : "چت موقت"}</h2><p>{en ? "This chat will not appear in history and will be cleared when you leave." : "این گفتگو در تاریخچه ذخیره نمی‌شود و با خروج از آن پاک خواهد شد."}</p><button type="button" className="nva-temporary-done" onClick={() => setTemporaryIntroOpen(false)}>{en ? "Continue" : "ادامه"}</button></section></div>}
       {proSheetOpen && <div className="nva-temporary-settings-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setProSheetOpen(false); }}><section className="nva-temporary-settings nva-pro-sheet" role="dialog" aria-modal="true"><button type="button" onClick={() => setProSheetOpen(false)} aria-label="Close"><X size={18}/></button><span className="nva-temporary-intro-icon"><Sparkles size={30}/></span><h2>Homa Pro</h2><p>{en ? "Advanced financial insights and more detailed assistant responses." : "بینش‌های پیشرفته مالی و پاسخ‌های دقیق‌تر دستیار."}</p><button type="button" className="nva-temporary-done" onClick={() => { setProSheetOpen(false); window.alert(en ? "Pro notifications are not available yet." : "سامانه ثبت درخواست اطلاع‌رسانی هنوز فعال نشده است."); }}>{en ? "Notify me" : "اطلاع بده"}</button><small>{en ? "Payments are not available yet." : "پرداخت هنوز فعال نیست."}</small></section></div>}
-      {temporarySettingsOpen && <div className="nva-temporary-settings-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setTemporarySettingsOpen(false); }}><section className="nva-temporary-settings" role="dialog" aria-modal="true" aria-label={en ? "Temporary chat settings" : "تنظیمات چت موقت"}><div className="nva-temporary-settings-handle"/><h2>{en ? "Temporary chat settings" : "تنظیمات چت موقت"}</h2><label className="nva-temporary-choice"><input type="radio" name="temporary-personalization" checked={temporaryPersonalized} onChange={() => setTemporaryPersonalized(true)}/><span><b>{en ? "Personalized" : "شخصی‌سازی‌شده"}</b><small>{en ? "Homa can use your financial information, preferences and memory." : "هما می‌تواند از اطلاعات مالی شما، ترجیحات و حافظه استفاده کند."}</small></span></label><label className="nva-temporary-choice"><input type="radio" name="temporary-personalization" checked={!temporaryPersonalized} onChange={() => setTemporaryPersonalized(false)}/><span><b>{en ? "Without personalization" : "بدون شخصی‌سازی"}</b><small>{en ? "Homa ignores your memory and account information and gives general answers only." : "هما حافظه و اطلاعات حساب شما را نادیده می‌گیرد و فقط پاسخ عمومی می‌دهد."}</small></span></label><button type="button" className="nva-temporary-done" onClick={() => setTemporarySettingsOpen(false)}>{en ? "Done" : "انجام شد"}</button></section></div>}
+      {temporarySettingsOpen && <div className="nva-temporary-settings-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setTemporarySettingsOpen(false); }}><section className="nva-temporary-settings" role="dialog" aria-modal="true" aria-label={en ? "Temporary chat settings" : "تنظیمات چت موقت"}><div className="nva-temporary-settings-handle"/><button type="button" className="nva-temporary-close" onClick={() => setTemporarySettingsOpen(false)} aria-label={en ? "Close" : "بستن"}><X size={18}/></button><h2>{en ? "Temporary chat settings" : "تنظیمات چت موقت"}</h2><label className="nva-temporary-choice"><input type="radio" name="temporary-personalization" checked={temporaryPersonalized} onChange={() => setTemporaryPersonalized(true)}/><span><b>{en ? "Personalized" : "شخصی‌سازی‌شده"}</b><small>{en ? "Homa can use your financial information, preferences and memory." : "هما می‌تواند از اطلاعات مالی شما، ترجیحات و حافظه استفاده کند."}</small></span></label><label className="nva-temporary-choice"><input type="radio" name="temporary-personalization" checked={!temporaryPersonalized} onChange={() => setTemporaryPersonalized(false)}/><span><b>{en ? "Without personalization" : "بدون شخصی‌سازی"}</b><small>{en ? "Homa ignores your memory and account information and gives general answers only." : "هما حافظه و اطلاعات حساب شما را نادیده می‌گیرد و فقط پاسخ عمومی می‌دهد."}</small></span></label><button type="button" className="nva-temporary-done" onClick={() => setTemporarySettingsOpen(false)}>{en ? "Done" : "انجام شد"}</button></section></div>}
       {attachMenuOpen && <>
         <div className="nva-attach-menu-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setAttachMenuOpen(false); }}/>
         <div className="nva-attach-menu" role="dialog" aria-modal="true" aria-label={en ? "Add to message" : "افزودن به پیام"} dir="rtl">
