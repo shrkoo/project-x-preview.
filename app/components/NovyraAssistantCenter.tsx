@@ -586,7 +586,7 @@ export default function NovyraAssistantCenter(props: Props) {
     setTemporaryMessages(next); setDraft(""); setError(""); setRetryPrompt(prompt); setSending(true); setTypingVisible(true);
     manualAbortRef.current = false;
     const requestController = new AbortController(); abortRef.current = requestController;
-    const timeout = window.setTimeout(() => requestController.abort(), 2500);
+    const timeout = window.setTimeout(() => requestController.abort(), 30000);
     let reply = "";
     let usage: number | null = null;
     try {
@@ -647,7 +647,7 @@ export default function NovyraAssistantCenter(props: Props) {
     manualAbortRef.current = false;
     const requestController = new AbortController();
     abortRef.current = requestController;
-    const timeout = window.setTimeout(() => requestController.abort(), 2500);
+    const timeout = window.setTimeout(() => requestController.abort(), 30000);
     let reply = "";
     let safeDraft: ExpenseDraft | undefined;
     let usage: number | null = null;
