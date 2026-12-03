@@ -1,0 +1,328 @@
+export type PersonalAccountRecord = {
+  id: string;
+  name: string;
+  bankName?: string;
+  currency: string;
+  openingBalance: number;
+  createdAt: string;
+  openingDate?: string;
+  type?: string;
+  last4?: string;
+};
+export type PersonalTransactionRecord = {
+  id: string;
+  accountId: string;
+  type: "income" | "expense";
+  amount: number;
+  category: string;
+  date: string;
+  desc?: string;
+  source: "manual" | "sms" | "voice" | "photo";
+  currency: string;
+  createdAt?: string;
+  updatedAt?: string;
+};
+export type PersonalTransferRecord = {
+  id: string;
+  kind: "transfer";
+  amount: number;
+  date: string;
+  fromAccountId: string;
+  toAccountId: string;
+  currency: string;
+};
+export type PersonalCommitmentRecord = {
+  id: string;
+  title: string;
+  amount: number;
+  dueDate: string;
+  status: "open" | "paid";
+  category?: string;
+  accountId?: string;
+  currency?: string;
+  kind?: "bill" | "installment" | "debt" | "receivable";
+};
+export type PersonalFinanceInput = {
+  accounts: PersonalAccountRecord[];
+  transactions: PersonalTransactionRecord[];
+  transfers?: PersonalTransferRecord[];
+  commitments?: PersonalCommitmentRecord[];
+  currency: string;
+  asOfDate: string;
+  monthStart: string;
+  monthEnd: string;
+  savingsGoal?: { target: number; saved: number; deadline?: string } | null;
+  lowBalanceThreshold?: number;
+};
+
+export function toLatinDigits(value: unknown): string {
+  return String(value ?? "").replace(/[۰-۹٠-٩]/g, digit => {
+    const fa = "۰۱۲۳۴۵۶۷۸۹".indexOf(digit);
+    return String(fa >= 0 ? fa : "٠١٢٣٤٥٦٧٨٩".indexOf(digit));
+  });
+}
+
+function validDate(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(value + "T12:00:00Z");
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+function amount(value: unknown): number {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+function median(values: number[]): number {
+  const sorted = values.filter(Number.isFinite).sort((a,b)=>a-b);
+  if (!sorted.length) return 0;
+  const m = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[m] : (sorted[m-1] + sorted[m]) / 2;
+}
+function dayDiff(a: string, b: string): number {
+  return Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 86400000);
+}
+function addDays(date: string, days: number): string {
+  const d = new Date(date + "T12:00:00Z");
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0,10);
+}
+function normalizeText(value: unknown): string {
+  return String(value || "").normalize("NFKC").toLocaleLowerCase().replace(/[\s‌\-_.]/g,"").trim();
+}
+
+export function calculatePersonalLedger(input: Pick<PersonalFinanceInput,"accounts"|"transactions"|"transfers"|"currency">) {
+  const accounts = Array.isArray(input.accounts) ? input.accounts : [];
+  const transactions = Array.isArray(input.transactions) ? input.transactions : [];
+  const transfers = Array.isArray(input.transfers) ? input.transfers : [];
+  const balances: Record<string, number> = {};
+  for (const account of accounts) {
+    const opening = Number(account.openingBalance);
+    balances[account.id] = Number.isFinite(opening) ? opening : 0;
+  }
+  for (const tx of transactions) {
+    const value = amount(tx.amount);
+    if (!value || !tx.accountId || !Object.prototype.hasOwnProperty.call(balances, tx.accountId)) continue;
+    if (tx.currency && tx.currency !== accounts.find(a=>a.id===tx.accountId)?.currency) continue;
+    const account = accounts.find(a=>a.id===tx.accountId);
+    if (account?.openingDate && validDate(account.openingDate) && validDate(tx.date) && tx.date < account.openingDate) continue;
+    if (tx.type === "income") balances[tx.accountId] += value;
+    if (tx.type === "expense") balances[tx.accountId] -= value;
+  }
+  for (const transfer of transfers) {
+    const value = amount(transfer.amount);
+    if (!value || transfer.currency !== input.currency) continue;
+    if (!Object.prototype.hasOwnProperty.call(balances,transfer.fromAccountId) || !Object.prototype.hasOwnProperty.call(balances,transfer.toAccountId) || transfer.fromAccountId===transfer.toAccountId) continue;
+    balances[transfer.fromAccountId] -= value;
+    balances[transfer.toAccountId] += value;
+  }
+  const byAccount = accounts.map(account=>({
+    ...account,
+    balance: Math.round((balances[account.id] || 0)*100)/100
+  }));
+  const currentTransactions = transactions.filter(tx=>tx.currency===input.currency && validDate(tx.date) && amount(tx.amount));
+  const income = currentTransactions.filter(tx=>tx.type==="income").reduce((sum,tx)=>sum+amount(tx.amount),0);
+  const expenses = currentTransactions.filter(tx=>tx.type==="expense").reduce((sum,tx)=>sum+amount(tx.amount),0);
+  return {
+    accounts: byAccount,
+    balances,
+    totalTrackedAccountBalance: byAccount.filter(account=>account.type!=="unassigned" && account.currency===input.currency).reduce((sum,account)=>sum+account.balance,0),
+    income,
+    expenses,
+    recordedNet: income-expenses,
+    transactionCount: currentTransactions.length
+  };
+}
+
+export function classifyPersonalCategory(description: string, kind: "income"|"expense"): string | null {
+  const text = normalizeText(description);
+  const rules: Array<[RegExp,string]> = kind === "income" ? [
+    [/حقوق|salary|payroll|دستمزد/,"حقوق"],
+    [/فروش|sale|درآمدفروش/,"فروش"],
+    [/سود|interest|dividend|بهره/,"سرمایه‌گذاری"],
+    [/هدیه|gift|جایزه|bonus/,"هدیه"]
+  ] : [
+    [/سوپر|خواربار|market|grocery|restaurant|رستوران|کافه|food|غذا/,"خوراک"],
+    [/taxi|تاکسی|uber|snapp|اسنپ|بنزین|fuel|مترو|حمل/,"حمل‌ونقل"],
+    [/rent|اجاره|خانه|مسکن|شارژ ساختمان/,"خانه"],
+    [/دارو|pharmacy|doctor|درمان|بیمارستان|سلامت/,"سلامت"],
+    [/internet|اینترنت|موبایل|شارژ|قبض|electric|water|برق|آب/,"قبض"],
+    [/shop|خرید|clothes|لباس|shopping/,"خرید"],
+    [/subscription|اشتراک|netflix|spotify|youtube|عضویت/,"اشتراک"],
+    [/school|دانشگاه|آموزش|course|کتاب/,"آموزش"]
+  ];
+  return rules.find(([pattern])=>pattern.test(text))?.[1] || null;
+}
+
+export function findDuplicatePersonalTransaction(
+  candidate: Pick<PersonalTransactionRecord,"accountId"|"type"|"amount"|"date"|"desc">,
+  existing: PersonalTransactionRecord[]
+): PersonalTransactionRecord | null {
+  const title = normalizeText(candidate.desc);
+  return existing.find(item =>
+    item.accountId === candidate.accountId &&
+    item.type === candidate.type &&
+    amount(item.amount) === amount(candidate.amount) &&
+    item.date === candidate.date &&
+    (!title || normalizeText(item.desc) === title)
+  ) || null;
+}
+
+export function parsePersonalBankSms(message: string): {
+  amount: number;
+  type: "income"|"expense";
+  bankName?: string;
+  last4?: string;
+  date?: string;
+  rawDate?: string;
+} | null {
+  const text = toLatinDigits(message).normalize("NFKC");
+  const isIncome = /واریز|دریافت|وصول|بستانکار|deposit|credited|received/i.test(text);
+  const isExpense = /برداشت|خرید|پرداخت|انتقال|بدهکار|کسر|withdraw|debit|purchase|charged/i.test(text);
+  if (isIncome === isExpense) return null;
+  const patterns = [
+    /(?:مبلغ(?:\s+تراکنش)?|به\s+مبلغ|amount)\s*[:：]?\s*([\d,٬،.]+)/i,
+    /(?:برداشت|واریز|خرید|پرداخت|انتقال|credited|debited|charged)\s*[:：]?\s*([\d,٬،.]+)/i
+  ];
+  let rawAmount = "";
+  for (const pattern of patterns) {
+    const match = text.match(pattern);
+    if (match?.[1]) { rawAmount = match[1]; break; }
+  }
+  if (!rawAmount) {
+    const candidates = [...text.matchAll(/\d[\d,٬،.\s]{1,18}\d|\d+/g)]
+      .map(match=>match[0].replace(/[\s,٬،.]/g,""))
+      .filter(value=>value.length>=2 && value.length<=15 && Number.isSafeInteger(Number(value)) && Number(value)>0);
+    rawAmount = candidates.sort((a,b)=>b.length-a.length)[0] || "";
+  }
+  const value = Number(rawAmount.replace(/[\s,٬،.]/g,""));
+  if (!Number.isSafeInteger(value) || value<=0) return null;
+  const last4 = text.match(/(?:\*{2,}|x{2,}|×{2,})\s*(\d{4})/i)?.[1]
+    || text.match(/(?:کارت|شماره\s*کارت|card|ending(?:\s+in)?)\s*[:：\-]*\s*(?:\d{0,8}[\*x×]{2,}\s*)?(\d{4})/i)?.[1];
+  const banks: Array<[RegExp,string]> = [
+    [/بانک\s*ملت|\bmellat\b/i,"ملت"],[/بانک\s*ملی|\bmelli\b/i,"ملی"],
+    [/بانک\s*صادرات|\bsaderat\b/i,"صادرات"],[/بانک\s*تجارت|\btejarat\b/i,"تجارت"],
+    [/بانک\s*سامان|\bsaman\b/i,"سامان"],[/بانک\s*پاسارگاد|\bpasargad\b/i,"پاسارگاد"],
+    [/بانک\s*پارسیان|\bparsian\b/i,"پارسیان"],[/بانک\s*کشاورزی|\bkeshavarzi\b/i,"کشاورزی"],
+    [/بانک\s*رفاه|\brefah\b/i,"رفاه"],[/بانک\s*آینده|\bayandeh\b/i,"آینده"],
+    [/بانک\s*شهر|\bshahr\b/i,"شهر"],[/بانک\s*سپه|\bsepah\b/i,"سپه"],
+    [/بلوبانک|\bblu\s*bank\b/i,"بلوبانک"],[/بانک\s*رسالت|\bresalat\b/i,"رسالت"]
+  ];
+  const bankName = banks.find(([pattern])=>pattern.test(text))?.[1];
+  const dateMatch = text.match(/(?<!\d)(20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})(?!\d)/)
+    || text.match(/(?<!\d)(13\d{2}|14\d{2})[-/.](\d{1,2})[-/.](\d{1,2})(?!\d)/);
+  let date: string | undefined;
+  let rawDate: string | undefined;
+  if (dateMatch) {
+    rawDate = dateMatch[0];
+    const year = Number(dateMatch[1]), month = Number(dateMatch[2]), day = Number(dateMatch[3]);
+    if (year>=1900 && month>=1 && month<=12 && day>=1 && day<=31) {
+      const candidate = String(year).padStart(4,"0")+"-"+String(month).padStart(2,"0")+"-"+String(day).padStart(2,"0");
+      if (validDate(candidate)) date = candidate;
+    }
+  }
+  return { amount:value, type:isIncome?"income":"expense", ...(bankName?{bankName}:{}), ...(last4?{last4}:{}), ...(date?{date}:{}), ...(rawDate?{rawDate}:{}) };
+}
+
+export function analyzePersonalFinance(input: PersonalFinanceInput) {
+  const ledger = calculatePersonalLedger(input);
+  const items = input.transactions.filter(tx=>tx.currency===input.currency && validDate(tx.date) && amount(tx.amount) && tx.date<=input.asOfDate);
+  const inPeriod = items.filter(tx=>tx.date>=input.monthStart && tx.date<=input.asOfDate);
+  const previousStart = input.monthStart.slice(0,8) + "01";
+  const previousMonthDate = new Date(input.monthStart+"T12:00:00Z");
+  previousMonthDate.setUTCMonth(previousMonthDate.getUTCMonth()-1);
+  const previousMonthStart = previousMonthDate.toISOString().slice(0,8)+"01";
+  const previousMonthEnd = addDays(input.monthStart,-1);
+  const elapsed = Math.max(1,dayDiff(input.monthStart,input.asOfDate)+1);
+  const previousComparableEnd = [addDays(previousMonthStart,elapsed-1),previousMonthEnd].sort()[0];
+  const previousExpenses = items.filter(tx=>tx.type==="expense"&&tx.date>=previousMonthStart&&tx.date<=previousComparableEnd);
+  const currentIncome = inPeriod.filter(tx=>tx.type==="income").reduce((s,tx)=>s+amount(tx.amount),0);
+  const currentExpenses = inPeriod.filter(tx=>tx.type==="expense").reduce((s,tx)=>s+amount(tx.amount),0);
+  const previousExpenseTotal = previousExpenses.reduce((s,tx)=>s+amount(tx.amount),0);
+  const categoryTotals = new Map<string,number>();
+  for (const tx of inPeriod.filter(tx=>tx.type==="expense")) categoryTotals.set(tx.category||"سایر",(categoryTotals.get(tx.category||"سایر")||0)+amount(tx.amount));
+  const topCategories = [...categoryTotals].map(([category,total])=>({category,amount:total})).sort((a,b)=>b.amount-a.amount);
+  const recentExpense = items.filter(tx=>tx.type==="expense"&&dayDiff(tx.date,input.asOfDate)>=0&&dayDiff(tx.date,input.asOfDate)<30);
+  const unusualExpenses = inPeriod.filter(tx=>tx.type==="expense").flatMap(tx=>{
+    const baseline = median(recentExpense.filter(other=>other.category===tx.category&&other.id!==tx.id).map(other=>amount(other.amount)));
+    return baseline>0&&amount(tx.amount)>=baseline*3?[{id:tx.id,desc:tx.desc||tx.category,category:tx.category,amount:amount(tx.amount),baseline,multiple:Math.round(amount(tx.amount)/baseline*10)/10}]:[];
+  }).slice(0,8);
+  const duplicateGroups = new Map<string,PersonalTransactionRecord[]>();
+  for(const tx of items){
+    const key=[tx.accountId,tx.type,tx.amount,tx.date,normalizeText(tx.desc)].join("|");
+    const group=duplicateGroups.get(key)||[];group.push(tx);duplicateGroups.set(key,group);
+  }
+  const possibleDuplicates = [...duplicateGroups.values()].filter(group=>group.length>1).map(group=>({transactionIds:group.map(tx=>tx.id),amount:group[0].amount,date:group[0].date,desc:group[0].desc||""}));
+  const recurringGroups = new Map<string,PersonalTransactionRecord[]>();
+  for(const tx of items.filter(item=>item.type==="expense")){
+    const key=[normalizeText(tx.desc),tx.category,tx.accountId].join("|");
+    const group=recurringGroups.get(key)||[];group.push(tx);recurringGroups.set(key,group);
+  }
+  const subscriptions = [...recurringGroups.values()].flatMap(group=>{
+    if(group.length<3)return [];
+    const ordered=[...group].sort((a,b)=>a.date.localeCompare(b.date));
+    const intervals=ordered.slice(1).map((item,index)=>dayDiff(ordered[index].date,item.date));
+    const typical=median(intervals);
+    if(typical<20||typical>40)return [];
+    return [{desc:ordered[0].desc||ordered[0].category,category:ordered[0].category,accountId:ordered[0].accountId,occurrences:ordered.length,typicalAmount:median(ordered.map(item=>amount(item.amount))),estimatedMonthlyCost:Math.round(median(ordered.map(item=>amount(item.amount))))}];
+  }).sort((a,b)=>b.estimatedMonthlyCost-a.estimatedMonthlyCost).slice(0,10);
+  const daysInMonth = Math.max(1,dayDiff(input.monthStart,input.monthEnd)+1);
+  const daysRemaining = Math.max(0,dayDiff(input.asOfDate,input.monthEnd));
+  const avgDailyExpense = currentExpenses/elapsed;
+  const projectedExpense = Math.round((currentExpenses+avgDailyExpense*daysRemaining)*100)/100;
+  const upcoming = (input.commitments||[]).filter(item=>item.status==="open"&&validDate(item.dueDate)&&item.dueDate>=input.asOfDate&&item.dueDate<=addDays(input.asOfDate,14)&&amount(item.amount)).sort((a,b)=>a.dueDate.localeCompare(b.dueDate));
+  const upcomingTotal = upcoming.filter(item=>!item.currency||item.currency===input.currency).reduce((s,item)=>s+amount(item.amount),0);
+  const savingsCapacity = Math.max(0,currentIncome-currentExpenses);
+  const goal = input.savingsGoal&&amount(input.savingsGoal.target)?{
+    target:amount(input.savingsGoal.target),saved:amount(input.savingsGoal.saved),
+    remaining:Math.max(0,amount(input.savingsGoal.target)-amount(input.savingsGoal.saved)),
+    progressPercent:Math.min(100,Math.round(amount(input.savingsGoal.saved)/amount(input.savingsGoal.target)*1000)/10),
+    estimatedMonths:savingsCapacity>0?Math.ceil(Math.max(0,amount(input.savingsGoal.target)-amount(input.savingsGoal.saved))/savingsCapacity):null
+  }:null;
+  const lowThreshold = amount(input.lowBalanceThreshold);
+  const lowBalanceAccounts = ledger.accounts.filter(account=>account.currency===input.currency&&account.type!=="unassigned"&&(account.balance<0||(lowThreshold>0&&account.balance<lowThreshold)));
+  const upcomingWarnings = upcoming.filter(item=>item.currency===input.currency||!item.currency).flatMap(item=>{
+    const account = item.accountId?ledger.accounts.find(row=>row.id===item.accountId):null;
+    return account&&account.balance<amount(item.amount)?[{id:item.id,title:item.title,dueDate:item.dueDate,amount:amount(item.amount),accountName:account.name,shortfall:amount(item.amount)-account.balance}]:[];
+  });
+  return {
+    ledger,
+    currentMonth:{income:currentIncome,expenses:currentExpenses,net:currentIncome-currentExpenses,transactionCount:inPeriod.length},
+    previousComparable:{start:previousMonthStart,end:previousComparableEnd,expenses:previousExpenseTotal,changePercent:previousExpenseTotal>0?Math.round((currentExpenses-previousExpenseTotal)/previousExpenseTotal*1000)/10:null},
+    topCategories,
+    unusualExpenses,
+    possibleDuplicates,
+    subscriptions,
+    upcomingCommitments:upcoming,
+    upcomingCommitmentsTotal:upcomingTotal,
+    projectedMonthExpense:projectedExpense,
+    estimatedRemainingExpense:Math.max(0,projectedExpense-currentExpenses),
+    averageDailyExpense:Math.round(avgDailyExpense*100)/100,
+    daysRemaining,
+    savingsCapacity,
+    savingsGoal:goal,
+    lowBalanceAccounts,
+    upcomingWarnings,
+    dataCoverage:{recordCount:items.length,accountCount:input.accounts.length,daysElapsed:elapsed,daysInMonth}
+  };
+}
+
+export function buildAnonymousModelContext(input: {
+  consent: boolean;
+  currency: string;
+  asOfDate: string;
+  analysis: ReturnType<typeof analyzePersonalFinance>;
+}) {
+  if (!input.consent) return null;
+  return {
+    currency:input.currency,
+    asOfDate:input.asOfDate,
+    monthTotals:input.analysis.currentMonth,
+    monthComparison:input.analysis.previousComparable,
+    categories:input.analysis.topCategories.slice(0,5),
+    accountBalances:input.analysis.ledger.accounts.map(account=>({balance:account.balance,currency:account.currency,type:account.type})),
+    upcomingPaymentTotals:input.analysis.upcomingCommitmentsTotal,
+    estimatedRemainingExpense:input.analysis.estimatedRemainingExpense,
+    savingsCapacity:input.analysis.savingsCapacity,
+    unusualExpenseCount:input.analysis.unusualExpenses.length,
+    possibleDuplicateCount:input.analysis.possibleDuplicates.length
+  };
+}
