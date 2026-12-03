@@ -62,10 +62,7 @@ export function calculateAccountBalances(accounts: PersonalAccount[], items: Per
     })),
     transactions,
     transfers,
-    currency: accounts[0]?.currency || "USD",
-    asOfDate: new Date().toISOString().slice(0, 10),
-    monthStart: new Date().toISOString().slice(0, 8) + "01",
-    monthEnd: new Date().toISOString().slice(0, 10)
+    currency: accounts[0]?.currency || "USD"
   }).balances;
 }
 export function calculatePersonalTotals(items: PersonalTransaction[], currency: string) {
