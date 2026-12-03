@@ -185,7 +185,7 @@ function summarizeToday(items: AssistantTransaction[], accounts: AssistantAccoun
 }
 
 export default function NovyraAssistantCenter(props: Props) {
-  const en = props.language !== "fa" && props.language !== "ckb";
+  const en = props.language !== "fa";
   const speechLocale = getAssistantSpeechLocale(props.language);
   const actions = en ? enActions : faActions;
   const copy = en ? {
