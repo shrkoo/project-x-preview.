@@ -60,12 +60,14 @@ function readAllPersonalAccountsFromStorage():PersonalAccount[]{
 }
 function persistPersonalAccountsToStorage(accounts:PersonalAccount[]){
   const grouped=new Map<string,PersonalAccount[]>();
-  for(const account of accounts){const currency=account.currency||"USD";const list=grouped.get(currency)||[];list.push(account);grouped.set(currency,list);}
-  for(const [currency,list] of grouped){
-    const visible=list.filter(account=>account.type!=="unassigned");
+  const currencies=new Set<string>();
+  for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i)||"";if(key.startsWith("nv-personal-accounts:"))currencies.add(key.slice("nv-personal-accounts:".length)||"USD");}
+  for(const account of accounts){const currency=account.currency||"USD";const list=grouped.get(currency)||[];list.push(account);grouped.set(currency,list);currencies.add(currency);}
+  for(const currency of currencies){
+    const visible=(grouped.get(currency)||[]).filter(account=>account.type!=="unassigned");
     localStorage.setItem("nv-personal-accounts:"+currency,JSON.stringify(visible.map(account=>account.name)));
     localStorage.setItem("nv-personal-account-ids:"+currency,JSON.stringify(Object.fromEntries(visible.map(account=>[account.name,account.id]))));
-    localStorage.setItem("nv-personal-account-details:"+currency,JSON.stringify(Object.fromEntries(visible.map(account=>[account.name,{type:account.type,initialBalance:account.openingBalance,openingDate:account.openingDate,createdAt:account.createdAt,bankName:account.bankName||"",last4:account.last4||""}]))));
+    localStorage.setItem("nv-personal-account-details:"+currency,JSON.stringify(Object.fromEntries(visible.map(account=>[account.name,{type:account.type,initialBalance:account.openingBalance,openingDate:account.openingDate,createdAt:account.createdAt,bankName:account.bankName||"",last4:account.last4||""]}))));
   }
 }
 
