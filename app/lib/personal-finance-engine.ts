@@ -395,6 +395,8 @@ export function buildAnonymousModelContext(input: {
   syncStatus?: string;
   periodStart?: string;
   periodEnd?: string;
+  monthlyBudget?: number;
+  categoryBudgets?: Record<string, number>;
 }) {
   if (!input.consent) return null;
   return {
@@ -404,14 +406,35 @@ export function buildAnonymousModelContext(input: {
     dataAvailability:{syncStatus:input.syncStatus||"unknown",validTransactionCount:input.analysis.dataCoverage.recordCount,trackedAccountCount:input.analysis.dataCoverage.accountCount},
     monthTotals:input.analysis.currentMonth,
     monthComparison:input.analysis.previousComparable,
+    totalsByCurrency:{[input.currency]:{income:input.analysis.currentMonth.income,expenses:input.analysis.currentMonth.expenses,net:input.analysis.currentMonth.net}},
+    historicalMonthlySummary:[
+      {period:"current",start:input.periodStart||null,end:input.asOfDate,income:input.analysis.currentMonth.income,expenses:input.analysis.currentMonth.expenses,net:input.analysis.currentMonth.net},
+      {period:"previous_comparable",start:input.analysis.previousComparable.start,end:input.analysis.previousComparable.end,expenses:input.analysis.previousComparable.expenses}
+    ],
+    historicalCategorySummary:input.analysis.topCategories.slice(0,8),
     dailyPulse:input.analysis.dailyPulse,
     categories:input.analysis.topCategories.slice(0,5),
     accountBalances:input.analysis.ledger.accounts.map(account=>({balance:account.balance,currency:account.currency,type:account.type})),
-    upcomingPayments:{count:input.analysis.upcomingCommitments.length,total:input.analysis.upcomingCommitmentsTotal,warningCount:input.analysis.upcomingWarnings.length},
+    upcomingPayments:{count:input.analysis.upcomingCommitments.length,total:input.analysis.upcomingCommitmentsTotal,warningCount:input.analysis.upcomingWarnings.length,dueDates:input.analysis.upcomingCommitments.map(item=>({dueDate:item.dueDate,amount:item.amount,currency:item.currency||input.currency}))},
     estimatedRemainingExpense:input.analysis.estimatedRemainingExpense,
     projectedMonthExpense:input.analysis.projectedMonthExpense,
     savingsCapacity:input.analysis.savingsCapacity,
     savingsGoal:input.analysis.savingsGoal,
+    budgetStatus:input.monthlyBudget&&input.monthlyBudget>0?{
+      monthlyLimit:input.monthlyBudget,spent:input.analysis.currentMonth.expenses,
+      remaining:Math.max(0,input.monthlyBudget-input.analysis.currentMonth.expenses),
+      usedPercent:Math.round(input.analysis.currentMonth.expenses/input.monthlyBudget*1000)/10,
+      categories:input.analysis.topCategories.slice(0,8).map(item=>({category:item.category,spent:item.amount,limit:Number(input.categoryBudgets?.[item.category])||null}))
+    }:null,
+    personalInsights:{
+      dailyPulse:input.analysis.dailyPulse,
+      previousComparable:input.analysis.previousComparable,
+      recurringIncomeCandidates:input.analysis.recurringIncomeCandidates.map(item=>({category:item.category,occurrences:item.occurrences,typicalIntervalDays:item.typicalIntervalDays,typicalAmount:item.typicalAmount})),
+      recurringExpenseCandidates:input.analysis.subscriptions.map(item=>({category:item.category,occurrences:item.occurrences,typicalAmount:item.typicalAmount,estimatedMonthlyCost:item.estimatedMonthlyCost})),
+      unusualExpenseCount:input.analysis.unusualExpenses.length,
+      possibleDuplicateCount:input.analysis.possibleDuplicates.length,
+      upcomingWarningCount:input.analysis.upcomingWarnings.length
+    },
     recurringIncomeCandidates:input.analysis.recurringIncomeCandidates.map(item=>({category:item.category,occurrences:item.occurrences,typicalIntervalDays:item.typicalIntervalDays,typicalAmount:item.typicalAmount})),
     recurringExpenseCandidates:input.analysis.subscriptions.map(item=>({category:item.category,occurrences:item.occurrences,typicalAmount:item.typicalAmount,estimatedMonthlyCost:item.estimatedMonthlyCost})),
     unusualExpenseCount:input.analysis.unusualExpenses.length,
