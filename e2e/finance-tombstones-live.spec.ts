@@ -37,6 +37,7 @@ test("LIVE Preview Worker/D1 tombstones survive cross-device sync for 61 seconds
           { id: ids.transaction, title: "Live deletion proof " + runId, amount: 17.25, kind: "expense", category: ids.category, date: "2026-11-28", account: ids.account, updatedAt: new Date().toISOString() },
         ]));
         localStorage.setItem("nv-personal-accounts:IRT", JSON.stringify([ids.account]));
+        localStorage.setItem("nv-personal-account-details:IRT", JSON.stringify({ [ids.account]: { type: "cash", initialBalance: 0, openingDate: "2026-11-28", createdAt: new Date().toISOString() } }));
         localStorage.setItem("novyra-preferences-v1", JSON.stringify({
           country: "IR", language: "fa", direction: "rtl", currency: "IRT", calendar: "persian",
           dateFormat: "YYYY/MM/DD", digits: "arabext", firstDay: "saturday", categories: ["General", ids.category],
@@ -101,7 +102,7 @@ test("LIVE Preview Worker/D1 tombstones survive cross-device sync for 61 seconds
   await second.goto("/");
   await expect(second.locator(".nv-p-home")).toBeVisible({ timeout: 45_000 });
   try {
-    await expect.poll(() => second.evaluate(({ accountId }) => Object.keys(localStorage).filter(key => key.startsWith("nv-personal-accounts:")).some(key => JSON.parse(localStorage.getItem(key) || "[]").includes(accountId)), { accountId }), { timeout: 45_000 }).toBe(true);
+    await expect.poll(() => second.evaluate(({ accountName }) => Object.keys(localStorage).filter(key => key.startsWith("nv-personal-accounts:")).some(key => JSON.parse(localStorage.getItem(key) || "[]").includes(accountName)), { accountName: ids.account }), { timeout: 45_000 }).toBe(true);
   } catch (error) {
     const state = await second.evaluate(() => ({ preferences: localStorage.getItem("novyra-preferences-v1"), accountKeys: Object.keys(localStorage).filter(k => k.startsWith("nv-personal-accounts:")).map(k => [k, localStorage.getItem(k)]) }));
     const remoteCategories = await api("/finance/categories?workspaceId=" + encodeURIComponent(workspaceId) + "&includeDeleted=1");
@@ -150,7 +151,7 @@ test("LIVE Preview Worker/D1 tombstones survive cross-device sync for 61 seconds
 
   // Device B must remove the local copies and must not recreate them across two refresh cycles.
   await second.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-  await expect.poll(() => second.evaluate(({ accountId }) => Object.keys(localStorage).filter(key => key.startsWith("nv-personal-accounts:")).some(key => JSON.parse(localStorage.getItem(key) || "[]").includes(accountId)), { accountId })).toBe(false);
+  await expect.poll(() => second.evaluate(({ accountName }) => Object.keys(localStorage).filter(key => key.startsWith("nv-personal-accounts:")).some(key => JSON.parse(localStorage.getItem(key) || "[]").includes(accountName)), { accountName: ids.account })).toBe(false);
   await expect.poll(() => second.evaluate(({ ids }) => JSON.parse(localStorage.getItem("novyra-preferences-v1") || "{}").categories?.includes(ids.category), { ids })).toBe(false);
   await second.waitForTimeout(61_000);
   await second.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
