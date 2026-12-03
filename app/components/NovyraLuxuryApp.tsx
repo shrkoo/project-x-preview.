@@ -306,10 +306,13 @@ useEffect(()=>{
    if(item.kind==="transfer"){
     const fromAccountId=item.fromAccountId||(item.fromAccount?ensureAccount(item.fromAccount,currencyCode):undefined);
     const toAccountId=item.toAccountId||(item.toAccount?ensureAccount(item.toAccount,currencyCode):undefined);
-    return {...item,currency:currencyCode,fromAccountId,toAccountId};
+    const fromAccount=item.fromAccount||nextAccounts.find(account=>account.id===fromAccountId)?.name;
+    const toAccount=item.toAccount||nextAccounts.find(account=>account.id===toAccountId)?.name;
+    return {...item,currency:currencyCode,fromAccount,toAccount,fromAccountId,toAccountId};
    }
    const accountId=item.accountId||(item.account?ensureAccount(item.account,currencyCode):unassignedId(currencyCode));
-   return {...item,currency:currencyCode,accountId};
+   const accountName=item.account||nextAccounts.find(account=>account.id===accountId)?.name;
+   return {...item,currency:currencyCode,account:accountName,accountId};
   });
   return {accounts:nextAccounts,items:nextItems};
  };
