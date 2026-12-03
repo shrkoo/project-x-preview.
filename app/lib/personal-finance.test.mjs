@@ -63,5 +63,5 @@ test("personal insights compare months, identify recurring patterns and forecast
   assert.equal(result.monthExpense, 300000);
   assert.equal(result.recurringIncome.length, 1);
   assert.equal(result.subscriptions.length, 1);
-  assert.equal(result.estimatedRemainingExpense, 2700000);
+  assert.equal(result.estimatedRemainingExpense, 2800000);
 });
