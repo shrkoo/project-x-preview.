@@ -59,7 +59,7 @@ const enActions: Action[] = [
   { title: "Why is less money left?", description: "Compare cash flow across comparable periods", prompt: "Explain why less money is left by comparing comparable periods. Use only available records and separate unknowns.", icon: TrendingDown }
 ];
 function getAssistantSpeechLocale(language: string): string {
-  const code = String(language || "en").trim().toLowerCase().split("-")[0] || "en";
+  const code = String(language || "fa").trim().toLowerCase().split("-")[0] || "en";
   if (code === "fa") return "fa-IR";
   if (code === "ckb") return "ckb-IQ";
   if (code === "ku") return "ku-TR";
@@ -986,7 +986,7 @@ export default function NovyraAssistantCenter(props: Props) {
               isRecordingRef.current = false;
               try { recognition.stop(); } catch { /* onend handles the completed voice turn */ }
               setIsRecording(false);
-            }, 1400);
+            }, 2400);
           }
           requestAnimationFrame(() => {
             const field = textareaRef.current;
