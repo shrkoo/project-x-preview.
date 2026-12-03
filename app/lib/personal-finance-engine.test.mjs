@@ -152,3 +152,18 @@ test("flags unusually large withdrawals as review prompts, not fraud findings", 
   assert.equal(result.suspiciousWithdrawals.length,1);
   assert.equal(result.suspiciousWithdrawals[0].transactionId,"4");
 });
+
+test("receivables increase and debts reduce the correct account forecast", () => {
+  const result=analyzePersonalFinance({
+    accounts:[{id:"a",name:"Bank",openingBalance:1000,createdAt:"2026-01-01",currency:"IRR"}],
+    transactions:[],
+    commitments:[
+      {id:"debt",title:"بدهی",amount:100,dueDate:"2026-12-05",kind:"debt",status:"open",accountId:"a"},
+      {id:"claim",title:"طلب",amount:200,dueDate:"2026-12-06",kind:"receivable",status:"open",accountId:"a"}
+    ],
+    asOfDate:"2026-12-03",periodStart:"2026-12-01",periodEnd:"2026-12-31",currency:"IRR"
+  });
+  assert.equal(result.forecast.projectedEndingBalances[0].upcomingCommitments,100);
+  assert.equal(result.forecast.projectedEndingBalances[0].upcomingReceivables,200);
+  assert.equal(result.forecast.projectedEndingBalances[0].projectedEndingBalance,1100);
+});
