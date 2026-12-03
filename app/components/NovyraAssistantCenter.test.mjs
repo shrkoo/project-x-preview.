@@ -80,3 +80,21 @@ test("personal transaction drafts require user confirmation", () => {
   assert.match(component, /تأیید در فرم ثبت/);
   assert.match(component, /هنوز هیچ چیزی ثبت نشده است/);
 });
+
+
+test("personal finance supports checks and promissory notes with due dates and counterparties", () => {
+  const engine = component.includes('kind?: "bill" | "installment" | "debt" | "receivable" | "subscription" | "check" | "promissory_note"');
+  assert.equal(engine, true);
+  assert.match(parent, /<option value="check">چک<\/option>/);
+  assert.match(parent, /<option value="promissory_note">سفته<\/option>/);
+  assert.match(parent, /instrumentNumber/);
+  assert.match(parent, /counterparty/);
+  assert.match(parent, /direction/);
+});
+
+test("receipt OCR surfaces engine confidence instead of presenting extraction as certain", () => {
+  assert.match(component, /confidence\?: number/);
+  assert.match(component, /ocrConfidence/);
+  assert.match(component, /اطمینان خواندن متن/);
+  assert.match(component, /item\.ocrConfidence < 65/);
+});
