@@ -9,12 +9,14 @@ export type AssistantTransaction = {
   fromAccount?: string;
   toAccount?: string;
 };
-export type AssistantAccount = { name: string; balance: number };
+export type AssistantAccount = { name: string; balance: number; type?: string; currency?: string; openingBalance?: number };
 type AssistantContextInput = {
   accountType: "personal" | "business";
   currency: string;
   items: AssistantTransaction[];
   accounts: AssistantAccount[];
+  monthlyBudget?: number | null;
+  categoryBudgets?: Record<string, number>;
   now?: Date;
   maxTransactions?: number;
   periodStart?: string;
@@ -66,7 +68,26 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
   const accounts = (Array.isArray(input.accounts) ? input.accounts : [])
     .filter(item => item && typeof item.name === "string" && item.name.trim())
     .slice(0, 30)
-    .map(item => ({ name: item.name.trim().slice(0, 48), balance: Number.isFinite(Number(item.balance)) ? Number(item.balance) : 0 }));
+    .map(item => ({
+      name: item.name.trim().slice(0, 48),
+      balance: Number.isFinite(Number(item.balance)) ? Number(item.balance) : 0,
+      ...(typeof item.type === "string" ? { type: item.type.slice(0, 24) } : {}),
+      ...(typeof item.currency === "string" ? { currency: item.currency.slice(0, 12) } : {}),
+      ...(Number.isFinite(Number(item.openingBalance)) ? { openingBalance: Number(item.openingBalance) } : {})
+    }));
+  const monthlyBudget = amountOf(input.monthlyBudget);
+  const categoryBudgets = Object.entries(input.categoryBudgets || {})
+    .slice(0, 40)
+    .map(([category, amount]) => ({ category: String(category).slice(0, 48), limit: amountOf(amount), spent: byCategory.get(category) || 0 }))
+    .filter(item => item.limit > 0)
+    .map(item => ({ ...item, remaining: item.limit - item.spent, usedPercent: Math.round(item.spent / item.limit * 1000) / 10 }));
+  const budgetStatus = {
+    monthlyLimit: monthlyBudget || null,
+    currentPeriodExpense: totals.monthExpense,
+    remaining: monthlyBudget > 0 ? monthlyBudget - totals.monthExpense : null,
+    usedPercent: monthlyBudget > 0 ? Math.round(totals.monthExpense / monthlyBudget * 1000) / 10 : null,
+    categoryBudgets
+  };
   const maxTransactions = Math.max(1, Math.min(80, Math.floor(input.maxTransactions || 60)));
   const payload = {
     scope: "Only the data included here is available. This may be incomplete and is not necessarily a full ledger.",
@@ -91,6 +112,7 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
       transactionCount: cleanItems.length
     },
     accounts,
+    budgetStatus,
     personalInsights: input.accountType === "personal" ? buildPersonalFinanceInsights({
       items: cleanItems,
       accounts,
