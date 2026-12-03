@@ -7,7 +7,7 @@ import {
   TrendingDown, Wallet, X, Pencil, Trash2, Paperclip, Mic, Volume2,
   Menu, Settings, FolderPlus, Folder, SlidersHorizontal, Download, Radio, Gauge, Phone, Square, Home
 } from "lucide-react";
-import { apiRequest } from "../lib/api";
+import { apiRequest, financeRequest } from "../lib/api";
 import { buildAssistantFinanceContext, type AssistantAccount, type AssistantTransaction } from "../lib/assistant-context";
 import { buildOfflineAccountingReply, toLatinDigits } from "../lib/assistant-offline";
 import { profilePreferences, readRegionalPreferences } from "../lib/regional-preferences";
@@ -590,7 +590,7 @@ export default function NovyraAssistantCenter(props: Props) {
     let reply = "";
     let usage: number | null = null;
     try {
-      const result = await apiRequest<{ reply?: string; usageCount?: number }>("/ai/chat", {
+      const result = await financeRequest<{ reply?: string; usageCount?: number }>("/ai/chat", {
         method: "POST",
         body: JSON.stringify({
           messages: next.slice(-12).map(message => ({ role: message.role, content: message.content })),
@@ -652,7 +652,7 @@ export default function NovyraAssistantCenter(props: Props) {
     let safeDraft: ExpenseDraft | undefined;
     let usage: number | null = null;
     try {
-      const result = await apiRequest<{ reply?: string; usageCount?: number; draft?: ExpenseDraft | null }>("/ai/chat", {
+      const result = await financeRequest<{ reply?: string; usageCount?: number; draft?: ExpenseDraft | null }>("/ai/chat", {
         method: "POST",
         body: JSON.stringify({
           ...(sendAttachments.length ? { attachments: sendAttachments.map(({ name, mime, dataUrl, text }) => ({ name, mime, dataUrl, text })) } : {}),
