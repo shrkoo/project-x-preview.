@@ -79,7 +79,7 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
     return result;
   }, { income: 0, expense: 0, transfers: 0, monthIncome: 0, monthExpense: 0 });
   const accounts = (Array.isArray(input.accounts) ? input.accounts : [])
-    .filter(item => item && typeof item.name === "string" && item.name.trim())
+    .filter(item => item && typeof item.name === "string" && item.name.trim() && (!input.currency || !item.currency || item.currency === input.currency))
     .slice(0, 30)
     .map(item => ({
       id: String(item.id || ""),
@@ -140,7 +140,7 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
     asOfDate: validDate(input.asOfDate) ? input.asOfDate : new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
   }) : null;
   const accountIdByName = new Map<string, string>(accounts.map(item => [item.name, item.id] as const));
-  const engineAccounts = (input.accounts || []).filter(item => item && item.id).map(item => ({
+  const engineAccounts = (input.accounts || []).filter(item => item && item.id && (!input.currency || !item.currency || item.currency === input.currency)).map(item => ({
     id: String(item.id), name: item.name, bankName: item.bankName, openingBalance: Number(item.openingBalance) || 0,
     createdAt: item.createdAt || "1970-01-01T00:00:00.000Z", currency: item.currency || input.currency,
     openingDate: item.openingDate || "1970-01-01", type: item.type as any, last4: item.last4
