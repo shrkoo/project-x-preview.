@@ -20,7 +20,7 @@
     "test:money": "node --experimental-strip-types scripts/check-money.mjs",
     "test:money-usage": "node scripts/check-money-usage.mjs",
     "test:email-normalization": "node --test shared/email.test.mjs",
-    "test:personal-finance": "node --experimental-strip-types --test app/lib/personal-finance.test.mjs app/lib/personal-finance-engine.test.mjs",
+    "test:personal-finance": "node --experimental-strip-types --test app/lib/personal-finance.test.mjs app/lib/personal-finance-engine.test.mjs app/lib/personal-ledger.test.mjs app/lib/personal-finance-pulse.test.mjs",
     "test:finance-sync": "node --experimental-strip-types --test app/lib/finance-sync.test.mjs app/lib/finance-collections-sync.test.mjs",
     "test:amount-words": "node --experimental-strip-types --test app/lib/amount-to-persian-words.test.ts",
     "test:assistant": "node --check workers/api/index.js && node --experimental-strip-types --test app/lib/assistant-context.test.mjs app/lib/assistant-offline.test.ts app/lib/personal-finance-insights.test.mjs app/lib/personal-finance-engine.test.mjs app/lib/finance-collections-sync.test.mjs app/lib/personal-finance.test.mjs && node --test app/components/NovyraAssistantCenter.test.mjs app/components/NewTransactionSheet.test.mjs workers/api/index.test.mjs"
