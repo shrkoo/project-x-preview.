@@ -15,7 +15,7 @@ import { isPersonalFinanceFeatureAvailable } from "../lib/personal-finance-featu
 import { profilePreferences, readRegionalPreferences } from "../lib/regional-preferences";
 
 type ExpenseDraft = { kind: "income" | "expense"; title: string; amount: number; date: string; category: string; account?: string; note?: string; source?: "manual" | "voice" | "photo" };
-type ChatMessage = { id: string; role: "user" | "assistant"; content: string; createdAt: number; draft?: ExpenseDraft };
+type ChatMessage = { id: string; role: "user" | "assistant"; content: string; createdAt: number; draft?: ExpenseDraft; attachments?: PendingAttachment[] };
 type Conversation = { id: string; title: string; updatedAt: number; messages: ChatMessage[]; projectId?: string | null };
 type PendingAttachment = { id: string; name: string; mime: string; size: number; dataUrl: string; text?: string };
 type AssistantProject = { id: string; name: string; createdAt: number; updatedAt?: number };
@@ -132,7 +132,8 @@ function readConversations(accountId: string, accountType: "personal" | "busines
                   createdAt: Number(message.createdAt) || Date.now()
                 };
                 const draft = normalizeTransactionDraft(message.draft);
-                return draft ? { ...normalized, draft } : normalized;
+                const attachments = Array.isArray(message.attachments) ? message.attachments.filter((item: any) => item && typeof item.dataUrl === "string" && String(item.mime || "").startsWith("image/")).slice(0, 3).map((item: any) => ({ id: String(item.id || makeId()), name: String(item.name || "image").slice(0, 120), mime: String(item.mime), size: Number(item.size) || 0, dataUrl: String(item.dataUrl) })) : [];
+                return { ...normalized, ...(draft ? { draft } : {}), ...(attachments.length ? { attachments } : {}) };
               })
           }))
           .slice(0, 100);
@@ -233,6 +234,7 @@ export default function NovyraAssistantCenter(props: Props) {
   const feedbackStorageKey = "homai-assistant-feedback-v1:" + props.accountId + ":" + props.accountType;
   const projectsKey = "homai-assistant-projects-v1:" + props.accountId + ":" + props.accountType;
   const preferencesKey = "homai-assistant-preferences-v1:" + props.accountId + ":" + props.accountType;
+  const photoUsageKey = "homai-assistant-photo-usage-v1:" + props.accountId;
   const assistantThemeKey = "homai-assistant-theme-v1:" + props.accountId + ":" + props.accountType;
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -251,6 +253,9 @@ export default function NovyraAssistantCenter(props: Props) {
   const [messageFeedback, setMessageFeedback] = useState<Record<string, "like" | "dislike">>({});
   const [attachments, setAttachments] = useState<PendingAttachment[]>([]);
   const [attachmentsConfirmed, setAttachmentsConfirmed] = useState(false);
+  const [photoUsage, setPhotoUsage] = useState({ date: "", count: 0 });
+  const [photoLimitReached, setPhotoLimitReached] = useState(false);
+  const [enlargedImage, setEnlargedImage] = useState<string | null>(null);
   const [attachMenuOpen, setAttachMenuOpen] = useState(false);
   const [deepThinking, setDeepThinking] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -322,6 +327,8 @@ export default function NovyraAssistantCenter(props: Props) {
   const activeConversation = conversations.find(item => item.id === activeId) || null;
   const messages = activeConversation?.messages || [];
   const visibleMessages = temporaryMode ? temporaryMessages : messages;
+  const localDayKey = () => { const date = new Date(); return [date.getFullYear(), String(date.getMonth()+1).padStart(2,"0"), String(date.getDate()).padStart(2,"0")].join("-"); };
+  const photosRemaining = Math.max(0, 5 - (photoUsage.date === localDayKey() ? photoUsage.count : 0));
 
   useEffect(() => {
     if (!voiceMode) { setVoiceElapsed(0); return; }
@@ -333,6 +340,10 @@ export default function NovyraAssistantCenter(props: Props) {
     }, 250);
     return () => window.clearInterval(timer);
   }, [voiceMode]);
+
+  useEffect(() => {
+    try { const saved = JSON.parse(localStorage.getItem(photoUsageKey) || "null"); const today = localDayKey(); setPhotoUsage(saved?.date === today ? { date: today, count: Math.min(5, Math.max(0, Number(saved.count) || 0)) } : { date: today, count: 0 }); } catch { setPhotoUsage({ date: localDayKey(), count: 0 }); }
+  }, [photoUsageKey]);
 
   useEffect(() => {
     try { setFinancialDataConsent(localStorage.getItem(financialConsentKey) === "1"); }
@@ -904,9 +915,11 @@ export default function NovyraAssistantCenter(props: Props) {
     const content = stripAssistantEmoji(toLatinDigits(raw.trim())).slice(0, 4000);
     if ((!content && !sendAttachments.length) || sending) return;
     const hasReceiptAttachment = sendAttachments.some(item => item.mime.startsWith("image/") || item.mime === "application/pdf");
+    const imageCount = sendAttachments.filter(item => item.mime.startsWith("image/")).length;
+    if (imageCount) { const today = localDayKey(); const used = photoUsage.date === today ? photoUsage.count : 0; if (used + imageCount > 5) { setPhotoLimitReached(true); setSending(false); setTypingVisible(false); return; } const nextUsage = { date: today, count: used + imageCount }; setPhotoUsage(nextUsage); try { localStorage.setItem(photoUsageKey, JSON.stringify(nextUsage)); } catch {} }
     const prompt = content || "لطفاً فایل پیوست‌شده را بررسی کن و فروشنده، تاریخ، مبلغ نهایی و اقلام قابل‌خواندن را در قالب جدول استخراج کن. موارد نامشخص را حدس نزن و چیزی را ثبت نکن.";
     const lastMessage = temporaryMessages[temporaryMessages.length - 1];
-    const userMessage: ChatMessage = { id: makeId(), role: "user", content: prompt + (sendAttachments.length ? "\n\n" + sendAttachments.map(item => item.name).join("، ") : ""), createdAt: Date.now() };
+    const userMessage: ChatMessage = { id: makeId(), role: "user", content: prompt + (sendAttachments.length ? "\n\n" + sendAttachments.filter(item => !item.mime.startsWith("image/")).map(item => item.name).join("، ") : ""), createdAt: Date.now(), ...(sendAttachments.some(item => item.mime.startsWith("image/")) ? { attachments: sendAttachments.filter(item => item.mime.startsWith("image/")) } : {}) };
     const next = retry && lastMessage?.role === "user" ? temporaryMessages : [...temporaryMessages, userMessage].slice(-40);
     setTemporaryMessages(next); setDraft(""); setError(""); setRetryPrompt(prompt); setSending(true); setTypingVisible(true);
     manualAbortRef.current = false;
@@ -969,6 +982,8 @@ export default function NovyraAssistantCenter(props: Props) {
     if (temporaryMode) { if (content || sendAttachments.length) await sendTemporaryMessage(content, retry, sendAttachments); return; }
     if ((!content && !sendAttachments.length) || sending) return;
     const hasReceiptAttachment = sendAttachments.some(item => item.mime.startsWith("image/") || item.mime === "application/pdf");
+    const imageCount = sendAttachments.filter(item => item.mime.startsWith("image/")).length;
+    if (imageCount) { const today = localDayKey(); const used = photoUsage.date === today ? photoUsage.count : 0; if (used + imageCount > 5) { setPhotoLimitReached(true); setSending(false); setTypingVisible(false); return; } const nextUsage = { date: today, count: used + imageCount }; setPhotoUsage(nextUsage); try { localStorage.setItem(photoUsageKey, JSON.stringify(nextUsage)); } catch {} }
     const userPrompt = content || "لطفاً فایل‌های پیوست‌شده را بررسی کن و فروشنده، تاریخ، مبلغ نهایی و اقلام قابل‌خواندن را در قالب جدول استخراج کن. موارد نامشخص را حدس نزن و چیزی را ثبت نکن.";
     const displayContent = userPrompt + (sendAttachments.length ? "\n\n" + sendAttachments.map(item => item.name).join("، ") : "");
     const now = Date.now();
@@ -982,7 +997,7 @@ export default function NovyraAssistantCenter(props: Props) {
     }
     const userMessage: ChatMessage = retry && conversationMessages.length && conversationMessages[conversationMessages.length - 1].role === "user"
       ? conversationMessages[conversationMessages.length - 1]
-      : { id: makeId(), role: "user", content: displayContent, createdAt: now };
+      : { id: makeId(), role: "user", content: displayContent, createdAt: now, ...(sendAttachments.some(item => item.mime.startsWith("image/")) ? { attachments: sendAttachments.filter(item => item.mime.startsWith("image/")) } : {}) };
     const next = retry && conversationMessages.length && conversationMessages[conversationMessages.length - 1].role === "user"
       ? conversationMessages : [...conversationMessages, userMessage].slice(-40);
     setConversations(current => current.map(item => item.id === conversationId
@@ -1050,7 +1065,7 @@ export default function NovyraAssistantCenter(props: Props) {
     const streamController = new AbortController(); abortRef.current = streamController;
     await typeAssistantText(reply, partial => setConversations(current => current.map(item => item.id === conversationId
       ? { ...item, messages: item.messages.map(message => message.id === assistantMessage.id ? { ...message, content: partial } : message) } : item)), streamController.signal);
-    if (voiceTurnRef.current) speakText(reply, assistantMessage.id);
+    voiceTurnRef.current = false;
     if (abortRef.current === streamController) abortRef.current = null;
     manualAbortRef.current = false; setSending(false); setTypingVisible(false); setError("");
   }
@@ -1101,11 +1116,14 @@ export default function NovyraAssistantCenter(props: Props) {
     setAttachMenuOpen(false);
     const allowed = ["text/csv", "application/vnd.ms-excel", "application/pdf", "image/jpeg", "image/png", "image/webp"];
     const readDataUrl = (file: File) => new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("file_read_failed")); reader.onerror = () => reject(new Error("file_read_failed")); reader.readAsDataURL(file); });
+    const imagePending = attachments.filter(item => item.mime.startsWith("image/")).length;
+    const imageAllowance = Math.max(0, photosRemaining - imagePending);
     const picked = Array.from(fileList).slice(0, Math.max(0, 3 - attachments.length));
     const next: PendingAttachment[] = [];
     for (const file of picked) {
       const mime = file.type || (file.name.toLowerCase().endsWith(".csv") ? "text/csv" : file.name.toLowerCase().endsWith(".pdf") ? "application/pdf" : "");
       if (!allowed.includes(mime)) { setError(en ? "Choose a JPG, PNG, WebP image, CSV or PDF." : "فقط تصویر JPG، PNG، WebP یا فایل CSV و PDF انتخاب کن."); continue; }
+      if (mime.startsWith("image/") && next.filter(item => item.mime.startsWith("image/")).length >= imageAllowance) { setPhotoLimitReached(true); continue; }
       if (file.size > 8 * 1024 * 1024) { setError(en ? "Each attachment must be 8 MB or smaller." : "حجم هر پیوست باید حداکثر ۸ مگابایت باشد."); continue; }
       try {
         if (mime === "text/csv" || mime === "application/vnd.ms-excel") {
@@ -1658,7 +1676,6 @@ export default function NovyraAssistantCenter(props: Props) {
       if (action === "copy") void copyMessage(message);
       if (action === "like") setFeedback(message.id, "like");
       if (action === "dislike") setFeedback(message.id, "dislike");
-      if (action === "speak") speakText(message.content, message.id);
       if (action === "share") void shareMessage(message);
     };
     document.addEventListener("click", handleAction);
@@ -1871,14 +1888,27 @@ export default function NovyraAssistantCenter(props: Props) {
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-temporary-close{position:absolute!important;top:14px!important;left:14px!important;width:38px!important;height:38px!important;border:0!important;border-radius:50%!important;background:#343434!important;color:#fff!important;display:grid!important;place-items:center!important}
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-temporary-settings .nva-temporary-done{width:100%!important;min-height:48px!important;margin-top:16px!important;border:0!important;border-radius:14px!important;background:#414141!important;color:#fff!important}
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-speech-player,.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-voice-fullscreen{display:none!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-pro-upgrade-chip{position:absolute!important;left:50%!important;transform:translateX(-50%)!important;background:#1677e8!important;border:0!important;color:#fff!important;border-radius:28px!important;padding:0 24px!important;height:44px!important;min-height:44px!important;font-weight:700!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-empty-state{width:100%!important;max-width:620px!important;margin:auto!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:22px!important;padding:20px 0 120px!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-chat-empty{margin:0!important;color:#fff!important;font-size:18px!important;text-align:center!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-empty-suggestions{display:flex!important;flex-direction:column!important;gap:10px!important;width:100%!important;max-width:360px!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-empty-suggestions button{width:100%!important;min-height:48px!important;border-radius:16px!important;background:#202020!important;color:#f5f5f5!important;border:1px solid #383838!important;text-align:center!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-chat-image-preview{display:block!important;width:min(78vw,340px)!important;max-height:300px!important;overflow:hidden!important;padding:0!important;margin:10px 0!important;border:0!important;border-radius:16px!important;background:#181818!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-chat-image-preview img{display:block!important;width:100%!important;max-height:300px!important;object-fit:contain!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-image-lightbox{position:fixed!important;inset:0!important;z-index:20000!important;background:#000f!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:24px!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-image-lightbox img{max-width:100%!important;max-height:88dvh!important;object-fit:contain!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-image-lightbox button{position:absolute!important;top:24px!important;right:20px!important;width:44px!important;height:44px!important;border-radius:50%!important;background:#292929!important;color:#fff!important;border:0!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-photo-limit{position:fixed!important;z-index:10030!important;left:18px!important;right:18px!important;bottom:calc(82px + env(safe-area-inset-bottom))!important;background:#262626!important;border:1px solid #414141!important;border-radius:18px!important;padding:12px 16px!important;text-align:center!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-photo-limit p{margin:0 0 8px!important;color:#fff!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-photo-limit button{border:0!important;border-radius:12px!important;background:#1677e8!important;color:#fff!important;padding:8px 18px!important}
 `}</style>
       <header className="nva-heading nva-heading-redesign nva-mobile-topbar" dir="rtl">
-        <button type="button" className="nva-menu-trigger nva-round-top-action" onClick={() => { setDrawerOpen(true); setHistoryOpen(false); }} aria-label="تاریخچه گفتگوها" title="تاریخچه"><svg viewBox="0 0 22 18" width="22" height="18" aria-hidden="true" focusable="false"><path d="M2 4H20 M2 14H20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg></button>
+        <button type="button" className="nva-menu-trigger nva-round-top-action" onClick={() => { setDrawerOpen(true); setHistoryOpen(false); }} aria-label="منو" title="منو"><svg viewBox="0 0 22 18" width="22" height="18" aria-hidden="true" focusable="false"><path d="M2 4H20 M2 14H20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg></button>
+        {!visibleMessages.length && !temporaryMode && <button type="button" className="nva-pro-upgrade-chip" onClick={props.onUpgrade}>ارتقا به Pro</button>}
         <span className="nva-header-spacer" aria-hidden="true"/>
         <div className="nva-header-left-actions">
           <button type="button" className="nva-temporary-trigger nva-round-top-action" onClick={toggleTemporaryChat} aria-label="چت موقت" title="چت موقت" aria-pressed={temporaryMode}><MessageCircleDashed size={19}/></button>
-          <button type="button" className="nva-new-chat-trigger nva-round-top-action" onClick={startNewChat} aria-label="گفتگوی جدید" title="گفتگوی جدید"><Pencil size={19}/></button>
-          
+          {visibleMessages.length > 0 && <button type="button" className="nva-new-chat-trigger nva-round-top-action" onClick={startNewChat} aria-label="گفتگوی جدید" title="گفتگوی جدید"><Pencil size={19}/></button>}
         </div>
       </header>
 
@@ -1887,7 +1917,8 @@ export default function NovyraAssistantCenter(props: Props) {
            <section className="nva-chat-panel" aria-label={temporaryMode ? (en ? "Temporary chat" : "چت موقت") : (en ? "Conversation" : "گفتگو")}>
              
              <div className="nva-chat-messages" ref={scrollRef} role="log" aria-live="polite">
-              {visibleMessages.length === 0 && <p className="nva-chat-empty">{temporaryMode ? (en ? "Start a temporary conversation." : "گفتگوی موقت را شروع کن.") : copy.noMessages}</p>}
+              {visibleMessages.length === 0 && !temporaryMode && <div className="nva-empty-state"><p className="nva-chat-empty">برای شروع، پرسشت را برای هما بنویس.</p><div className="nva-empty-suggestions"><button type="button" onClick={() => { setDraft("می‌خواهم یک هزینه جدید ثبت کنم؛ برای ساخت پیش‌نویس اطلاعات لازم را از من بپرس."); textareaRef.current?.focus(); }}>ثبت هزینه جدید</button><button type="button" onClick={() => void sendMessage("موجودی فعلی تک‌تک حساب‌های من را از روی دفتر مالی محاسبه کن. موجودی هر حساب و جمع هر ارز را جداگانه نشان بده؛ انتقال‌ها را بدون دوباره‌شماری اعمال کن.")}>بررسی موجودی حساب‌ها</button><button type="button" onClick={() => photoInputRef.current?.click()}>تحلیل فاکتور با عکس</button></div></div>}
+              {visibleMessages.length === 0 && temporaryMode && <p className="nva-chat-empty">{en ? "Start a temporary conversation." : "گفتگوی موقت را شروع کن."}</p>}
               {visibleMessages.map(message => (
                 <article key={message.id} className={"nva-message " + (message.role === "user" ? "from-user" : "from-assistant")}>
                   <div className="nva-message-body">
@@ -1913,9 +1944,11 @@ export default function NovyraAssistantCenter(props: Props) {
             </div>
           </section>
           {error && <div className="nva-error" role="status"><span>{error}</span></div>}
+      {photoLimitReached && <div className="nva-photo-limit" role="status"><p>سهم روزانه شما تمام شد، فردا تمدید می‌شود.</p><button type="button" onClick={props.onUpgrade}>ارتقا حرفه‌ای</button></div>}
          </>
 
 
+      {enlargedImage && <div className="nva-image-lightbox" role="dialog" aria-modal="true" onClick={() => setEnlargedImage(null)}><button type="button" aria-label="بستن تصویر" onClick={() => setEnlargedImage(null)}><X size={22}/></button><img src={enlargedImage} alt="پیش‌نمایش بزرگ تصویر"/></div>}
       {proSheetOpen && <div className="nva-temporary-settings-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setProSheetOpen(false); }}><section className="nva-temporary-settings nva-pro-sheet" role="dialog" aria-modal="true"><button type="button" onClick={() => setProSheetOpen(false)} aria-label="Close"><X size={18}/></button><span className="nva-temporary-intro-icon"><Sparkles size={30}/></span><h2>Homa Pro</h2><p>{en ? "Advanced financial insights and more detailed assistant responses." : "بینش‌های پیشرفته مالی و پاسخ‌های دقیق‌تر دستیار."}</p><button type="button" className="nva-temporary-done" onClick={() => { setProSheetOpen(false); window.alert(en ? "Pro notifications are not available yet." : "سامانه ثبت درخواست اطلاع‌رسانی هنوز فعال نشده است."); }}>{en ? "Notify me" : "اطلاع بده"}</button><small>{en ? "Payments are not available yet." : "پرداخت هنوز فعال نیست."}</small></section></div>}
       {temporarySettingsOpen && <div className="nva-temporary-settings-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setTemporarySettingsOpen(false); }}><section className="nva-temporary-settings" role="dialog" aria-modal="true" aria-label={en ? "Temporary chat settings" : "تنظیمات چت موقت"}><div className="nva-temporary-settings-handle"/><button type="button" className="nva-temporary-close" onClick={() => setTemporarySettingsOpen(false)} aria-label={en ? "Close" : "بستن"}><X size={18}/></button><h2>{en ? "Temporary chat settings" : "تنظیمات چت موقت"}</h2><label className="nva-temporary-choice"><input type="radio" name="temporary-personalization" checked={temporaryPersonalized} onChange={() => setTemporaryPersonalized(true)}/><span><b>{en ? "Personalized" : "شخصی‌سازی‌شده"}</b><small>{en ? "Homa can use your financial information, preferences and memory." : "هما می‌تواند از اطلاعات مالی شما، ترجیحات و حافظه استفاده کند."}</small></span></label><label className="nva-temporary-choice"><input type="radio" name="temporary-personalization" checked={!temporaryPersonalized} onChange={() => setTemporaryPersonalized(false)}/><span><b>{en ? "Without personalization" : "بدون شخصی‌سازی"}</b><small>{en ? "Homa ignores your memory and account information and gives general answers only." : "هما حافظه و اطلاعات حساب شما را نادیده می‌گیرد و فقط پاسخ عمومی می‌دهد."}</small></span></label><button type="button" className="nva-temporary-done" onClick={() => setTemporarySettingsOpen(false)}>{en ? "Done" : "انجام شد"}</button></section></div>}
       {attachMenuOpen && <>
