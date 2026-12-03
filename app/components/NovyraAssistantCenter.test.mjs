@@ -137,3 +137,10 @@ test("copy success uses a temporary tick and toast", () => {
   assert.match(component, /setLastCopied\(message\.id\); setError\("کپی شد"\)/);
   assert.match(component, /setTimeout\(\(\) => setLastCopied/);
 });
+
+test("assistant drafts support personal income and expense while remaining review-only", () => {
+  assert.match(component, /function normalizeTransactionDraft/);
+  assert.match(component, /\["income", "expense"\]\.includes\(value\.kind\)/);
+  assert.match(component, /message\.draft\.kind === "income"/);
+  assert.match(component, /Nothing has been saved yet/);
+});
