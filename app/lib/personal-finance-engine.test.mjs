@@ -17,7 +17,7 @@ test("extracts bank SMS amount, date, bank and masked card suffix", () => {
   assert.equal(parsed.type, "expense");
   assert.equal(parsed.bankName, "ملت");
   assert.equal(parsed.cardLast4, "1234");
-  assert.equal(parsed.date, "1405-09-12");
+  assert.equal(parsed.date, "2026-12-03");
 });
 
 test("suggests the matching account but does not persist a transaction", () => {
@@ -105,4 +105,9 @@ test("ignores dates when extracting unlabeled SMS and spoken amounts", () => {
   assert.equal(sms?.amount, 1250000);
   const spoken = parseNaturalLanguagePersonalTransaction({text:"در تاریخ 2026/12/02 برای خرید ۳۵۰ هزار تومان هزینه کردم",accountId:"a",asOfDate:"2026-12-03"});
   assert.equal(spoken?.amount, 350000);
+});
+
+test("converts Persian calendar dates to Gregorian ISO ledger dates", () => {
+  const parsed = parseBankSmsDetailed("بانک ملت واریز مبلغ ۱۰۰,۰۰۰ تاریخ ۱۴۰۵/۰۹/۱۲");
+  assert.equal(parsed?.date, "2026-12-03");
 });
