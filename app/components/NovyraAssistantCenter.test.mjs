@@ -244,3 +244,24 @@ test("dictation displays a live waveform while recognition is active", () => {
   assert.match(component, /recognition\.continuous = true/);
   assert.match(component, /recognition\.interimResults = true/);
 });
+
+
+test("temporary personalization choice is isolated from finance summaries and custom instructions", () => {
+  assert.match(component, /if \(temporaryMode && !temporaryPersonalized\) return \[\]/);
+  assert.match(component, /temporaryPersonalized && assistantMemory\.trim\(\)/);
+  assert.match(component, /const hasPersonalizationConsent = temporaryMode \? temporaryPersonalized : financialDataConsent/);
+  assert.match(component, /getFinancialContext\(true\)/);
+});
+
+test("spoken purchase amounts become review-only transaction drafts", () => {
+  assert.match(component, /function buildSpokenTransactionDraft\(prompt: string\)/);
+  assert.match(component, /safeDraft = spokenDraft/);
+  assert.match(component, /پیش‌نویس تراکنش آماده بررسی است/);
+  assert.match(component, /هیچ چیزی بدون تأیید تو ثبت نمی‌شود/);
+});
+
+test("receipt replies render extracted pipe tables as accessible HTML tables", () => {
+  assert.match(component, /function renderAssistantContent\(value: string\)/);
+  assert.match(component, /nva-assistant-result-table/);
+  assert.match(component, /<table className="nva-assistant-result-table">/);
+});
