@@ -54,17 +54,17 @@ function labeledAmount(text: string, labels: string): number | null {
 }
 
 function labeledFinanceReply(text: string, values: number[], currency: string): string | null {
-  const income = labeledAmount(text, "درآمد|فروش|دریافتی");
-  const expense = labeledAmount(text, "هزینه|مخارج|خرج|بهای تمام.?شده");
+  const income = labeledAmount(text, "درآمد|دریافتی|حقوق دریافتی");
+  const expense = labeledAmount(text, "هزینه|مخارج|خرج");
   if (income !== null && expense !== null) {
     const net = income - expense;
     return "خلاصه درآمد و هزینه شخصی:\n"
       + "درآمد ثبت‌شده یا واردشده: " + money(income, currency) + "\n"
       + "هزینه ثبت‌شده یا واردشده: " + money(expense, currency) + "\n"
       + (net >= 0 ? "مازاد جریان این دو رقم: " : "کسری جریان این دو رقم: ") + money(Math.abs(net), currency) + "\n\n"
-      + "این محاسبه فقط بر اساس همین ارقام است و گزارش کامل وضعیت مالی محسوب نمی‌شود.");
+      + "این محاسبه فقط بر اساس همین ارقام است و گزارش کامل وضعیت مالی محسوب نمی‌شود.";
   }
-  if (/سود|زیان|درآمد خالص|حاشیه سود/.test(text) && values.length >= 2) {
+  if (/مازاد|کسری|سود|زیان|درآمد خالص/.test(text) && values.length >= 2) {
     const revenue = income ?? values[0];
     const cost = expense ?? (income !== null ? values[0] : values[1]);
     const net = revenue - cost;
