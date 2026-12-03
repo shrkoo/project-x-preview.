@@ -122,7 +122,8 @@ export function buildOfflineAccountingReply(prompt: string, context: OfflineFina
   const values = numbersIn(question);
   const items = validItems(context.items);
   const totalsAll = totals(items);
-  const periodItems = items.filter(item => (!context.periodStart || !item.date || item.date >= context.periodStart) && (!context.periodEnd || !item.date || item.date <= context.periodEnd));\n  const periodTotals = totals(periodItems);
+  const periodItems = items.filter(item => (!context.periodStart || !item.date || item.date >= context.periodStart) && (!context.periodEnd || !item.date || item.date <= context.periodEnd));
+  const periodTotals = totals(periodItems);
   const accounts = (context.accounts || []).filter(account =>
     account && typeof account.name === "string" && Number.isFinite(Number(account.balance))
   );
