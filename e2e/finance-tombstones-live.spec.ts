@@ -110,7 +110,14 @@ test("LIVE Preview Worker/D1 tombstones survive cross-device sync for 61 seconds
     console.log("LIVE E2E device B initial sync diagnostics:", JSON.stringify({ state, remoteCategories, remoteLedger, requests: secondDiagnostic }));
     throw error;
   }
-  await expect.poll(() => second.evaluate(({ ids }) => JSON.parse(localStorage.getItem("novyra-preferences-v1") || "{}").categories?.includes(ids.category), { ids }), { timeout: 45_000 }).toBe(true);
+  try {
+    await expect.poll(() => second.evaluate(({ ids }) => JSON.parse(localStorage.getItem("novyra-preferences-v1") || "{}").categories?.includes(ids.category), { ids }), { timeout: 45_000 }).toBe(true);
+  } catch (error) {
+    const categoryState = await second.evaluate(() => ({ preferences: localStorage.getItem("novyra-preferences-v1"), collectionKeys: Object.keys(localStorage).filter(key => key.includes("finance-collections") || key.includes("finance-collection")) }));
+    const remoteCategories = await api("/finance/categories?workspaceId=" + encodeURIComponent(workspaceId) + "&includeDeleted=1");
+    console.log("LIVE E2E device B category sync diagnostics:", JSON.stringify({ categoryState, remoteCategories, requests: secondDiagnostic }));
+    throw error;
+  }
 
   // Delete the seeded transaction on device A through the real UI.
   await first.getByRole("button", { name: /مشاهده همه/ }).click();
