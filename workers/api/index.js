@@ -1846,7 +1846,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
    if(path==="/ai/chat" && request.method==="POST") {
     const body=await readBody(request), incoming=Array.isArray(body?.messages)?body.messages.slice(-12):[];
     const rawAttachments=Array.isArray(body?.attachments)?body.attachments.slice(0,3):[];
-    const financialContext=typeof body?.financialContext==="string"?body.financialContext.trim().slice(0,12000):"";
+    const financialContext=typeof body?.financialContext==="string"?body.financialContext.trim().slice(0,22000):"";
     const assistantStyle=["concise","balanced","detailed"].includes(body?.assistantStyle)?body.assistantStyle:"balanced";
     let financeAccountType="personal";
     try {
@@ -1937,6 +1937,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
         ? "For personal finance, help with household income and spending, bank/cash/card/savings/credit accounts, debts, subscriptions, recurring bills, budgets, savings goals, emergency reserves and personal financial decisions. Keep advice grounded in the user's own records."
         : "For business finance, use only the selected business workspace data and its business accounting concepts.",
       "Use only supplied financial context and general accounting knowledge. The context is partial and is not a complete ledger unless explicitly stated. Never invent balances, transactions, customers, products, tax rules, live research or completed actions.",
+      "When totalsByCurrency is present, never add amounts across different currencies. Use historicalMonthlySummary for month-by-month questions and historicalCategorySummary for all-time category questions. State the currency, period, record coverage and whether a figure is an aggregate or based on the recent transaction sample. If a requested date range is not covered by the supplied aggregates or recent records, say that exact records for that range are unavailable and do not estimate an exact total.",
       "Exclude transfers from income and expenses. Explain the period and calculation basis for every financial total. If data is insufficient, say exactly what is missing. Distinguish recorded facts from estimates and scenarios.",
       personalFinanceMode
         ? "Use personalInsights, budgetStatus and savingsGoal as deterministic calculations from the supplied personal ledger. Preserve exact amounts, date ranges, comparison basis and data coverage. Do not treat projected expenses or estimated cash runway as actual balances. Recurring expense candidates are patterns to verify, not confirmed subscriptions. Possible duplicate transactions must be reviewed by the user; never delete or merge them automatically. Unusual expense flags are statistical prompts, not proof of fraud. Use negative credit-account balances as recorded liabilities. Interest rates and minimum debt payments are unknown unless explicitly supplied; never invent them or promise a payoff date. Use savingsGoal to calculate transparent saving scenarios. Never call income minus expenses a bank balance; use only supplied account balances for tracked accounts, and state when account coverage is incomplete."
