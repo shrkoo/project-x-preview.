@@ -221,6 +221,7 @@ function sanitizePersonalFinanceContext(value) {
         averageAmount: Math.max(0, number(item.averageAmount)),
         occurrences: count(item.occurrences),
         cadenceDays: count(item.cadenceDays),
+        cadenceLabel: cleanText(item.cadenceLabel, 16),
         estimatedNextDate: date(item.estimatedNextDate)
       }))
       .filter(item => item.label),
