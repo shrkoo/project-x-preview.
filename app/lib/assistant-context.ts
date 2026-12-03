@@ -13,7 +13,7 @@ export type AssistantTransaction = {
   toAccountId?: string;
   currency?: string;
 };
-export type AssistantAccount = { id?: string; name: string; balance: number; type?: string; currency?: string; openingBalance?: number };
+export type AssistantAccount = { id?: string; name: string; balance: number; type?: string; currency?: string; openingBalance?: number; bankName?: string; last4?: string };
 type AssistantContextInput = {
   accountType: "personal" | "business";
   currency: string;
@@ -81,6 +81,8 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
     .map(item => ({
       ...(typeof item.id === "string" ? { id: item.id.slice(0, 128) } : {}),
       name: item.name.trim().slice(0, 48),
+      bankName: String(item.bankName || "").trim().slice(0, 48),
+      last4: String(item.last4 || "").replace(/[^0-9]/g, "").slice(-4),
       balance: Number.isFinite(Number(item.balance)) ? Number(item.balance) : 0,
       ...(typeof item.type === "string" ? { type: item.type.slice(0, 24) } : {}),
       ...(typeof item.currency === "string" ? { currency: item.currency.slice(0, 12) } : {}),
