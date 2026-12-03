@@ -625,7 +625,7 @@ export default function NovyraAssistantCenter(props: Props) {
     const personalizationPrompt = temporaryPersonalized
       ? "\n\nدستورهای شخصی‌سازی کاربر: " + assistantMemory.trim() + (assistantPersona === "friendly" ? "\nلحن پاسخ دوستانه باشد." : "\nلحن پاسخ حرفه‌ای باشد.")
       : "";
-    const modelPrompt = (deepThinking ? prompt + "\n\nپاسخ را با خلاصه، ریسک‌ها و اقدام بعدی توضیح بده. تعداد تراکنش‌های بررسی‌شده را ذکر کن و فقط محاسبات قابل اتکا را گزارش کن؛ داده ناموجود را حدس نزن و زنجیره تفکر پنهان را افشا نکن." : prompt + "\n\nپاسخ را کوتاه و مستقیم بده؛ فقط نتیجه اصلی را بیان کن.") + personalizationPrompt;
+    const modelPrompt = (deepThinking ? prompt + "\n\nتحلیل عمیق فعال است: تعداد تراکنش‌های بررسی‌شده و مبنای داده را بیان کن؛ مراحل محاسبه قابل بازبینی، مقایسه‌ها، ریسک‌ها و اقدام بعدی را بنویس. ارقام را دوباره با داده‌های موجود تطبیق بده و هیچ داده ناموجودی را حدس نزن. زنجیره تفکر پنهان را افشا نکن." : prompt + "\n\nپاسخ را کوتاه و مستقیم بده؛ فقط نتیجه اصلی را بیان کن.") + personalizationPrompt;
     const requestPromise = apiRequest<{ reply?: string; usageCount?: number }>("/ai/chat", {
       method: "POST",
       body: JSON.stringify({
@@ -701,7 +701,7 @@ export default function NovyraAssistantCenter(props: Props) {
         messages: next.slice(-12).map((message, index, list) => ({ role: message.role, content: index === list.length - 1 ? modelPrompt + (extra ? "\n\nمتن استخراج‌شده از پیوست:\n" + extra : "") : message.content })),
         ...(financialDataConsent ? { financialContext: getFinancialContext() } : {}),
         financialDataConsent,
-        assistantStyle: deepThinking ? "detailed" : assistantStyle,
+        assistantStyle: deepThinking ? "detailed" : "concise",
       }),
       signal: requestController.signal
     } as RequestInit).catch(() => null).finally(() => {
