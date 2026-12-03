@@ -25,6 +25,7 @@ test("personal context calculates recorded totals and excludes transfers from in
   assert.equal(context.totals.currentPeriodExpenses, 250);
   assert.equal(context.totals.currentPeriodNet, 950);
   assert.equal(context.totals.currentPeriodTransferCount, 1);
+  assert.equal(context.totals.previousPeriodTransactionCount, 0);
   assert.equal(context.totals.currentPeriodTransactionCount, 3);
   assert.equal(context.accounts[0].balance, 650);
   assert.equal(context.dataAvailability.bankConnections, false);
