@@ -99,3 +99,10 @@ test("incremental pulse compares only new, updated and removed transactions", ()
   assert.deepEqual(delta.newTransactions.map(item=>item.id), ["b"]);
   assert.deepEqual(delta.updatedTransactions.map(item=>item.id), ["a"]);
 });
+
+test("ignores dates when extracting unlabeled SMS and spoken amounts", () => {
+  const sms = parseBankSmsDetailed("۱۴۰۵/۰۹/۱۲ بانک ملت برداشت ۱,۲۵۰,۰۰۰ ریال کارت ۶۰۳۷-****-****-۱۲۳۴");
+  assert.equal(sms?.amount, 1250000);
+  const spoken = parseNaturalLanguagePersonalTransaction({text:"در تاریخ 2026/12/02 برای خرید ۳۵۰ هزار تومان هزینه کردم",accountId:"a",asOfDate:"2026-12-03"});
+  assert.equal(spoken?.amount, 350000);
+});
