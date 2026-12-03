@@ -31,6 +31,8 @@ test("microphone is inline and uses Persian continuous interim recognition", () 
   assert.match(component, /recognition\.continuous = true/);
   assert.match(component, /setDraft\(toLatinDigits\(\(finalTranscriptRef\.current\+interim\)/);
   assert.match(component, /className=\{isRecording \? "nva-mic is-recording" : "nva-mic"\}/);
+  assert.match(component, /nva-inline-wave/);
+  assert.match(component, /setVoiceSourcePending\(true\)/);
   assert.doesNotMatch(component, /nva-mic-overlay|nva-voice-fullscreen|nva-voice-chat/);
 });
 
@@ -44,6 +46,9 @@ test("receipt image and PDF OCR remain available", () => {
   assert.match(component, /tesseract\.recognize\(file, "fas\+eng"\)/);
   assert.match(component, /pdfjs\.getDocument/);
   assert.match(component, /extractReceiptText\(file, mime\)/);
+  assert.match(component, /nva-receipt-table/);
+  assert.match(component, /missingFields/);
+  assert.match(component, /سطرهای خوانده‌شده/);
   assert.match(component, /nva-ocr-preview/);
 });
 
