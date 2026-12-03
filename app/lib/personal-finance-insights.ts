@@ -115,7 +115,7 @@ export function buildPersonalFinanceInsights(input: InsightInput) {
   for(const item of eligible.filter(item=>item.kind!=="transfer")){
     const title=item.title.toLocaleLowerCase().replace(/\s+/g," ").trim();
     if(!title)continue;
-    const key=[item.date,item.amount,title,item.accountId||item.account].join("|");
+    const key=[item.date,item.amount,title,item.account].join("|");
     const list=duplicateGroups.get(key)||[];list.push(item);duplicateGroups.set(key,list);
   }
   const possibleDuplicates=[...duplicateGroups.values()].filter(list=>list.length>1).map(list=>({date:list[0].date,title:list[0].title,amount:list[0].amount,account:list[0].account||null,occurrences:list.length})).slice(0,5);
