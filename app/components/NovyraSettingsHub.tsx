@@ -49,7 +49,7 @@ export default function NovyraSettingsHub(p:Props){
      if(!validAccounts)throw new Error("Invalid personal accounts");
      const accountById=new Map(data.accounts.map((item:any)=>[item.id,item]));
      const validTransactions=data.transactions.every((item:any)=>{
-      if(!item||typeof item.id!=="string"||!Number.isFinite(Number(item.amount))||Number(item.amount)<=0||!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(item.date||""))||!["manual","sms","voice","photo"].includes(item.source||"manual"))return false;
+      if(!item||typeof item.id!=="string"||!Number.isFinite(Number(item.amount))||Number(item.amount)<=0||!/^\d{4}-\\d{2}-\\d{2}$/.test(String(item.date||""))||!["manual","sms","voice","photo"].includes(item.source||"manual"))return false;
       if(item.kind==="transfer"){
        const from:any=accountById.get(item.fromAccountId),to:any=accountById.get(item.toAccountId);
        return !!from&&!!to&&item.fromAccountId!==item.toAccountId&&from.currency===to.currency&&(!item.currency||item.currency===from.currency);
@@ -57,7 +57,7 @@ export default function NovyraSettingsHub(p:Props){
       const account:any=accountById.get(item.accountId);
       return !!account&&(item.kind==="income"||item.kind==="expense")&&(!item.currency||item.currency===account.currency);
      });
-     const validCommitments=data.commitments.every((item:any)=>item&&typeof item.id==="string"&&typeof item.title==="string"&&Number.isFinite(Number(item.amount))&&Number(item.amount)>0&&/^\\d{4}-\\d{2}-\\d{2}$/.test(String(item.dueDate||""))&&accountById.has(item.accountId)&&["bill","installment","debt","receivable"].includes(item.kind||"bill"));
+     const validCommitments=data.commitments.every((item:any)=>item&&typeof item.id==="string"&&typeof item.title==="string"&&Number.isFinite(Number(item.amount))&&Number(item.amount)>0&&/^\d{4}-\\d{2}-\\d{2}$/.test(String(item.dueDate||""))&&accountById.has(item.accountId)&&["bill","installment","debt","receivable"].includes(item.kind||"bill"));
      if(!validTransactions||!validCommitments)throw new Error("Invalid personal ledger links");
      p.onRestorePersonalAccounts?.(data.accounts);
      p.onRestoreCommitments?.(data.commitments);
