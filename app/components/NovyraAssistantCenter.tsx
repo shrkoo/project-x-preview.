@@ -13,7 +13,7 @@ import { analyzePersonalFinance, buildAnonymousModelContext, type PersonalAccoun
 import { buildOfflineAccountingReply, toLatinDigits } from "../lib/assistant-offline";
 import { profilePreferences, readRegionalPreferences } from "../lib/regional-preferences";
 
-type ExpenseDraft = { kind: "income" | "expense"; title: string; amount: number; date: string; category: string; account?: string; note?: string };
+type ExpenseDraft = { kind: "income" | "expense"; title: string; amount: number; date: string; category: string; account?: string; note?: string; source?: "manual" | "voice" | "photo" };
 type ChatMessage = { id: string; role: "user" | "assistant"; content: string; createdAt: number; draft?: ExpenseDraft };
 type Conversation = { id: string; title: string; updatedAt: number; messages: ChatMessage[]; projectId?: string | null };
 type PendingAttachment = { id: string; name: string; mime: string; size: number; dataUrl: string; text?: string };
@@ -96,7 +96,8 @@ function normalizeTransactionDraft(value: any): ExpenseDraft | undefined {
       Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== date || !category) return undefined;
   const account = typeof value.account === "string" ? value.account.trim().slice(0, 48) : "";
   const note = typeof value.note === "string" ? value.note.trim().slice(0, 300) : "";
-  return { kind: value.kind, title, amount, date, category, ...(account ? { account } : {}), ...(note ? { note } : {}) };
+  const source = ["manual","voice","photo"].includes(value.source) ? value.source as ExpenseDraft["source"] : "manual";
+  return { kind: value.kind, title, amount, date, category, source, ...(account ? { account } : {}), ...(note ? { note } : {}) };
 }
 function normalizeExpenseDraft(value: any): ExpenseDraft | undefined {
   const draft = normalizeTransactionDraft(value);
@@ -811,20 +812,25 @@ export default function NovyraAssistantCenter(props: Props) {
     let safeDraft: ExpenseDraft | undefined;
     let usage: number | null = null;
     try {
-      const result = await financeRequest<{ reply?: string; usageCount?: number; draft?: ExpenseDraft | null }>("/ai/chat", {
-        method: "POST",
-        body: JSON.stringify({
-          ...(sendAttachments.length ? { attachments: sendAttachments.map(({ name, mime, dataUrl, text }) => ({ name, mime, dataUrl, text })) } : {}),
-          messages: next.slice(-12).map(message => ({ role: message.role, content: message.content })),
-          financialContext: getFinancialContext(),
-          assistantStyle,
-        }),
-        signal: requestController.signal
-      } as RequestInit) as { reply?: string; usageCount?: number; draft?: ExpenseDraft | null };
-      reply = stripAssistantEmoji(toLatinDigits(String(result.reply || "").trim()));
-      safeDraft = normalizeTransactionDraft(result.draft);
-      usage = typeof result.usageCount === "number" ? result.usageCount : null;
-    } catch {
+      if (props.accountType === "personal" && !financialDataConsent) {
+        reply = buildOfflineAccountingReply(userPrompt, { items: props.items, accounts: props.accounts, currency: props.currency, periodStart: props.periodStart, periodEnd: props.periodEnd });
+      } else {
+        const inputSource = sendAttachments.some(item => item.mime.startsWith("image/") || item.mime === "application/pdf") ? "photo" : voiceTurnRef.current ? "voice" : "manual";
+        const result = await financeRequest<{ reply?: string; usageCount?: number; draft?: ExpenseDraft | null }>("/ai/chat", {
+          method: "POST",
+          body: JSON.stringify({
+            ...(sendAttachments.length ? { attachments: sendAttachments.map(({ name, mime, dataUrl, text }) => ({ name, mime, dataUrl, text })) } : {}),
+            messages: next.slice(-12).map(message => ({ role: message.role, content: message.content })),
+            financialContext: getFinancialContext(),
+            inputSource,
+            assistantStyle,
+          }),
+          signal: requestController.signal
+        } as RequestInit) as { reply?: string; usageCount?: number; draft?: ExpenseDraft | null };
+        reply = stripAssistantEmoji(toLatinDigits(String(result.reply || "").trim()));
+        safeDraft = normalizeTransactionDraft(result.draft);
+        usage = typeof result.usageCount === "number" ? result.usageCount : null;
+      }    } catch {
       if (manualAbortRef.current) { setTypingVisible(false); setSending(false); setError(""); return; }
       const extra = sendAttachments.map(item => item.text || "").filter(Boolean).join("\n");
       reply = buildOfflineAccountingReply(userPrompt + (extra ? "\n" + extra : ""), { items: props.items, accounts: props.accounts, currency: props.currency, periodStart: props.periodStart, periodEnd: props.periodEnd });
@@ -1469,7 +1475,7 @@ export default function NovyraAssistantCenter(props: Props) {
       ) : (
         microphoneAvailable ? <button type="button" className="nva-voice-chat" onClick={() => { setVoiceMode(true); voiceTurnRef.current = true; voiceTranscriptRef.current = ""; void startDictation(); }} disabled={isRecording} aria-label={en ? "Voice conversation" : "گفتگوی صوتی"} title={en ? "Voice conversation" : "گفتگوی صوتی"}><Phone size={19}/></button> : null
       )}
-      {!temporaryMode && props.accountType === "personal" && <label className="nva-finance-consent" style={{display:"flex",alignItems:"center",gap:8,width:"100%",padding:"5px 8px",fontSize:11,lineHeight:1.6,color:"#a8a8a8",direction:props.direction}}>
+      {!temporaryMode && props.accountType === "personal" && <label className="nva-finance-consent" style={{display:"flex",alignItems:"center",gap:8,width:"100%",gridColumn:"1 / -1",padding:"5px 8px",fontSize:11,lineHeight:1.6,color:"#a8a8a8",direction:props.direction}}>
         <input type="checkbox" checked={financialDataConsent} onChange={event => updateFinancialDataConsent(event.target.checked)} style={{accentColor:"#2F7BFF",width:15,height:15,flex:"0 0 auto"}}/>
         <span>{en ? "Allow anonymized personal-finance summaries to be shared with the AI for analysis" : "اجازه ارسال خلاصه ناشناس مالی شخصی به هوش مصنوعی برای تحلیل"}</span>
       </label>}
