@@ -125,7 +125,7 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
     remaining: Math.max(0, savingsTarget - savedForGoal),
     progressPercent: Math.min(100, Math.round(savedForGoal / savingsTarget * 1000) / 10)
   } : null;
-  const maxTransactions = Math.max(1, Math.min(80, Math.floor(input.maxTransactions || 60)));
+  const maxTransactions = Math.max(1, Math.min(30, Math.floor(input.maxTransactions || 20)));
   const recentTransactions = cleanItems.slice(0, maxTransactions).map((item, index) => ({
     reference: "transaction-" + (index + 1),
     date: item.date,
