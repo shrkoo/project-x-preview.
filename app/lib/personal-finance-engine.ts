@@ -1,0 +1,256 @@
+export type PersonalFinanceSource = "manual" | "sms" | "voice" | "photo";
+export type PersonalLedgerAccount = {
+  id: string;
+  name: string;
+  bankName?: string;
+  openingBalance: number;
+  createdAt: string;
+  currency?: string;
+  openingDate?: string;
+  type?: "bank" | "cash" | "card" | "credit" | "savings" | "wallet" | "other";
+  last4?: string;
+};
+export type PersonalLedgerTransaction = {
+  id: string;
+  accountId: string;
+  type: "income" | "expense";
+  amount: number;
+  category: string;
+  date: string;
+  desc?: string;
+  source: PersonalFinanceSource;
+  currency?: string;
+  fingerprint?: string;
+};
+export type PersonalCommitment = {
+  id: string;
+  title: string;
+  amount: number;
+  dueDate: string;
+  kind: "bill" | "installment" | "debt" | "receivable" | "subscription";
+  status: "open" | "paid";
+  accountId?: string;
+};
+export type BankSmsExtraction = {
+  amount: number | null;
+  date: string | null;
+  bankName: string | null;
+  cardLast4: string | null;
+  type: "income" | "expense" | null;
+  normalizedText: string;
+  fingerprint: string;
+};
+export type BankSmsAccountMatch = { accountId: string; accountName: string; confidence: "high" | "medium"; reason: "card_last4" | "bank_name" };
+
+const PERSIAN_DIGITS = "۰۱۲۳۴۵۶۷۸۹";
+const ARABIC_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+export function toLatinDigits(value: unknown): string {
+  return String(value ?? "").replace(/[۰-۹٠-٩]/g, digit => {
+    const p = PERSIAN_DIGITS.indexOf(digit);
+    return String(p >= 0 ? p : ARABIC_DIGITS.indexOf(digit));
+  });
+}
+const clean = (value: string) => toLatinDigits(value).normalize("NFKC").replace(/[\u200c\u200f\u202a-\u202e]/g, "");
+const validDate = (value: string) => {
+  const m = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/.exec(value);
+  if (!m) return false;
+  const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+  const date = new Date(Date.UTC(y, mo - 1, d));
+  return date.getUTCFullYear() === y && date.getUTCMonth() === mo - 1 && date.getUTCDate() === d;
+};
+const dateFrom = (text: string): string | null => {
+  const match = text.match(/(?:^|\D)(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:\D|$)/);
+  if (!match) return null;
+  const candidate = `${match[1]}-${match[2].padStart(2, "0")}-${match[3].padStart(2, "0")}`;
+  return validDate(candidate) ? candidate : null;
+};
+const BANKS: Array<[string, string[]]> = [
+  ["ملت", ["بانک ملت", "ملت", "mellat"]], ["ملی", ["بانک ملی", "ملی", "melli", "bank melli"]],
+  ["صادرات", ["بانک صادرات", "صادرات", "saderat"]], ["تجارت", ["بانک تجارت", "تجارت", "tejarat"]],
+  ["سامان", ["بانک سامان", "سامان", "saman"]], ["پاسارگاد", ["بانک پاسارگاد", "پاسارگاد", "pasargad"]],
+  ["پارسیان", ["بانک پارسیان", "پارسیان", "parsian"]], ["کشاورزی", ["بانک کشاورزی", "کشاورزی", "keshavarzi"]],
+  ["رفاه", ["بانک رفاه", "رفاه", "refah"]], ["آینده", ["بانک آینده", "آینده", "ayandeh"]],
+  ["شهر", ["بانک شهر", "شهر", "shahr"]], ["سپه", ["بانک سپه", "سپه", "sepah"]],
+  ["مسکن", ["بانک مسکن", "مسکن", "maskan"]], ["اقتصاد نوین", ["اقتصاد نوین", "eghtesad novin"]],
+  ["بلوبانک", ["بلوبانک", "blu bank"]], ["رسالت", ["بانک رسالت", "رسالت", "resalat"]],
+  ["سینا", ["بانک سینا", "سینا", "sina"]], ["دی", ["بانک دی", "bank day"]]
+];
+const normalizeToken = (value: string) => clean(value).toLocaleLowerCase().replace(/[\s‌_-]+/g, "");
+function amountFrom(text: string): number | null {
+  const labelled = text.match(/(?:مبلغ|به مبلغ|amount|amt)\s*[:：=]?\s*([0-9][0-9,٬،.\s]*)/i);
+  const candidates = labelled ? [labelled[1]] : [...text.matchAll(/(?:^|\D)([0-9][0-9,٬،.]{2,})(?:\D|$)/g)].map(m => m[1]);
+  const values = candidates.map(raw => Number(raw.replace(/[\s,٬،.]/g, ""))).filter(n => Number.isSafeInteger(n) && n > 0 && n <= Number.MAX_SAFE_INTEGER);
+  return values.length ? values[0] : null;
+}
+export function parseBankSmsDetailed(raw: string): BankSmsExtraction | null {
+  const normalizedText = clean(raw).replace(/[،٬]/g, ",");
+  if (!normalizedText.trim()) return null;
+  const income = /(واریز|دریافت|وصول|بستانکار|واریز به|deposit|credited|received|credit)/i.test(normalizedText);
+  const expense = /(برداشت|خرید|پرداخت|انتقال|بدهکار|کسر|withdraw|debit|purchase|payment)/i.test(normalizedText);
+  const type = income === expense ? null : income ? "income" : "expense";
+  const amount = amountFrom(normalizedText);
+  const date = dateFrom(normalizedText);
+  const bank = BANKS.find(([, aliases]) => aliases.some(alias => normalizeToken(normalizedText).includes(normalizeToken(alias))));
+  const cardMatch = normalizedText.match(/(?:\*{2,}|x{2,}|کارت|card)?\s*(?:[0-9]{4}[\s-]?){2,3}([0-9]{4})\b/i)
+    || normalizedText.match(/(?:کارت|card)\s*[:：]?\s*\*+([0-9]{4})/i);
+  const cardLast4 = cardMatch?.[1] || null;
+  const fingerprint = [type || "unknown", amount ?? "", date || "", bank?.[0] || "", cardLast4 || "", normalizeToken(normalizedText).slice(0, 180)].join("|");
+  return { amount, date, bankName: bank?.[0] || null, cardLast4, type, normalizedText, fingerprint };
+}
+export function matchBankSmsAccount(parsed: BankSmsExtraction, accounts: PersonalLedgerAccount[]): BankSmsAccountMatch | null {
+  if (parsed.cardLast4) {
+    const match = accounts.find(account => String(account.last4 || "").replace(/\D/g, "").slice(-4) === parsed.cardLast4);
+    if (match) return { accountId: match.id, accountName: match.name, confidence: "high", reason: "card_last4" };
+  }
+  if (parsed.bankName) {
+    const match = accounts.find(account => normalizeToken(account.bankName || account.name).includes(normalizeToken(parsed.bankName!)) || normalizeToken(parsed.bankName!).includes(normalizeToken(account.bankName || account.name)));
+    if (match) return { accountId: match.id, accountName: match.name, confidence: "medium", reason: "bank_name" };
+  }
+  return null;
+}
+export function isDuplicatePersonalTransaction(candidate: Pick<PersonalLedgerTransaction, "accountId" | "type" | "amount" | "date" | "category" | "desc">, existing: PersonalLedgerTransaction[]): boolean {
+  const title = normalizeToken(candidate.desc || candidate.category);
+  return existing.some(item => item.accountId === candidate.accountId && item.type === candidate.type && item.amount === candidate.amount && item.date === candidate.date && normalizeToken(item.desc || item.category) === title);
+}
+export function calculatePersonalAccountBalances(accounts: PersonalLedgerAccount[], transactions: PersonalLedgerTransaction[]): Record<string, number> {
+  const balances: Record<string, number> = {};
+  for (const account of accounts) {
+    let balance = Number.isFinite(account.openingBalance) ? account.openingBalance : 0;
+    for (const tx of transactions) {
+      if (tx.accountId !== account.id || (account.currency && tx.currency && tx.currency !== account.currency)) continue;
+      if (!Number.isFinite(tx.amount) || tx.amount <= 0) continue;
+      if (tx.type === "income") balance += tx.amount;
+      else balance -= tx.amount;
+    }
+    balances[account.id] = Math.round((balance + Number.EPSILON) * 100) / 100;
+  }
+  return balances;
+}
+const DAY = 86_400_000;
+const parseIsoDate = (value: string) => {
+  if (!validDate(value)) return null;
+  const [y, m, d] = value.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d, 12));
+};
+const dayKey = (date: Date) => date.toISOString().slice(0, 10);
+const median = (values: number[]) => {
+  const sorted = [...values].filter(Number.isFinite).sort((a, b) => a - b);
+  if (!sorted.length) return 0;
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+};
+export function classifyPersonalCategory(title: string, kind: "income" | "expense"): string {
+  const value = normalizeToken(title);
+  const rules: Array<[RegExp, string]> = kind === "income"
+    ? [[/salary|حقوق|دستمزد|payroll/, "حقوق"], [/rent|اجاره.*دریافت|کرایه.*دریافت/, "اجاره دریافتی"], [/interest|سودبانکی|بهره/, "سود بانکی"], [/refund|بازگشت|استرداد/, "بازپرداخت"]]
+    : [[/food|restaurant|cafe|grocery|سوپر|خوار|رستوران|کافه|نانوایی/, "خوراک"], [/taxi|uber|snapp|تاکسی|بنزین|سوخت|مترو|اتوبوس/, "حمل‌ونقل"], [/rent|اجاره|مسکن/, "خانه"], [/doctor|pharmacy|دارو|درمان|پزشک|بیمارستان/, "سلامت"], [/internet|mobile|شارژ|قبض|آب|برق|گاز/, "قبض"], [/school|university|آموزش|مدرسه|دانشگاه/, "آموزش"], [/subscription|اشتراک|netflix|spotify|سرویس ماهانه/, "اشتراک"], [/installment|قسط|وام/, "قسط"], [/shopping|خرید|پوشاک|لباس/, "خرید"]];
+  return rules.find(([pattern]) => pattern.test(value))?.[1] || "سایر";
+}
+export type PersonalFinanceAnalysisInput = {
+  accounts: PersonalLedgerAccount[];
+  transactions: PersonalLedgerTransaction[];
+  commitments?: PersonalCommitment[];
+  asOfDate: string;
+  periodStart: string;
+  periodEnd: string;
+  savingsGoal?: { target: number; saved: number; dueDate?: string } | null;
+  lowBalanceThreshold?: number;
+};
+export function analyzePersonalFinance(input: PersonalFinanceAnalysisInput) {
+  const asOf = parseIsoDate(input.asOfDate);
+  const start = parseIsoDate(input.periodStart);
+  const end = parseIsoDate(input.periodEnd);
+  const validTransactions = input.transactions.filter(tx => parseIsoDate(tx.date) && Number.isFinite(tx.amount) && tx.amount > 0 && input.accounts.some(account => account.id === tx.accountId));
+  const current = validTransactions.filter(tx => tx.date >= input.periodStart && tx.date <= input.asOfDate);
+  const todayExpense = current.filter(tx => tx.date === input.asOfDate && tx.type === "expense").reduce((sum, tx) => sum + tx.amount, 0);
+  const priorDaily = current.filter(tx => tx.date < input.asOfDate && tx.type === "expense");
+  const dailyTotals = new Map<string, number>();
+  for (const tx of priorDaily) dailyTotals.set(tx.date, (dailyTotals.get(tx.date) || 0) + tx.amount);
+  const priorAverage = dailyTotals.size ? [...dailyTotals.values()].reduce((a, b) => a + b, 0) / dailyTotals.size : null;
+  const balances = calculatePersonalAccountBalances(input.accounts, validTransactions);
+  const income = current.filter(tx => tx.type === "income").reduce((sum, tx) => sum + tx.amount, 0);
+  const expenses = current.filter(tx => tx.type === "expense").reduce((sum, tx) => sum + tx.amount, 0);
+  const categoryTotals = new Map<string, number>();
+  for (const tx of current.filter(tx => tx.type === "expense")) categoryTotals.set(tx.category, (categoryTotals.get(tx.category) || 0) + tx.amount);
+  const topCategory = [...categoryTotals.entries()].sort((a, b) => b[1] - a[1])[0] || null;
+  const unusualExpenses = current.filter(tx => tx.type === "expense").flatMap(tx => {
+    const baseline = median(current.filter(other => other.type === "expense" && other.category === tx.category && other.id !== tx.id).map(other => other.amount));
+    return baseline > 0 && tx.amount >= baseline * 3 ? [{ transactionId: tx.id, amount: tx.amount, category: tx.category, baseline, multiple: Math.round(tx.amount / baseline * 10) / 10 }] : [];
+  });
+  const commitments = (input.commitments || []).filter(item => item.status === "open" && item.dueDate >= input.asOfDate && item.dueDate <= input.periodEnd);
+  const upcoming = commitments.filter(item => item.dueDate <= dayKey(new Date((asOf?.getTime() || Date.now()) + 7 * DAY)));
+  const totalBalanceByAccount = input.accounts.map(account => ({ accountId: account.id, name: account.name, balance: balances[account.id] || 0, currency: account.currency || "" }));
+  const incomeByTitle = new Map<string, PersonalLedgerTransaction[]>();
+  const expenseByTitle = new Map<string, PersonalLedgerTransaction[]>();
+  for (const tx of validTransactions) {
+    const map = tx.type === "income" ? incomeByTitle : expenseByTitle;
+    const key = normalizeToken(tx.desc || tx.category);
+    if (key) { const list = map.get(key) || []; list.push(tx); map.set(key, list); }
+  }
+  const recurring = (map: Map<string, PersonalLedgerTransaction[]>) => [...map.values()].flatMap(list => {
+    if (list.length < 3) return [];
+    const sorted = [...list].sort((a, b) => a.date.localeCompare(b.date));
+    const gaps = sorted.slice(1).map((item, index) => (parseIsoDate(item.date)!.getTime() - parseIsoDate(sorted[index].date)!.getTime()) / DAY);
+    const typical = median(gaps);
+    if (typical < 6 || typical > 40) return [];
+    return [{ transactionIds: sorted.map(item => item.id), title: sorted[0].desc || sorted[0].category, typicalDays: Math.round(typical), typicalAmount: median(sorted.map(item => item.amount)), estimatedMonthly: Math.round(median(sorted.map(item => item.amount)) * 30 / typical) }];
+  });
+  const recurringIncome = recurring(incomeByTitle);
+  const fixedExpenses = recurring(expenseByTitle);
+  const duplicateIds = new Set<string>();
+  for (let i = 0; i < validTransactions.length; i++) for (let j = i + 1; j < validTransactions.length; j++) {
+    const a = validTransactions[i], b = validTransactions[j];
+    if (a.accountId === b.accountId && a.type === b.type && a.date === b.date && a.amount === b.amount && normalizeToken(a.desc || a.category) === normalizeToken(b.desc || b.category)) duplicateIds.add(b.id);
+  }
+  const duplicateTransactions = validTransactions.filter(tx => duplicateIds.has(tx.id)).map(tx => ({ transactionId: tx.id, amount: tx.amount, date: tx.date, accountId: tx.accountId }));
+  const daysElapsed = asOf && start ? Math.max(1, Math.floor((asOf.getTime() - start.getTime()) / DAY) + 1) : 0;
+  const daysRemaining = asOf && end ? Math.max(0, Math.floor((end.getTime() - asOf.getTime()) / DAY)) : 0;
+  const dailyAverage = daysElapsed ? expenses / daysElapsed : null;
+  const forecastExpenses = dailyAverage === null ? null : Math.round((expenses + dailyAverage * daysRemaining) * 100) / 100;
+  const expectedIncome = recurringIncome.reduce((sum, item) => sum + item.estimatedMonthly, 0);
+  const forecastBalance = forecastExpenses === null ? null : Object.values(balances).reduce((sum, value) => sum + value, 0) + expectedIncome - Math.max(0, forecastExpenses - expenses) - commitments.reduce((sum, item) => sum + item.amount, 0);
+  const lowBalanceThreshold = Math.max(0, Number(input.lowBalanceThreshold) || 0);
+  const lowBalanceAlerts = totalBalanceByAccount.filter(account => account.balance < lowBalanceThreshold && lowBalanceThreshold > 0).map(account => ({ ...account, threshold: lowBalanceThreshold }));
+  const savingsCapacity = Math.max(0, income - expenses);
+  const goal = input.savingsGoal && input.savingsGoal.target > 0 ? { ...input.savingsGoal, progressPercent: Math.min(100, Math.round(input.savingsGoal.saved / input.savingsGoal.target * 1000) / 10), remaining: Math.max(0, input.savingsGoal.target - input.savingsGoal.saved) } : null;
+  return {
+    coverage: { transactionCount: validTransactions.length, accountCount: input.accounts.length, hasCurrentData: current.length > 0 },
+    today: { expense: todayExpense, previousActiveDayAverage: priorAverage, versusAverage: priorAverage === null ? null : todayExpense - priorAverage },
+    period: { income, expenses, net: income - expenses, topCategory },
+    accounts: totalBalanceByAccount,
+    upcomingCommitments: upcoming.map(item => ({ id: item.id, title: item.title, amount: item.amount, dueDate: item.dueDate, kind: item.kind, accountId: item.accountId || null })),
+    unusualExpenses,
+    recurringIncome,
+    fixedExpenses,
+    duplicateTransactions,
+    forecast: { projectedPeriodExpenses: forecastExpenses, estimatedEndingBalance: forecastBalance, daysRemaining, estimated: true },
+    lowBalanceAlerts,
+    savingsCapacity,
+    goal
+  };
+}
+export const PERSONAL_FINANCE_FEATURES = {
+  automaticCategories: true,
+  unusualExpenseDetection: true,
+  monthOverMonthComparison: true,
+  topSpendingCategory: true,
+  recurringIncomeDetection: true,
+  fixedExpenseDetection: true,
+  monthEndBalanceForecast: true,
+  remainingExpenseEstimate: true,
+  lowBalanceAlerts: true,
+  savingsCapacity: true,
+  savingsGoalProgress: true,
+  duplicatePaymentDetection: true,
+  billInstallmentDebtReminders: true,
+  suspiciousWithdrawalReview: true,
+  savingsCoach: true,
+  voiceEntry: true,
+  receiptOcr: true
+} as const;
+export const PERSONAL_FINANCE_PREMIUM = {
+  deepAnalysis: true,
+  forecasts: true,
+  personalReports: true,
+  advancedVoice: true
+} as const;
