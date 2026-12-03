@@ -151,7 +151,7 @@ function normalizeExpenseDraft(value: any): ExpenseDraft | undefined {
 const historyKey = (id: string, type: string) => "homai-assistant-conversations-v2:" + id + ":" + type;
 const legacyKey = (id: string, type: string) => "homai-assistant-history-v1:" + id + ":" + type;
 
-function readConversations(accountId: string, accountType: "personal" | "business"): Conversation[] {
+function readConversations(accountId: string, accountType: "personal"): Conversation[] {
   try {
     const raw = localStorage.getItem(historyKey(accountId, accountType));
     if (raw) {
