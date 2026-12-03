@@ -9,6 +9,7 @@ on:
       - fix/persistent-login-and-device-unlock
       - fix/homa-mobile-ux-root-causes
       - fix/homa-finance-ux-deep
+      - work/homa-ai-independent-site
   workflow_dispatch:
 
 permissions:
