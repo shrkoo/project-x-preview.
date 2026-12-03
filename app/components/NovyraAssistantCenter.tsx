@@ -1136,7 +1136,7 @@ export default function NovyraAssistantCenter(props: Props) {
           speechSessionRef.current += 1;
           speech.cancel();
           setSpeakingMessageId(null);
-          setError("پخش صدا در این دستگاه با خطا روبه‌رو شد.");
+          void playServerSpeech(text, messageId);
         };
         speech.speak(utterance);
       };
@@ -1148,7 +1148,7 @@ export default function NovyraAssistantCenter(props: Props) {
         speechSessionRef.current += 1;
         speech.cancel();
         setSpeakingMessageId(null);
-        setError("پخش صدا در این دستگاه با خطا روبه‌رو شد.");
+        void playServerSpeech(text, messageId);
       }
     });
   }
