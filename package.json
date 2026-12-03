@@ -23,7 +23,7 @@
     "test:personal-finance": "node --experimental-strip-types --test app/lib/personal-finance.test.mjs",
     "test:finance-sync": "node --experimental-strip-types --test app/lib/finance-sync.test.mjs app/lib/finance-collections-sync.test.mjs",
     "test:amount-words": "node --experimental-strip-types --test app/lib/amount-to-persian-words.test.ts",
-    "test:assistant": "node --experimental-strip-types --test app/lib/assistant-context.test.mjs app/lib/assistant-offline.test.ts && node --test app/components/NovyraAssistantCenter.test.mjs"
+    "test:assistant": "node --experimental-strip-types --test app/lib/assistant-context.test.mjs app/lib/assistant-offline.test.ts app/lib/personal-finance-insights.test.mjs && node --test app/components/NovyraAssistantCenter.test.mjs"
   },
   "dependencies": {
     "next": "15.5.28",
