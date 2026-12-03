@@ -459,12 +459,24 @@ export function buildAnonymousModelContext(input: {
     expenses:Math.round(item.expenses*100)/100,net:Math.round((item.income-item.expenses)*100)/100,
     transactionCount:item.transactionCount
   }));
-  const historicalCategorySummary = [...categories.values()].sort((a,b)=>b.amount-a.amount).slice(0,30).map(item=>({
-    currency:item.currency,category:item.category,amount:Math.round(item.amount*100)/100,count:item.count
-  }));
-  const largestExpenses = records.filter(item=>item.type==="expense").sort((a,b)=>amount(b.amount)-amount(a.amount)).slice(0,10).map(item=>({
-    currency:item.currency,date:item.date,amount:amount(item.amount),category:String(item.category||"Other").slice(0,40)
-  }));
+  const categoriesByCurrency = new Map<string,typeof categories extends Map<string,infer V>?V[]:never>();
+  for (const item of categories.values()) {
+    const group = categoriesByCurrency.get(item.currency) || [];
+    group.push(item);
+    categoriesByCurrency.set(item.currency,group);
+  }
+  const historicalCategorySummary = [...categoriesByCurrency.entries()].flatMap(([currency,items])=>items.sort((a,b)=>b.amount-a.amount).slice(0,10).map(item=>({
+    currency,category:item.category,amount:Math.round(item.amount*100)/100,count:item.count
+  })));
+  const expensesByCurrency = new Map<string,PersonalTransactionRecord[]>();
+  for (const item of records.filter(record=>record.type==="expense")) {
+    const group = expensesByCurrency.get(item.currency) || [];
+    group.push(item);
+    expensesByCurrency.set(item.currency,group);
+  }
+  const largestExpenses = [...expensesByCurrency.entries()].flatMap(([currency,items])=>items.sort((a,b)=>amount(b.amount)-amount(a.amount)).slice(0,10).map(item=>({
+    currency,date:item.date,amount:amount(item.amount),category:String(item.category||"Other").slice(0,40)
+  })));
   const currentPeriodTotalsByCurrency = {
     [input.currency]:{
       income:input.analysis.currentMonth.income,
