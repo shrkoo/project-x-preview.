@@ -162,7 +162,7 @@ function sanitizePersonalFinanceContext(value) {
     "previousPeriodIncome", "previousPeriodExpenses", "previousPeriodNet",
     "previousPeriodTransactionCount", "currentPeriodTransferCount",
     "transactionCount", "currentPeriodTransactionCount"
-  ]) totals[key] = number(totalsSource[key]);
+  ]) totals[key] = key.endsWith("Count") ? count(totalsSource[key]) : key.endsWith("Net") ? number(totalsSource[key]) : Math.max(0, number(totalsSource[key]));
   const periodSource = source.period && typeof source.period === "object" ? source.period : {};
   const currentSource = periodSource.current && typeof periodSource.current === "object" ? periodSource.current : {};
   const previousSource = periodSource.previousComparable && typeof periodSource.previousComparable === "object" ? periodSource.previousComparable : {};
