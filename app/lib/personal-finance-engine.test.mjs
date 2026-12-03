@@ -139,3 +139,16 @@ test("transfers change each account balance without entering income or expense t
   assert.equal(result.accounts[0].balance,700);
   assert.equal(result.accounts[1].balance,400);
 });
+
+test("flags unusually large withdrawals as review prompts, not fraud findings", () => {
+  const accounts=[{id:"a",name:"Bank",openingBalance:2000,createdAt:"2026-01-01",currency:"IRR"}];
+  const transactions=[
+    {id:"1",accountId:"a",type:"expense",amount:100,category:"خوراک",date:"2026-12-01",desc:"ناهار",source:"manual",currency:"IRR"},
+    {id:"2",accountId:"a",type:"expense",amount:100,category:"خوراک",date:"2026-12-01",desc:"شام",source:"manual",currency:"IRR"},
+    {id:"3",accountId:"a",type:"expense",amount:100,category:"خوراک",date:"2026-12-02",desc:"صبحانه",source:"manual",currency:"IRR"},
+    {id:"4",accountId:"a",type:"expense",amount:500,category:"برداشت",date:"2026-12-03",desc:"برداشت ATM",source:"sms",currency:"IRR"}
+  ];
+  const result=analyzePersonalFinance({accounts,transactions,asOfDate:"2026-12-03",periodStart:"2026-12-01",periodEnd:"2026-12-31",currency:"IRR"});
+  assert.equal(result.suspiciousWithdrawals.length,1);
+  assert.equal(result.suspiciousWithdrawals[0].transactionId,"4");
+});
