@@ -54,10 +54,12 @@ export function buildPersonalFinanceInsights(input: InsightInput) {
     const date = parseDate(item?.date);
     const amount = amountOf(item?.amount);
     if (!date || !amount || !["income","expense","transfer"].includes(item.kind)) return [];
-    return [{ date: item.date, kind: item.kind, amount, title: String(item.title||"").trim().slice(0,80), category: String(item.category||"سایر").trim().slice(0,48)||"سایر", account: String(item.account||"").trim().slice(0,48) }];
+    return [{ date: item.date, kind: item.kind, amount, currency: String(item.currency || input.currency || "UNKNOWN").slice(0,12), title: String(item.title||"").trim().slice(0,80), category: String(item.category||"Other").trim().slice(0,48)||"Other", account: String(item.account||"").trim().slice(0,48) }];
   });
   const eligible = validItems.filter(item => !asOf || item.date <= input.asOfDate);
-  const periodItems = start && end ? eligible.filter(item => item.date >= input.periodStart && item.date <= input.periodEnd) : [];
+  const selectedCurrency = String(input.currency || "").slice(0,12);
+  const currencyItems = eligible.filter(item => !selectedCurrency || item.currency === selectedCurrency);
+  const periodItems = start && end ? currencyItems.filter(item => item.date >= input.periodStart && item.date <= input.periodEnd) : [];
   const expenses = periodItems.filter(item=>item.kind==="expense" && !["transfer","انتقال"].includes(item.category.toLowerCase()));
   const income = periodItems.filter(item=>item.kind==="income" && !["transfer","انتقال"].includes(item.category.toLowerCase()));
   const totalExpense = expenses.reduce((sum,item)=>sum+item.amount,0);
@@ -66,14 +68,14 @@ export function buildPersonalFinanceInsights(input: InsightInput) {
   for (const item of expenses) byCategory.set(item.category,(byCategory.get(item.category)||0)+item.amount);
   const categoryBreakdown = [...byCategory.entries()].map(([category,amount])=>({category,amount,sharePercent:totalExpense>0?Math.round(amount/totalExpense*1000)/10:0})).sort((a,b)=>b.amount-a.amount).slice(0,8);
   const comparable = start && end && asOf ? previousComparableRange(start,end,asOf) : null;
-  const previousExpenses = comparable ? eligible.filter(item=>item.kind==="expense" && item.date>=comparable.start && item.date<=comparable.end && !["transfer","انتقال"].includes(item.category.toLowerCase())) : [];
+  const previousExpenses = comparable ? currencyItems.filter(item=>item.kind==="expense" && item.date>=comparable.start && item.date<=comparable.end && !["transfer","انتقال"].includes(item.category.toLowerCase())) : [];
   const previousTotal = previousExpenses.reduce((sum,item)=>sum+item.amount,0);
   const currentComparableEnd = comparable && asOf ? dateKey(new Date(Math.min(end?.getTime()||asOf.getTime(),asOf.getTime()))) : input.periodEnd;
   const currentComparable = start ? expenses.filter(item=>item.date>=input.periodStart && item.date<=currentComparableEnd) : [];
   const currentComparableTotal = currentComparable.reduce((sum,item)=>sum+item.amount,0);
   const changePercent = previousTotal>0 ? Math.round((currentComparableTotal-previousTotal)/previousTotal*1000)/10 : null;
   const recentWindowStart = asOf ? dateKey(new Date(asOf.getTime()-120*DAY)) : "0000-01-01";
-  const recentExpenses = eligible.filter(item=>item.kind==="expense" && item.date>=recentWindowStart);
+  const recentExpenses = currencyItems.filter(item=>item.kind==="expense" && item.date>=recentWindowStart);
   const groups = new Map<string,typeof recentExpenses>();
   for (const item of recentExpenses) {
     const normalizedTitle=item.title.toLocaleLowerCase().replace(/\s+/g," ").trim();
@@ -112,7 +114,7 @@ export function buildPersonalFinanceInsights(input: InsightInput) {
   const projectedPeriodExpense=averageDailyExpense===null?null:Math.round(currentComparableTotal+averageDailyExpense*daysRemaining);
   const savingsRate=totalIncome>0?Math.round((totalIncome-totalExpense)/totalIncome*1000)/10:null;
   const duplicateGroups=new Map<string,typeof eligible>();
-  for(const item of eligible.filter(item=>item.kind!=="transfer")){
+  for(const item of currencyItems.filter(item=>item.kind!=="transfer")){
     const title=item.title.toLocaleLowerCase().replace(/\s+/g," ").trim();
     if(!title)continue;
     const key=[item.date,item.amount,title,item.account].join("|");
@@ -121,7 +123,7 @@ export function buildPersonalFinanceInsights(input: InsightInput) {
   const possibleDuplicates=[...duplicateGroups.values()].filter(list=>list.length>1).map(list=>({date:list[0].date,title:list[0].title,amount:list[0].amount,account:list[0].account||null,occurrences:list.length})).slice(0,5);
   const estimatedRunwayDays=averageDailyExpense&&averageDailyExpense>0&&liquidAvailableBalance!==null&&liquidAvailableBalance>0?Math.floor(liquidAvailableBalance/averageDailyExpense):null;
   return {
-    dataCoverage:{validTransactions:eligible.length,periodTransactions:periodItems.length,accountCount:accountRows.length,asOfDate:input.asOfDate},
+    dataCoverage:{currency:selectedCurrency || null,validTransactions:currencyItems.length,totalValidTransactions:eligible.length,periodTransactions:periodItems.length,accountCount:accountRows.length,asOfDate:input.asOfDate},
     currentPeriod:{income:totalIncome,expenses:totalExpense,net:totalIncome-totalExpense,transactionCount:periodItems.length},
     previousComparablePeriod:comparable?{start:comparable.start,end:comparable.end,expenses:previousTotal,transactionCount:previousExpenses.length}:null,
     comparison:{currentComparableExpenses:currentComparableTotal,previousComparableExpenses:previousTotal,changePercent,comparableDays:daysElapsed},
