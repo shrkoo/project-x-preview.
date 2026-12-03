@@ -91,9 +91,9 @@ export function parseBankSmsDetailed(raw: string): BankSmsExtraction | null {
   const amount = amountFrom(normalizedText);
   const date = dateFrom(normalizedText);
   const bank = BANKS.find(([, aliases]) => aliases.some(alias => normalizeToken(normalizedText).includes(normalizeToken(alias))));
-  const cardMatch = normalizedText.match(/(?:\*{2,}|x{2,}|کارت|card)?\s*(?:[0-9]{4}[\s-]?){2,3}([0-9]{4})\b/i)
-    || normalizedText.match(/(?:کارت|card)\s*[:：]?\s*\*+([0-9]{4})/i);
-  const cardLast4 = cardMatch?.[1] || null;
+  const cardSection = normalizedText.match(/(?:کارت|card)[^\d]{0,12}([\d*Xx\s-]{8,28})/i);
+  const cardDigits = (cardSection?.[1] || "").replace(/\D/g, "");
+  const cardLast4 = cardDigits.length >= 4 ? cardDigits.slice(-4) : null;
   const fingerprint = [type || "unknown", amount ?? "", date || "", bank?.[0] || "", cardLast4 || "", normalizeToken(normalizedText).slice(0, 180)].join("|");
   return { amount, date, bankName: bank?.[0] || null, cardLast4, type, normalizedText, fingerprint };
 }
