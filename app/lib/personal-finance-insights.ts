@@ -7,7 +7,7 @@ export type PersonalInsightTransaction = {
   date: string;
   account?: string;
 };
-export type PersonalInsightAccount = { name: string; balance: number };
+export type PersonalInsightAccount = { name: string; balance: number; type?: string };
 type InsightInput = {
   items: PersonalInsightTransaction[];
   accounts: PersonalInsightAccount[];
@@ -91,14 +91,26 @@ export function buildPersonalFinanceInsights(input: InsightInput) {
     const baseline=median(sameCategory.map(other=>other.amount));
     return baseline>0 && item.amount>=baseline*3 ? [{title:item.title,category:item.category,date:item.date,amount:item.amount,categoryMedian:baseline,multipleOfMedian:Math.round(item.amount/baseline*10)/10}] : [];
   }).sort((a,b)=>b.multipleOfMedian-a.multipleOfMedian).slice(0,5);
-  const accountRows=(Array.isArray(input.accounts)?input.accounts:[]).filter(item=>item&&String(item.name||"").trim()).map(item=>({name:String(item.name).trim().slice(0,48),balance:Number.isFinite(Number(item.balance))?Number(item.balance):0}));
+  const accountRows=(Array.isArray(input.accounts)?input.accounts:[]).filter(item=>item&&String(item.name||"").trim()).map(item=>({name:String(item.name).trim().slice(0,48),balance:Number.isFinite(Number(item.balance))?Number(item.balance):0,type:String(item.type||"cash").slice(0,24)}));
   const totalTrackedBalance=accountRows.reduce((sum,item)=>sum+item.balance,0);
+  const creditDebtAccounts=accountRows.filter(item=>item.type==="credit"&&item.balance<0).map(item=>({name:item.name,outstanding:Math.abs(item.balance)}));
+  const totalCreditDebt=creditDebtAccounts.reduce((sum,item)=>sum+item.outstanding,0);
+  const liquidAvailableBalance=accountRows.filter(item=>["bank","cash","wallet","savings"].includes(item.type)&&item.balance>0).reduce((sum,item)=>sum+item.balance,0);
   const daysElapsed=comparable?.elapsedDays||0;
   const daysInPeriod=start&&end?Math.max(1,Math.floor((end.getTime()-start.getTime())/DAY)+1):0;
   const daysRemaining=asOf&&end?Math.max(0,Math.floor((end.getTime()-asOf.getTime())/DAY)):0;
   const averageDailyExpense=daysElapsed>0?Math.round(currentComparableTotal/daysElapsed):null;
   const projectedPeriodExpense=averageDailyExpense===null?null:Math.round(currentComparableTotal+averageDailyExpense*daysRemaining);
   const savingsRate=totalIncome>0?Math.round((totalIncome-totalExpense)/totalIncome*1000)/10:null;
+  const duplicateGroups=new Map<string,typeof eligible>();
+  for(const item of eligible.filter(item=>item.kind!=="transfer")){
+    const title=item.title.toLocaleLowerCase().replace(/\s+/g," ").trim();
+    if(!title)continue;
+    const key=[item.date,item.amount,title,item.account].join("|");
+    const list=duplicateGroups.get(key)||[];list.push(item);duplicateGroups.set(key,list);
+  }
+  const possibleDuplicates=[...duplicateGroups.values()].filter(list=>list.length>1).map(list=>({date:list[0].date,title:list[0].title,amount:list[0].amount,account:list[0].account||null,occurrences:list.length})).slice(0,5);
+  const estimatedRunwayDays=averageDailyExpense&&averageDailyExpense>0&&liquidAvailableBalance>0?Math.floor(liquidAvailableBalance/averageDailyExpense):null;
   return {
     dataCoverage:{validTransactions:eligible.length,periodTransactions:periodItems.length,accountCount:accountRows.length,asOfDate:input.asOfDate},
     currentPeriod:{income:totalIncome,expenses:totalExpense,net:totalIncome-totalExpense,transactionCount:periodItems.length},
@@ -109,7 +121,12 @@ export function buildPersonalFinanceInsights(input: InsightInput) {
     recurringExpenseCandidates:recurringCandidates,
     unusualExpenses:anomalyCandidates,
     cashFlowProjection:{averageDailyExpense,projectedPeriodExpense,daysRemaining,daysInPeriod,clearlyAnEstimate:true},
-    accounts:{count:accountRows.length,totalTrackedBalance,balances:accountRows}
+    possibleDuplicates,
+    accounts:{
+      count:accountRows.length,totalTrackedBalance,balances:accountRows,
+      liabilities:{creditCardDebt:totalCreditDebt,creditAccounts:creditDebtAccounts,interestRatesKnown:false},
+      liquidity:{liquidAvailableBalance,estimatedRunwayDays,estimateOnly:true}
+    }
   };
 }
 
