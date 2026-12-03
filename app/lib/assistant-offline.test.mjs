@@ -116,3 +116,9 @@ test("offline accounting immediately provides a labeled sample analysis when no 
   assert.match(reply, /2\./);
   assert.doesNotMatch(reply, /پرسش دریافت شد/);
 });
+
+test("personal assistant scope rejects corporate accounting requests", () => {
+  const reply = buildOfflineAccountingReply("محاسبه حقوق پرسنل و مالیات شرکت", { scope: "personal" });
+  assert.match(reply, /فقط برای امور مالی شخصی است/);
+  assert.doesNotMatch(reply, /حقوق پرسنل|مالیات شرکت|جمع حقوق/);
+});
