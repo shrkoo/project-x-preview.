@@ -88,3 +88,24 @@ test("offline engine returns a useful non-empty fallback for general questions",
   assert.ok(reply.trim().length > 20);
   assert.doesNotMatch(reply, /دوباره تلاش کنید|تلاش مجدد/);
 });
+
+test("offline engine gives an analytical fallback when analysis is requested without amounts", () => {
+  const reply = buildOfflineAccountingReply("درآمد و هزینه‌ها را تحلیل کن");
+  assert.match(reply, /تحلیل مالی/);
+  assert.match(reply, /100,000/);
+  assert.match(reply, /65,000/);
+  assert.match(reply, /سود خالص/);
+  assert.match(reply, /بدهکار/);
+  assert.match(reply, /بستانکار/);
+  assert.match(reply, /چه بازه‌ای/);
+});
+
+test("offline engine uses available ledger totals in broad financial analysis", () => {
+  const reply = buildOfflineAccountingReply("تحلیل مالی این دوره را ارائه کن", {
+    currency: "Toman",
+    items: [{ amount: 90000, kind: "income" }, { amount: 35000, kind: "expense" }]
+  });
+  assert.match(reply, /درآمد: 90,000 Toman/);
+  assert.match(reply, /هزینه: 35,000 Toman/);
+  assert.match(reply, /سود خالص: 55,000 Toman/);
+});
