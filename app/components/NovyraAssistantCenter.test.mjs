@@ -65,6 +65,9 @@ test("deep thinking changes the model prompt and shows progress", () => {
   assert.match(component, /در حال بررسی اعداد/);
   assert.match(component, /در حال مقایسه درآمد و هزینه/);
   assert.match(component, /nva-deep-inline/);
+  assert.equal((component.match(/تحلیل عمیق فعال است/g) || []).length, 2);
+  assert.match(component, /پاسخ را کوتاه و مستقیم بده/);
+  assert.equal((component.match(/assistantStyle: deepThinking \\? "detailed" : "concise"/g) || []).length, 2);
 });
 
 test("assistant branding uses Homa and Pro terminology", () => {
