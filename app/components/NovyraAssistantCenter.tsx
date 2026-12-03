@@ -843,7 +843,7 @@ export default function NovyraAssistantCenter(props: Props) {
     setTypingVisible(false);
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); if (attachments.length && !attachmentsConfirmed) { setError(en ? "Review and confirm the attachment preview first." : "ابتدا پیش‌نمایش پیوست را بررسی و تأیید کن."); return; } const source = attachments.length ? "photo" : voiceSourcePending ? "voice" : "manual"; void sendMessage(draft, false, undefined, attachments, source); setVoiceSourcePending(false); }
+  function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); if (attachments.some(item => item.status === "reading")) { setError(en ? "Wait until attachment reading is complete." : "تا پایان خواندن پیوست صبر کن."); return; } if (attachments.length && !attachmentsConfirmed) { setError(en ? "Review and confirm the attachment preview first." : "ابتدا پیش‌نمایش پیوست را بررسی و تأیید کن."); return; } const source = attachments.length ? "photo" : voiceSourcePending ? "voice" : "manual"; void sendMessage(draft, false, undefined, attachments, source); setVoiceSourcePending(false); }
 
   function selectConversation(id: string) {
     manualAbortRef.current = true;
@@ -881,12 +881,13 @@ export default function NovyraAssistantCenter(props: Props) {
     const candidates: PendingAttachment[] = [];
     for (const file of picked) {
       const lowerName = file.name.toLowerCase();
-      const mime = file.type || (lowerName.endsWith(".csv") ? "text/csv" : lowerName.endsWith(".pdf") ? "application/pdf" : lowerName.endsWith(".xlsx") ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : lowerName.endsWith(".xls") ? "application/vnd.ms-excel" : "");
+      const mime = lowerName.endsWith(".csv") ? "text/csv" : file.type || (lowerName.endsWith(".pdf") ? "application/pdf" : lowerName.endsWith(".xlsx") ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : lowerName.endsWith(".xls") ? "application/vnd.ms-excel" : "");
       if (!allowed.includes(mime)) { setError(en ? "Choose an image, PDF, CSV or Excel file." : "یک تصویر یا فایل PDF، CSV یا Excel انتخاب کن."); continue; }
       if (file.size > 8 * 1024 * 1024) { setError(en ? "Each attachment must be 8 MB or smaller." : "حجم هر پیوست باید حداکثر ۸ مگابایت باشد."); continue; }
       candidates.push({ id: makeId(), name: file.name.slice(0, 120), mime, size: file.size, dataUrl: "", file, progress: null, progressLabel: "", status: "reading" });
     }
     if (!candidates.length) return;
+    setAttachmentsConfirmed(false);
     setAttachments(current => [...current, ...candidates].slice(0, 3));
     const updateAttachment = (id: string, patch: Partial<PendingAttachment>) => {
       setAttachments(current => current.map(item => item.id === id ? { ...item, ...patch } : item));
@@ -1159,7 +1160,7 @@ export default function NovyraAssistantCenter(props: Props) {
       ) : draft.trim() || attachments.length ? (
         <button type="submit" className="nva-send" aria-label={copy.send} title={copy.send}><Send size={18}/></button>
       ) : null}
-      {deepThinking && <span className="nva-deep-badge as-deep-chip"><Sparkles size={11}/>{en ? "Deeper analysis" : "تحلیل عمیق"} <span aria-hidden="true">×</span></span>}
+      {deepThinking && <button type="button" className="nva-deep-badge as-deep-chip" onClick={() => setDeepThinking(false)} aria-label={en ? "Turn off deeper thinking" : "خاموش کردن تفکر عمیق‌تر"}><Sparkles size={11}/>{en ? "Deeper analysis" : "تحلیل عمیق"} <span aria-hidden="true">×</span></button>}
       {attachments.length > 0 && <div className="as-attachment-tray" aria-label={en ? "Attachments" : "پیوست‌ها"}>
         {attachments.map(item => {
           const isImage = item.mime.startsWith("image/");
@@ -1177,13 +1178,13 @@ export default function NovyraAssistantCenter(props: Props) {
               <span className="as-attachment-remove-inline" aria-hidden="true">×</span>
             </button> : <div className="as-file-card">
               <span className={"as-file-icon as-file-" + fileKind}>{item.mime === "application/pdf" ? <FileText size={20}/> : isImage ? <ImageIcon size={20}/> : <FileText size={20}/>}</span>
-              <span className="as-file-copy"><b>{item.name}</b><small>{extension} · {(item.size / (1024 * 1024)).toFixed(1)} MB</small></span>
+              <span className="as-file-copy"><b>{item.name}</b><small>{extension} · {new Intl.NumberFormat(language === "fa" ? "fa-IR" : language === "ar" ? "ar" : "en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(item.size / (1024 * 1024))} {en ? "MB" : "مگابایت"}</small></span>
               <button type="button" className="as-attachment-remove" onClick={() => { setAttachments(current => current.filter(file => file.id !== item.id)); setAttachmentsConfirmed(false); }} aria-label={getAssistantUiText(language, "remove")}><X size={14}/></button>
             </div>}
             <div className="as-attachment-status">
-              {item.status === "reading" ? <span className="as-progress-indeterminate" aria-hidden="true"/> : item.status === "done" ? <Check size={13}/> : item.status === "error" ? <X size={13}/> : <ShieldCheck size={13}/>}
+              {item.status === "reading" ? <span className="as-progress-indeterminate" aria-hidden="true"/> : item.status === "done" ? <Check size={13}/> : item.status === "error" ? <X size={13}/> : <ShieldCheck size={13}/>}{item.progress !== null && item.progress !== undefined && item.status === "reading" ? <span className="as-progress-track"><i style={{ width: item.progress + "%" }}/></span> : null}
               <small>{statusLabel}{item.progress !== null && item.progress !== undefined && item.status === "reading" ? " · " + new Intl.NumberFormat("fa-IR").format(item.progress) + "٪" : ""}</small>
-              {item.status === "error" && <button type="button" onClick={() => (item.mime.startsWith("image/") ? photoInputRef.current : fileInputRef.current).current?.click()}>{getAssistantUiText(language, "retry")}</button>}
+              {item.status === "error" && <button type="button" onClick={() => { setAttachments(current => current.filter(file => file.id !== item.id)); setAttachmentsConfirmed(false); (item.mime.startsWith("image/") ? photoInputRef : fileInputRef).current?.click(); }}>{getAssistantUiText(language, "retry")}</button>}
             </div>
             {item.receipt && <details className="as-receipt-details"><summary>{en ? "Review extracted receipt text" : "مشاهده متن استخراج‌شده رسید"}</summary><p>{item.receipt.merchant || "—"} · {item.receipt.amount ? item.receipt.amount.toLocaleString("en-US") + " " + props.currency : "—"} · {item.receipt.date || "—"}</p><small>{item.receipt.missingFields.length ? getAssistantUiText(language, "needsConfirmation") : getAssistantUiText(language, "done")}</small></details>}
           </div>;
