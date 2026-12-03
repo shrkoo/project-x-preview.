@@ -112,3 +112,5 @@ export function buildPersonalFinanceInsights(input: InsightInput) {
     accounts:{count:accountRows.length,totalTrackedBalance,balances:accountRows}
   };
 }
+
+export type PersonalFinanceInsights = ReturnType<typeof buildPersonalFinanceInsights>;
