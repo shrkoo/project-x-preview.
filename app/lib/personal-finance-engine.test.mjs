@@ -125,3 +125,17 @@ test("month comparison follows the selected regional calendar period", () => {
   assert.equal(result.monthComparison.previousMonthExpenses,100);
   assert.equal(result.monthComparison.changePercent,200);
 });
+
+test("transfers change each account balance without entering income or expense totals", () => {
+  const accounts = [
+    {id:"a",name:"Cash",openingBalance:1000,createdAt:"2026-01-01",currency:"IRR"},
+    {id:"b",name:"Bank",openingBalance:100,createdAt:"2026-01-01",currency:"IRR"}
+  ];
+  const transfers = [{id:"move",fromAccountId:"a",toAccountId:"b",amount:300,date:"2026-12-02",currency:"IRR"}];
+  assert.deepEqual(calculatePersonalAccountBalances(accounts, [], transfers), {a:700,b:400});
+  const result = analyzePersonalFinance({accounts,transactions:[],transfers,asOfDate:"2026-12-03",periodStart:"2026-12-01",periodEnd:"2026-12-31",currency:"IRR"});
+  assert.equal(result.period.income,0);
+  assert.equal(result.period.expenses,0);
+  assert.equal(result.accounts[0].balance,700);
+  assert.equal(result.accounts[1].balance,400);
+});
