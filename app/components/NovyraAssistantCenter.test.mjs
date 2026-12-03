@@ -73,7 +73,7 @@ test("Android speech selects a voice for the active language and queues chunks u
   assert.match(component, /financeRequest<\{ audio\?: string; contentType\?: string \}>\("\/ai\/tts"/);
   assert.match(component, /speakChunk\(index \+ 1, usePreferredVoice\)/);
   assert.doesNotMatch(component, /chunks\.forEach/);
-  assert.match(component, /data-assistant-action="speak"/);
+  assert.doesNotMatch(component, /data-assistant-action="speak"/);
 });
 
 test("Android microphone uses the selected language and completes voice turns after silence", () => {
@@ -81,7 +81,7 @@ test("Android microphone uses the selected language and completes voice turns af
   assert.match(component, /webkitSpeechRecognition/);
   assert.match(component, /recognition\.lang = speechLocale/);
   assert.doesNotMatch(component, /voiceSilenceTimerRef\.current = window\.setTimeout/);
-  assert.match(component, /if \(spoken\) void sendMessage\(spoken\)/);
+  assert.doesNotMatch(component, /if \(spoken\) void sendMessage\(spoken\)/);
   assert.match(component, /recognition\.interimResults = true/);
   assert.match(component, /recognition\.continuous = true/);
   assert.match(component, /recognition\.onresult/);
@@ -110,10 +110,10 @@ test("voice capture falls back to multilingual server transcription and cloud sp
   assert.match(worker, /reply in the language of the latest user message/i);
 });
 
-test("chat text strips emoji and automatic speech is enabled only for voice conversations", () => {
+test("chat text strips emoji and never plays assistant replies automatically", () => {
   assert.match(component, /stripAssistantEmoji/);
   assert.doesNotMatch(component, /…/);
-  assert.match(component, /if \(voiceTurnRef\.current\) speakText\(reply, assistantMessage\.id\)/);
+  assert.doesNotMatch(component, /speakText\(reply, assistantMessage\.id\)/);
 });
 
 test("all user and assistant message digits are normalized to Latin", () => {
