@@ -324,7 +324,9 @@ export function analyzePersonalFinance(input: PersonalFinanceInput) {
   const avgDailyExpense = currentExpenses/elapsed;
   const projectedExpense = Math.round((currentExpenses+avgDailyExpense*daysRemaining)*100)/100;
   const upcoming = (input.commitments||[]).filter(item=>item.status==="open"&&validDate(item.dueDate)&&item.dueDate>=input.asOfDate&&item.dueDate<=addDays(input.asOfDate,14)&&amount(item.amount)).sort((a,b)=>a.dueDate.localeCompare(b.dueDate));
-  const upcomingTotal = upcoming.filter(item=>!item.currency||item.currency===input.currency).reduce((s,item)=>s+amount(item.amount),0);
+  const upcomingInCurrency = upcoming.filter(item=>!item.currency||item.currency===input.currency);
+  const upcomingTotal = upcomingInCurrency.filter(item=>item.kind!=="receivable").reduce((s,item)=>s+amount(item.amount),0);
+  const upcomingReceivablesTotal = upcomingInCurrency.filter(item=>item.kind==="receivable").reduce((s,item)=>s+amount(item.amount),0);
   const savingsCapacity = Math.max(0,currentIncome-currentExpenses);
   const goal = input.savingsGoal&&amount(input.savingsGoal.target)?{
     target:amount(input.savingsGoal.target),saved:amount(input.savingsGoal.saved),
@@ -342,7 +344,7 @@ export function analyzePersonalFinance(input: PersonalFinanceInput) {
   });
   const lowThreshold = amount(input.lowBalanceThreshold);
   const lowBalanceAccounts = ledger.accounts.filter(account=>account.currency===input.currency&&account.type!=="unassigned"&&(account.balance<0||(lowThreshold>0&&account.balance<lowThreshold)));
-  const upcomingWarnings = upcoming.filter(item=>item.currency===input.currency||!item.currency).flatMap(item=>{
+  const upcomingWarnings = upcoming.filter(item=>item.kind!=="receivable"&&(item.currency===input.currency||!item.currency)).flatMap(item=>{
     const account = item.accountId?ledger.accounts.find(row=>row.id===item.accountId):null;
     return account&&account.balance<amount(item.amount)?[{id:item.id,title:item.title,dueDate:item.dueDate,amount:amount(item.amount),accountName:account.name,shortfall:amount(item.amount)-account.balance}]:[];
   });
@@ -387,6 +389,7 @@ export function analyzePersonalFinance(input: PersonalFinanceInput) {
     })(),
     upcomingCommitments:upcoming,
     upcomingCommitmentsTotal:upcomingTotal,
+    upcomingReceivablesTotal,
     projectedMonthExpense:projectedExpense,
     estimatedRemainingExpense:Math.max(0,projectedExpense-currentExpenses),
     averageDailyExpense:Math.round(avgDailyExpense*100)/100,
@@ -432,7 +435,7 @@ export function buildAnonymousModelContext(input: {
     dailyPulse:input.analysis.dailyPulse,
     categories:input.analysis.topCategories.slice(0,5),
     accountBalances:input.analysis.ledger.accounts.map(account=>({balance:account.balance,currency:account.currency,type:account.type})),
-    upcomingPayments:{count:input.analysis.upcomingCommitments.length,total:input.analysis.upcomingCommitmentsTotal,warningCount:input.analysis.upcomingWarnings.length,dueDates:input.analysis.upcomingCommitments.map(item=>({dueDate:item.dueDate,amount:item.amount,currency:item.currency||input.currency}))},
+    upcomingPayments:{count:input.analysis.upcomingCommitments.filter(item=>item.kind!=="receivable").length,total:input.analysis.upcomingCommitmentsTotal,receivablesCount:input.analysis.upcomingCommitments.filter(item=>item.kind==="receivable").length,receivablesTotal:input.analysis.upcomingReceivablesTotal,warningCount:input.analysis.upcomingWarnings.length,dueDates:input.analysis.upcomingCommitments.map(item=>({dueDate:item.dueDate,amount:item.amount,currency:item.currency||input.currency}))},
     estimatedRemainingExpense:input.analysis.estimatedRemainingExpense,
     projectedMonthExpense:input.analysis.projectedMonthExpense,
     projectedAccountBalances:input.analysis.projectedAccountBalances.map(account=>({currency:account.currency,currentBalance:account.currentBalance,expectedRemainingExpense:account.expectedRemainingExpense,projectedBalance:account.projectedBalance})),
