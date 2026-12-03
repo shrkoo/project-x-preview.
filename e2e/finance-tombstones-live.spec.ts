@@ -16,7 +16,7 @@ test("LIVE Preview Worker/D1 tombstones survive cross-device sync for 61 seconds
   };
   const authHeaders = { Authorization: "Bearer " + token };
   const ledger = async () => {
-    const response = await fetch(apiBase + "/finance/ledger", { headers: authHeaders });
+    const response = await fetch(apiBase + "/finance/ledger?workspaceId=" + encodeURIComponent(workspaceId), { headers: authHeaders });
     if (!response.ok) throw new Error("Preview Worker GET /finance/ledger failed: " + response.status + " " + await response.text());
     return response.json() as Promise<{ accounts: Array<Record<string, any>>; transactions: Array<Record<string, any>>; deletedAccountIds: string[]; deletedTransactionIds: string[]; revision: number }>;
   };
