@@ -226,7 +226,7 @@ export default function NovyraAssistantCenter(props: Props) {
     nextText: "پیش از تصمیم مالی، مبالغ مهم را در گزارش‌های برنامه بررسی کن.",
     copy: "کپی", copied: "کپی شد", regenerate: "تولید دوباره",
     connectionUnknown: "اتصال بررسی نشده", connectionReady: "پاسخ از دستیار دریافت شد", connectionError: "اتصال در دسترس نیست",
-    privacy: "تاریخچه روی دستگاه ذخیره می‌شود و ۳۰ گفتگوی اخیر با این حساب همگام می‌شوند؛ فایل‌های پیوست در تاریخچه ذخیره نمی‌شوند.",
+    privacy: "تاریخچه روی دستگاه ذخیره می‌شود و 30 گفتگوی اخیر با این حساب همگام می‌شوند؛ فایل‌های پیوست در تاریخچه ذخیره نمی‌شوند.",
     noMessages: "برای شروع، پرسشت را برای هما بنویس."
   };
 
@@ -343,7 +343,7 @@ export default function NovyraAssistantCenter(props: Props) {
   }, [voiceMode]);
 
   useEffect(() => {
-    try { const saved = JSON.parse(localStorage.getItem(photoUsageKey) || "null"); const today = localDayKey(); setPhotoUsage(saved?.date === today ? { date: today, count: Math.min(5, Math.max(0, Number(saved.count) || 0)) } : { date: today, count: 0 }); } catch { setPhotoUsage({ date: localDayKey(), count: 0 }); }
+    try { const saved = JSON.parse(localStorage.getItem(photoUsageKey) || "null"); const today = localDayKey(); setPhotoUsage(saved?.date === today ? { date: today, count: Math.min(5, Math.max(0, Number(saved.count) || 0)) } : { date: today, count: 0 }); setPhotoLimitReached(saved?.date === today && Number(saved.count) >= 5); } catch { setPhotoUsage({ date: localDayKey(), count: 0 }); setPhotoLimitReached(false); }
   }, [photoUsageKey]);
 
   useEffect(() => {
@@ -1125,7 +1125,7 @@ export default function NovyraAssistantCenter(props: Props) {
       const mime = file.type || (file.name.toLowerCase().endsWith(".csv") ? "text/csv" : file.name.toLowerCase().endsWith(".pdf") ? "application/pdf" : "");
       if (!allowed.includes(mime)) { setError(en ? "Choose a JPG, PNG, WebP image, CSV or PDF." : "فقط تصویر JPG، PNG، WebP یا فایل CSV و PDF انتخاب کن."); continue; }
       if (mime.startsWith("image/") && next.filter(item => item.mime.startsWith("image/")).length >= imageAllowance) { setPhotoLimitReached(true); continue; }
-      if (file.size > 8 * 1024 * 1024) { setError(en ? "Each attachment must be 8 MB or smaller." : "حجم هر پیوست باید حداکثر ۸ مگابایت باشد."); continue; }
+      if (file.size > 8 * 1024 * 1024) { setError(en ? "Each attachment must be 8 MB or smaller." : "حجم هر پیوست باید حداکثر 8 مگابایت باشد."); continue; }
       try {
         if (mime === "text/csv" || mime === "application/vnd.ms-excel") {
           const text = (await file.text()).slice(0, 18000);
