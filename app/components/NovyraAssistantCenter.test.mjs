@@ -240,6 +240,25 @@ test("receipt attachments disclose that server extraction does not provide an OC
   assert.match(component, /financeRequest<\{ reply\?: string; usageCount\?: number \}>\("\/ai\/chat"/);
 });
 
+test("account balance action calculates ledger balances and keeps currencies separate", () => {
+  assert.match(component, /function isAccountBalanceRequest/);
+  assert.match(component, /analyzePersonalFinance\(/);
+  assert.match(component, /kind: "transfer"/);
+  assert.match(component, /جمع بر اساس ارز/);
+  assert.match(component, /بررسی موجودی حساب‌ها/);
+  assert.match(component, /Check account balances/);
+  assert.match(component, /برای بررسی موجودی حساب‌ها، ابتدا گزینه اجازه ارسال خلاصه ناشناس مالی را/);
+});
+
+test("invoice photo action uses the existing server vision pipeline and never auto-saves", () => {
+  assert.match(component, /تحلیل فاکتور با عکس/);
+  assert.match(component, /photoInputRef\.current\?\.click\(\)/);
+  assert.match(component, /فاکتور یا رسید پیوست‌شده را تحلیل کن/);
+  assert.match(component, /هیچ تراکنشی ایجاد یا ثبت نکن/);
+  assert.match(worker, /env\.AI&&typeof env\.AI\.toMarkdown==="function"/);
+  assert.match(worker, /image_url:\{url:item\.dataUrl\}/);
+});
+
 test("dictation displays a live waveform while recognition is active", () => {
   assert.match(component, /nva-inline-wave/);
   assert.match(component, /audioLevel/);
