@@ -7,7 +7,7 @@ previews = {}
 
 [vars]
 APP_URL = "https://homa-ai.pages.dev"
-WEBAUTHN_ORIGIN = "https://fix-forgot-password-email-de.novyra.pages.dev"
+WEBAUTHN_ORIGIN = "https://homa-ai.pages.dev"
 TURNSTILE_SITE_KEY = "0x4AAAAAAGT3YeW3V72DTsmj"
 REQUIRE_EMAIL_VERIFICATION = "false"
 EMAIL_FROM = "__PREVIEW_EMAIL_FROM__"
