@@ -42,7 +42,7 @@ test("deep analysis shows progress and asks for structured finance results", () 
   assert.match(component, /در حال بررسی اعداد/);
   assert.match(component, /در حال مقایسه درآمد و هزینه/);
   assert.match(component, /در حال تدوین پیشنهاد/);
-  assert.match(component, /نقطه سربه‌سر/);
+  assert.match(component, /توان پس‌انداز/);
   assert.match(component, /nva-deep-inline/);
 });
 
@@ -96,7 +96,7 @@ test("assistant silently normalizes digits and does not hardcode a number-writin
   assert.match(component, /toLatinDigits/);
   const fixedDigitDirective = ["use", "Latin", "digits", "0-9"].join(" ");
   assert.doesNotMatch(worker, new RegExp(fixedDigitDirective));
-  assert.match(worker, /Never echo, quote, or paraphrase the user prompt/);
+  assert.match(worker, /Never echo the user prompt as an opening line/);\n  assert.match(worker, /PERSONAL FINANCE assistant/);\n  assert.match(worker, /Do not invent transactions, balances, budgets, dates, tax rates, or sample amounts/);
 });
 
 test("microphone status has no ellipsis and assistant styling keeps the requested RTL geometry", () => {
@@ -104,4 +104,22 @@ test("microphone status has no ellipsis and assistant styling keeps the requeste
   assert.match(component, /font-size:17px!important;line-height:2!important/);
   assert.match(component, /background:#1E40AF!important/);
   assert.match(component, /nva-message\.from-assistant \.nva-message-content\{[^}]*background:transparent!important/);
+});
+
+
+test("assistant exposes personal finance tools and never presents business accounting actions", () => {
+  assert.match(component, /گزارش مالی امروز/);
+  assert.match(component, /پیدا کردن هزینه‌های تکراری/);
+  assert.match(component, /برنامه پس‌انداز شخصی/);
+  assert.match(component, /بررسی توان مالی تا پایان ماه/);
+  assert.doesNotMatch(component, /مشاوره کسب‌وکار|accountType: "personal" \| "business"/);
+});
+
+test("personal finance context includes comparable periods and recurring expense evidence", async () => {
+  const context = await readFile(new URL("../lib/assistant-context.ts", import.meta.url), "utf8");
+  assert.match(context, /previousComparable/);
+  assert.match(context, /increasedExpenseCategories/);
+  assert.match(context, /possibleRecurringExpenses/);
+  assert.match(context, /PERSONAL FINANCE ONLY/);
+  assert.match(context, /bankConnections: false/);
 });
