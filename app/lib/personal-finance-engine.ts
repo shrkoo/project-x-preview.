@@ -245,7 +245,7 @@ export function analyzePersonalFinance(input: PersonalFinanceAnalysisInput) {
   const monthChangePercent = previousMonthExpenses > 0 ? Math.round((currentMonthExpenses - previousMonthExpenses) / previousMonthExpenses * 1000) / 10 : null;
   const detectedSubscriptions = fixedExpenses.filter(pattern => /اشتراک|subscription|netflix|spotify|stream|سرویس/.test(normalizeToken(pattern.title)));
   const lowBalanceThreshold = Math.max(0, Number(input.lowBalanceThreshold) || 0);
-  const lowBalanceAlerts = totalBalanceByAccount.filter(account => account.balance < lowBalanceThreshold && lowBalanceThreshold > 0).map(account => ({ ...account, threshold: lowBalanceThreshold }));
+  const lowBalanceAlerts = totalBalanceByAccount.filter(account => account.balance <= lowBalanceThreshold).map(account => ({ ...account, threshold: lowBalanceThreshold }));
   const savingsCapacity = Math.max(0, income - expenses);
   const goal = input.savingsGoal && input.savingsGoal.target > 0 ? { ...input.savingsGoal, progressPercent: Math.min(100, Math.round(input.savingsGoal.saved / input.savingsGoal.target * 1000) / 10), remaining: Math.max(0, input.savingsGoal.target - input.savingsGoal.saved) } : null;
   const savingPlan = goal ? { target: goal.target, saved: goal.saved, remaining: goal.remaining, progressPercent: goal.progressPercent, monthlyRequired: goal.remaining > 0 && goal.dueDate ? Math.ceil(goal.remaining / Math.max(1, Math.ceil((new Date(goal.dueDate + "T12:00:00Z").getTime() - (asOf?.getTime() || Date.now())) / (30 * DAY)))) : null } : null;
