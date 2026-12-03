@@ -219,6 +219,8 @@ export default function NovyraAssistantCenter(props: Props) {
   const projectsKey = "homai-assistant-projects-v1:" + props.accountId + ":" + props.accountType;
   const preferencesKey = "homai-assistant-preferences-v1:" + props.accountId + ":" + props.accountType;
   const assistantThemeKey = "homai-assistant-theme-v1:" + props.accountId + ":" + props.accountType;
+  const financeConsentKey = "homai-finance-ai-consent-v1:" + props.accountId;
+  const [financeDataConsent, setFinanceDataConsent] = useState(false);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
@@ -302,6 +304,13 @@ export default function NovyraAssistantCenter(props: Props) {
       setMessageFeedback(saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {});
     } catch { setMessageFeedback({}); }
   }, [feedbackStorageKey]);
+  useEffect(() => {
+    setFinanceDataConsent(localStorage.getItem(financeConsentKey) === "true");
+  }, [financeConsentKey]);
+  const updateFinanceDataConsent = (enabled: boolean) => {
+    setFinanceDataConsent(enabled);
+    try { localStorage.setItem(financeConsentKey, enabled ? "true" : "false"); } catch {}
+  };
   const financeSummary = useMemo(() => summarizeToday(props.items, props.accounts, en, props.currency, props.periodStart, props.periodEnd), [props.items, props.accounts, en, props.currency, props.periodStart, props.periodEnd]);
   function getFinancialContext() {
     const regional = readRegionalPreferences(profilePreferences("US"));
@@ -594,7 +603,7 @@ export default function NovyraAssistantCenter(props: Props) {
         method: "POST",
         body: JSON.stringify({
           messages: next.slice(-12).map(message => ({ role: message.role, content: message.content })),
-          ...(temporaryPersonalized ? { financialContext: getFinancialContext(), assistantStyle } : {}),
+          ...(temporaryPersonalized && financeDataConsent ? { financialContext: getFinancialContext(), assistantStyle } : {}),
           ...(sendAttachments.length ? { attachments: sendAttachments.map(({ name, mime, dataUrl, text }) => ({ name, mime, dataUrl, text })) } : {}),
           temporary: true
         }),
@@ -1333,6 +1342,7 @@ export default function NovyraAssistantCenter(props: Props) {
             </section>
             <section className="nva-settings-group nva-settings-list">
               <h3>{en ? "General" : "عمومی"}</h3>
+              <label className="nva-setting-theme"><span><b>{en ? "Share anonymized finance data with AI" : "اجازه ارسال داده مالی ناشناس به هوش مصنوعی"}</b><small>{en ? "Off by default. When enabled, Homa sends only dates, amounts, categories and anonymous account references for financial explanations." : "به‌صورت پیش‌فرض خاموش است. با فعال‌سازی، فقط تاریخ، مبلغ، دسته‌بندی و شناسه ناشناس حساب برای توضیح مالی ارسال می‌شود."}</small></span><input type="checkbox" checked={financeDataConsent} onChange={event => updateFinanceDataConsent(event.target.checked)}/></label>
                <label className="nva-setting-theme"><span><b>{en ? "Theme" : "تم دستیار"}</b><small>{en ? "Applies only to Homa AI assistant" : "فقط روی دستیار هما AI اعمال می‌شود"}</small></span><select value={assistantTheme} onChange={event => setAssistantTheme(event.target.value as "dark" | "light" | "system")}><option value="dark">{en ? "Dark (default)" : "تیره (پیش‌فرض)"}</option><option value="light">{en ? "Light" : "روشن"}</option><option value="system">{en ? "Automatic (system)" : "خودکار (مطابق سیستم)"}</option></select></label>
               {[
                 [en ? "Usage and limits" : "میزان استفاده و محدودیت‌ها", usageCount === null ? (en ? "Usage data unavailable" : "داده استفاده در دسترس نیست") : String(usageCount)],
