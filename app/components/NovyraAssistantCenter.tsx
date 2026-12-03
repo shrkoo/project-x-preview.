@@ -819,7 +819,8 @@ export default function NovyraAssistantCenter(props: Props) {
       setError(en ? "Allow anonymized finance data sharing before sending financial files." : "برای ارسال رسید یا فایل مالی، ابتدا اجازه اشتراک خلاصه ناشناس مالی را فعال کن.");
       return;
     }
-    const prompt = content || "لطفاً فایل حسابداری پیوست‌شده را بررسی کن.";
+    const hasReceiptAttachment = sendAttachments.some(item => item.mime.startsWith("image/") || item.mime === "application/pdf");
+    const prompt = content || "لطفاً فایل پیوست‌شده را بررسی کن و فروشنده، تاریخ، مبلغ نهایی و اقلام قابل‌خواندن را در قالب جدول استخراج کن. موارد نامشخص را حدس نزن و چیزی را ثبت نکن.";
     const lastMessage = temporaryMessages[temporaryMessages.length - 1];
     const userMessage: ChatMessage = { id: makeId(), role: "user", content: prompt + (sendAttachments.length ? "\n\n" + sendAttachments.map(item => item.name).join("، ") : ""), createdAt: Date.now() };
     const next = retry && lastMessage?.role === "user" ? temporaryMessages : [...temporaryMessages, userMessage].slice(-40);
@@ -830,7 +831,12 @@ export default function NovyraAssistantCenter(props: Props) {
     let reply = "";
     let usage: number | null = null;
     try {
+      const localPersonalReply = temporaryPersonalized ? buildPersonalDataReply(prompt) : null;
+      if (localPersonalReply) {
+        reply = localPersonalReply;
+      } else {
       const temporaryRequestMessages = next.slice(-12).map(message => ({ role: message.role, content: message.content }));
+      if (hasReceiptAttachment && temporaryRequestMessages.length) temporaryRequestMessages[temporaryRequestMessages.length - 1].content += "\n\nفروشنده، تاریخ، مبلغ نهایی، واحد پول و اقلام قابل‌خواندن را در یک جدول خلاصه کن؛ موارد ناخوانا را «نامشخص» بنویس، درباره اطمینان OCR ادعای عددی نکن و چیزی را ثبت نکن.";
       if (deepThinking && temporaryRequestMessages.length) temporaryRequestMessages[temporaryRequestMessages.length - 1].content += temporaryPersonalized
         ? "\n\nلطفاً مراحل محاسبه را روشن بنویس، تعداد تراکنش‌های استفاده‌شده را ذکر کن و جمع‌ها را دوباره از روی داده‌ها بررسی کن."
         : "\n\nپاسخ را با مراحل روشن و بازبینی مستقل ارائه کن؛ اگر داده‌ای در دسترس نیست، صریح بگو.";
@@ -847,15 +853,20 @@ export default function NovyraAssistantCenter(props: Props) {
       } as RequestInit) as { reply?: string; usageCount?: number };
       reply = stripAssistantEmoji(toLatinDigits(String(result.reply || "").trim()));
       usage = typeof result.usageCount === "number" ? result.usageCount : null;
+      }
     } catch {
       if (manualAbortRef.current) { setTypingVisible(false); setSending(false); voiceTurnRef.current = false; return; }
       const extra = sendAttachments.map(item => item.text || "").filter(Boolean).join("\n");
-      reply = buildOfflineAccountingReply(prompt + (extra ? "\n" + extra : ""), temporaryPersonalized ? { items: props.items, accounts: props.accounts, currency: props.currency, periodStart: props.periodStart, periodEnd: props.periodEnd } : {});
+      reply = hasReceiptAttachment
+        ? "تحلیل خودکار این تصویر یا PDF فعلاً از سرویس دریافت نشد؛ قابلیت تحلیل فاکتور به‌زودی در دسترس خواهد بود. لطفاً اطلاعات ناخوانا را دستی بررسی کن."
+        : buildOfflineAccountingReply(prompt + (extra ? "\n" + extra : ""), temporaryPersonalized ? { items: props.items, accounts: props.accounts, currency: props.currency, periodStart: props.periodStart, periodEnd: props.periodEnd } : {});
     } finally {
       window.clearTimeout(timeout);
       if (abortRef.current === requestController) abortRef.current = null;
     }
-    if (!reply || /دوباره تلاش کنید|تلاش مجدد|خطا رخ داد|try again|temporarily unavailable|request failed/i.test(reply)) reply = buildOfflineAccountingReply(prompt, temporaryPersonalized ? { items: props.items, accounts: props.accounts, currency: props.currency } : {});
+    if (!reply || /دوباره تلاش کنید|تلاش مجدد|خطا رخ داد|try again|temporarily unavailable|request failed/i.test(reply)) reply = hasReceiptAttachment
+      ? "تحلیل خودکار این تصویر یا PDF فعلاً در دسترس نیست؛ قابلیت تحلیل فاکتور به‌زودی در دسترس خواهد بود."
+      : buildOfflineAccountingReply(prompt, temporaryPersonalized ? { items: props.items, accounts: props.accounts, currency: props.currency } : {});
     if (temporaryPersonalized) reply += deepVerificationNote();
     setConnection("ready"); setUsageCount(usage); setTypingVisible(false);
     const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: "", createdAt: Date.now() };
@@ -870,7 +881,8 @@ export default function NovyraAssistantCenter(props: Props) {
     const content = stripAssistantEmoji(toLatinDigits(raw.trim())).slice(0, 4000);
     if (temporaryMode) { if (content || sendAttachments.length) await sendTemporaryMessage(content, retry, sendAttachments); return; }
     if ((!content && !sendAttachments.length) || sending) return;
-    const userPrompt = content || "لطفاً فایل‌های پیوست‌شده را بررسی کن و اطلاعات قابل استخراج را توضیح بده.";
+    const hasReceiptAttachment = sendAttachments.some(item => item.mime.startsWith("image/") || item.mime === "application/pdf");
+    const userPrompt = content || "لطفاً فایل‌های پیوست‌شده را بررسی کن و فروشنده، تاریخ، مبلغ نهایی و اقلام قابل‌خواندن را در قالب جدول استخراج کن. موارد نامشخص را حدس نزن و چیزی را ثبت نکن.";
     const displayContent = userPrompt + (sendAttachments.length ? "\n\n" + sendAttachments.map(item => item.name).join("، ") : "");
     const now = Date.now();
     let conversationId = activeId;
@@ -908,6 +920,7 @@ export default function NovyraAssistantCenter(props: Props) {
         const safeMessages = props.accountType === "personal" && !financialDataConsent
           ? [{ role: "user", content: userPrompt + (deepThinking ? "\n\nلطفاً پاسخ را با مراحل محاسبه و بررسی دوباره ارائه کن." : "") }]
           : next.slice(-12).map(message => ({ role: message.role, content: message.content }));
+        if (hasReceiptAttachment && safeMessages.length) safeMessages[safeMessages.length - 1].content += "\n\nفروشنده، تاریخ، مبلغ نهایی، واحد پول و اقلام قابل‌خواندن را در یک جدول خلاصه کن؛ موارد ناخوانا را «نامشخص» بنویس، درباره اطمینان OCR ادعای عددی نکن و چیزی را ثبت نکن.";
         if (deepThinking && safeMessages.length && (props.accountType !== "personal" || financialDataConsent)) safeMessages[safeMessages.length - 1].content += "\n\nلطفاً مراحل محاسبه را روشن بنویس، تعداد تراکنش‌های استفاده‌شده را ذکر کن و جمع‌ها را دوباره از روی داده‌ها بررسی کن.";
         const result = await financeRequest<{ reply?: string; usageCount?: number; draft?: ExpenseDraft | null }>("/ai/chat", {
           method: "POST",
@@ -932,7 +945,9 @@ export default function NovyraAssistantCenter(props: Props) {
       if (abortRef.current === requestController) abortRef.current = null;
     }
     reply = stripAssistantEmoji(toLatinDigits(String(reply || "").trim()));
-    if (!reply || /دوباره تلاش کنید|تلاش مجدد|خطا رخ داد|try again|temporarily unavailable|request failed/i.test(reply)) reply = stripAssistantEmoji(toLatinDigits(buildOfflineAccountingReply(userPrompt, { items: props.items, accounts: props.accounts, currency: props.currency, periodStart: props.periodStart, periodEnd: props.periodEnd })));
+    if (!reply || /دوباره تلاش کنید|تلاش مجدد|خطا رخ داد|try again|temporarily unavailable|request failed/i.test(reply)) reply = hasReceiptAttachment
+      ? "تحلیل خودکار این تصویر یا PDF فعلاً در دسترس نیست؛ قابلیت تحلیل فاکتور به‌زودی در دسترس خواهد بود."
+      : stripAssistantEmoji(toLatinDigits(buildOfflineAccountingReply(userPrompt, { items: props.items, accounts: props.accounts, currency: props.currency, periodStart: props.periodStart, periodEnd: props.periodEnd })));
     reply += deepVerificationNote();
     setConnection("ready"); setUsageCount(usage); setAttachments([]); retryAttachmentsRef.current = []; setTypingVisible(false);
     const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: "", createdAt: Date.now(), ...(safeDraft ? { draft: safeDraft } : {}) };
@@ -1564,6 +1579,20 @@ export default function NovyraAssistantCenter(props: Props) {
     return () => document.removeEventListener("click", handleAction);
   }, [visibleMessages, speakingMessageId]);
 
+  function renderAssistantContent(value: string) {
+    const lines = String(value || "").split("\n");
+    const isTableRow = (line: string) => /^\s*\|.*\|\s*$/.test(line);
+    const tableStart = lines.findIndex(isTableRow);
+    if (tableStart < 0) return value;
+    let tableEnd = tableStart;
+    while (tableEnd < lines.length && isTableRow(lines[tableEnd])) tableEnd += 1;
+    const tableRows = lines.slice(tableStart, tableEnd).filter(line => !/^\s*\|?\s*:?-{3,}/.test(line)).map(line => line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map(cell => cell.trim()));
+    if (tableRows.length < 2) return value;
+    const before = lines.slice(0, tableStart).join("\n").trim();
+    const after = lines.slice(tableEnd).join("\n").trim();
+    return <><>{before ? <p>{before}</p> : null}</><table className="nva-assistant-result-table"><tbody>{tableRows.map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, cellIndex) => rowIndex === 0 ? <th key={cellIndex}>{cell}</th> : <td key={cellIndex}>{cell}</td>)}</tr>)}</tbody></table>{after ? <p>{after}</p> : null}</>;
+  }
+
   const composer = (
     <form className={"nva-composer nva-composer-fixed nva-composer-section" + (deepThinking ? " is-deep-thinking" : "")} onSubmit={submit}>
       <label className="nva-sr-only" htmlFor="nva-message">{en ? "Message Homa" : "پیام به هما"}</label>
@@ -1731,6 +1760,12 @@ export default function NovyraAssistantCenter(props: Props) {
 .nva-page.nva-fullscreen.nva-redesign-v3 .nva-home-prompts>button:active{background:#152238!important}
 .nva-page.nva-fullscreen.nva-redesign-v3 .nva-attach-menu-row:active,.nva-page.nva-fullscreen.nva-redesign-v3 .nva-temporary-done:active{background:#173454!important}
 @media(max-width:390px){.nva-page.nva-fullscreen.nva-redesign-v3 .nva-pro-upgrade-chip{font-size:10px!important;padding-inline:7px!important}.nva-page.nva-fullscreen.nva-redesign-v3 .nva-header-left-actions{gap:5px!important}}
+
+.nva-page.nva-fullscreen.nva-redesign-v3 button{min-height:44px!important}
+.nva-page.nva-fullscreen.nva-redesign-v3 .nva-assistant-result-table{width:100%;border-collapse:collapse;margin:12px 0;direction:rtl;text-align:right;font-size:14px;line-height:1.8}
+.nva-page.nva-fullscreen.nva-redesign-v3 .nva-assistant-result-table th,.nva-page.nva-fullscreen.nva-redesign-v3 .nva-assistant-result-table td{border:1px solid #34465b;padding:8px 10px;vertical-align:top}
+.nva-page.nva-fullscreen.nva-redesign-v3 .nva-assistant-result-table th{background:#15263a;color:#d7eaff}
+.nva-page.nva-fullscreen.nva-redesign-v3 .nva-assistant-result-table td{color:#edf4fc}
 </style>
       <header className="nva-heading nva-heading-redesign nva-mobile-topbar" dir="rtl">
         <button type="button" className="nva-menu-trigger nva-round-top-action" onClick={() => { setDrawerOpen(true); setHistoryOpen(false); }} aria-label="تاریخچه گفتگوها" title="تاریخچه"><svg viewBox="0 0 22 18" width="22" height="18" aria-hidden="true" focusable="false"><path d="M2 4H20 M2 14H20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg></button>
@@ -1764,7 +1799,7 @@ export default function NovyraAssistantCenter(props: Props) {
                     {message.role === "assistant" ? (
                       <><span className="nva-message-mark" aria-hidden="true"><Sparkles size={16}/></span><div className="nva-answer-card">
                         <b className="nva-answer-label">{copy.result}</b>
-                        <div className="nva-message-content">{message.content}</div><small className="nva-source-basis">{temporaryMode ? (temporaryPersonalized ? (financeSummary.transactionCount ? (en ? `Based on ${financeSummary.transactionCount} transactions` : `بر اساس ${financeSummary.transactionCount} تراکنش`) : (en ? "Not enough data" : "داده‌ی کافی ندارم")) : (en ? "General answer · no account data used" : "پاسخ عمومی؛ بدون استفاده از اطلاعات حساب")) : (financeSummary.transactionCount ? (en ? `Based on ${financeSummary.transactionCount} transactions` : `بر اساس ${financeSummary.transactionCount} تراکنش`) : (en ? "Not enough data" : "داده‌ی کافی ندارم"))}</small>
+                        <div className="nva-message-content">{renderAssistantContent(message.content)}</div><small className="nva-source-basis">{temporaryMode ? (temporaryPersonalized ? (financeSummary.transactionCount ? (en ? `Based on ${financeSummary.transactionCount} transactions` : `بر اساس ${financeSummary.transactionCount} تراکنش`) : (en ? "Not enough data" : "داده‌ی کافی ندارم")) : (en ? "General answer · no account data used" : "پاسخ عمومی؛ بدون استفاده از اطلاعات حساب")) : (financeSummary.transactionCount ? (en ? `Based on ${financeSummary.transactionCount} transactions` : `بر اساس ${financeSummary.transactionCount} تراکنش`) : (en ? "Not enough data" : "داده‌ی کافی ندارم"))}</small>
                         {message.draft && <div className="nva-expense-draft"><div><b>{message.draft.kind === "income" ? (en ? "Income draft" : "پیش‌نویس درآمد") : (en ? "Expense draft" : "پیش‌نویس هزینه")}</b><strong>{message.draft.amount.toLocaleString("en-US")} {props.currency}</strong></div><p>{message.draft.title} · {message.draft.category} · {message.draft.date}</p>{message.draft.account && <small>{en ? "Account: " : "حساب: "}{message.draft.account}</small>}<div className="nva-expense-draft-actions"><button type="button" onClick={() => props.onAddTransaction(message.draft)}>{en ? "Edit" : "ویرایش"}</button><button type="button" onClick={() => props.onAddTransaction(message.draft)}>{en ? "Confirm in entry form" : "تأیید در فرم ثبت"}</button><button type="button" onClick={() => { if (temporaryMode) setTemporaryMessages(current => current.map(item => item.id === message.id ? { ...item, draft: undefined } : item)); else setConversations(current => current.map(item => ({ ...item, messages: item.messages.map(entry => entry.id === message.id ? { ...entry, draft: undefined } : entry) }))); }}>{en ? "Cancel" : "لغو"}</button></div><small>{en ? "Nothing has been saved yet. Confirm in the transaction form to save." : "هنوز هیچ چیزی ثبت نشده است؛ برای ثبت نهایی در فرم تراکنش تأیید کن."}</small></div>}
                        </div>
                     </> ) : <div className="nva-message-content">{message.content}</div>}
