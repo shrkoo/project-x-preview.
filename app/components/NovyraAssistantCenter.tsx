@@ -487,7 +487,7 @@ export default function NovyraAssistantCenter(props: Props) {
         if ((item.kind !== "income" && item.kind !== "expense") || !item.accountId || !accountIds.has(item.accountId)) return [];
         const account = accounts.find(value => value.id === item.accountId);
         const date = String(item.date || "").slice(0, 10);
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > props.asOfDate) return [];
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return [];
         const source = ["manual", "sms", "voice", "photo"].includes(String(item.source)) ? item.source as PersonalTransactionRecord["source"] : "manual";
         return [{
           id: String((item as AssistantTransaction & { id?: string }).id || "assistant-transaction-" + index),
@@ -504,7 +504,7 @@ export default function NovyraAssistantCenter(props: Props) {
       const transfers: PersonalTransferRecord[] = props.items.flatMap((item, index) => {
         if (item.kind !== "transfer" || !item.fromAccountId || !item.toAccountId || !accountIds.has(item.fromAccountId) || !accountIds.has(item.toAccountId)) return [];
         const date = String(item.date || "").slice(0, 10);
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > props.asOfDate) return [];
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return [];
         const from = accounts.find(value => value.id === item.fromAccountId);
         return [{
           id: String((item as AssistantTransaction & { id?: string }).id || "assistant-transfer-" + index),
@@ -531,7 +531,7 @@ export default function NovyraAssistantCenter(props: Props) {
       const syncNote = props.syncStatus === "synced"
         ? "وضعیت همگام‌سازی: آخرین داده‌های همگام‌شده برنامه."
         : "توجه: همگام‌سازی کامل نیست؛ ممکن است تغییرات ذخیره‌نشده یا همگام‌نشده در این محاسبه نباشند.";
-      return "موجودی محاسبه‌شده حساب‌ها تا تاریخ " + props.asOfDate + ":\n" + lines.join("\n") + "\n\nجمع بر اساس ارز (بدون تبدیل یا جمع ارزهای متفاوت):\n" + totalLines.join("\n") + "\n\nمبنای محاسبه: موجودی اولیه + درآمدها - هزینه‌ها و اعمال انتقال‌های ثبت‌شده بین حساب‌ها.\n" + syncNote;
+      return "موجودی ثبت‌شده حساب‌ها:\n" + lines.join("\n") + "\n\nجمع بر اساس ارز (بدون تبدیل یا جمع ارزهای متفاوت):\n" + totalLines.join("\n") + "\n\nمبنای محاسبه: موجودی اولیه + درآمدها - هزینه‌ها و اعمال انتقال‌های ثبت‌شده بین حساب‌ها. این فهرست بر اساس حساب‌هایی است که در فضای مالی فعال به دستیار ارائه شده‌اند.\n" + syncNote;
     }
     if (/امروز/.test(q) && /(خرج|هزینه|چقدر)/.test(q)) {
       const today = rows.filter(item => item.kind === "expense" && String(item.date).slice(0, 10) === props.asOfDate);
