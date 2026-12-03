@@ -79,6 +79,7 @@ test("recurring expense candidates use actual day gaps and remain unconfirmed", 
   assert.equal(context.possibleRecurringExpenses.length, 1);
   assert.equal(context.possibleRecurringExpenses[0].label, "Streaming");
   assert.equal(context.possibleRecurringExpenses[0].cadenceDays, 30);
+  assert.equal(context.possibleRecurringExpenses[0].cadenceLabel, "monthly");
   assert.equal(context.possibleRecurringExpenses[0].estimatedNextDate, "2027-01-02");
 });
 
@@ -121,4 +122,25 @@ test("large finance contexts stay within the worker payload limit and report omi
   }));
   assert.ok(JSON.stringify(parsed).length <= 16000);
   assert.ok(parsed.dataAvailability.omittedRecentTransactionCount > 0);
+});
+
+
+test("recurring expense detector also recognizes weekly personal payments", () => {
+  const context = JSON.parse(buildAssistantFinanceContext({
+    accountType: "personal",
+    currency: "USD",
+    now: new Date("2026-12-03T12:00:00Z"),
+    asOfDate: "2026-12-03",
+    periodStart: "2026-12-01",
+    periodEnd: "2026-12-31",
+    items: [
+      { kind: "expense", amount: 8, date: "2026-11-19", title: "Coffee plan", category: "Subscriptions" },
+      { kind: "expense", amount: 8, date: "2026-11-26", title: "Coffee plan", category: "Subscriptions" },
+      { kind: "expense", amount: 8, date: "2026-12-03", title: "Coffee plan", category: "Subscriptions" }
+    ],
+    accounts: []
+  }));
+  assert.equal(context.possibleRecurringExpenses[0].cadenceDays, 7);
+  assert.equal(context.possibleRecurringExpenses[0].cadenceLabel, "weekly");
+  assert.equal(context.possibleRecurringExpenses[0].estimatedNextDate, "2026-12-10");
 });
