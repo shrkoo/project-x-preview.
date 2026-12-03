@@ -77,7 +77,7 @@ test("Android microphone uses the selected language and completes voice turns af
   assert.match(component, /webkitSpeechRecognition/);
   assert.match(component, /recognition\.lang = speechLocale/);
   assert.match(component, /voiceSilenceTimerRef\.current = window\.setTimeout/);
-  assert.match(component, /if \(voiceTurnRef\.current\) void sendMessage\(spoken\)/);
+  assert.match(component, /if \(spoken\) void sendMessage\(spoken\)/);
   assert.match(component, /recognition\.interimResults = true/);
   assert.match(component, /recognition\.continuous = true/);
   assert.match(component, /recognition\.onresult/);
