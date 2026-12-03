@@ -205,7 +205,7 @@ for (const language of ["fa", "en"] as const) {
         await assistantButton.click();
         const assistantPage = page.locator(".nva-page");
         await expect(assistantPage).toBeVisible();
-        await expect(assistantPage.locator(".nva-action-grid")).toBeVisible();
+        await expect(assistantPage.locator(".nva-home-prompts")).toBeVisible();
         await expect(assistantPage.locator(".nva-composer")).toBeVisible();
 
         await page.locator("#profileBtn").click();
