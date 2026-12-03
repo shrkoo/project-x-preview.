@@ -37,6 +37,20 @@ test("offline personal finance net excludes transfers", () => {
   assert.match(reply, /انتقال بین حساب‌ها درآمد یا هزینه محسوب نشده است/);
 });
 
+test("offline period analysis excludes transactions with unknown dates", () => {
+  const reply = buildOfflineAccountingReply("جریان مالی شخصی را تحلیل کن", {
+    currency: "تومان",
+    periodStart: "2026-12-01",
+    periodEnd: "2026-12-31",
+    items: [
+      { amount: 1000, kind: "income" },
+      { amount: 100, kind: "expense", date: "2026-12-02" }
+    ]
+  });
+  assert.match(reply, /درآمد ثبت‌شده در دوره: 0/);
+  assert.match(reply, /هزینه ثبت‌شده در دوره: 100/);
+});
+
 test("offline personal assistant totals available account balances", () => {
   const reply = buildOfflineAccountingReply("موجودی حساب‌ها چقدر است؟", {
     currency: "تومان",
