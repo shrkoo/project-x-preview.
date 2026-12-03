@@ -258,8 +258,9 @@ export function analyzePersonalFinance(input: PersonalFinanceAnalysisInput) {
     return { accountId: account.id, name: account.name, currency: account.currency || "", currentBalance: balances[account.id] || 0, projectedIncome: accountRecurringIncome, estimatedRemainingExpenses: remainingExpense === null ? null : Math.round(remainingExpense * 100) / 100, upcomingCommitments: due, projectedEndingBalance: remainingExpense === null ? null : Math.round(((balances[account.id] || 0) + accountRecurringIncome - remainingExpense - due) * 100) / 100 };
   });
   const periodDays = start && end ? Math.max(1, Math.floor((end.getTime() - start.getTime()) / DAY) + 1) : 30;
+  const comparableDays = Math.min(periodDays, Math.max(1, daysElapsed || periodDays));
   const previousPeriodEndDate = start ? new Date(start.getTime() - DAY) : null;
-  const previousPeriodStartDate = previousPeriodEndDate ? new Date(previousPeriodEndDate.getTime() - (periodDays - 1) * DAY) : null;
+  const previousPeriodStartDate = previousPeriodEndDate ? new Date(previousPeriodEndDate.getTime() - (comparableDays - 1) * DAY) : null;
   const previousPeriodStart = previousPeriodStartDate ? dayKey(previousPeriodStartDate) : "";
   const previousPeriodEnd = previousPeriodEndDate ? dayKey(previousPeriodEndDate) : "";
   const currentMonthExpenses = validTransactions.filter(tx => tx.type === "expense" && tx.date >= input.periodStart && tx.date <= input.asOfDate).reduce((sum, tx) => sum + tx.amount, 0);
