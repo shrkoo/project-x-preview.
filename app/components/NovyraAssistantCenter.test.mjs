@@ -25,7 +25,7 @@ test("header contains only menu and new-chat pencil controls", () => {
 
 test("failed, empty or slow API responses fall back to local accounting calculations", () => {
   assert.match(component, /buildOfflineAccountingReply/);
-  assert.match(component, /requestController\.abort\(\), 2500/);
+  assert.match(component, /requestController\.abort\(\), 30000/);
   assert.match(component, /typeAssistantText/);
   assert.doesNotMatch(component, /setError\(copy\.unavailable\)|setError\(copy\.timeout\)/);
 });
