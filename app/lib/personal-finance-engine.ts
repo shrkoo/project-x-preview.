@@ -78,7 +78,8 @@ const BANKS: Array<[string, string[]]> = [
 const normalizeToken = (value: string) => clean(value).toLocaleLowerCase().replace(/[\s‌_-]+/g, "");
 function amountFrom(text: string): number | null {
   const labelled = text.match(/(?:مبلغ|به مبلغ|amount|amt)\s*[:：=]?\s*([0-9][0-9,٬،.\s]*)/i);
-  const candidates = labelled ? [labelled[1]] : [...text.matchAll(/(?:^|\D)([0-9][0-9,٬،.]{2,})(?:\D|$)/g)].map(m => m[1]);
+  const withoutDates = text.replace(/\b\d{4}[-/.]\d{1,2}[-/.]\d{1,2}\b/g, " ");
+  const candidates = labelled ? [labelled[1]] : [...withoutDates.matchAll(/(?:^|\D)([0-9][0-9,٬،.]{2,})(?:\D|$)/g)].map(m => m[1]);
   const values = candidates.map(raw => Number(raw.replace(/[\s,٬،.]/g, ""))).filter(n => Number.isSafeInteger(n) && n > 0 && n <= Number.MAX_SAFE_INTEGER);
   return values.length ? values[0] : null;
 }
@@ -143,7 +144,7 @@ export function classifyPersonalCategory(title: string, kind: "income" | "expens
   const value = normalizeToken(title);
   const rules: Array<[RegExp, string]> = kind === "income"
     ? [[/salary|حقوق|دستمزد|payroll/, "حقوق"], [/rent|اجاره.*دریافت|کرایه.*دریافت/, "اجاره دریافتی"], [/interest|سودبانکی|بهره/, "سود بانکی"], [/refund|بازگشت|استرداد/, "بازپرداخت"]]
-    : [[/food|restaurant|cafe|grocery|سوپر|خوار|رستوران|کافه|نانوایی/, "خوراک"], [/taxi|uber|snapp|تاکسی|بنزین|سوخت|مترو|اتوبوس/, "حمل‌ونقل"], [/rent|اجاره|مسکن/, "خانه"], [/doctor|pharmacy|دارو|درمان|پزشک|بیمارستان/, "سلامت"], [/internet|mobile|شارژ|قبض|آب|برق|گاز/, "قبض"], [/school|university|آموزش|مدرسه|دانشگاه/, "آموزش"], [/subscription|اشتراک|netflix|spotify|سرویس ماهانه/, "اشتراک"], [/installment|قسط|وام/, "قسط"], [/shopping|خرید|پوشاک|لباس/, "خرید"]];
+    : [[/food|restaurant|cafe|grocery|سوپر|خوار|رستوران|کافه|نانوایی|ناهار|شام|صبحانه|غذا/, "خوراک"], [/taxi|uber|snapp|تاکسی|بنزین|سوخت|مترو|اتوبوس/, "حمل‌ونقل"], [/rent|اجاره|مسکن/, "خانه"], [/doctor|pharmacy|دارو|درمان|پزشک|بیمارستان/, "سلامت"], [/internet|mobile|شارژ|قبض|آب|برق|گاز/, "قبض"], [/school|university|آموزش|مدرسه|دانشگاه/, "آموزش"], [/subscription|اشتراک|netflix|spotify|سرویس ماهانه/, "اشتراک"], [/installment|قسط|وام/, "قسط"], [/shopping|خرید|پوشاک|لباس/, "خرید"]];
   return rules.find(([pattern]) => pattern.test(value))?.[1] || "سایر";
 }
 export type PersonalFinanceAnalysisInput = {
@@ -283,7 +284,8 @@ export function parseNaturalLanguagePersonalTransaction(input: {
   const kind: "income" | "expense" | null = /(حقوق|درآمد|واریز|دریافت|گرفتم|وصول|salary|income|received)/i.test(text) ? "income"
     : /(خرج|هزینه|خرید|پرداخت|برداشت|دادم|پرداختم|expense|spent|paid)/i.test(text) ? "expense" : null;
   if (!kind) return null;
-  const amountMatch = text.match(/([0-9][0-9,٬،.]*)(?:\s*(هزار|میلیون|میلیارد|thousand|million|billion))?/i);
+  const withoutDates = text.replace(/\b\d{4}[-/.]\d{1,2}[-/.]\d{1,2}\b/g, " ");
+  const amountMatch = withoutDates.match(/([0-9][0-9,٬،.]*)(?:\s*(هزار|میلیون|میلیارد|thousand|million|billion))?/i);
   if (!amountMatch) return null;
   let amount = Number(amountMatch[1].replace(/[٬،,]/g, "").replace(/\.(?=\d{3}(?:\D|$))/g, ""));
   const unit = String(amountMatch[2] || "").toLowerCase();
