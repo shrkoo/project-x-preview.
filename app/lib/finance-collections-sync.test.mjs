@@ -197,3 +197,46 @@ test("legacy string account names retain opening balance details, liabilities an
     { name: "Savings", type: "savings", initialBalance: 3000 }
   ]);
 });
+
+test("first sync repairs remote default account rows from richer local opening details", async () => {
+  const store = storage({
+    "nv-personal-accounts:USD": JSON.stringify(["Credit card"]),
+    "nv-personal-account-details:USD": JSON.stringify({
+      "Credit card": { type: "credit", initialBalance: -420, currency: "USD" }
+    })
+  });
+  const { api, db } = mockApi();
+  db.accounts.push({
+    id: financeCollectionStableId("accounts", "Credit card", "USD"),
+    name: "Credit card", currency: "USD", type: "cash", initialBalance: 0
+  });
+  const result = await syncFinanceCollections({
+    storage: store, accountId: "user", workspaceId: "workspace", currency: "USD", accountType: "personal",
+    preferences: {}, recurring: [], api
+  });
+  assert.equal(db.accounts.length, 1);
+  assert.equal(db.accounts[0].type, "credit");
+  assert.equal(db.accounts[0].initialBalance, -420);
+  assert.equal(result.accounts[0].initialBalance, -420);
+});
+
+test("first sync does not replace meaningful remote account balance or type", async () => {
+  const store = storage({
+    "nv-personal-accounts:USD": JSON.stringify(["Credit card"]),
+    "nv-personal-account-details:USD": JSON.stringify({
+      "Credit card": { type: "credit", initialBalance: -420, currency: "USD" }
+    })
+  });
+  const { api, db } = mockApi();
+  db.accounts.push({
+    id: financeCollectionStableId("accounts", "Credit card", "USD"),
+    name: "Credit card", currency: "USD", type: "bank", initialBalance: 900
+  });
+  const result = await syncFinanceCollections({
+    storage: store, accountId: "user", workspaceId: "workspace", currency: "USD", accountType: "personal",
+    preferences: {}, recurring: [], api
+  });
+  assert.equal(db.accounts[0].type, "bank");
+  assert.equal(db.accounts[0].initialBalance, 900);
+  assert.equal(result.accounts[0].initialBalance, 900);
+});
