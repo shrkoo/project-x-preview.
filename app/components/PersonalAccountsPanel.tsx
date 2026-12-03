@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { Plus, Wallet, Pencil, Trash2, X } from "lucide-react";
 import type { PersonalAccount, PersonalAccountType } from "../lib/personal-ledger";
 import { cash } from "../lib/personal-ledger-ui";
@@ -41,7 +41,7 @@ export default function PersonalAccountsPanel({ accounts, balances, transactionC
     setOpeningDate(account?.openingDate || new Date().toISOString().slice(0, 10));
     setOpen(true);
   }
-  function save(event: React.FormEvent) {
+  function save(event: FormEvent) {
     event.preventDefault();
     const amount = Number(openingBalance.replaceAll(",", ""));
     if (!name.trim() || !Number.isFinite(amount) || amount < 0 || !/^\d{4}-\d{2}-\d{2}$/.test(openingDate)) return;
