@@ -773,7 +773,7 @@ export default function NovyraAssistantCenter(props: Props) {
   }
 
   async function startMediaRecorderDictation() {
-    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+    if (!navigator.mediaDevices || typeof MediaRecorder === "undefined") {
       setError(en ? "Microphone recording is not supported in this browser." : "ضبط صدا در این مرورگر پشتیبانی نمی‌شود.");
       return;
     }
