@@ -453,7 +453,7 @@ export default function NovyraAssistantCenter(props: Props) {
       });
       return JSON.stringify(buildAnonymousModelContext({
         consent:true,currency:props.currency,asOfDate:props.asOfDate,analysis,transactions,
-        syncStatus:props.syncStatus,periodStart:props.periodStart,periodEnd:props.periodEnd
+        syncStatus:props.syncStatus,periodStart:props.periodStart,periodEnd:props.periodEnd,monthlyBudget:Number(props.monthlyBudget||0),categoryBudgets:props.categoryBudgets||{}
       }));
     }
     const regional = readRegionalPreferences(profilePreferences("US"));
