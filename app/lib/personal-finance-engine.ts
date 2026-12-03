@@ -29,6 +29,7 @@ export type PersonalCommitment = {
   amount: number;
   dueDate: string;
   kind?: "bill" | "installment" | "debt" | "receivable" | "subscription";
+  category?: string;
   status: "open" | "paid";
   accountId?: string;
 };
@@ -172,6 +173,15 @@ export function classifyPersonalCategory(title: string, kind: "income" | "expens
     : [[/food|restaurant|cafe|grocery|سوپر|خوار|رستوران|کافه|نانوایی|ناهار|شام|صبحانه|غذا/, "خوراک"], [/taxi|uber|snapp|تاکسی|بنزین|سوخت|مترو|اتوبوس/, "حمل‌ونقل"], [/rent|اجاره|مسکن/, "خانه"], [/doctor|pharmacy|دارو|درمان|پزشک|بیمارستان/, "سلامت"], [/internet|mobile|شارژ|قبض|آب|برق|گاز/, "قبض"], [/school|university|آموزش|مدرسه|دانشگاه/, "آموزش"], [/subscription|اشتراک|netflix|spotify|سرویس ماهانه/, "اشتراک"], [/installment|قسط|وام/, "قسط"], [/shopping|خرید|پوشاک|لباس/, "خرید"]];
   return rules.find(([pattern]) => pattern.test(value))?.[1] || "سایر";
 }
+const classifyCommitmentKind = (item: PersonalCommitment): "bill" | "installment" | "debt" | "receivable" | "subscription" => {
+  if (item.kind) return item.kind;
+  const value = normalizeToken((item.title || "") + " " + (item.category || ""));
+  if (/قسط|installment|loanpayment/.test(value)) return "installment";
+  if (/بدهی|قرض|وام|debt|loan/.test(value)) return "debt";
+  if (/طلب|دریافتنی|receivable|owedtome/.test(value)) return "receivable";
+  if (/اشتراک|subscription|netflix|spotify/.test(value)) return "subscription";
+  return "bill";
+};
 export type PersonalFinanceAnalysisInput = {
   accounts: PersonalLedgerAccount[];
   transactions: PersonalLedgerTransaction[];
@@ -268,7 +278,7 @@ export function analyzePersonalFinance(input: PersonalFinanceAnalysisInput) {
     today: { expense: todayExpense, previousActiveDayAverage: priorAverage, versusAverage: priorAverage === null ? null : todayExpense - priorAverage },
     period: { income, expenses, net: income - expenses, topCategory },
     accounts: totalBalanceByAccount,
-    upcomingCommitments: upcoming.map(item => ({ id: item.id, title: item.title, amount: item.amount, dueDate: item.dueDate, kind: item.kind || "bill", accountId: item.accountId || null })),
+    upcomingCommitments: upcoming.map(item => ({ id: item.id, title: item.title, amount: item.amount, dueDate: item.dueDate, kind: classifyCommitmentKind(item), accountId: item.accountId || null })),
     unusualExpenses,
     recurringIncome,
     fixedExpenses,
