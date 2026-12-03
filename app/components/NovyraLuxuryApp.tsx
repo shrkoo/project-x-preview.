@@ -67,7 +67,7 @@ function persistPersonalAccountsToStorage(accounts:PersonalAccount[]){
     const visible=(grouped.get(currency)||[]).filter(account=>account.type!=="unassigned");
     localStorage.setItem("nv-personal-accounts:"+currency,JSON.stringify(visible.map(account=>account.name)));
     localStorage.setItem("nv-personal-account-ids:"+currency,JSON.stringify(Object.fromEntries(visible.map(account=>[account.name,account.id]))));
-    localStorage.setItem("nv-personal-account-details:"+currency,JSON.stringify(Object.fromEntries(visible.map(account=>[account.name,{type:account.type,initialBalance:account.openingBalance,openingDate:account.openingDate,createdAt:account.createdAt,bankName:account.bankName||"",last4:account.last4||""]}))));
+    localStorage.setItem("nv-personal-account-details:"+currency,JSON.stringify(Object.fromEntries(visible.map(account=>[account.name,{type:account.type,initialBalance:account.openingBalance,openingDate:account.openingDate,createdAt:account.createdAt,bankName:account.bankName||"",last4:account.last4||""}]))));
   }
 }
 
