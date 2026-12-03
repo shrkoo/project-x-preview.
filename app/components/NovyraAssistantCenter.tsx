@@ -1263,9 +1263,6 @@ export default function NovyraAssistantCenter(props: Props) {
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-composer-section .nva-attach{width:38px!important;height:42px!important;min-width:38px!important;border:0!important;background:transparent!important;color:#fff!important;box-shadow:none!important}
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-composer-section textarea{background:transparent!important;color:#f5f5f5!important;font-size:16px!important;min-height:38px!important}
 @media(max-width:390px){.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-home-prompts{padding-inline:24px!important;gap:10px!important}.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-home-prompts>button b{font-size:17px!important}.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-composer-section{left:14px!important;right:14px!important}}
-`}
-
-
 /* Final accounting-assistant mobile layout: three header actions only. */
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-mobile-topbar{
   display:flex!important;flex-direction:row!important;direction:rtl!important;align-items:center!important;justify-content:space-between!important;
@@ -1282,6 +1279,10 @@ export default function NovyraAssistantCenter(props: Props) {
   border-radius:50%!important;background:#292929!important;border:1px solid #3b3b3b!important;color:#f5f5f5!important;
   display:grid!important;place-items:center!important;padding:0!important;box-shadow:none!important;
 }
+
+`}
+
+
 </style>
       <header className="nva-heading nva-heading-redesign nva-mobile-topbar" dir="rtl">
         <button type="button" className="nva-menu-trigger nva-round-top-action" onClick={() => setDrawerOpen(true)} aria-label="منوی دستیار" title="منو"><Menu size={21}/></button>
