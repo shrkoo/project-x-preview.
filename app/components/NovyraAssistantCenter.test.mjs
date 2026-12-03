@@ -98,3 +98,18 @@ test("receipt OCR surfaces engine confidence instead of presenting extraction as
   assert.match(component, /اطمینان خواندن متن/);
   assert.match(component, /item\.ocrConfidence < 65/);
 });
+
+
+test("empty assistant first screen uses the scoped reference layout and localized refreshable accounting prompts", () => {
+  assert.match(component, /as-assistant-screen/);
+  assert.match(component, /as-header/);
+  assert.match(component, /as-suggestions/);
+  assert.match(component, /as-composer/);
+  assert.match(component, /chooseAssistantSuggestions/);
+  assert.match(component, /window\.addEventListener\("focus", refresh\)/);
+  assert.match(component, /getAssistantSuggestionText\(language, ?id\)/);
+  assert.doesNotMatch(component, /<p className="nva-home-welcome">/);
+  assert.doesNotMatch(component, /Phone|phone|nva-phone/);
+  assert.match(component, /dir=\{props\.direction\} lang=\{language\}/);
+});
+
