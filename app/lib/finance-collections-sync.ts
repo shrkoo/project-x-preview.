@@ -198,8 +198,13 @@ export async function syncFinanceCollections(args: {
   await flushOutbox(storage, outboxKey, workspaceId, api, skipAccountWrites);
   remote = await readRemote();
   const active = (resource: FinanceCollectionResource) => remote[resource].filter(item => !item.deletedAt);
+  const localAccounts = skipAccountWrites
+    ? legacy.accounts.filter(item => !blocked.has("accounts:" + item.id))
+    : active("accounts");
   return {
-    accounts: active("accounts"),
+    // Personal accounts are intentionally device-local; never replace them with the empty
+    // remote collection when account writes are disabled for the personal workspace.
+    accounts: localAccounts,
     categories: active("categories"),
     recurring: active("recurring"),
     tombstones: {
