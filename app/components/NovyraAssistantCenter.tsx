@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { apiRequest, financeRequest } from "../lib/api";
 import { buildAssistantFinanceContext, type AssistantAccount, type AssistantTransaction } from "../lib/assistant-context";
+import { analyzePersonalFinance, buildAnonymousModelContext, type PersonalAccountRecord, type PersonalTransactionRecord, type PersonalTransferRecord, type PersonalCommitmentRecord } from "../lib/personal-finance-engine";
 import { buildOfflineAccountingReply, toLatinDigits } from "../lib/assistant-offline";
 import { profilePreferences, readRegionalPreferences } from "../lib/regional-preferences";
 
@@ -267,6 +268,8 @@ export default function NovyraAssistantCenter(props: Props) {
   const [temporarySettingsOpen, setTemporarySettingsOpen] = useState(false);
   const [temporaryIntroOpen, setTemporaryIntroOpen] = useState(false);
   const [proSheetOpen, setProSheetOpen] = useState(false);
+  const financialConsentKey = "homai-finance-ai-consent-v1:" + props.accountId;
+  const [financialDataConsent, setFinancialDataConsent] = useState(false);
   const [voiceMode, setVoiceMode] = useState(false);
   const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null);
   const [speechPaused, setSpeechPaused] = useState(false);
@@ -326,6 +329,16 @@ export default function NovyraAssistantCenter(props: Props) {
     }, 250);
     return () => window.clearInterval(timer);
   }, [voiceMode]);
+
+  useEffect(() => {
+    try { setFinancialDataConsent(localStorage.getItem(financialConsentKey) === "1"); }
+    catch { setFinancialDataConsent(false); }
+  }, [financialConsentKey]);
+
+  function updateFinancialDataConsent(allowed: boolean) {
+    setFinancialDataConsent(allowed);
+    try { localStorage.setItem(financialConsentKey, allowed ? "1" : "0"); } catch {}
+  }
 
   useEffect(() => {
     if (!speakingMessageId || speechPaused) return;
@@ -393,6 +406,55 @@ export default function NovyraAssistantCenter(props: Props) {
   }, [feedbackStorageKey]);
   const financeSummary = useMemo(() => summarizeToday(props.items, props.accounts, en, props.currency, props.periodStart, props.periodEnd), [props.items, props.accounts, en, props.currency, props.periodStart, props.periodEnd]);
   function getFinancialContext() {
+    if (props.accountType === "personal") {
+      if (!financialDataConsent) return "";
+      const accounts: PersonalAccountRecord[] = props.accounts.map((item, index) => ({
+        id: String(item.id || "account-" + index),
+        name: String(item.name || "Account"),
+        bankName: item.bankName,
+        currency: String(item.currency || props.currency),
+        openingBalance: Number(item.openingBalance ?? item.balance) || 0,
+        openingDate: item.openingDate,
+        createdAt: String(item.createdAt || "1970-01-01T00:00:00.000Z"),
+        type: item.type,
+        last4: item.last4
+      }));
+      const accountIds = new Set(accounts.map(item => item.id));
+      const transactions: PersonalTransactionRecord[] = props.items.flatMap(item => {
+        if ((item.kind !== "income" && item.kind !== "expense") || !item.accountId || !accountIds.has(item.accountId)) return [];
+        const account = accounts.find(value => value.id === item.accountId);
+        const source = ["manual","sms","voice","photo"].includes(String(item.source)) ? item.source as PersonalTransactionRecord["source"] : "manual";
+        return [{
+          id: String(item.id),
+          accountId: item.accountId,
+          type: item.kind,
+          amount: Number(item.amount),
+          category: String(item.category || "Other"),
+          date: String(item.date).slice(0,10),
+          desc: String(item.title || ""),
+          source,
+          currency: String(item.currency || account?.currency || props.currency)
+        }];
+      });
+      const transfers: PersonalTransferRecord[] = props.items.flatMap(item => {
+        if (item.kind !== "transfer" || !item.fromAccountId || !item.toAccountId || !accountIds.has(item.fromAccountId) || !accountIds.has(item.toAccountId)) return [];
+        const from = accounts.find(value => value.id === item.fromAccountId);
+        return [{ id:String(item.id), kind:"transfer", amount:Number(item.amount), date:String(item.date).slice(0,10), fromAccountId:item.fromAccountId, toAccountId:item.toAccountId, currency:String(item.currency || from?.currency || props.currency) }];
+      });
+      const commitments: PersonalCommitmentRecord[] = (Array.isArray(props.commitments) ? props.commitments : []).flatMap((item:any) => {
+        if (!item || !item.id || !item.dueDate || !Number.isFinite(Number(item.amount))) return [];
+        return [{ id:String(item.id), title:String(item.title || "Payment"), amount:Number(item.amount), dueDate:String(item.dueDate).slice(0,10), status:item.status === "paid" ? "paid" : "open", category:item.category, currency:item.currency || props.currency, accountId:item.accountId, kind:item.kind }];
+      });
+      const analysis = analyzePersonalFinance({
+        accounts, transactions, transfers, commitments, currency:props.currency,
+        asOfDate:props.asOfDate, monthStart:props.periodStart, monthEnd:props.periodEnd,
+        savingsGoal:props.savingsGoalTarget ? { target:props.savingsGoalTarget, saved:Number(props.savedForGoal || 0) } : null
+      });
+      return JSON.stringify(buildAnonymousModelContext({
+        consent:true,currency:props.currency,asOfDate:props.asOfDate,analysis,transactions,
+        syncStatus:props.syncStatus,periodStart:props.periodStart,periodEnd:props.periodEnd
+      }));
+    }
     const regional = readRegionalPreferences(profilePreferences("US"));
     return buildAssistantFinanceContext({
       accountType: props.accountType, currency: props.currency, items: props.items, accounts: props.accounts,
@@ -672,6 +734,10 @@ export default function NovyraAssistantCenter(props: Props) {
   async function sendTemporaryMessage(raw: string, retry = false, sendAttachments: PendingAttachment[] = []) {
     const content = stripAssistantEmoji(toLatinDigits(raw.trim())).slice(0, 4000);
     if ((!content && !sendAttachments.length) || sending) return;
+    if (props.accountType === "personal" && sendAttachments.length && !financialDataConsent) {
+      setError(en ? "Allow anonymized finance data sharing before sending financial files." : "برای ارسال رسید یا فایل مالی، ابتدا اجازه اشتراک خلاصه ناشناس مالی را فعال کن.");
+      return;
+    }
     const prompt = content || "لطفاً فایل حسابداری پیوست‌شده را بررسی کن.";
     const lastMessage = temporaryMessages[temporaryMessages.length - 1];
     const userMessage: ChatMessage = { id: makeId(), role: "user", content: prompt + (sendAttachments.length ? "\n\n" + sendAttachments.map(item => item.name).join("، ") : ""), createdAt: Date.now() };
@@ -1403,6 +1469,10 @@ export default function NovyraAssistantCenter(props: Props) {
       ) : (
         microphoneAvailable ? <button type="button" className="nva-voice-chat" onClick={() => { setVoiceMode(true); voiceTurnRef.current = true; voiceTranscriptRef.current = ""; void startDictation(); }} disabled={isRecording} aria-label={en ? "Voice conversation" : "گفتگوی صوتی"} title={en ? "Voice conversation" : "گفتگوی صوتی"}><Phone size={19}/></button> : null
       )}
+      {!temporaryMode && props.accountType === "personal" && <label className="nva-finance-consent" style={{display:"flex",alignItems:"center",gap:8,width:"100%",padding:"5px 8px",fontSize:11,lineHeight:1.6,color:"#a8a8a8",direction:props.direction}}>
+        <input type="checkbox" checked={financialDataConsent} onChange={event => updateFinancialDataConsent(event.target.checked)} style={{accentColor:"#2F7BFF",width:15,height:15,flex:"0 0 auto"}}/>
+        <span>{en ? "Allow anonymized personal-finance summaries to be shared with the AI for analysis" : "اجازه ارسال خلاصه ناشناس مالی شخصی به هوش مصنوعی برای تحلیل"}</span>
+      </label>}
       {deepThinking && <span className="nva-deep-badge"><Sparkles size={11}/>{en ? "Deeper analysis" : "تحلیل عمیق"}</span>}
       {attachments.length > 0 && <div className="nva-pending-attachments">{attachments.map(item => <span className="nva-attachment-preview" key={item.id}>
         {item.mime.startsWith("image/") ? <img src={item.dataUrl} alt={item.name}/> : <span className="nva-attachment-file-icon"><FileText size={18}/></span>}
