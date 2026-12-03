@@ -137,7 +137,7 @@ async function extractReceiptText(file: File, mime: string, onProgress?: Attachm
     onProgress?.(Number.isFinite(value) ? Math.max(0, Math.min(100, Math.round(value * 100))) : null, activePdfPageLabel || String(message.status || "recognizing"));
   };
   if (mime !== "application/pdf") {
-    const result = await tesseract.recognize(file, "fas+eng", { logger });
+    const result = onProgress ? await tesseract.recognize(file, "fas+eng", { logger }) : await tesseract.recognize(file, "fas+eng");
     const confidence = Number(result.data?.confidence);
     return { text: toLatinDigits(stripAssistantEmoji(String(result.data?.text || "").trim())).slice(0, 14000), confidence: Number.isFinite(confidence) ? Math.max(0, Math.min(100, confidence)) : null };
   }
@@ -159,7 +159,7 @@ async function extractReceiptText(file: File, mime: string, onProgress?: Attachm
     const context = canvas.getContext("2d");
     if (!context) continue;
     await page.render({ canvasContext: context, viewport }).promise;
-    const result = await tesseract.recognize(canvas, "fas+eng", { logger });
+    const result = onProgress ? await tesseract.recognize(canvas, "fas+eng", { logger }) : await tesseract.recognize(canvas, "fas+eng");
     const pageText = String(result.data?.text || "").trim();
     if (pageText) pages.push(pageText);
     const confidence = Number(result.data?.confidence);
@@ -915,9 +915,11 @@ export default function NovyraAssistantCenter(props: Props) {
         let ocrConfidence: number | null = null;
         let receipt: ReturnType<typeof parseReceiptText> | undefined;
         try {
-          const extraction = await extractReceiptText(file, item.mime, (progress, label) => {
+          const mime = item.mime;
+          const progressCallback: AttachmentProgress = (progress, label) => {
             updateAttachment(item.id, { progress, progressLabel: label.startsWith("صفحه ") ? label : getAssistantUiText(language, "reading"), status: "reading" });
-          });
+          };
+          const extraction = await (progressCallback ? extractReceiptText(file, mime, progressCallback) : extractReceiptText(file, mime));
           extractedText = extraction.text;
           ocrConfidence = extraction.confidence;
           if (extractedText.trim()) receipt = parseReceiptText(extractedText);
@@ -1190,7 +1192,7 @@ export default function NovyraAssistantCenter(props: Props) {
               <small>{statusLabel}{item.progress !== null && item.progress !== undefined && item.status === "reading" ? " · " + new Intl.NumberFormat("fa-IR").format(item.progress) + "٪" : ""}</small>
               {item.status === "error" && <button type="button" onClick={() => { setAttachments(current => current.filter(file => file.id !== item.id)); setAttachmentsConfirmed(false); (item.mime.startsWith("image/") ? photoInputRef : fileInputRef).current?.click(); }}>{getAssistantUiText(language, "retry")}</button>}
             </div>
-            {item.receipt && <details className="as-receipt-details"><summary>{en ? "Review extracted receipt text" : "مشاهده متن استخراج‌شده رسید"}</summary><p>{item.receipt.merchant || "—"} · {item.receipt.amount ? item.receipt.amount.toLocaleString("en-US") + " " + props.currency : "—"} · {item.receipt.date || "—"}</p><small>{item.receipt.missingFields.length ? getAssistantUiText(language, "needsConfirmation") : getAssistantUiText(language, "done")}</small></details>}
+            {item.receipt && <details className="as-receipt-details"><summary>{en ? "Review extracted receipt text" : "مشاهده متن استخراج‌شده رسید"}</summary><table className="nva-receipt-table"><tbody><tr><th>{en ? "Merchant" : "فروشگاه"}</th><td>{item.receipt.merchant || "—"}</td></tr><tr><th>{en ? "Amount" : "مبلغ"}</th><td>{item.receipt.amount ? item.receipt.amount.toLocaleString("en-US") + " " + props.currency : "—"}</td></tr><tr><th>{en ? "Date" : "تاریخ"}</th><td>{item.receipt.date || "—"}</td></tr><tr><th>{en ? "Description" : "شرح"}</th><td>{item.receipt.description || "—"}</td></tr></tbody></table>{item.ocrConfidence !== undefined && item.ocrConfidence !== null && <small className={item.ocrConfidence < 65 ? "nva-receipt-low-confidence" : "nva-receipt-confidence"}>{en ? "OCR confidence: " : "اطمینان خواندن متن: "}{Math.round(item.ocrConfidence)}٪</small>}<small>{item.receipt.missingFields.length ? getAssistantUiText(language, "needsConfirmation") : getAssistantUiText(language, "done")}</small>{item.text && <details className="nva-receipt-lines"><summary>{en ? "Recognized receipt lines" : "سطرهای خوانده‌شده"}</summary><p>{item.text.split(/\r?\n/).filter(Boolean).slice(0,16).join("\n")}</p></details>}</details>}{!item.receipt && item.text && <small className="nva-ocr-preview">{item.text.slice(0,180)}</small>}
           </div>;
         })}
         <button type="button" className="nva-attachment-confirm" onClick={() => setAttachmentsConfirmed(true)}>{attachmentsConfirmed ? (en ? "Preview confirmed" : "پیش‌نمایش تأیید شد") : (en ? "Confirm preview" : "تأیید پیش‌نمایش")}</button>
