@@ -11,6 +11,7 @@ import { apiRequest, financeRequest } from "../lib/api";
 import { buildAssistantFinanceContext, type AssistantAccount, type AssistantTransaction } from "../lib/assistant-context";
 import { analyzePersonalFinance, buildAnonymousModelContext, type PersonalAccountRecord, type PersonalTransactionRecord, type PersonalTransferRecord, type PersonalCommitmentRecord } from "../lib/personal-finance-engine";
 import { buildOfflineAccountingReply, toLatinDigits } from "../lib/assistant-offline";
+import { isPersonalFinanceFeatureAvailable } from "../lib/personal-finance-features";
 import { profilePreferences, readRegionalPreferences } from "../lib/regional-preferences";
 
 type ExpenseDraft = { kind: "income" | "expense"; title: string; amount: number; date: string; category: string; account?: string; note?: string; source?: "manual" | "voice" | "photo" };
@@ -1473,7 +1474,7 @@ export default function NovyraAssistantCenter(props: Props) {
       ) : draft.trim() || attachments.length ? (
         <button type="submit" className="nva-send" aria-label={copy.send} title={copy.send}><Send size={18}/></button>
       ) : (
-        microphoneAvailable ? <button type="button" className="nva-voice-chat" onClick={() => { setVoiceMode(true); voiceTurnRef.current = true; voiceTranscriptRef.current = ""; void startDictation(); }} disabled={isRecording} aria-label={en ? "Voice conversation" : "گفتگوی صوتی"} title={en ? "Voice conversation" : "گفتگوی صوتی"}><Phone size={19}/></button> : null
+        microphoneAvailable ? <button type="button" className="nva-voice-chat" onClick={() => { if (!isPersonalFinanceFeatureAvailable("advancedVoice", isPro === true ? "pro" : "free")) { props.onUpgrade(); return; } setVoiceMode(true); voiceTurnRef.current = true; voiceTranscriptRef.current = ""; void startDictation(); }} disabled={isRecording} aria-label={en ? "Voice conversation" : "گفتگوی صوتی"} title={en ? "Voice conversation" : "گفتگوی صوتی"}><Phone size={19}/></button> : null
       )}
       {!temporaryMode && props.accountType === "personal" && <label className="nva-finance-consent" style={{display:"flex",alignItems:"center",gap:8,width:"100%",gridColumn:"1 / -1",padding:"5px 8px",fontSize:11,lineHeight:1.6,color:"#a8a8a8",direction:props.direction}}>
         <input type="checkbox" checked={financialDataConsent} onChange={event => updateFinancialDataConsent(event.target.checked)} style={{accentColor:"#2F7BFF",width:15,height:15,flex:"0 0 auto"}}/>
