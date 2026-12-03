@@ -1203,7 +1203,7 @@ export default function NovyraAssistantCenter(props: Props) {
 
   useEffect(() => {
     const speechWindow = window as Window & { SpeechRecognition?: new () => any; webkitSpeechRecognition?: new () => any };
-    setMicrophoneAvailable(Boolean(speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition || (navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== "undefined")));
+    setMicrophoneAvailable(Boolean(speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition || (navigator.mediaDevices && typeof MediaRecorder !== "undefined")));
   }, []);
 
   function endVoiceMode() {
