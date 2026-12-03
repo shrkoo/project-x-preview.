@@ -135,9 +135,9 @@ export function queueFinanceCollectionDelete(storage: StorageLike, key: string, 
   queue.push({ opId: resource + ":" + item.id + ":delete", resource, operation: "delete", item, createdAt: new Date().toISOString() });
   storage.setItem(key, JSON.stringify(queue));
 }
-async function flushOutbox(storage: StorageLike, key: string, workspaceId: string, api: FinanceCollectionApi) {
+async function flushOutbox(storage: StorageLike, key: string, workspaceId: string, api: FinanceCollectionApi, skipAccountWrites = false) {
   const sent = readOutbox(storage, key);
-  for (const resource of resources) {
+  for (const resource of (skipAccountWrites ? resources.filter(resource => resource !== "accounts") : resources)) {
     const entries = sent.filter(entry => entry.resource === resource);
     const upserts = entries.filter(entry => entry.operation === "upsert");
     if (upserts.length) {
@@ -154,9 +154,9 @@ async function flushOutbox(storage: StorageLike, key: string, workspaceId: strin
 }
 export async function syncFinanceCollections(args: {
   storage: StorageLike; accountId: string; workspaceId: string; currency: string; accountType: string;
-  preferences: any; recurring: any[]; api: FinanceCollectionApi;
+  preferences: any; recurring: any[]; api: FinanceCollectionApi; skipAccountWrites?: boolean;
 }) {
-  const { storage, accountId, workspaceId, currency, accountType, preferences, recurring, api } = args;
+  const { storage, accountId, workspaceId, currency, accountType, preferences, recurring, api, skipAccountWrites = false } = args;
   const migrationKey = financeCollectionMigrationKey(accountId, workspaceId);
   const outboxKey = financeCollectionOutboxKey(accountId, workspaceId);
   ensurePreSyncFinanceBackup(storage, accountId, workspaceId);
@@ -170,10 +170,11 @@ export async function syncFinanceCollections(args: {
   };
   let remote = await readRemote();
   const blocked = new Set(resources.flatMap(resource => remote[resource].filter(item => !!item.deletedAt).map(item => resource + ":" + item.id)));
-  storage.setItem(outboxKey, JSON.stringify(readOutbox(storage, outboxKey).filter(entry => !blocked.has(entry.resource + ":" + entry.item.id))));
+  storage.setItem(outboxKey, JSON.stringify(readOutbox(storage, outboxKey).filter(entry => !blocked.has(entry.resource + ":" + entry.item.id) && !(skipAccountWrites && entry.resource === "accounts"))));
   const legacy = legacyFinanceCollections(storage, currency, accountId, accountType, preferences, recurring);
   if (storage.getItem(migrationKey) !== "1") {
     for (const resource of resources) {
+      if (skipAccountWrites && resource === "accounts") continue;
       const items = legacy[resource].filter(item => {
         const existing = remote[resource].find(row => row.id === item.id || (resource === "accounts" && row.name === item.name && row.currency === item.currency) || (resource === "categories" && row.name === item.name));
         if (!existing) return true;
@@ -194,7 +195,7 @@ export async function syncFinanceCollections(args: {
     }
     storage.setItem(migrationKey, "1");
   }
-  await flushOutbox(storage, outboxKey, workspaceId, api);
+  await flushOutbox(storage, outboxKey, workspaceId, api, skipAccountWrites);
   remote = await readRemote();
   const active = (resource: FinanceCollectionResource) => remote[resource].filter(item => !item.deletedAt);
   return {
