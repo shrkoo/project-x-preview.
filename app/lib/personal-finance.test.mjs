@@ -17,7 +17,7 @@ test("parses Persian bank SMS and suggests a matching account", () => {
   assert.equal(parsed.type, "expense");
   assert.equal(parsed.bankName, "بانک ملت");
   assert.equal(parsed.cardLast4, "1234");
-  assert.equal(parsed.date, "1405-09-12");
+  assert.equal(parsed.date, "2026-12-03");
   assert.equal(guessAccount([account], parsed)?.id, "a1");
 });
 
