@@ -1007,8 +1007,6 @@ export default function NovyraAssistantCenter(props: Props) {
         reply = "پیش‌نویس تراکنش آماده بررسی است. مبلغ، نوع، دسته و تاریخ را بازبینی کن؛ هیچ چیزی بدون تأیید تو ثبت نمی‌شود.";
       } else if (localPersonalReply) {
         reply = localPersonalReply;
-      } else if (props.accountType === "personal" && isAccountBalanceRequest(userPrompt) && !financialDataConsent) {
-        reply = "برای بررسی موجودی حساب‌ها، ابتدا گزینه اجازه ارسال خلاصه ناشناس مالی را در پایین کادر گفتگو فعال کن.";
       } else if (props.accountType === "personal" && !financialDataConsent && /هزینه|خرج|درآمد|موجودی|حساب|تراکنش|بودجه|پس‌انداز|قسط|بدهی|طلب|expense|spend|income|balance|account|transaction|budget|saving|installment|debt|receivable/i.test(userPrompt)) {
         reply = buildOfflineAccountingReply(userPrompt, {});
       } else {
