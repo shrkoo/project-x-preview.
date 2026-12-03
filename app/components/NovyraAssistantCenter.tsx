@@ -815,7 +815,7 @@ export default function NovyraAssistantCenter(props: Props) {
   async function sendTemporaryMessage(raw: string, retry = false, sendAttachments: PendingAttachment[] = []) {
     const content = stripAssistantEmoji(toLatinDigits(raw.trim())).slice(0, 4000);
     if ((!content && !sendAttachments.length) || sending) return;
-    if (props.accountType === "personal" && sendAttachments.length && !financialDataConsent) {
+    if (props.accountType === "personal" && sendAttachments.length && !financialDataConsent && temporaryPersonalized) {
       setError(en ? "Allow anonymized finance data sharing before sending financial files." : "برای ارسال رسید یا فایل مالی، ابتدا اجازه اشتراک خلاصه ناشناس مالی را فعال کن.");
       return;
     }
@@ -939,7 +939,9 @@ export default function NovyraAssistantCenter(props: Props) {
       }    } catch {
       if (manualAbortRef.current) { setTypingVisible(false); setSending(false); setError(""); return; }
       const extra = sendAttachments.map(item => item.text || "").filter(Boolean).join("\n");
-      reply = buildOfflineAccountingReply(userPrompt + (extra ? "\n" + extra : ""), { items: props.items, accounts: props.accounts, currency: props.currency, periodStart: props.periodStart, periodEnd: props.periodEnd });
+      reply = hasReceiptAttachment
+        ? "تحلیل خودکار این تصویر یا PDF فعلاً از سرویس دریافت نشد؛ قابلیت تحلیل فاکتور به‌زودی در دسترس خواهد بود. لطفاً اطلاعات ناخوانا را دستی بررسی کن."
+        : buildOfflineAccountingReply(userPrompt + (extra ? "\n" + extra : ""), { items: props.items, accounts: props.accounts, currency: props.currency, periodStart: props.periodStart, periodEnd: props.periodEnd });
     } finally {
       window.clearTimeout(timeout);
       if (abortRef.current === requestController) abortRef.current = null;
@@ -1748,7 +1750,7 @@ export default function NovyraAssistantCenter(props: Props) {
 .nva-page.nva-fullscreen.nva-redesign-v3{background:#0B0F17!important;color:#fff!important}
 .nva-page.nva-fullscreen.nva-redesign-v3 .nva-mobile-topbar{display:flex!important;flex-direction:row!important;direction:rtl!important;justify-content:space-between!important;align-items:center!important;gap:8px!important;padding-inline:14px!important}
 .nva-page.nva-fullscreen.nva-redesign-v3 .nva-header-spacer{display:block!important;flex:1 1 auto!important;min-width:0!important}
-.nva-page.nva-fullscreen.nva-redesign-v3 .nva-header-left-actions{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:7px!important;flex:0 0 auto!important;min-width:0!important}
+.nva-page.nva-fullscreen.nva-redesign-v3 .nva-header-left-actions{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:7px!important;flex:0 0 auto!important;width:auto!important;min-width:0!important;max-width:none!important;overflow:visible!important}
 .nva-page.nva-fullscreen.nva-redesign-v3 .nva-temporary-trigger,.nva-page.nva-fullscreen.nva-redesign-v3 .nva-new-chat-trigger{width:46px!important;height:46px!important;min-width:46px!important;min-height:46px!important;flex:0 0 46px!important;display:grid!important;place-items:center!important;border-radius:50%!important;background:#192638!important;border:1px solid #294361!important;color:#dcecff!important}
 .nva-page.nva-fullscreen.nva-redesign-v3 .nva-temporary-trigger[aria-pressed="true"]{background:#183c5e!important;border-color:#3B8FDD!important;color:#fff!important}
 .nva-page.nva-fullscreen.nva-redesign-v3 .nva-pro-upgrade-chip{display:flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;min-height:44px!important;height:44px!important;padding:0 10px!important;border:1px solid #3B8FDD!important;border-radius:24px!important;background:#13243a!important;color:#b9dcff!important;font-size:11px!important;font-weight:700!important;white-space:nowrap!important}
