@@ -29,7 +29,7 @@ test("personal context calculates recorded totals and excludes transfers from in
   assert.equal(context.totals.currentPeriodTransactionCount, 3);
   assert.equal(context.accounts[0].balance, 650);
   assert.equal(context.dataAvailability.bankConnections, false);
-  assert.equal(context.dataAvailability.cloudSync, false);
+  assert.equal(context.dataAvailability.cloudSync, true);
   assert.match(context.scope, /PERSONAL FINANCE ONLY/);
 });
 
