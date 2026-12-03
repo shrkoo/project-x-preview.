@@ -58,11 +58,30 @@ const validDate = (value: string) => {
   const date = new Date(Date.UTC(y, mo - 1, d));
   return date.getUTCFullYear() === y && date.getUTCMonth() === mo - 1 && date.getUTCDate() === d;
 };
+function jalaliToGregorian(jy: number, jm: number, jd: number): string | null {
+  if (jy < 1200 || jy > 1500 || jm < 1 || jm > 12 || jd < 1 || jd > 31) return null;
+  const year = jy + 1595;
+  let days = -355668 + 365 * year + Math.floor(year / 33) * 8 + Math.floor(((year % 33) + 3) / 4) + jd;
+  days += jm < 7 ? (jm - 1) * 31 : (jm - 7) * 30 + 186;
+  let gy = 400 * Math.floor(days / 146097);
+  days %= 146097;
+  if (days > 36524) { gy += 100 * Math.floor(--days / 36524); days %= 36524; if (days >= 365) days++; }
+  gy += 4 * Math.floor(days / 1461); days %= 1461;
+  if (days > 365) { gy += Math.floor((days - 1) / 365); days = (days - 1) % 365; }
+  let gd = days + 1;
+  const monthDays = [0,31,((gy % 4 === 0 && gy % 100 !== 0) || gy % 400 === 0) ? 29 : 28,31,30,31,30,31,31,30,31,30,31];
+  let gm = 1;
+  while (gm <= 12 && gd > monthDays[gm]) { gd -= monthDays[gm]; gm++; }
+  const candidate = `${gy}-${String(gm).padStart(2,"0")}-${String(gd).padStart(2,"0")}`;
+  return validDate(candidate) ? candidate : null;
+}
 const dateFrom = (text: string): string | null => {
   const match = text.match(/(?:^|\D)(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:\D|$)/);
   if (!match) return null;
-  const candidate = `${match[1]}-${match[2].padStart(2, "0")}-${match[3].padStart(2, "0")}`;
-  return validDate(candidate) ? candidate : null;
+  const year = Number(match[1]), month = Number(match[2]), day = Number(match[3]);
+  if (year >= 1200 && year <= 1500) return jalaliToGregorian(year, month, day);
+  const candidate = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  return year >= 1900 && year <= 2200 && validDate(candidate) ? candidate : null;
 };
 const BANKS: Array<[string, string[]]> = [
   ["ملت", ["بانک ملت", "ملت", "mellat"]], ["ملی", ["بانک ملی", "ملی", "melli", "bank melli"]],
