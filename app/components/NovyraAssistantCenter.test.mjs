@@ -18,11 +18,14 @@ test("assistant follows the selected language and direction while preserving the
   assert.match(component, /font-size:17px!important;line-height:2!important/);
 });
 
-test("empty assistant header centers the blue Pro upgrade and hides new-chat until a message exists", () => {
+test("empty assistant header uses a grey 160 by 44 Pro pill between the two round controls", () => {
   assert.match(component, /className="nva-menu-trigger nva-round-top-action"/);
-  assert.match(component, /className="nva-pro-upgrade-chip" onClick=\{props\.onUpgrade\}>ارتقا به Pro/);
+  assert.match(component, /className="nva-pro-upgrade-chip" onClick=\{props\.onUpgrade\}><svg/);
+  assert.match(component, /<span>دریافت Pro<\/span>/);
   assert.match(component, /visibleMessages\.length > 0 && <button type="button" className="nva-new-chat-trigger/);
   assert.match(component, /className="nva-temporary-trigger nva-round-top-action"/);
+  assert.match(component, /width:160px!important;min-width:160px!important/);
+  assert.match(component, /height:44px!important;min-height:44px!important/);
 });
 
 test("failed, empty or slow API responses fall back to local accounting calculations", () => {
@@ -336,4 +339,35 @@ test("sent invoice images render as clickable previews with a full-screen lightb
   assert.match(component, /attachments\?: PendingAttachment\[\]/);
   assert.match(component, /چک یا سفته/);
   assert.doesNotMatch(component, /[۰-۹٠-٩]/);
+});
+
+test("assistant plus menu contains exactly five requested rows and no deeper-thinking control", () => {
+  const menuStart = component.indexOf("{attachMenuOpen && <>");
+  const menuEnd = component.indexOf("{composer}", menuStart);
+  const menu = component.slice(menuStart, menuEnd);
+  assert.equal((menu.match(/className="nva-attach-menu-row"/g) || []).length, 5);
+  for (const label of ["بررسی موجودی حساب‌ها", "تحلیل فاکتور با عکس", "دوربین", "عکس‌ها", "فایل‌ها"]) assert.ok(menu.includes(label));
+  assert.doesNotMatch(menu, /تفکر عمیق‌تر|Deeper thinking/);
+});
+
+test("plus menu is right aligned above the composer with 75 percent width and hidden scrollbar", () => {
+  assert.match(component, /right:12px!important;bottom:calc\(env\(safe-area-inset-bottom\) \+ 76px\)!important/);
+  assert.match(component, /width:75vw!important/);
+  assert.match(component, /border-radius:24px!important/);
+  assert.match(component, /scrollbar-width:none!important/);
+  assert.match(component, /height:56px!important;min-height:56px!important;max-height:56px!important/);
+  assert.match(component, /width:44px!important;height:44px!important;min-width:44px!important/);
+});
+
+test("floating composer is 56 pixels high and contains the requested controls", () => {
+  assert.match(component, /height:56px!important;max-height:56px!important/);
+  assert.match(component, /border-radius:999px!important;background:#242426!important/);
+  assert.match(component, /placeholder=\{en \? "Ask Homa" : "از هما بپرس"\}/);
+  assert.match(component, /draft\.trim\(\) && <button type="submit" className="nva-send"/);
+  assert.match(component, /<Mic size=\{18\}\/\>/);
+});
+
+test("chat image previews are exactly 200 pixels wide with 16 pixel corners", () => {
+  assert.match(component, /\.nva-chat-image-preview\{width:200px!important/);
+  assert.match(component, /max-width:200px!important;max-height:300px!important;border-radius:16px!important/);
 });
