@@ -1003,7 +1003,9 @@ export default function NovyraAssistantCenter(props: Props) {
 
   function stopSpeaking() {
     speechSessionRef.current += 1;
-    audioPlaybackRef.current?.pause();
+    const currentAudio = audioPlaybackRef.current;
+    currentAudio?.pause();
+    if (currentAudio?.src.startsWith("blob:")) URL.revokeObjectURL(currentAudio.src);
     audioPlaybackRef.current = null;
     if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
     setSpeakingMessageId(null);
@@ -1045,11 +1047,14 @@ export default function NovyraAssistantCenter(props: Props) {
   }
 
   async function playServerSpeech(text: string, messageId: string) {
+    const session = speechSessionRef.current + 1;
+    speechSessionRef.current = session;
     try {
       const result = await financeRequest<{ audio?: string; contentType?: string }>("/ai/tts", {
         method: "POST",
         body: JSON.stringify({ text, language: props.language })
       });
+      if (speechSessionRef.current !== session) return;
       if (!result.audio) throw new Error("speech_audio_missing");
       const binary = atob(result.audio);
       const bytes = new Uint8Array(binary.length);
@@ -1060,20 +1065,24 @@ export default function NovyraAssistantCenter(props: Props) {
       setSpeakingMessageId(messageId);
       audio.onended = () => {
         URL.revokeObjectURL(url);
+        if (speechSessionRef.current !== session) return;
         if (audioPlaybackRef.current === audio) audioPlaybackRef.current = null;
         setSpeakingMessageId(current => current === messageId ? null : current);
         if (voiceTurnRef.current) window.setTimeout(() => { if (voiceTurnRef.current) startDictation(); }, 300);
       };
       audio.onerror = () => {
         URL.revokeObjectURL(url);
+        if (speechSessionRef.current !== session) return;
         if (audioPlaybackRef.current === audio) audioPlaybackRef.current = null;
         setSpeakingMessageId(null);
         setError(en ? "Audio playback failed on this device." : "پخش صدای پاسخ ناموفق بود.");
       };
       await audio.play();
     } catch {
-      setSpeakingMessageId(null);
-      setError(en ? "No compatible speech service is available." : "سرویس صدای سازگار در دسترس نیست.");
+      if (speechSessionRef.current === session) {
+        setSpeakingMessageId(null);
+        setError(en ? "No compatible speech service is available." : "سرویس صدای سازگار در دسترس نیست.");
+      }
     }
   }
 
@@ -1211,7 +1220,7 @@ export default function NovyraAssistantCenter(props: Props) {
 
   function endVoiceMode() {
     stopDictation();
-    audioPlaybackRef.current?.pause();
+    stopSpeaking();
     abortRef.current?.abort();
     voiceTurnRef.current = false;
     voiceTranscriptRef.current = "";
