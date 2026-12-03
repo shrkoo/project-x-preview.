@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   toLatinDigits, parseBankSmsDetailed, matchBankSmsAccount,
   calculatePersonalAccountBalances, isDuplicatePersonalTransaction,
-  analyzePersonalFinance, classifyPersonalCategory
+  analyzePersonalFinance, classifyPersonalCategory, parseReceiptText, parseNaturalLanguagePersonalTransaction
 } from "./personal-finance-engine.ts";
 
 test("normalizes Persian and Arabic digits without changing surrounding text", () => {
@@ -66,5 +66,24 @@ test("analysis produces account-level projections and linked alerts", () => {
   assert.equal(result.upcomingCommitments[0].id, "c1");
   assert.equal(result.goal.progressPercent, 25);
   assert.equal(result.forecast.projectedEndingBalances[0].accountId, "a");
-  assert.ok(result.unusualExpenses.length > 0);
+  assert.equal(result.unusualExpenses.length, 0, "a single expense per category is not enough evidence for an anomaly");
+});
+
+test("receipt extraction reports incomplete fields instead of guessing", () => {
+  const parsed = parseReceiptText("فروشگاه نمونه\nتاریخ: 2026/12/02\nجمع کل: ۲۵۰,۰۰۰");
+  assert.equal(parsed.merchant, "فروشگاه نمونه");
+  assert.equal(parsed.amount, 250000);
+  assert.equal(parsed.date, "2026-12-02");
+  assert.deepEqual(parsed.missingFields, []);
+  const incomplete = parseReceiptText("رسید خرید\nمبلغ نامشخص");
+  assert.ok(incomplete.missingFields.includes("amount"));
+});
+
+test("natural-language expense extraction normalizes amount and date deterministically", () => {
+  const parsed = parseNaturalLanguagePersonalTransaction({text:"امروز ۲۰۰ هزار تومان برای ناهار خرج کردم",accountId:"a",asOfDate:"2026-12-03",currency:"IRR"});
+  assert.ok(parsed);
+  assert.equal(parsed.type, "expense");
+  assert.equal(parsed.amount, 200000);
+  assert.equal(parsed.date, "2026-12-03");
+  assert.equal(parsed.accountId, "a");
 });
