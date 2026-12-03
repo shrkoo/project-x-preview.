@@ -10,6 +10,7 @@ import {
 import { apiRequest, financeRequest } from "../lib/api";
 import { buildAssistantFinanceContext, type AssistantAccount, type AssistantTransaction } from "../lib/assistant-context";
 import { buildOfflineAccountingReply, toLatinDigits } from "../lib/assistant-offline";
+import type { PersonalCommitment } from "../lib/personal-finance-engine";
 import { profilePreferences, readRegionalPreferences } from "../lib/regional-preferences";
 
 type ExpenseDraft = { kind: "income" | "expense"; title: string; amount: number; date: string; category: string; account?: string; note?: string };
@@ -30,6 +31,7 @@ type Props = {
   categoryBudgets?: Record<string, number>;
   savingsGoalTarget?: number | null;
   savedForGoal?: number | null;
+  commitments?: PersonalCommitment[];
   periodStart: string;
   periodEnd: string;
   asOfDate: string;
@@ -317,7 +319,7 @@ export default function NovyraAssistantCenter(props: Props) {
     return buildAssistantFinanceContext({
       accountType: props.accountType, currency: props.currency, items: props.items, accounts: props.accounts,
       monthlyBudget: props.monthlyBudget, categoryBudgets: props.categoryBudgets,
-      savingsGoalTarget: props.savingsGoalTarget, savedForGoal: props.savedForGoal, now: new Date(),
+      savingsGoalTarget: props.savingsGoalTarget, savedForGoal: props.savedForGoal, commitments: props.commitments, now: new Date(),
       periodStart: props.periodStart, periodEnd: props.periodEnd, asOfDate: props.asOfDate,
       calendar: regional.calendar, dateFormat: regional.dateFormat
     });
