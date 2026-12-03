@@ -67,6 +67,8 @@ test("Android speech selects a voice for the active language and queues chunks u
   assert.match(component, /utterance\.pitch = 1/);
   assert.match(component, /remaining\.length >= 180/);
   assert.match(component, /speech\.speak\(utterance\)/);
+  assert.match(component, /playServerSpeech\(text, messageId\)/);
+  assert.match(component, /financeRequest<\{ audio\?: string; contentType\?: string \}>\("\/ai\/tts"/);
   assert.match(component, /speakChunk\(index \+ 1, usePreferredVoice\)/);
   assert.doesNotMatch(component, /chunks\.forEach/);
   assert.match(component, /data-assistant-action="speak"/);
@@ -87,7 +89,10 @@ test("Android microphone uses the selected language and completes voice turns af
   assert.match(component, /isRecordingRef\.current/);
   assert.match(component, /در حال شنیدن/);
   assert.match(component, /nva-mic-pulse/);
-  assert.doesNotMatch(component, /getUserMedia\(\{ audio:/);
+  assert.match(component, /navigator\.mediaDevices\?\.getUserMedia/);
+  assert.match(component, /MediaRecorder\.isTypeSupported/);
+  assert.match(component, /financeRequest<\{ text\?: string \}>\("\/ai\/stt"/);
+  assert.match(component, /ارسال گفتار/);
 });
 
 test("chat text strips emoji and automatic speech is enabled only for voice conversations", () => {
