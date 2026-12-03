@@ -13,6 +13,7 @@ type Props = {
   digits: "fa" | "en";
   language: string;
   syncStatus: "syncing" | "synced" | "offline" | "conflict";
+  onRetrySync: () => void;
   onSave: (account: PersonalAccount) => void;
   onDelete: (id: string) => void;
 };
@@ -24,7 +25,7 @@ const types: { value: PersonalAccountType; fa: string; en: string }[] = [
   { value: "other", fa: "سایر", en: "Other" },
   { value: "unassigned", fa: "حساب تعیین‌نشده", en: "Unassigned" }
 ];
-export default function PersonalAccountsPanel({ accounts, balances, transactionCounts, currency, locale, digits, language, syncStatus, onSave, onDelete }: Props) {
+export default function PersonalAccountsPanel({ accounts, balances, transactionCounts, currency, locale, digits, language, syncStatus, onRetrySync, onSave, onDelete }: Props) {
   const en = language === "en";
   const totals = accounts.reduce<Record<string, number>>((result, account) => { result[account.currency] = (result[account.currency] || 0) + (balances[account.id] || 0); return result; }, {});
   const [open, setOpen] = useState(false);
@@ -45,14 +46,14 @@ export default function PersonalAccountsPanel({ accounts, balances, transactionC
   }
   function save(event: FormEvent) {
     event.preventDefault();
-    const amount = Number(openingBalance.replaceAll(",", ""));
+    const rawAmount = Number(openingBalance.replaceAll(",", "")); const amount = accountCurrency === "IRR" ? Math.round(rawAmount) : Math.round(rawAmount * 100) / 100;
     if (!name.trim() || !Number.isFinite(amount) || amount < 0 || !/^\d{4}-\d{2}-\d{2}$/.test(openingDate)) return;
     const old = accounts.find(item => item.id === editing);
     onSave({ id: old?.id || crypto.randomUUID(), name: name.trim().slice(0, 48), type, currency: accountCurrency, openingBalance: amount, openingDate, createdAt: old?.createdAt || new Date().toISOString() });
     setOpen(false);
   }
   return <section className="nf-panel">
-    <div className="nf-modal-head"><div><h2>{en ? "My accounts" : "حساب‌های شخصی من"}</h2><p>{en ? "Track manually entered bank, cash, card and savings balances." : "موجودی بانک، وجه نقد، کارت و پس‌انداز را جداگانه مدیریت کن."}</p><small>{syncStatus==="synced"?(en?"Cloud sync active":"همگام‌سازی ابری فعال است"):syncStatus==="syncing"?(en?"Syncing your ledger":"در حال همگام‌سازی دفتر مالی"):syncStatus==="conflict"?(en?"Another device changed this ledger. Reload before editing.":"دفتر مالی در دستگاه دیگری تغییر کرده؛ برای جلوگیری از تداخل، صفحه را تازه‌سازی کن."): (en?"Offline: changes are saved on this device and will sync when the API is available.":"اتصال برقرار نیست؛ تغییرات روی همین دستگاه ذخیره می‌شوند و پس از اتصال همگام خواهند شد.")}</small></div><button type="button" className="nf-primary" onClick={() => start()}><Plus size={16}/>{en ? "Add account" : "افزودن حساب"}</button></div>
+    <div className="nf-modal-head"><div><h2>{en ? "My accounts" : "حساب‌های شخصی من"}</h2><p>{en ? "Track manually entered bank, cash, card and savings balances." : "موجودی بانک، وجه نقد، کارت و پس‌انداز را جداگانه مدیریت کن."}</p><small>{syncStatus==="synced"?(en?"Cloud sync active":"همگام‌سازی ابری فعال است"):syncStatus==="syncing"?(en?"Syncing your ledger":"در حال همگام‌سازی دفتر مالی"):syncStatus==="conflict"?(en?"Another device changed this ledger. Reload before editing.":"دفتر مالی در دستگاه دیگری تغییر کرده؛ برای جلوگیری از تداخل، صفحه را تازه‌سازی کن."): (en?"Offline: changes are saved on this device and will sync when the API is available.":"اتصال برقرار نیست؛ تغییرات روی همین دستگاه ذخیره می‌شوند و پس از اتصال همگام خواهند شد.")}</small>{syncStatus==="offline"&&<button type="button" className="nf-quiet" onClick={onRetrySync}>{en?"Retry sync":"تلاش دوباره برای همگام‌سازی"}</button>}</div><button type="button" className="nf-primary" onClick={() => start()}><Plus size={16}/>{en ? "Add account" : "افزودن حساب"}</button></div>
     {!accounts.length && <div className="nf-empty"><Wallet size={28}/><h3>{en ? "No accounts yet" : "هنوز حسابی ثبت نشده است"}</h3><p>{en ? "Create your first personal account and enter its opening balance." : "اولین حساب شخصی‌ات را بساز و موجودی افتتاحیه را وارد کن."}</p><button type="button" onClick={() => start()}>{en ? "Create account" : "ساخت حساب"}</button></div>}
     <div className="nf-metrics">{Object.entries(totals).map(([unit,total])=><article key={unit}><span>{en?"Total tracked in":"جمع موجودی"} {unit}</span><b>{cash(total,unit,locale,digits)}</b></article>)}</div><div className="nf-account-list">{accounts.map(account => <article className="nf-transaction" key={account.id}>
       <span className="nf-tx-icon income"><Wallet size={17}/></span>
