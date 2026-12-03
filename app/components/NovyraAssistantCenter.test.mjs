@@ -152,8 +152,8 @@ test("fixed number-writing instructions are absent from prompts", () => {
 
 test("toast is centered, dark and disappears after exactly two seconds", () => {
   assert.match(component, /setTimeout\(\(\) => setError\(""\), 2000\)/);
-  assert.match(component, /bottom:90px!important;left:50%!important/);
-  assert.match(component, /translateX\(-50%\)/);
+  assert.match(component, /top:50%!important/);
+  assert.match(component, /translate\(-50%,-50%\)/);
 });
 
 test("copy success uses a temporary tick and toast", () => {
@@ -201,7 +201,7 @@ test("dictation stays active across pauses and stops only on explicit microphone
 
 
 test("temporary chat intro and messages are memory-only and never write a conversation record", () => {
-  assert.match(component, /setTemporaryMode\(true\); setTemporaryIntroOpen\(true\)/);
+  assert.match(component, /setTemporaryMode\(true\); setTemporarySettingsOpen\(true\); setTemporaryIntroOpen\(false\)/);
   assert.match(component, /setTemporaryMessages\(current => \[\.\.\.current, assistantMessage\]\.slice/);
   assert.doesNotMatch(component, /homai-temporary-intro-seen/);
   assert.match(component, /\.\.\.\(temporaryPersonalized \? \{ financialContext: getFinancialContext\(true\) \} : \{\}\)/);
