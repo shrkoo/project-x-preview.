@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const worker = readFileSync(new URL("./index.js", import.meta.url), "utf8");
+const assistant = readFileSync(new URL("../../app/components/NovyraAssistantCenter.tsx", import.meta.url), "utf8");
 const chatStart = worker.indexOf('if(path==="/ai/chat" && request.method==="POST")');
 const chatEnd = worker.indexOf("const gameMatch=", chatStart);
 const chat = worker.slice(chatStart, chatEnd);
@@ -22,4 +23,9 @@ test("Grok can prepare personal income and expense drafts without saving them", 
   assert.match(chat, /draft:\{kind,title,amount,date,category/);
   assert.match(chat, /Nothing was saved/);
   assert.match(chat, /XAI_PAID_OPT_IN/);
+});
+
+test("client waits for cloud AI and reads the returned usage count", () => {
+  assert.match(assistant, /abort\(\), 30000/);
+  assert.match(chat, /usageCount:Number\(usage\.request_count/);
 });
