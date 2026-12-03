@@ -91,7 +91,20 @@ export function legacyFinanceCollections(storage: StorageLike, currency: string,
     accountIdsByCurrency.set(accountCurrency, idMap);
     const id = typeof value?.id === "string" && value.id ? value.id : idMap[name] || stableId("legacy-account", accountCurrency + ":" + name);
     idMap[name] = id;
-    return { id, name, currency: accountCurrency, type: ["cash","bank","card","wallet"].includes(String(value?.type)) ? String(value.type) : "cash", initialBalance: Number.isFinite(Number(value?.initialBalance)) && Number(value?.initialBalance)>=0 ? Number(value.initialBalance) : 0 };
+    let savedDetails: Record<string, any> = {};
+    try {
+      const parsed = JSON.parse(storage.getItem("nv-personal-account-details:" + accountCurrency) || "{}");
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) savedDetails = parsed;
+    } catch { /* Invalid legacy detail is ignored without discarding the account. */ }
+    const detail = typeof value === "string" ? (savedDetails[name] || {}) : value;
+    const accountType = String(detail?.type || "cash");
+    const allowedTypes = ["cash","bank","card","wallet","savings","credit","other"];
+    const initialBalance = Number(detail?.initialBalance ?? 0);
+    return {
+      id, name, currency: accountCurrency,
+      type: allowedTypes.includes(accountType) ? accountType : "cash",
+      initialBalance: Number.isFinite(initialBalance) && Math.abs(initialBalance) <= 1e12 ? initialBalance : 0
+    };
   }).filter(Boolean) as FinanceCollectionItem[];
   for (const [accountCurrency, idMap] of accountIdsByCurrency) {
     storage.setItem("nv-personal-account-ids:" + accountCurrency, JSON.stringify(idMap));
