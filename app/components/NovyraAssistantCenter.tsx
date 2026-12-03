@@ -10,9 +10,10 @@ import {
 import { apiRequest, financeRequest } from "../lib/api";
 import { buildAssistantFinanceContext, type AssistantAccount, type AssistantTransaction } from "../lib/assistant-context";
 import { buildOfflineAccountingReply, toLatinDigits } from "../lib/assistant-offline";
+import { classifyPersonalCategory, parseNaturalLanguagePersonalTransaction, parseReceiptText, type PersonalCommitment } from "../lib/personal-finance-engine";
 import { profilePreferences, readRegionalPreferences } from "../lib/regional-preferences";
 
-type ExpenseDraft = { kind: "income" | "expense"; title: string; amount: number; date: string; category: string; account?: string; note?: string };
+type ExpenseDraft = { kind: "income" | "expense"; title: string; amount: number; date: string; category: string; account?: string; note?: string; source?: "manual" | "sms" | "voice" | "photo" };
 type ChatMessage = { id: string; role: "user" | "assistant"; content: string; createdAt: number; draft?: ExpenseDraft };
 type Conversation = { id: string; title: string; updatedAt: number; messages: ChatMessage[]; projectId?: string | null };
 type PendingAttachment = { id: string; name: string; mime: string; size: number; dataUrl: string; text?: string };
@@ -30,6 +31,8 @@ type Props = {
   categoryBudgets?: Record<string, number>;
   savingsGoalTarget?: number | null;
   savedForGoal?: number | null;
+  commitments?: PersonalCommitment[];
+  premium?: boolean;
   periodStart: string;
   periodEnd: string;
   asOfDate: string;
@@ -84,7 +87,8 @@ function normalizeTransactionDraft(value: any): ExpenseDraft | undefined {
       Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== date || !category) return undefined;
   const account = typeof value.account === "string" ? value.account.trim().slice(0, 48) : "";
   const note = typeof value.note === "string" ? value.note.trim().slice(0, 300) : "";
-  return { kind: value.kind, title, amount, date, category, ...(account ? { account } : {}), ...(note ? { note } : {}) };
+  const source = ["manual","sms","voice","photo"].includes(value.source) ? value.source : undefined;
+  return { kind: value.kind, title, amount, date, category, ...(account ? { account } : {}), ...(note ? { note } : {}), ...(source ? { source } : {}) };
 }
 function normalizeExpenseDraft(value: any): ExpenseDraft | undefined {
   const draft = normalizeTransactionDraft(value);
@@ -219,6 +223,8 @@ export default function NovyraAssistantCenter(props: Props) {
   const projectsKey = "homai-assistant-projects-v1:" + props.accountId + ":" + props.accountType;
   const preferencesKey = "homai-assistant-preferences-v1:" + props.accountId + ":" + props.accountType;
   const assistantThemeKey = "homai-assistant-theme-v1:" + props.accountId + ":" + props.accountType;
+  const financeConsentKey = "homai-finance-ai-consent-v1:" + props.accountId;
+  const [financeDataConsent, setFinanceDataConsent] = useState(false);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
@@ -302,13 +308,20 @@ export default function NovyraAssistantCenter(props: Props) {
       setMessageFeedback(saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {});
     } catch { setMessageFeedback({}); }
   }, [feedbackStorageKey]);
+  useEffect(() => {
+    setFinanceDataConsent(localStorage.getItem(financeConsentKey) === "true");
+  }, [financeConsentKey]);
+  const updateFinanceDataConsent = (enabled: boolean) => {
+    setFinanceDataConsent(enabled);
+    try { localStorage.setItem(financeConsentKey, enabled ? "true" : "false"); } catch {}
+  };
   const financeSummary = useMemo(() => summarizeToday(props.items, props.accounts, en, props.currency, props.periodStart, props.periodEnd), [props.items, props.accounts, en, props.currency, props.periodStart, props.periodEnd]);
   function getFinancialContext() {
     const regional = readRegionalPreferences(profilePreferences("US"));
     return buildAssistantFinanceContext({
       accountType: props.accountType, currency: props.currency, items: props.items, accounts: props.accounts,
       monthlyBudget: props.monthlyBudget, categoryBudgets: props.categoryBudgets,
-      savingsGoalTarget: props.savingsGoalTarget, savedForGoal: props.savedForGoal, now: new Date(),
+      savingsGoalTarget: props.savingsGoalTarget, savedForGoal: props.savedForGoal, commitments: props.commitments, premium: props.premium===true, now: new Date(),
       periodStart: props.periodStart, periodEnd: props.periodEnd, asOfDate: props.asOfDate,
       calendar: regional.calendar, dateFormat: regional.dateFormat
     });
@@ -594,7 +607,7 @@ export default function NovyraAssistantCenter(props: Props) {
         method: "POST",
         body: JSON.stringify({
           messages: next.slice(-12).map(message => ({ role: message.role, content: message.content })),
-          ...(temporaryPersonalized ? { financialContext: getFinancialContext(), assistantStyle } : {}),
+          ...(temporaryPersonalized && financeDataConsent ? { financialContext: getFinancialContext(), assistantStyle } : {}),
           ...(sendAttachments.length ? { attachments: sendAttachments.map(({ name, mime, dataUrl, text }) => ({ name, mime, dataUrl, text })) } : {}),
           temporary: true
         }),
@@ -650,6 +663,9 @@ export default function NovyraAssistantCenter(props: Props) {
     const timeout = window.setTimeout(() => requestController.abort(), 30000);
     let reply = "";
     let safeDraft: ExpenseDraft | undefined;
+    const voiceAccount = props.accounts.find(account => account.id && userPrompt.toLocaleLowerCase().includes(account.name.toLocaleLowerCase())) || props.accounts.find(account => account.id);
+    const voiceTransaction = voiceTurnRef.current && voiceAccount?.id ? parseNaturalLanguagePersonalTransaction({ text: userPrompt, accountId: voiceAccount.id, asOfDate: props.asOfDate, currency: props.currency }) : null;
+    if (voiceTransaction) safeDraft = { kind: voiceTransaction.type, title: voiceTransaction.desc || voiceTransaction.category, amount: voiceTransaction.amount, date: voiceTransaction.date, category: voiceTransaction.category, account: voiceAccount?.name, source: "voice" };
     let usage: number | null = null;
     try {
       const result = await financeRequest<{ reply?: string; usageCount?: number; draft?: ExpenseDraft | null }>("/ai/chat", {
@@ -657,13 +673,25 @@ export default function NovyraAssistantCenter(props: Props) {
         body: JSON.stringify({
           ...(sendAttachments.length ? { attachments: sendAttachments.map(({ name, mime, dataUrl, text }) => ({ name, mime, dataUrl, text })) } : {}),
           messages: next.slice(-12).map(message => ({ role: message.role, content: message.content })),
-          financialContext: getFinancialContext(),
+          ...(financeDataConsent ? { financialContext: getFinancialContext() } : {}),
           assistantStyle,
         }),
         signal: requestController.signal
       } as RequestInit) as { reply?: string; usageCount?: number; draft?: ExpenseDraft | null };
       reply = stripAssistantEmoji(toLatinDigits(String(result.reply || "").trim()));
-      safeDraft = normalizeTransactionDraft(result.draft);
+      const imageAttachments = sendAttachments.filter(item => item.mime.startsWith("image/"));
+      const extractedReceiptText = imageAttachments.map(item => item.text || "").filter(Boolean).join("\n");
+      if (imageAttachments.length && extractedReceiptText) {
+        const receipt = parseReceiptText(extractedReceiptText);
+        if (!receipt.missingFields.length && receipt.merchant && receipt.amount && receipt.date) {
+          const receiptAccount = props.accounts.find(account => account.id);
+          safeDraft = { kind: "expense", title: receipt.merchant, amount: receipt.amount, date: receipt.date, category: classifyPersonalCategory(receipt.description || receipt.merchant, "expense"), account: receiptAccount?.name, source: "photo" };
+        }
+      }
+      if (!safeDraft) {
+        const draftSource = voiceTurnRef.current ? "voice" : imageAttachments.length ? "photo" : "manual";
+        safeDraft = normalizeTransactionDraft(result.draft ? { ...result.draft, source: draftSource } : null);
+      }
       usage = typeof result.usageCount === "number" ? result.usageCount : null;
     } catch {
       if (manualAbortRef.current) { setTypingVisible(false); setSending(false); setError(""); return; }
@@ -1109,7 +1137,7 @@ export default function NovyraAssistantCenter(props: Props) {
       ) : draft.trim() || attachments.length ? (
         <button type="submit" className="nva-send" aria-label={copy.send} title={copy.send}><Send size={18}/></button>
       ) : (
-        microphoneAvailable ? <button type="button" className="nva-voice-chat" onClick={() => { setVoiceMode(true); voiceTurnRef.current = true; void startDictation(); }} disabled={isRecording} aria-label={en ? "Voice conversation" : "گفتگوی صوتی"} title={en ? "Voice conversation" : "گفتگوی صوتی"}><Phone size={19}/></button> : null
+        microphoneAvailable ? <button type="button" className="nva-voice-chat" onClick={() => { if (props.premium !== true) { props.onUpgrade(); return; } setVoiceMode(true); voiceTurnRef.current = true; void startDictation(); }} disabled={isRecording} aria-label={en ? "Voice conversation" : "گفتگوی صوتی"} title={en ? "Voice conversation" : "گفتگوی صوتی"}><Phone size={19}/></button> : null
       )}
       {deepThinking && <span className="nva-deep-badge"><Sparkles size={11}/>{en ? "Deeper analysis" : "تحلیل عمیق"}</span>}
       {attachments.length > 0 && <div className="nva-pending-attachments">{attachments.map(item => <span className="nva-attachment-preview" key={item.id}>
@@ -1280,7 +1308,7 @@ export default function NovyraAssistantCenter(props: Props) {
           <button type="button" className="nva-attach-menu-row" onClick={() => { setAttachMenuOpen(false); cameraInputRef.current?.click(); }}><span className="nva-attach-menu-icon"><Camera size={22}/></span><span className="nva-attach-menu-copy">{en ? "Camera" : "دوربین"}</span></button>
           <button type="button" className="nva-attach-menu-row" onClick={() => { setAttachMenuOpen(false); photoInputRef.current?.click(); }}><span className="nva-attach-menu-icon"><ImageIcon size={22}/></span><span className="nva-attach-menu-copy">{en ? "Photos" : "عکس‌ها"}</span></button>
           <button type="button" className="nva-attach-menu-row" onClick={() => { setAttachMenuOpen(false); fileInputRef.current?.click(); }}><span className="nva-attach-menu-icon"><Paperclip size={22}/></span><span className="nva-attach-menu-copy">{en ? "Files" : "فایل‌ها"}</span></button>
-          <button type="button" className={"nva-attach-menu-row nva-deep-toggle" + (deepThinking ? " is-active" : "")} onClick={() => setDeepThinking(value => !value)} aria-pressed={deepThinking}>
+          <button type="button" className={"nva-attach-menu-row nva-deep-toggle" + (deepThinking ? " is-active" : "")} onClick={() => { if (props.premium !== true) { props.onUpgrade(); return; } setDeepThinking(value => !value); }} aria-pressed={deepThinking}>
             <span className="nva-attach-menu-icon"><Gauge size={22}/></span>
             <span className="nva-attach-menu-copy"><b>{en ? "Deeper thinking" : "تفکر عمیق‌تر"}</b><small>{en ? "A closer review with visible calculation steps" : "بررسی دقیق‌تر با نمایش مراحل محاسبه"}</small></span>
             <span className="nva-deep-switch" aria-hidden="true"><i/></span>
@@ -1333,6 +1361,7 @@ export default function NovyraAssistantCenter(props: Props) {
             </section>
             <section className="nva-settings-group nva-settings-list">
               <h3>{en ? "General" : "عمومی"}</h3>
+              <label className="nva-setting-theme"><span><b>{en ? "Share anonymized finance data with AI" : "اجازه ارسال داده مالی ناشناس به هوش مصنوعی"}</b><small>{en ? "Off by default. When enabled, Homa sends only dates, amounts, categories and anonymous account references for financial explanations." : "به‌صورت پیش‌فرض خاموش است. با فعال‌سازی، فقط تاریخ، مبلغ، دسته‌بندی و شناسه ناشناس حساب برای توضیح مالی ارسال می‌شود."}</small></span><input type="checkbox" checked={financeDataConsent} onChange={event => updateFinanceDataConsent(event.target.checked)}/></label>
                <label className="nva-setting-theme"><span><b>{en ? "Theme" : "تم دستیار"}</b><small>{en ? "Applies only to Homa AI assistant" : "فقط روی دستیار هما AI اعمال می‌شود"}</small></span><select value={assistantTheme} onChange={event => setAssistantTheme(event.target.value as "dark" | "light" | "system")}><option value="dark">{en ? "Dark (default)" : "تیره (پیش‌فرض)"}</option><option value="light">{en ? "Light" : "روشن"}</option><option value="system">{en ? "Automatic (system)" : "خودکار (مطابق سیستم)"}</option></select></label>
               {[
                 [en ? "Usage and limits" : "میزان استفاده و محدودیت‌ها", usageCount === null ? (en ? "Usage data unavailable" : "داده استفاده در دسترس نیست") : String(usageCount)],

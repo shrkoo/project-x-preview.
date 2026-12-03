@@ -21,3 +21,10 @@ test("personal account setup accepts negative opening balances and supports savi
   assert.match(source, /option value="other"/);
   assert.match(source, /موجودی افتتاحیه/);
 });
+
+test("SMS parsing uses normalized bank details and fills the extracted date", () => {
+  assert.match(source, /parseBankSmsDetailed/);
+  assert.match(source, /parsed\.cardLast4/);
+  assert.match(source, /if\(parsed\.date\)setDate\(parsed\.date\)/);
+  assert.match(source, /setSmsAccountConfirmed\(true\)/);
+});

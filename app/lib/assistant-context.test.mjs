@@ -153,3 +153,39 @@ test("personal assistant context includes deterministic insights without mixing 
   }));
   assert.equal(business.personalInsights, null);
 });
+
+test("AI finance context is anonymized and does not aggregate different currencies", () => {
+  const context = JSON.parse(buildAssistantFinanceContext({
+    accountType: "personal",
+    currency: "USD",
+    now: new Date("2026-12-03T12:00:00Z"),
+    periodStart: "2026-12-01",
+    periodEnd: "2026-12-31",
+    asOfDate: "2026-12-03",
+    items: [
+      {id:"private-tx-1",accountId:"private-account-1",kind:"expense",amount:20,date:"2026-12-01",title:"Private merchant",category:"Food",currency:"USD"},
+      {id:"private-tx-2",accountId:"private-account-2",kind:"expense",amount:900,date:"2026-12-02",title:"Other currency",category:"Food",currency:"EUR"}
+    ],
+    accounts: [{id:"private-account-1",name:"My private bank",balance:80,openingBalance:100,type:"bank",currency:"USD",bankName:"Private Bank"}]
+  }));
+  assert.equal(context.totals.recordedExpenses, 20);
+  assert.equal(context.recentTransactions.length, 1);
+  assert.equal(context.recentTransactions[0].reference, "transaction-1");
+  assert.equal(context.recentTransactions[0].title, undefined);
+  assert.equal(context.accounts[0].name, undefined);
+  assert.equal(context.accounts[0].openingBalance, 100);
+  assert.equal(JSON.stringify(context).includes("Private Bank"), false);
+  assert.equal(JSON.stringify(context).includes("My private bank"), false);
+  assert.equal(JSON.stringify(context).includes("Private merchant"), false);
+  assert.ok(context.deterministicPersonalEngine);
+  assert.equal(context.deterministicPersonalEngine.forecast, null);
+  assert.equal(context.personalInsights.cashFlowProjection, null);
+  const premiumContext = JSON.parse(buildAssistantFinanceContext({
+    accountType: "personal", currency: "USD", premium: true,
+    now: new Date("2026-12-03T12:00:00Z"), periodStart: "2026-12-01", periodEnd: "2026-12-31", asOfDate: "2026-12-03",
+    items: [{id:"tx",accountId:"private-account-1",kind:"expense",amount:20,date:"2026-12-01",title:"Private merchant",category:"Food",currency:"USD"}],
+    accounts: [{id:"private-account-1",name:"My private bank",balance:80,openingBalance:100,type:"bank",currency:"USD"}]
+  }));
+  assert.ok(premiumContext.deterministicPersonalEngine.forecast);
+  assert.ok(premiumContext.personalInsights.cashFlowProjection);
+});
