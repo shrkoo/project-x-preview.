@@ -6,9 +6,9 @@ import { chromium } from "@playwright/test";
 const component = await readFile(new URL("./NovyraAssistantCenter.tsx", import.meta.url), "utf8");
 const styles = await readFile(new URL("../homai-responsive.css", import.meta.url), "utf8");
 
-test("assistant is Persian-only, RTL and uses the requested dark palette", () => {
-  assert.match(component, /const en = false/);
-  assert.match(component, /dir="rtl" lang="fa"/);
+test("assistant follows the selected language and direction while preserving the requested dark palette", () => {
+  assert.match(component, /const en = props\.language !== "fa"/);
+  assert.match(component, /dir=\{props\.direction\} lang=\{props\.language\}/);
   assert.match(component, /background:#000!important/);
   assert.match(component, /#1E40AF/);
   assert.match(component, /#4DA3FF/);
