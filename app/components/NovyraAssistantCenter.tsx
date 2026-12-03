@@ -15,7 +15,7 @@ import { classifyPersonalCategory, parseNaturalLanguagePersonalTransaction, pars
 type ExpenseDraft = { kind: "income" | "expense"; title: string; amount: number; date: string; category: string; account?: string; note?: string; source?: "manual" | "voice" | "photo" };
 type ChatMessage = { id: string; role: "user" | "assistant"; content: string; createdAt: number; draft?: ExpenseDraft };
 type Conversation = { id: string; title: string; updatedAt: number; messages: ChatMessage[]; projectId?: string | null };
-type PendingAttachment = { id: string; name: string; mime: string; size: number; dataUrl: string; text?: string; receipt?: ReturnType<typeof parseReceiptText> };
+type PendingAttachment = { id: string; name: string; mime: string; size: number; dataUrl: string; text?: string; ocrConfidence?: number | null; receipt?: ReturnType<typeof parseReceiptText> };
 type AssistantProject = { id: string; name: string; createdAt: number; updatedAt?: number };
 type Props = {
   accountId: string;
@@ -76,7 +76,7 @@ function raceWithFastFallback<T>(promise: Promise<T>, delayMs = 650): Promise<T 
   });
 }
 
-type TesseractApi = { recognize: (image: File | HTMLCanvasElement, languages: string) => Promise<{ data?: { text?: string } }> };
+type TesseractApi = { recognize: (image: File | HTMLCanvasElement, languages: string) => Promise<{ data?: { text?: string; confidence?: number } }> };
 type PdfJsApi = { GlobalWorkerOptions: { workerSrc: string }; getDocument: (options: any) => { promise: Promise<any> } };
 
 async function loadScriptOnce(src: string, marker: string): Promise<void> {
@@ -97,14 +97,15 @@ async function loadScriptOnce(src: string, marker: string): Promise<void> {
   });
 }
 
-async function extractReceiptText(file: File, mime: string): Promise<string> {
+async function extractReceiptText(file: File, mime: string): Promise<{ text: string; confidence: number | null }> {
   const w = window as Window & { Tesseract?: TesseractApi; pdfjsLib?: PdfJsApi };
   if (!w.Tesseract) await loadScriptOnce("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js", "Tesseract");
   const tesseract = w.Tesseract || (window as any).Tesseract as TesseractApi | undefined;
   if (!tesseract?.recognize) throw new Error("ocr_unavailable");
   if (mime !== "application/pdf") {
     const result = await tesseract.recognize(file, "fas+eng");
-    return toLatinDigits(stripAssistantEmoji(String(result.data?.text || "").trim())).slice(0, 14000);
+    const confidence = Number(result.data?.confidence);
+    return { text: toLatinDigits(stripAssistantEmoji(String(result.data?.text || "").trim())).slice(0, 14000), confidence: Number.isFinite(confidence) ? Math.max(0, Math.min(100, confidence)) : null };
   }
   if (!w.pdfjsLib) await loadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js", "pdfjsLib");
   const pdfjs = w.pdfjsLib || (window as any).pdfjsLib as PdfJsApi | undefined;
@@ -112,6 +113,7 @@ async function extractReceiptText(file: File, mime: string): Promise<string> {
   pdfjs.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
   const pdf = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
   const pages: string[] = [];
+  const confidences: number[] = [];
   for (let pageNumber = 1; pageNumber <= Math.min(Number(pdf.numPages) || 1, 5); pageNumber += 1) {
     const page = await pdf.getPage(pageNumber);
     const viewport = page.getViewport({ scale: 1.6 });
@@ -123,8 +125,10 @@ async function extractReceiptText(file: File, mime: string): Promise<string> {
     const result = await tesseract.recognize(canvas, "fas+eng");
     const pageText = String(result.data?.text || "").trim();
     if (pageText) pages.push(pageText);
+    const confidence = Number(result.data?.confidence);
+    if (Number.isFinite(confidence)) confidences.push(Math.max(0, Math.min(100, confidence)));
   }
-  return toLatinDigits(stripAssistantEmoji(pages.join("\n"))).slice(0, 14000);
+  return { text: toLatinDigits(stripAssistantEmoji(pages.join("\n"))).slice(0, 14000), confidence: confidences.length ? confidences.reduce((sum, value) => sum + value, 0) / confidences.length : null };
 }
 
 
@@ -827,14 +831,17 @@ export default function NovyraAssistantCenter(props: Props) {
         } else {
           const dataUrl = await readDataUrl(file);
           let extractedText = "";
+          let ocrConfidence: number | null = null;
           let receipt: ReturnType<typeof parseReceiptText> | undefined;
           if (mime.startsWith("image/") || mime === "application/pdf") {
             try {
-              extractedText = await extractReceiptText(file, mime);
+              const extraction = await extractReceiptText(file, mime);
+              extractedText = extraction.text;
+              ocrConfidence = extraction.confidence;
               if (extractedText.trim()) receipt = parseReceiptText(extractedText);
             } catch { setError(en ? "Text could not be extracted from this file. You can paste the receipt details manually." : "متن رسید از فایل استخراج نشد؛ جزئیات رسید را در پیام وارد کن تا بررسی کنم."); }
           }
-          next.push({ id: makeId(), name: file.name.slice(0, 120), mime, size: file.size, dataUrl, ...(extractedText ? { text: extractedText } : {}), ...(receipt ? { receipt } : {}) });
+          next.push({ id: makeId(), name: file.name.slice(0, 120), mime, size: file.size, dataUrl, ...(extractedText ? { text: extractedText } : {}), ...(ocrConfidence !== null ? { ocrConfidence } : {}), ...(receipt ? { receipt } : {}) });
         }
       } catch (cause) {
         setError(cause instanceof Error && cause.message === "pdf_text_unavailable"
@@ -1088,6 +1095,7 @@ export default function NovyraAssistantCenter(props: Props) {
             <tr><th>{en ? "Date" : "تاریخ"}</th><td>{item.receipt.date || (en ? "Not read" : "خوانده نشد")}</td></tr>
             <tr><th>{en ? "Description" : "شرح"}</th><td>{item.receipt.description || (en ? "Not identified" : "تشخیص داده نشد")}</td></tr>
           </tbody></table>
+          {item.ocrConfidence !== undefined && item.ocrConfidence !== null && <small className={item.ocrConfidence < 65 ? "nva-receipt-low-confidence" : "nva-receipt-confidence"}>{en ? "OCR confidence: " : "اطمینان خواندن متن: "}{Math.round(item.ocrConfidence)}٪</small>}
           {item.receipt.missingFields.length > 0
             ? <small className="nva-receipt-low-confidence">{en ? "Low confidence. Review missing fields: " : "اطمینان پایین؛ این فیلدها خوانده نشدند: "}{item.receipt.missingFields.map(field => field === "merchant" ? (en ? "merchant" : "فروشگاه") : field === "amount" ? (en ? "amount" : "مبلغ") : (en ? "date" : "تاریخ")).join("، ")}</small>
             : <small className="nva-receipt-confidence">{en ? "Main fields were read. Review before sending." : "فیلدهای اصلی خوانده شدند؛ پیش از ارسال بررسی کن."}</small>}
