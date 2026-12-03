@@ -7,6 +7,7 @@ import {
   financeCollectionOutboxKey,
   financeCollectionStableId,
   syncFinanceCollections,
+  legacyFinanceCollections,
   queueFinanceCollectionDelete,
   queueFinanceCollectionUpserts,
 } from "./finance-collections-sync.ts";
@@ -178,4 +179,21 @@ test("v2 migration reuses an account ID from the earlier preview migration", asy
   assert.equal(db.accounts[0].id, previousId);
   assert.equal(db.accounts[0].serverOnly, "keep");
   assert.equal(calls.filter(call => call.method === "PUT").length, 0);
+});
+
+test("legacy string account names retain opening balance details, liabilities and expanded account types", () => {
+  const store = storage({
+    "nv-personal-accounts:USD": JSON.stringify(["Everyday bank", "Credit card", "Savings"]),
+    "nv-personal-account-details:USD": JSON.stringify({
+      "Everyday bank": { type: "bank", initialBalance: 1250, currency: "USD" },
+      "Credit card": { type: "credit", initialBalance: -420, currency: "USD" },
+      "Savings": { type: "savings", initialBalance: 3000, currency: "USD" }
+    })
+  });
+  const result = legacyFinanceCollections(store, "USD", "user", "personal", {}, []);
+  assert.deepEqual(result.accounts.map(item => ({ name: item.name, type: item.type, initialBalance: item.initialBalance })), [
+    { name: "Everyday bank", type: "bank", initialBalance: 1250 },
+    { name: "Credit card", type: "credit", initialBalance: -420 },
+    { name: "Savings", type: "savings", initialBalance: 3000 }
+  ]);
 });
