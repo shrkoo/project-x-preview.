@@ -173,20 +173,22 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
     savingsGoal: amountOf(input.savingsGoalTarget) > 0 ? { target: amountOf(input.savingsGoalTarget), saved: amountOf(input.savedForGoal) } : null,
     lowBalanceThreshold: input.lowBalanceThreshold
   }) : null;
+  const accountRefForId = (id?: string | null) => { const index = engineAccounts.findIndex(account => account.id === id); return index >= 0 ? "account-" + (index + 1) : null; };
+  const accountRefForName = (name?: string) => { const index = engineAccounts.findIndex(account => account.name === name); return index >= 0 ? "account-" + (index + 1) : null; };
   const safeEngine = rawEngine ? {
     coverage: rawEngine.coverage,
     today: rawEngine.today,
     period: rawEngine.period,
     accounts: rawEngine.accounts.map((item, index) => ({ reference: "account-" + (index + 1), balance: item.balance, currency: item.currency })),
-    upcomingCommitments: rawEngine.upcomingCommitments.map((item, index) => ({ reference: "commitment-" + (index + 1), amount: item.amount, dueDate: item.dueDate, kind: item.kind, accountRef: item.accountId ? "account-" + (engineAccounts.findIndex(account => account.id === item.accountId) + 1) : null })),
+    upcomingCommitments: rawEngine.upcomingCommitments.map((item, index) => ({ reference: "commitment-" + (index + 1), amount: item.amount, dueDate: item.dueDate, kind: item.kind, accountRef: accountRefForId(item.accountId) })),
     unusualExpenses: input.premium ? rawEngine.unusualExpenses.map(item => ({ reference: transactionRefs.get(item.transactionId) || "transaction-unmapped", date: item.date, amount: item.amount, category: item.category, baseline: item.baseline, multiple: item.multiple })) : [],
     suspiciousWithdrawals: input.premium ? rawEngine.suspiciousWithdrawals.map(item => ({ reference: transactionRefs.get(item.transactionId) || "transaction-unmapped", date: item.date, amount: item.amount, category: item.category, baseline: item.baseline, multiple: item.multiple })) : [],
     recurringIncome: input.premium ? rawEngine.recurringIncome.map(item => ({ category: item.category, transactionRefs: item.transactionIds.map(id => transactionRefs.get(id) || "transaction-unmapped"), occurrences: item.transactionIds.length, typicalDays: item.typicalDays, typicalAmount: item.typicalAmount, estimatedMonthly: item.estimatedMonthly })) : [],
     fixedExpenses: input.premium ? rawEngine.fixedExpenses.map(item => ({ category: item.category, transactionRefs: item.transactionIds.map(id => transactionRefs.get(id) || "transaction-unmapped"), occurrences: item.transactionIds.length, typicalDays: item.typicalDays, typicalAmount: item.typicalAmount, estimatedMonthly: item.estimatedMonthly })) : [],
     detectedSubscriptions: input.premium ? rawEngine.detectedSubscriptions.map(item => ({ category: item.category, transactionRefs: item.transactionIds.map(id => transactionRefs.get(id) || "transaction-unmapped"), occurrences: item.transactionIds.length, typicalDays: item.typicalDays, typicalAmount: item.typicalAmount, estimatedMonthly: item.estimatedMonthly })) : [],
-    duplicateTransactions: rawEngine.duplicateTransactions.map(item => ({ reference: transactionRefs.get(item.transactionId) || "transaction-unmapped", amount: item.amount, date: item.date, accountRef: "account-" + (engineAccounts.findIndex(account => account.id === item.accountId) + 1) })),
+    duplicateTransactions: rawEngine.duplicateTransactions.map(item => ({ reference: transactionRefs.get(item.transactionId) || "transaction-unmapped", amount: item.amount, date: item.date, accountRef: accountRefForId(item.accountId) })),
     forecast: input.premium ? { projectedPeriodExpenses: rawEngine.forecast.projectedPeriodExpenses, daysRemaining: rawEngine.forecast.daysRemaining, estimated: rawEngine.forecast.estimated, projectedEndingBalances: rawEngine.forecast.projectedEndingBalances.map((item, index) => ({ reference: "account-" + (index + 1), currency: item.currency, currentBalance: item.currentBalance, projectedIncome: item.projectedIncome, estimatedRemainingExpenses: item.estimatedRemainingExpenses, upcomingCommitments: item.upcomingCommitments, projectedEndingBalance: item.projectedEndingBalance })) } : null,
-    lowBalanceAlerts: rawEngine.lowBalanceAlerts.map(item => ({ accountRef: "account-" + (engineAccounts.findIndex(account => account.name === item.name) + 1), balance: item.balance, currency: item.currency, threshold: item.threshold })),
+    lowBalanceAlerts: rawEngine.lowBalanceAlerts.map(item => ({ accountRef: accountRefForName(item.name), balance: item.balance, currency: item.currency, threshold: item.threshold })),
     savingsCapacity: rawEngine.savingsCapacity,
     goal: rawEngine.goal,
     savingPlan: input.premium ? rawEngine.savingPlan : null
