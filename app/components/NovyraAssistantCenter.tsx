@@ -10,8 +10,9 @@ import {
 import { apiRequest } from "../lib/api";
 import { buildAssistantFinanceContext, type AssistantAccount, type AssistantTransaction } from "../lib/assistant-context";
 import { buildOfflineAccountingReply, toLatinDigits } from "../lib/assistant-offline";
+import { classifyPersonalCategory, parseNaturalLanguagePersonalTransaction, parseReceiptText } from "../lib/personal-finance-engine";
 
-type ExpenseDraft = { kind: "expense"; title: string; amount: number; date: string; category: string; account?: string; note?: string };
+type ExpenseDraft = { kind: "income" | "expense"; title: string; amount: number; date: string; category: string; account?: string; note?: string; source?: "manual" | "voice" | "photo" };
 type ChatMessage = { id: string; role: "user" | "assistant"; content: string; createdAt: number; draft?: ExpenseDraft };
 type Conversation = { id: string; title: string; updatedAt: number; messages: ChatMessage[]; projectId?: string | null };
 type PendingAttachment = { id: string; name: string; mime: string; size: number; dataUrl: string; text?: string };
@@ -275,6 +276,7 @@ export default function NovyraAssistantCenter(props: Props) {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
+  const [voiceSourcePending, setVoiceSourcePending] = useState(false);
   const [historyReady, setHistoryReady] = useState(false);
   const [sending, setSending] = useState(false);
   const [typingVisible, setTypingVisible] = useState(false);
@@ -668,7 +670,7 @@ export default function NovyraAssistantCenter(props: Props) {
     if (abortRef.current === streamController) abortRef.current = null;
     manualAbortRef.current = false; setSending(false); setTypingVisible(false);
   }
-  async function sendMessage(raw: string, retry = false, baseOverride?: ChatMessage[], sendAttachments: PendingAttachment[] = []) {
+  async function sendMessage(raw: string, retry = false, baseOverride?: ChatMessage[], sendAttachments: PendingAttachment[] = [], inputSource: "manual" | "voice" | "photo" = "manual") {
     const content = stripAssistantEmoji(toLatinDigits(raw.trim())).slice(0, 4000);
     if (temporaryMode) { if (content || sendAttachments.length) await sendTemporaryMessage(content, retry, sendAttachments); return; }
     if ((!content && !sendAttachments.length) || sending) return;
@@ -722,6 +724,19 @@ export default function NovyraAssistantCenter(props: Props) {
     if (result && result.reply) {
       reply = stripAssistantEmoji(toLatinDigits(String(result.reply).trim()));
       safeDraft = normalizeExpenseDraft(result.draft);
+      if (safeDraft) safeDraft = { ...safeDraft, source: inputSource };
+      if (!safeDraft && sendAttachments.length) {
+        const receiptText = sendAttachments.map(item => item.text || "").filter(Boolean).join("\n");
+        if (receiptText) {
+          const receipt = parseReceiptText(receiptText);
+          if (receipt.amount && receipt.date && receipt.merchant) safeDraft = { kind: "expense", title: receipt.merchant, amount: receipt.amount, date: receipt.date, category: classifyPersonalCategory(receipt.description || receipt.merchant, "expense"), note: receipt.description || "", source: "photo" };
+        }
+      }
+      if (!safeDraft && inputSource === "voice") {
+        const targetAccount = props.accounts[0];
+        const parsed = parseNaturalLanguagePersonalTransaction({ text: content, accountId: targetAccount?.id || "", asOfDate: props.asOfDate, currency: props.currency });
+        if (parsed) safeDraft = { kind: parsed.type, title: parsed.desc || "تراکنش صوتی", amount: parsed.amount, date: parsed.date, category: parsed.category, account: targetAccount?.name, source: "voice" };
+      }
       usage = typeof result.usageCount === "number" ? result.usageCount : null;
     } else {
       reply = buildOfflineAccountingReply(userPrompt + (extra ? "\n" + extra : ""), { items: props.items, accounts: props.accounts, currency: props.currency, periodStart: props.periodStart, periodEnd: props.periodEnd });
@@ -760,7 +775,7 @@ export default function NovyraAssistantCenter(props: Props) {
     setTypingVisible(false);
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); if (attachments.length && !attachmentsConfirmed) { setError(en ? "Review and confirm the attachment preview first." : "ابتدا پیش‌نمایش پیوست را بررسی و تأیید کن."); return; } void sendMessage(draft, false, undefined, attachments); }
+  function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); if (attachments.length && !attachmentsConfirmed) { setError(en ? "Review and confirm the attachment preview first." : "ابتدا پیش‌نمایش پیوست را بررسی و تأیید کن."); return; } const source = attachments.length ? "photo" : voiceSourcePending ? "voice" : "manual"; void sendMessage(draft, false, undefined, attachments, source); setVoiceSourcePending(false); }
 
   function selectConversation(id: string) {
     manualAbortRef.current = true;
@@ -842,7 +857,7 @@ export default function NovyraAssistantCenter(props: Props) {
   function confirmDictation() {
     const complete = toLatinDigits((finalTranscriptRef.current + " " + interimTranscriptRef.current).replace(/\\s+/g," ").trim());
     isRecordingRef.current = false; try { recognitionRef.current?.stop(); } catch { /* already stopped */ }
-    recognitionSessionRef.current += 1; recognitionRef.current = null; if (complete) setDraft(complete);
+    recognitionSessionRef.current += 1; recognitionRef.current = null; if (complete) { setDraft(complete); setVoiceSourcePending(true); }
     setIsRecording(false); setVoiceMode(false);
     mediaStreamRef.current?.getTracks().forEach(track => track.stop()); mediaStreamRef.current = null;
     if (waveformFrameRef.current !== null) cancelAnimationFrame(waveformFrameRef.current);
