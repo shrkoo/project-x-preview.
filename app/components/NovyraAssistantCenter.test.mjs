@@ -164,3 +164,24 @@ test("assistant drafts support personal income and expense while remaining revie
   assert.match(component, /message\.draft\.kind === "income"/);
   assert.match(component, /Nothing has been saved yet/);
 });
+
+test("speech playback exposes a floating close, progress, elapsed time and pause or resume controls", () => {
+  assert.match(component, /className="nva-speech-player"/);
+  assert.match(component, /className="nva-speech-track"/);
+  assert.match(component, /className="nva-speech-close"/);
+  assert.match(component, /className="nva-speech-toggle"/);
+  assert.match(component, /window\.speechSynthesis\.pause\(\)/);
+  assert.match(component, /window\.speechSynthesis\.resume\(\)/);
+});
+
+test("voice conversation has a full-screen orb, microphone, text entry and two-minute timer", () => {
+  assert.match(component, /className="nva-voice-fullscreen"/);
+  assert.match(component, /className="nva-voice-orb-wrap"/);
+  assert.match(component, /className="nva-voice-controls"/);
+  assert.match(component, /className="nva-voice-text"/);
+  assert.match(component, /className="nva-voice-close"/);
+  assert.match(component, /className="nva-voice-mic"/);
+  assert.match(component, /Math\.min\(120,/);
+  assert.match(component, /createAnalyser\(\)/);
+  assert.match(component, /getByteTimeDomainData/);
+});
