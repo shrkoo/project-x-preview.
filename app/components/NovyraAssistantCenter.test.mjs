@@ -371,3 +371,21 @@ test("chat image previews are exactly 200 pixels wide with 16 pixel corners", ()
   assert.match(component, /\.nva-chat-image-preview\{width:200px!important/);
   assert.match(component, /max-width:200px!important;max-height:300px!important;border-radius:16px!important/);
 });
+
+
+test("Homa AI settings persist deeper thinking and expose document, image and voice input capabilities", () => {
+  assert.match(component, /setDeepThinking\(savedPreferences\.deepThinking === true\)/);
+  assert.match(component, /deepThinking: deepThinking/);
+  assert.match(component, /تفکر عمیق‌تر و بازبینی پاسخ/);
+  assert.match(component, /تحلیل عکس و فایل/);
+  assert.match(component, /ورودی صوتی/);
+  assert.match(component, /سهمیه روزانه عکس/);
+});
+
+test("assistant uses a black and blue visual system and removes voice-call entry points", () => {
+  assert.match(component, /unified black and electric-blue visual system/);
+  assert.match(component, /background:#06172b!important/);
+  assert.match(component, /#1677e8/);
+  assert.match(component, /\.nva-voice-chat/);
+  assert.match(component, /button\[aria-label\*="چت صوتی"\]/);
+});
