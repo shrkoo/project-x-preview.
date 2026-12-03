@@ -9,6 +9,7 @@ export type AssistantTransaction = {
   fromAccount?: string;
   toAccount?: string;
   currency?: string;
+  note?: string;
 };
 export type AssistantAccount = { name: string; balance: number; type?: string; currency?: string; openingBalance?: number; bankName?: string };
 type AssistantContextInput = {
@@ -28,6 +29,8 @@ type AssistantContextInput = {
   calendar?: string;
   dateFormat?: string;
   syncStatus?: "syncing" | "synced" | "offline" | "conflict" | "error";
+  recurringItems?: unknown[];
+  commitments?: unknown[];
 };
 function validDate(value: unknown): value is string {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -56,7 +59,8 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
       account: String(item.account || "").trim().slice(0, 48),
       fromAccount: String(item.fromAccount || "").trim().slice(0, 48),
       toAccount: String(item.toAccount || "").trim().slice(0, 48),
-      currency: String(item.currency || input.currency || "").trim().slice(0, 12)
+      currency: String(item.currency || input.currency || "").trim().slice(0, 12),
+      note: String(item.note || "").trim().slice(0, 160)
     }))
     .filter(item => item.amount > 0)
     .sort((a, b) => b.date.localeCompare(a.date));
@@ -112,6 +116,35 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
     const separator = key.indexOf("::");
     return { currency: key.slice(0, separator), category: key.slice(separator + 2), expense: amount };
   }).sort((a, b) => b.expense - a.expense);
+  const recurringItems = (Array.isArray(input.recurringItems) ? input.recurringItems : []).slice(0, 100).flatMap((raw: any) => {
+    const amount = amountOf(raw?.amount);
+    const kind = raw?.kind === "income" ? "income" : raw?.kind === "expense" ? "expense" : null;
+    if (!amount || !kind) return [];
+    return [{
+      title: String(raw?.title || "").trim().slice(0, 80),
+      amount, kind,
+      category: String(raw?.category || "Other").trim().slice(0, 48),
+      frequency: String(raw?.frequency || "monthly").slice(0, 24),
+      anchorDate: validDate(raw?.anchorDate) ? raw.anchorDate : null,
+      lastGenerated: validDate(raw?.lastGenerated) ? raw.lastGenerated : null,
+      endDate: validDate(raw?.endDate) ? raw.endDate : null,
+      account: String(raw?.account || "").trim().slice(0, 48),
+      active: raw?.completed !== true
+    }];
+  });
+  const commitments = (Array.isArray(input.commitments) ? input.commitments : []).slice(0, 100).flatMap((raw: any) => {
+    const amount = amountOf(raw?.amount);
+    if (!amount || !validDate(raw?.dueDate)) return [];
+    return [{
+      title: String(raw?.title || "").trim().slice(0, 80),
+      amount, dueDate: raw.dueDate,
+      category: String(raw?.category || "Other").trim().slice(0, 48),
+      note: String(raw?.note || "").trim().slice(0, 120),
+      status: raw?.status === "paid" ? "paid" : "open",
+      installmentNumber: Number.isInteger(raw?.installmentNumber) ? raw.installmentNumber : null,
+      installmentCount: Number.isInteger(raw?.installmentCount) ? raw.installmentCount : null
+    }];
+  });
   const monthlyBudget = amountOf(input.monthlyBudget);
   const categoryBudgets = Object.entries(input.categoryBudgets || {})
     .slice(0, 40)
@@ -143,7 +176,9 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
       cloudSync: input.syncStatus === "synced",
       syncStatus: input.syncStatus || "unknown",
       completeHistoryGuaranteed: false,
-      omittedRecentTransactionCount: Math.max(0, cleanItems.length - maxTransactions)
+      omittedRecentTransactionCount: Math.max(0, cleanItems.length - maxTransactions),
+      recurringItemCount: recurringItems.length,
+      commitmentCount: commitments.length
     },
     currency: String(input.currency || "").slice(0, 12),
     period: {
@@ -168,6 +203,8 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
     totalsByCurrency,
     historicalMonthlySummary,
     historicalCategorySummary,
+    recurringItems,
+    commitments,
     accounts,
     accountBalanceSemantics: "Only each account's balance is a tracked account balance: opening balance plus linked income, expenses and transfers. recordedNet is income minus expenses and is not a bank balance. Unassigned legacy transactions are excluded from tracked account totals.",
     totalTrackedAccountBalances: accounts.filter(item => item.type !== "unassigned").reduce<Record<string, number>>((totals, item) => { const currency = item.currency || input.currency; totals[currency] = (totals[currency] || 0) + item.balance; return totals; }, {}),
