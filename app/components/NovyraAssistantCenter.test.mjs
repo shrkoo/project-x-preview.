@@ -168,3 +168,10 @@ test("backend system prompt forbids echoing the user's question and requires a l
   assert.match(worker, /balanced debit\/credit journal-entry proposal/);
   assert.match(worker, /ask two focused follow-up questions/);
 });
+
+test("microphone overlay CSS remains inside the assistant style template", () => {
+  const overlayStyle = component.indexOf(".nva-mic-overlay{");
+  const templateEnd = component.indexOf("`}", overlayStyle);
+  const styleEnd = component.indexOf("</style>", overlayStyle);
+  assert.ok(overlayStyle >= 0 && templateEnd > overlayStyle && styleEnd > templateEnd);
+});
