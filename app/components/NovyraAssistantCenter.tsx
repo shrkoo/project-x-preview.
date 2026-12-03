@@ -10,6 +10,7 @@ import {
 import { apiRequest } from "../lib/api";
 import { buildAssistantFinanceContext, type AssistantAccount, type AssistantTransaction } from "../lib/assistant-context";
 import { buildOfflineAccountingReply, toLatinDigits } from "../lib/assistant-offline";
+import { getAssistantSuggestionText } from "../lib/i18n-strings";
 import { classifyPersonalCategory, parseNaturalLanguagePersonalTransaction, parseReceiptText, PERSONAL_FINANCE_PREMIUM } from "../lib/personal-finance-engine";
 
 type ExpenseDraft = { kind: "income" | "expense"; title: string; amount: number; date: string; category: string; account?: string; note?: string; source?: "manual" | "voice" | "photo" };
@@ -38,6 +39,31 @@ type Props = {
   onReturn?: () => void;
 };
 type Action = { title: string; description: string; prompt: string; icon: typeof Sparkles; onSelect?: () => void };
+type SuggestionId = "balances" | "expense" | "income" | "invoice" | "week" | "topCategory" | "budget" | "today" | "commitments" | "savings" | "monthCompare" | "reduce";
+let previousAssistantSuggestionIds: SuggestionId[] = [];
+function chooseAssistantSuggestions(props: Props & { monthlyBudget?: number | string }): SuggestionId[] {
+  const relevant: SuggestionId[] = [];
+  if (props.accounts.length) relevant.push("balances");
+  if (props.commitments.some(item => item.status === "open" && item.dueDate >= props.asOfDate)) relevant.push("commitments");
+  const expenses = props.items.filter(item => item.kind === "expense" && Number(item.amount) > 0 && item.date >= props.periodStart && item.date <= props.periodEnd);
+  if (expenses.length) relevant.push("topCategory");
+  if (Number(props.monthlyBudget) > 0) relevant.push("budget");
+  const all: SuggestionId[] = ["balances","expense","income","invoice","week","topCategory","budget","today","commitments","savings","monthCompare","reduce"];
+  const eligible = all.filter(id => id !== "budget" || Number(props.monthlyBudget) > 0)
+    .filter(id => id !== "commitments" || relevant.includes("commitments"))
+    .filter(id => id !== "topCategory" || relevant.includes("topCategory"));
+  const shuffle = (values: SuggestionId[]) => {
+    const result = [...values];
+    for (let i=result.length-1;i>0;i-=1) { const j=Math.floor(Math.random()*(i+1)); [result[i],result[j]]=[result[j],result[i]]; }
+    return result;
+  };
+  const priority = [...new Set(relevant)].filter(id => !previousAssistantSuggestionIds.includes(id));
+  let chosen = [...priority, ...shuffle(eligible.filter(id => !priority.includes(id) && !previousAssistantSuggestionIds.includes(id)))].slice(0,3);
+  if (chosen.length < 3) chosen = [...chosen, ...shuffle(eligible.filter(id => !chosen.includes(id)))].slice(0,3);
+  previousAssistantSuggestionIds = chosen;
+  return chosen;
+}
+
 const faActions: Action[] = [
   { title: "رسید خرید را بخوان", description: "فروشگاه، تاریخ، شرح و مبلغ را از تصویر استخراج کن", prompt: "رسید خرید شخصی پیوست‌شده را بخوان. نام فروشگاه، تاریخ، شرح اقلام و مبلغ قابل پرداخت را استخراج کن. اطلاعات ناقص را مشخص کن و هیچ جمع یا مبلغی را خودت محاسبه نکن.", icon: ReceiptText },
   { title: "پیش‌نویس تراکنش شخصی", description: "درآمد یا هزینه را برای تأیید آماده کن", prompt: "با اطلاعاتی که می‌دهم پیش‌نویس درآمد یا هزینه شخصی بساز. اگر حساب، مبلغ، تاریخ یا دسته‌بندی مشخص نیست سؤال بپرس. قبل از تأیید من چیزی ثبت نکن.", icon: FileText },
@@ -234,7 +260,19 @@ function summarizeToday(items: AssistantTransaction[], accounts: AssistantAccoun
 }
 
 export default function NovyraAssistantCenter(props: Props) {
-  const en = false;
+  const language = ["en", "ar", "tr"].includes(props.language) ? props.language : "fa";
+  const en = language === "en";
+  const [suggestionIds, setSuggestionIds] = useState<SuggestionId[]>([]);
+  const latestPropsRef = useRef(props);
+  latestPropsRef.current = props;
+  useEffect(() => {
+    const refresh = () => setSuggestionIds(chooseAssistantSuggestions(latestPropsRef.current));
+    const onVisibility = () => { if (document.visibilityState === "visible") refresh(); };
+    refresh();
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => { window.removeEventListener("focus", refresh); document.removeEventListener("visibilitychange", onVisibility); };
+  }, []);
   const actions = en ? enActions : faActions;
   const copy = en ? {
     title: "Homa assistant", subtitle: "A clearer view of your money, one question at a time.",
@@ -1011,34 +1049,23 @@ export default function NovyraAssistantCenter(props: Props) {
     else setError("کپی متن در این مرورگر ممکن نشد.");
   }
 
-  function endVoiceMode() {
-    stopDictation();
-    mediaStreamRef.current?.getTracks().forEach(track => track.stop());
-    abortRef.current?.abort();
-    setIsRecording(false);  setSending(false);
-  }
-
   const expenseItems = props.items.filter(item => item.kind === "expense" && Number(item.amount) > 0 && item.date >= props.periodStart && item.date <= props.periodEnd);
   const uncategorizedItems = expenseItems.filter(item => !item.category || ["عمومی", "سایر", "نامشخص"].includes(item.category.trim()));
-  const upcomingCommitments = props.commitments.filter(item => item.status === "open" && item.dueDate >= props.asOfDate)
-    .sort((left, right) => left.dueDate.localeCompare(right.dueDate)).slice(0, 3);
-  const categoryTotals = expenseItems.reduce<Record<string, number>>((totals, item) => {
-    const key = item.category || "نامشخص";
-    totals[key] = (totals[key] || 0) + Number(item.amount);
-    return totals;
-  }, {});
-  const topCategory = Object.entries(categoryTotals).sort((left, right) => right[1] - left[1])[0];
-  const accountSnapshot = props.accounts.map(item => item.name + ": " + Number(item.balance || 0).toLocaleString("en-US") + " " + props.currency).join("؛ ");
-  const contextualSuggestion: Action = upcomingCommitments.length
-    ? { title: "سررسیدهای پیش‌رو", description: upcomingCommitments.map(item => item.title + " · " + item.dueDate).join("، "), prompt: "سررسیدهای باز پیش‌رو را بر اساس اطلاعات واقعی زیر بررسی کن: " + upcomingCommitments.map(item => item.title + "، " + item.amount + " " + props.currency + "، " + item.dueDate + (item.counterparty ? "، طرف حساب " + item.counterparty : "")).join("؛ ") + ". موارد را حدس نزن و چیزی را ثبت نکن.", icon: Wallet }
-    : topCategory
-      ? { title: "تحلیل هزینه‌های " + topCategory[0], description: "بررسی بیشترین دسته هزینه در دوره جاری", prompt: "دسته «" + topCategory[0] + "» بیشترین هزینه ثبت‌شده این دوره را دارد: " + topCategory[1].toLocaleString("en-US") + " " + props.currency + ". با استفاده از تراکنش‌های واقعی، روند و راهکارهای کاهش هزینه را تحلیل کن؛ مبلغی را حدس نزن.", icon: ChartNoAxesCombined }
-      : { title: "گزارش مالی این ماه", description: "مرور درآمد، هزینه و روند موجودی", prompt: "یک گزارش مالی از داده‌های واقعی این حساب برای دوره جاری تهیه کن. درآمد، هزینه، خالص جریان نقدی و موجودی حساب‌ها را فقط بر اساس داده‌های محاسبه‌شده توضیح بده و اگر داده‌ای موجود نیست صریح بگو.", icon: ChartNoAxesCombined };
-  const dynamicSuggestions: Action[] = [
-    { title: en ? "Add a new expense" : "ثبت هزینه جدید", description: en ? "Record a personal expense" : "ثبت سریع هزینه در حساب شخصی", prompt: "", icon: ClipboardList, onSelect: () => props.onAddTransaction({ kind: "expense", title: "", amount: 0, date: props.asOfDate, category: "عمومی" }) },
-    { title: en ? "Check account balances" : "بررسی موجودی حساب‌ها", description: props.accounts.length ? (en ? props.accounts.length + " accounts available" : props.accounts.length + " حساب ثبت‌شده") : (en ? "Set up your first account" : "هنوز حسابی ثبت نشده است"), prompt: props.accounts.length ? (en ? "Review and summarize my account balances using these current records: " + accountSnapshot : "موجودی حساب‌های من را با این اطلاعات واقعی بررسی و خلاصه کن: " + accountSnapshot + ". اگر تراکنشی برای توضیح تغییر موجودی لازم است، فقط داده‌های موجود را بررسی کن.") : (en ? "Guide me through adding my first personal bank account." : "برای شروع، راهنمایی‌ام کن چطور حساب بانکی شخصی را در برنامه ثبت کنم. هیچ اطلاعاتی را حدس نزن."), icon: Wallet },
-    { title: en ? "Analyze an invoice photo" : "تحلیل فاکتور با عکس", description: en ? "Extract invoice details from a photo" : "خواندن مبلغ، تاریخ و اقلام از تصویر", prompt: "", icon: ReceiptText, onSelect: () => photoInputRef.current?.click() }
-  ];
+  const upcomingCommitments = props.commitments.filter(item => item.status === "open" && item.dueDate >= props.asOfDate).sort((left,right)=>left.dueDate.localeCompare(right.dueDate)).slice(0,3);
+  const categoryTotals = expenseItems.reduce<Record<string,number>>((totals,item)=>{const key=item.category||"نامشخص";totals[key]=(totals[key]||0)+Number(item.amount);return totals;},{});
+  const topCategory = Object.entries(categoryTotals).sort((left,right)=>right[1]-left[1])[0];
+  const accountSnapshot = props.accounts.map(item=>item.name+": "+Number(item.balance||0).toLocaleString("en-US")+" "+props.currency).join("؛ ");
+  const suggestionIcons: Record<SuggestionId,typeof Sparkles> = {balances:Wallet,expense:ClipboardList,income:TrendingDown,invoice:ReceiptText,week:History,topCategory:ChartNoAxesCombined,budget:Wallet,today:FileText,commitments:CalendarClock,savings:ChartNoAxesCombined,monthCompare:ChartNoAxesCombined,reduce:BookOpen};
+  const dynamicSuggestions: Action[] = suggestionIds.map(id => {
+    const title = getAssistantSuggestionText(language,id);
+    if(id==="expense") return {title,description:title,prompt:title,icon:suggestionIcons[id],onSelect:()=>props.onAddTransaction({kind:"expense",title:"",amount:0,date:props.asOfDate,category:"عمومی"})};
+    if(id==="income") return {title,description:title,prompt:title,icon:suggestionIcons[id],onSelect:()=>props.onAddTransaction({kind:"income",title:"",amount:0,date:props.asOfDate,category:"عمومی"})};
+    if(id==="invoice") return {title,description:title,prompt:title,icon:suggestionIcons[id],onSelect:()=>photoInputRef.current?.click()};
+    if(id==="balances") return {title,description:title,prompt:props.accounts.length?title+"؛ "+accountSnapshot:title,icon:suggestionIcons[id]};
+    if(id==="commitments") return {title,description:title,prompt:title+"؛ "+upcomingCommitments.map(item=>item.title+"، "+item.amount+" "+props.currency+"، "+item.dueDate).join("؛ "),icon:suggestionIcons[id]};
+    if(id==="topCategory"&&topCategory) return {title,description:title,prompt:title+"؛ "+topCategory[0]+" · "+topCategory[1].toLocaleString("en-US")+" "+props.currency,icon:suggestionIcons[id]};
+    return {title,description:title,prompt:title,icon:suggestionIcons[id]};
+  });
   const recent = conversations.slice().sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 3);
   const filteredHistory = conversations.filter(item => !historySearch.trim() || (item.title + " " + item.messages.map(m => m.content).join(" ")).toLowerCase().includes(historySearch.toLowerCase()));
   const grouped = [
@@ -1066,7 +1093,7 @@ export default function NovyraAssistantCenter(props: Props) {
   }, [visibleMessages]);
 
   const composer = (
-    <form className={"nva-composer nva-composer-fixed nva-composer-section" + (deepThinking ? " is-deep-thinking" : "")} onSubmit={submit}>
+    <form className={"nva-composer nva-composer-fixed nva-composer-section as-composer" + (deepThinking ? " is-deep-thinking" : "")} onSubmit={submit}>
       <label className="nva-sr-only" htmlFor="nva-message">{en ? "Message Homa" : "پیام به هما"}</label>
       <input ref={cameraInputRef} className="nva-file-input" type="file" accept="image/*" capture="environment" onChange={event => void handleFiles(event.target.files)}/>
       <input ref={photoInputRef} className="nva-file-input" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={event => void handleFiles(event.target.files)}/>
@@ -1106,7 +1133,7 @@ export default function NovyraAssistantCenter(props: Props) {
   );
 
   return (
-    <section className={"nva-page nva-fullscreen nva-redesign-v3 assistant-theme-" + assistantTheme + (activeId || temporaryMode ? " is-chatting" : "") + (draft.trim() ? " has-draft" : "")} dir="rtl" lang="fa">
+    <section className={"nva-page nva-fullscreen nva-redesign-v3 as-assistant-screen assistant-theme-" + assistantTheme + (activeId || temporaryMode ? " is-chatting" : "") + (draft.trim() ? " has-draft" : "")} dir={props.direction} lang={language}>
       <style>{`
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3{position:fixed!important;inset:0!important;width:100%!important;height:100dvh!important;min-height:100dvh!important;overflow:hidden!important;display:flex!important;flex-direction:column!important;background:#0B0F17!important;color:#f5f5f5!important;padding:calc(env(safe-area-inset-top) + 10px) 0 calc(env(safe-area-inset-bottom) + 8px)!important;box-sizing:border-box!important}
 .nva-page.nva-fullscreen.nva-redesign-v3 .nva-mobile-topbar{position:relative!important;display:flex!important;flex-direction:row!important;direction:rtl!important;justify-content:flex-start!important;align-items:center!important;gap:8px!important;width:100%!important;height:80px!important;min-height:80px!important;flex:0 0 80px!important;padding:0 14px!important;margin:0!important;box-sizing:border-box!important;overflow:visible!important;background:#0B0F17!important}
@@ -1318,31 +1345,58 @@ export default function NovyraAssistantCenter(props: Props) {
  .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-home-prompts.nva-accounting-suggestions{padding-inline:18px!important}
 }
 
+
+/* Scoped first-screen reference match: additive as-* classes only. */
+.as-assistant-screen:not(.is-chatting){background:#000!important;color:#f5f5f5!important;border-left:0!important}
+.as-assistant-screen:not(.is-chatting)::before,.as-assistant-screen:not(.is-chatting)::after{display:none!important;content:none!important}
+.as-assistant-screen:not(.is-chatting) .as-header{height:64px!important;min-height:64px!important;flex:0 0 64px!important;width:100%!important;padding:0 16px!important;margin:0!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;direction:ltr!important;background:#000!important;box-sizing:border-box!important}
+.as-assistant-screen:not(.is-chatting) .as-round{width:44px!important;height:44px!important;min-width:44px!important;max-width:44px!important;flex:0 0 44px!important;border-radius:50%!important;background:#2A2A2A!important;border:0!important;color:#f5f5f5!important;display:grid!important;place-items:center!important;padding:0!important}
+.as-assistant-screen:not(.is-chatting) .as-round svg{width:21px!important;height:21px!important;stroke-width:1.9!important}
+.as-assistant-screen:not(.is-chatting) .as-pro{height:44px!important;min-height:44px!important;width:160px!important;min-width:160px!important;padding:0 12px!important;border-radius:999px!important;background:#3A3F47!important;border:1px solid #4B5563!important;color:#5B9DF5!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;font-size:15px!important;font-weight:600!important;white-space:nowrap!important;box-shadow:none!important}
+.as-assistant-screen:not(.is-chatting) .as-pro svg{width:18px!important;height:18px!important;fill:none!important;stroke:currentColor!important}
+.as-assistant-screen:not(.is-chatting) .as-sparkle{font-size:23px!important;line-height:1!important;color:#5B9DF5!important}
+.as-assistant-screen:not(.is-chatting) .as-suggestions{flex:1 1 auto!important;min-height:0!important;width:100%!important;max-width:none!important;margin:0!important;padding:0 24px calc(88px + env(safe-area-inset-bottom))!important;display:flex!important;flex-direction:column!important;justify-content:flex-end!important;align-items:stretch!important;gap:28px!important;background:#000!important;box-sizing:border-box!important}
+.as-assistant-screen:not(.is-chatting) .as-suggestion{width:100%!important;min-height:24px!important;height:auto!important;flex:0 0 auto!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;color:#D1D5DB!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:12px!important;text-align:start!important;font-size:17px!important;font-weight:400!important;line-height:1.65!important;box-shadow:none!important}
+.as-assistant-screen:not(.is-chatting) .as-suggestion-icon{width:24px!important;height:24px!important;min-width:24px!important;flex:0 0 24px!important;display:grid!important;place-items:center!important;color:#D1D5DB!important;background:transparent!important;border:0!important;border-radius:0!important}
+.as-assistant-screen:not(.is-chatting) .as-suggestion-icon svg{width:24px!important;height:24px!important;stroke:#D1D5DB!important;stroke-width:1.8!important}
+.as-assistant-screen:not(.is-chatting) .as-suggestion-label{font-size:17px!important;color:#D1D5DB!important;font-weight:400!important;line-height:1.65!important}
+.as-assistant-screen:not(.is-chatting) .as-composer{position:fixed!important;z-index:10020!important;left:16px!important;right:16px!important;bottom:calc(var(--nva-keyboard-inset,0px) + 10px + env(safe-area-inset-bottom))!important;height:64px!important;min-height:64px!important;max-height:64px!important;width:auto!important;margin:0!important;padding:6px 12px!important;display:flex!important;align-items:center!important;gap:8px!important;border:0!important;border-radius:999px!important;background:#2B2B2B!important;box-shadow:none!important;direction:rtl!important;box-sizing:border-box!important}
+.as-assistant-screen:not(.is-chatting) .as-composer textarea{min-height:42px!important;max-height:48px!important;height:42px!important;flex:1 1 auto!important;min-width:0!important;margin:0!important;padding:7px 4px!important;border:0!important;outline:0!important;background:transparent!important;color:#fff!important;font-size:16px!important;line-height:1.7!important;text-align:start!important;resize:none!important}
+.as-assistant-screen:not(.is-chatting) .as-composer textarea::placeholder{color:#9CA3AF!important;opacity:1!important}
+.as-assistant-screen:not(.is-chatting) .as-composer .nva-attach,.as-assistant-screen:not(.is-chatting) .as-composer .nva-mic,.as-assistant-screen:not(.is-chatting) .as-composer .nva-send,.as-assistant-screen:not(.is-chatting) .as-composer .nva-stop{width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;flex:0 0 42px!important;border:0!important;border-radius:50%!important;background:transparent!important;color:#fff!important;box-shadow:none!important;display:grid!important;place-items:center!important;padding:0!important}
+.as-assistant-screen:not(.is-chatting) .as-composer .nva-send,.as-assistant-screen:not(.is-chatting) .as-composer .nva-stop{background:#3B82F6!important;color:#fff!important}
+.as-assistant-screen:not(.is-chatting) .as-composer .nva-deep-badge{display:none!important}
+@media(max-width:390px){.as-assistant-screen:not(.is-chatting) .as-header{padding-inline:14px!important}.as-assistant-screen:not(.is-chatting) .as-suggestions{padding-inline:22px!important;gap:28px!important}.as-assistant-screen:not(.is-chatting) .as-composer{left:12px!important;right:12px!important}}
+
 `}
 
 
 </style>
-      <header className={"nva-heading nva-heading-redesign nva-mobile-topbar" + (!activeId && !temporaryMode ? " nva-mobile-topbar-empty" : "")} dir="rtl">
-        <button type="button" className="nva-menu-trigger nva-round-top-action" onClick={() => setDrawerOpen(true)} aria-label="منوی دستیار" title="منو"><Menu size={21}/></button>
-        {!activeId && !temporaryMode ? (
-          <button type="button" className="nva-pro-trigger" onClick={props.onUpgrade} aria-label={en ? "Get Pro" : "دریافت Pro"}><Sparkles size={18}/><span>{en ? "Get Pro" : "دریافت Pro"}</span></button>
-        ) : <span className="nva-header-spacer" aria-hidden="true"/>}
-        <button type="button" className="nva-temporary-trigger nva-round-top-action" onClick={toggleTemporaryChat} aria-label="چت موقت" title="چت موقت"><MessageCircleDashed size={19}/></button>
-        {(activeId || temporaryMode) && <button type="button" className="nva-new-chat-trigger nva-round-top-action" onClick={startNewChat} aria-label="گفتگوی جدید" title="گفتگوی جدید"><Pencil size={20}/></button>}
-      </header>
-
       {!activeId && !temporaryMode ? (
-        <section key={[props.asOfDate, props.items.length, props.accounts.length, props.commitments.length].join(":")} className="nva-home-prompts nva-accounting-suggestions" aria-label={en ? "Accounting suggestions" : "پیشنهادهای حسابداری"}>
-          <p className="nva-home-welcome">{en ? "Write your question to Homa to get started." : "برای شروع، پرسشت را برای هما بنویس."}</p>
-          {dynamicSuggestions.map(question => {
-            const Icon = question.icon;
-            return <button key={question.title} type="button" onClick={() => question.onSelect ? question.onSelect() : void sendMessage(question.prompt)} disabled={sending}>
-              <span className="nva-home-prompt-icon"><Icon size={21}/></span>
-              <span><b>{question.title}</b><small>{question.description}</small></span>
-            </button>;
-          })}
-        </section>
+        <>
+          <header className="nva-heading nva-heading-redesign nva-mobile-topbar nva-mobile-topbar-empty as-header" dir={props.direction}>
+            <button type="button" className="nva-new-chat-trigger nva-round-top-action as-round" onClick={() => { startNewChat(); setSuggestionIds(chooseAssistantSuggestions(latestPropsRef.current)); }} aria-label={en ? "New chat" : getAssistantSuggestionText(language,"newChat")} title={en ? "New chat" : getAssistantSuggestionText(language,"newChat")}><Pencil size={20}/></button>
+            <button type="button" className="nva-pro-trigger as-pro" onClick={props.onUpgrade} aria-label={en ? "Get Pro" : "دریافت Pro"}><span>{en ? "Get Pro" : "دریافت Pro"}</span><span aria-hidden="true" className="as-sparkle">✦</span></button>
+            <button type="button" className="nva-menu-trigger nva-round-top-action as-round" onClick={() => setDrawerOpen(true)} aria-label={getAssistantSuggestionText(language,"menu")} title={getAssistantSuggestionText(language,"menu")}><Menu size={21}/></button>
+          </header>
+          <section className="nva-home-prompts nva-accounting-suggestions as-suggestions" aria-label={getAssistantSuggestionText(language,"suggestions")}>
+            {dynamicSuggestions.map(question => {
+              const Icon = question.icon;
+              return <button className="as-suggestion" key={question.title} type="button" onClick={() => question.onSelect ? question.onSelect() : void sendMessage(question.prompt)} disabled={sending}>
+                <span className="nva-home-prompt-icon as-suggestion-icon"><Icon size={24}/></span>
+                <span className="as-suggestion-label">{question.title}</span>
+              </button>;
+            })}
+          </section>
+        </>
       ) : (
+        <>
+          <header className="nva-heading nva-heading-redesign nva-mobile-topbar" dir={props.direction}>
+            <button type="button" className="nva-menu-trigger nva-round-top-action" onClick={() => setDrawerOpen(true)} aria-label={getAssistantSuggestionText(language,"menu")} title={getAssistantSuggestionText(language,"menu")}><Menu size={21}/></button>
+            <span className="nva-header-spacer" aria-hidden="true"/>
+            <button type="button" className="nva-temporary-trigger nva-round-top-action" onClick={toggleTemporaryChat} aria-label="چت موقت" title="چت موقت"><MessageCircleDashed size={19}/></button>
+            <button type="button" className="nva-new-chat-trigger nva-round-top-action" onClick={startNewChat} aria-label={en ? "New chat" : "گفتگوی جدید"} title={en ? "New chat" : "گفتگوی جدید"}><Pencil size={20}/></button>
+          </header>
         <>
            <section className="nva-chat-panel" aria-label={temporaryMode ? (en ? "Temporary chat" : "چت موقت") : (en ? "Conversation" : "گفتگو")}>
              {temporaryMode && <div className="nva-temporary-banner"><MessageCircleDashed size={28}/><b>{en ? "Temporary chat" : "چت موقت"}</b><span>{en ? "This conversation is not saved to history." : "این گفتگو در تاریخچه ذخیره نمی‌شود"}</span><button type="button" onClick={() => setTemporarySettingsOpen(true)}>{temporaryPersonalized ? (en ? "Personalized ▾" : "شخصی‌سازی‌شده ▾") : (en ? "Not personalized ▾" : "بدون شخصی‌سازی ▾")}</button></div>}
