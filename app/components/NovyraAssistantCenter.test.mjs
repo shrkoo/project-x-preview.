@@ -56,12 +56,13 @@ test("feedback is exclusive and persisted per account; sharing falls back to cop
   assert.match(component, /copyText\(message\.content\)/);
 });
 
-test("Android speech waits for voices, prefers Persian and queues chunks under 180 characters", () => {
+test("Android speech selects a voice for the active language and queues chunks under 180 characters", () => {
   assert.match(component, /speech\.cancel\(\)/);
   assert.match(component, /getVoices\(\)/);
   assert.match(component, /voiceschanged/);
-  assert.match(component, /item\.lang\?\.toLowerCase\(\) === "fa-ir"/);
-  assert.match(component, /utterance\.lang = "fa-IR"/);
+  assert.match(component, /getAssistantSpeechLocale/);
+  assert.match(component, /item\.lang\?\.toLowerCase\(\) === speechLocale\.toLowerCase\(\)/);
+  assert.match(component, /utterance\.lang = speechLocale/);
   assert.match(component, /utterance\.rate = 1/);
   assert.match(component, /utterance\.pitch = 1/);
   assert.match(component, /remaining\.length >= 180/);
@@ -71,10 +72,12 @@ test("Android speech waits for voices, prefers Persian and queues chunks under 1
   assert.match(component, /data-assistant-action="speak"/);
 });
 
-test("Android microphone uses continuous Persian SpeechRecognition with live interim text", () => {
+test("Android microphone uses the selected language and completes voice turns after silence", () => {
   assert.match(component, /SpeechRecognition/);
   assert.match(component, /webkitSpeechRecognition/);
-  assert.match(component, /recognition\.lang = "fa-IR"/);
+  assert.match(component, /recognition\.lang = speechLocale/);
+  assert.match(component, /voiceSilenceTimerRef\.current = window\.setTimeout/);
+  assert.match(component, /if \(voiceTurnRef\.current\) void sendMessage\(spoken\)/);
   assert.match(component, /recognition\.interimResults = true/);
   assert.match(component, /recognition\.continuous = true/);
   assert.match(component, /recognition\.onresult/);
@@ -87,10 +90,10 @@ test("Android microphone uses continuous Persian SpeechRecognition with live int
   assert.doesNotMatch(component, /getUserMedia\(\{ audio:/);
 });
 
-test("chat text strips emoji and automatic speech remains disabled", () => {
+test("chat text strips emoji and automatic speech is enabled only for voice conversations", () => {
   assert.match(component, /stripAssistantEmoji/);
   assert.doesNotMatch(component, /…/);
-  assert.doesNotMatch(component, /speakText\(reply\)|readAloud/);
+  assert.match(component, /if \(voiceTurnRef\.current\) speakText\(reply, assistantMessage\.id\)/);
 });
 
 test("all user and assistant message digits are normalized to Latin", () => {
