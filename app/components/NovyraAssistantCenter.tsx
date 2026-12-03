@@ -1240,8 +1240,6 @@ export default function NovyraAssistantCenter(props: Props) {
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-message.from-assistant .nva-message-content{background:transparent!important;border:0!important;box-shadow:none!important;color:#fff!important;font-family:Vazirmatn,sans-serif!important;font-size:17px!important;line-height:2!important}
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-message-mark{display:none!important}
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-message-actions{direction:rtl!important;justify-content:flex-start!important}
-`}
-
 
 /* Homa accounting-first assistant home: match the supplied compact black mobile layout. */
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3{background:#000!important;color:#f5f5f5!important}
@@ -1265,6 +1263,8 @@ export default function NovyraAssistantCenter(props: Props) {
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-composer-section .nva-attach{width:38px!important;height:42px!important;min-width:38px!important;border:0!important;background:transparent!important;color:#fff!important;box-shadow:none!important}
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-composer-section textarea{background:transparent!important;color:#f5f5f5!important;font-size:16px!important;min-height:38px!important}
 @media(max-width:390px){.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-home-prompts{padding-inline:24px!important;gap:10px!important}.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-home-prompts>button b{font-size:17px!important}.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-composer-section{left:14px!important;right:14px!important}}
+`}
+
 </style>
       <header className="nva-heading nva-heading-redesign nva-mobile-topbar" dir="rtl">
         <button type="button" className="nva-menu-trigger nva-round-top-action" onClick={() => setDrawerOpen(true)} aria-label="منوی دستیار" title="منو"><Menu size={21}/></button>
