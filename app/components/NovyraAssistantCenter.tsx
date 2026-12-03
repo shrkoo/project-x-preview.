@@ -634,7 +634,7 @@ export default function NovyraAssistantCenter(props: Props) {
     const timeout = window.setTimeout(() => requestController.abort(), 15000);
     const deepStages = deepThinking ? animateDeepStages() : Promise.resolve();
     const extra = sendAttachments.map(item => item.text || "").filter(Boolean).join("\n");
-    const modelPrompt = deepThinking ? prompt + "\n\nپاسخ را با تحلیل مالی دقیق، جدول خلاصه، محاسبات مرحله‌ای، سود و زیان، نقطه سربه‌سر در صورت امکان، ریسک‌ها و اقدام بعدی ارائه کن. داده ناموجود را حدس نزن و زنجیره تفکر پنهان را افشا نکن." : prompt;
+    const modelPrompt = deepThinking ? prompt + "\n\nپاسخ را با خلاصه، ریسک‌ها و اقدام بعدی را توضیح بده. فقط ارقام از پیش محاسبه‌شده موتور مالی را گزارش کن و هیچ مبلغی را محاسبه، جمع یا پیش‌بینی نکن؛ اگر داده کافی نیست سؤال مشخص بپرس. داده ناموجود را حدس نزن و زنجیره تفکر پنهان را افشا نکن." : prompt;
     const requestPromise = apiRequest<{ reply?: string; usageCount?: number }>("/ai/chat", {
       method: "POST",
       body: JSON.stringify({
@@ -702,7 +702,7 @@ export default function NovyraAssistantCenter(props: Props) {
     const timeout = window.setTimeout(() => requestController.abort(), 15000);
     const deepStages = deepThinking ? animateDeepStages() : Promise.resolve();
     const extra = sendAttachments.map(item => item.text || "").filter(Boolean).join("\n");
-    const modelPrompt = deepThinking ? userPrompt + "\n\nپاسخ را با تحلیل مالی دقیق، جدول خلاصه، محاسبات مرحله‌ای، سود و زیان، نقطه سربه‌سر در صورت امکان، ریسک‌ها و اقدام بعدی ارائه کن. داده ناموجود را حدس نزن و زنجیره تفکر پنهان را افشا نکن." : userPrompt;
+    const modelPrompt = deepThinking ? userPrompt + "\n\nپاسخ را با خلاصه، ریسک‌ها و اقدام بعدی را توضیح بده. فقط ارقام از پیش محاسبه‌شده موتور مالی را گزارش کن و هیچ مبلغی را محاسبه، جمع یا پیش‌بینی نکن؛ اگر داده کافی نیست سؤال مشخص بپرس. داده ناموجود را حدس نزن و زنجیره تفکر پنهان را افشا نکن." : userPrompt;
     const requestPromise = apiRequest<{ reply?: string; usageCount?: number; draft?: ExpenseDraft | null }>("/ai/chat", {
       method: "POST",
       body: JSON.stringify({
