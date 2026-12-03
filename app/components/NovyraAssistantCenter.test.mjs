@@ -96,7 +96,9 @@ test("assistant silently normalizes digits and does not hardcode a number-writin
   assert.match(component, /toLatinDigits/);
   const fixedDigitDirective = ["use", "Latin", "digits", "0-9"].join(" ");
   assert.doesNotMatch(worker, new RegExp(fixedDigitDirective));
-  assert.match(worker, /Never echo the user prompt as an opening line/);\n  assert.match(worker, /PERSONAL FINANCE assistant/);\n  assert.match(worker, /Do not invent transactions, balances, budgets, dates, tax rates, or sample amounts/);
+  assert.match(worker, /Never echo the user prompt as an opening line/);
+  assert.match(worker, /PERSONAL FINANCE assistant/);
+  assert.match(worker, /Do not invent transactions, balances, budgets, dates, tax rates, or sample amounts/);
 });
 
 test("microphone status has no ellipsis and assistant styling keeps the requested RTL geometry", () => {
