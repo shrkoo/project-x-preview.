@@ -370,6 +370,7 @@ export default function NovyraAssistantCenter(props: Props) {
       const AudioContextConstructor = window.AudioContext || (window as any).webkitAudioContext;
       if (!AudioContextConstructor) { stream.getTracks().forEach(track => track.stop()); return; }
       const context: AudioContext = new AudioContextConstructor();
+      void context.resume().catch(() => undefined);
       const analyser = context.createAnalyser();
       analyser.fftSize = 256;
       context.createMediaStreamSource(stream).connect(analyser);
