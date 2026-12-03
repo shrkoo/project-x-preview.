@@ -491,7 +491,7 @@ export default function NovyraAssistantCenter(props: Props) {
     const meta = document.querySelector<HTMLMetaElement>("meta[name=\"theme-color\"]");
     if (!meta) return;
     const previousColor = meta.content;
-    meta.content = "#000000";
+    meta.content = "#0B0F17";
     return () => { meta.content = previousColor; };
   }, []);
 
