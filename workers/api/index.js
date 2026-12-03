@@ -1185,12 +1185,21 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
      if(accounts.some(item=>!item)) return fail("یکی از حساب‌ها اطلاعات نامعتبر دارد.",400);
      const accountCurrencyById=new Map(accounts.map(item=>[item.id,item.currency]));
      const accountCurrencyByName=new Map(accounts.map(item=>[item.name,item.currency]));
-     const transactions=body.transactions.map(item=>{
+const transactions=body.transactions.map(item=>{
        const id=String(item?.id||"").trim().slice(0,100),title=String(item?.title||"").trim().slice(0,120),amount=Number(item?.amount),kind=String(item?.kind||""),date=String(item?.date||"");
-       const accountRef=String(item?.accountId||item?.fromAccountId||"");
-       const accountName=String(item?.account||item?.fromAccount||"");
-       if(!id||!title||!Number.isFinite(amount)||amount<=0||amount>1e12||!["income","expense","transfer"].includes(kind)||!(/^\d{4}-\d{2}-\d{2}$/).test(date)) return null;
-       return {id,title,amount,kind,date,category:String(item?.category||"Other").trim().slice(0,60),currency:String(item?.currency||accountCurrencyById.get(accountRef)||accountCurrencyByName.get(accountName)||workspace.currency||"USD").slice(0,12),account:String(item?.account||"").trim().slice(0,100),accountId:String(item?.accountId||"").slice(0,100),fromAccount:String(item?.fromAccount||"").trim().slice(0,100),toAccount:String(item?.toAccount||"").trim().slice(0,100),fromAccountId:String(item?.fromAccountId||"").slice(0,100),toAccountId:String(item?.toAccountId||"").slice(0,100),note:String(item?.note||"").slice(0,500),updatedAt:String(item?.updatedAt||new Date().toISOString()).slice(0,40)};
+       const accountId=String(item?.accountId||"").trim().slice(0,100);
+       const fromAccountId=String(item?.fromAccountId||"").trim().slice(0,100);
+       const toAccountId=String(item?.toAccountId||"").trim().slice(0,100);
+       const source=String(item?.source||"manual");
+       if(!id||!title||!Number.isFinite(amount)||amount<=0||amount>1e12||!["income","expense","transfer"].includes(kind)||!(/^\\d{4}-\\d{2}-\\d{2}$/).test(date)) return null;
+       if(kind==="transfer") {
+         if(!fromAccountId||!toAccountId||fromAccountId===toAccountId||!accountCurrencyById.has(fromAccountId)||!accountCurrencyById.has(toAccountId)||accountCurrencyById.get(fromAccountId)!==accountCurrencyById.get(toAccountId)) return null;
+       } else if(!accountId||!accountCurrencyById.has(accountId)) return null;
+       if(!["manual","sms","voice","photo"].includes(source)) return null;
+       const accountRef=kind==="transfer"?fromAccountId:accountId;
+       const currency=String(item?.currency||accountCurrencyById.get(accountRef)||workspace.currency||"USD").slice(0,12);
+       if(accountCurrencyById.get(accountRef)!==currency) return null;
+       return {id,title,desc:String(item?.desc||item?.note||title).trim().slice(0,300),amount,kind,date,category:String(item?.category||"Other").trim().slice(0,60),currency,source,account:String(item?.account||"").trim().slice(0,100),accountId,fromAccount:String(item?.fromAccount||"").trim().slice(0,100),toAccount:String(item?.toAccount||"").trim().slice(0,100),fromAccountId,toAccountId,note:String(item?.note||"").slice(0,500),updatedAt:String(item?.updatedAt||new Date().toISOString()).slice(0,40)};
      });
      if(transactions.some(item=>!item)) return fail("یکی از تراکنش‌ها اطلاعات نامعتبر دارد.",400);
      const deletedAccountIds=new Set((Array.isArray(previous.deletedAccountIds)?previous.deletedAccountIds:[]).map(value=>String(value)));
