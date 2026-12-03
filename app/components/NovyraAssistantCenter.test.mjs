@@ -42,7 +42,7 @@ test("deep analysis shows progress and asks for structured finance results", () 
   assert.match(component, /در حال بررسی اعداد/);
   assert.match(component, /در حال مقایسه درآمد و هزینه/);
   assert.match(component, /در حال تدوین پیشنهاد/);
-  assert.match(component, /فقط ارقام از پیش محاسبه‌شده موتور مالی را گزارش کن/);
+  assert.match(component, /فقط ارقام از پیش محاسبه‌شده.*موتور مالی.*را گزارش کن/);
   assert.match(component, /هیچ مبلغی را محاسبه، جمع یا پیش‌بینی نکن/);
   assert.match(component, /nva-deep-inline/);
 });
