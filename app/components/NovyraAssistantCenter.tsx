@@ -916,7 +916,7 @@ export default function NovyraAssistantCenter(props: Props) {
     if ((!content && !sendAttachments.length) || sending) return;
     const hasReceiptAttachment = sendAttachments.some(item => item.mime.startsWith("image/") || item.mime === "application/pdf");
     const imageCount = sendAttachments.filter(item => item.mime.startsWith("image/")).length;
-    if (imageCount) { const today = localDayKey(); const used = photoUsage.date === today ? photoUsage.count : 0; if (used + imageCount > 5) { setPhotoLimitReached(true); setSending(false); setTypingVisible(false); return; } const nextUsage = { date: today, count: used + imageCount }; setPhotoUsage(nextUsage); try { localStorage.setItem(photoUsageKey, JSON.stringify(nextUsage)); } catch {} }
+    if (imageCount) { const today = localDayKey(); const used = photoUsage.date === today ? photoUsage.count : 0; if (used + imageCount > 5) { setPhotoLimitReached(true); setSending(false); setTypingVisible(false); return; } const nextUsage = { date: today, count: used + imageCount }; setPhotoUsage(nextUsage); setPhotoLimitReached(nextUsage.count >= 5); try { localStorage.setItem(photoUsageKey, JSON.stringify(nextUsage)); } catch {} }
     const prompt = content || "لطفاً فایل پیوست‌شده را بررسی کن و فروشنده، تاریخ، مبلغ نهایی و اقلام قابل‌خواندن را در قالب جدول استخراج کن. موارد نامشخص را حدس نزن و چیزی را ثبت نکن.";
     const lastMessage = temporaryMessages[temporaryMessages.length - 1];
     const userMessage: ChatMessage = { id: makeId(), role: "user", content: prompt + (sendAttachments.length ? "\n\n" + sendAttachments.filter(item => !item.mime.startsWith("image/")).map(item => item.name).join("، ") : ""), createdAt: Date.now(), ...(sendAttachments.some(item => item.mime.startsWith("image/")) ? { attachments: sendAttachments.filter(item => item.mime.startsWith("image/")) } : {}) };
@@ -983,7 +983,7 @@ export default function NovyraAssistantCenter(props: Props) {
     if ((!content && !sendAttachments.length) || sending) return;
     const hasReceiptAttachment = sendAttachments.some(item => item.mime.startsWith("image/") || item.mime === "application/pdf");
     const imageCount = sendAttachments.filter(item => item.mime.startsWith("image/")).length;
-    if (imageCount) { const today = localDayKey(); const used = photoUsage.date === today ? photoUsage.count : 0; if (used + imageCount > 5) { setPhotoLimitReached(true); setSending(false); setTypingVisible(false); return; } const nextUsage = { date: today, count: used + imageCount }; setPhotoUsage(nextUsage); try { localStorage.setItem(photoUsageKey, JSON.stringify(nextUsage)); } catch {} }
+    if (imageCount) { const today = localDayKey(); const used = photoUsage.date === today ? photoUsage.count : 0; if (used + imageCount > 5) { setPhotoLimitReached(true); setSending(false); setTypingVisible(false); return; } const nextUsage = { date: today, count: used + imageCount }; setPhotoUsage(nextUsage); setPhotoLimitReached(nextUsage.count >= 5); try { localStorage.setItem(photoUsageKey, JSON.stringify(nextUsage)); } catch {} }
     const userPrompt = content || "لطفاً فایل‌های پیوست‌شده را بررسی کن و فروشنده، تاریخ، مبلغ نهایی و اقلام قابل‌خواندن را در قالب جدول استخراج کن. موارد نامشخص را حدس نزن و چیزی را ثبت نکن.";
     const displayContent = userPrompt + (sendAttachments.length ? "\n\n" + sendAttachments.map(item => item.name).join("، ") : "");
     const now = Date.now();
