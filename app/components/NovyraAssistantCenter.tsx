@@ -985,7 +985,7 @@ export default function NovyraAssistantCenter(props: Props) {
     const hasReceiptAttachment = sendAttachments.some(item => item.mime.startsWith("image/") || item.mime === "application/pdf");
     const imageCount = sendAttachments.filter(item => item.mime.startsWith("image/")).length;
     if (imageCount) { const today = localDayKey(); const used = photoUsage.date === today ? photoUsage.count : 0; if (used + imageCount > 5) { setPhotoLimitReached(true); setSending(false); setTypingVisible(false); return; } const nextUsage = { date: today, count: used + imageCount }; setPhotoUsage(nextUsage); setPhotoLimitReached(nextUsage.count >= 5); try { localStorage.setItem(photoUsageKey, JSON.stringify(nextUsage)); } catch {} }
-    const userPrompt = content || "لطفاً فایل‌های پیوست‌شده را بررسی کن و فروشنده، تاریخ، مبلغ نهایی و اقلام قابل‌خواندن را در قالب جدول استخراج کن. موارد نامشخص را حدس نزن و چیزی را ثبت نکن.";
+    const userPrompt = content || "لطفاً تصویر فاکتور، رسید، چک یا سفته پیوست‌شده را بررسی کن و نوع سند، نام اشخاص، تاریخ‌ها، شماره سند، مبلغ و واحد پول و در صورت وجود اقلام فاکتور را استخراج کن. موارد نامشخص را حدس نزن و چیزی را ثبت نکن.";
     const displayContent = userPrompt + (sendAttachments.some(item => !item.mime.startsWith("image/")) ? "\n\n" + sendAttachments.filter(item => !item.mime.startsWith("image/")).map(item => item.name).join("، ") : "");
     const now = Date.now();
     let conversationId = activeId;
