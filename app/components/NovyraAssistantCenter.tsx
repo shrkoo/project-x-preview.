@@ -1991,7 +1991,7 @@ export default function NovyraAssistantCenter(props: Props) {
 }
 </style>
       <header className="nva-heading nva-heading-redesign nva-mobile-topbar" dir="rtl">
-        <button type="button" className="nva-menu-trigger nva-round-top-action" onClick={() => { setDrawerOpen(true); setHistoryOpen(false); }} aria-label="منو" title="منو"><svg viewBox="0 0 22 18" width="22" height="18" aria-hidden="true" focusable="false"><path d="M2 4H20 M2 14H20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg></button>
+        <button type="button" className="nva-menu-trigger nva-round-top-action" onClick={() => { setDrawerOpen(true); setHistoryOpen(false); }} aria-label="منو" title="منو"><svg viewBox="0 0 22 18" width="22" height="18" aria-hidden="true" focusable="false"><path d="M2 3H20 M2 9H20 M2 15H20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg></button>
         <span className="nva-header-spacer" aria-hidden="true"/>
         <div className="nva-header-left-actions">
           <button type="button" className="nva-temporary-trigger nva-round-top-action" onClick={toggleTemporaryChat} aria-label="چت موقت" title="چت موقت" aria-pressed={temporaryMode}><MessageCircleDashed size={22}/></button>
