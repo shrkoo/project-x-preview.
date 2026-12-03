@@ -176,7 +176,7 @@ export function analyzePersonalFinance(input: PersonalFinanceAnalysisInput) {
   const topCategory = [...categoryTotals.entries()].sort((a, b) => b[1] - a[1])[0] || null;
   const unusualExpenses = current.filter(tx => tx.type === "expense").flatMap(tx => {
     const baseline = median(current.filter(other => other.type === "expense" && other.category === tx.category && other.id !== tx.id).map(other => other.amount));
-    return baseline > 0 && tx.amount >= baseline * 3 ? [{ transactionId: tx.id, amount: tx.amount, category: tx.category, baseline, multiple: Math.round(tx.amount / baseline * 10) / 10 }] : [];
+    return baseline > 0 && tx.amount >= baseline * 3 ? [{ transactionId: tx.id, date: tx.date, amount: tx.amount, category: tx.category, baseline, multiple: Math.round(tx.amount / baseline * 10) / 10 }] : [];
   });
   const commitments = (input.commitments || []).filter(item => item.status === "open" && item.dueDate >= input.asOfDate && item.dueDate <= input.periodEnd);
   const upcoming = commitments.filter(item => item.dueDate <= dayKey(new Date((asOf?.getTime() || Date.now()) + 7 * DAY)));
@@ -194,7 +194,7 @@ export function analyzePersonalFinance(input: PersonalFinanceAnalysisInput) {
     const gaps = sorted.slice(1).map((item, index) => (parseIsoDate(item.date)!.getTime() - parseIsoDate(sorted[index].date)!.getTime()) / DAY);
     const typical = median(gaps);
     if (typical < 6 || typical > 40) return [];
-    return [{ transactionIds: sorted.map(item => item.id), title: sorted[0].desc || sorted[0].category, typicalDays: Math.round(typical), typicalAmount: median(sorted.map(item => item.amount)), estimatedMonthly: Math.round(median(sorted.map(item => item.amount)) * 30 / typical) }];
+    return [{ transactionIds: sorted.map(item => item.id), category: sorted[0].category, title: sorted[0].desc || sorted[0].category, typicalDays: Math.round(typical), typicalAmount: median(sorted.map(item => item.amount)), estimatedMonthly: Math.round(median(sorted.map(item => item.amount)) * 30 / typical) }];
   });
   const recurringIncome = recurring(incomeByTitle);
   const fixedExpenses = recurring(expenseByTitle);
