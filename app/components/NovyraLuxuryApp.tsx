@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useMemo,useRef,useState,type FormEvent} from "react";
 import {Activity,ArrowDownLeft,ArrowUpRight,ArrowLeftRight,Home,CalendarClock,Bell,Receipt,ChartNoAxesCombined,ChartLine,Download,LayoutDashboard,LogOut,Plus,Search,Settings,ShieldCheck,Sparkles,Wallet,X,Sun,Moon,Eye,EyeOff,Target,ShoppingCart,ChevronLeft,ChevronRight,ArrowRight,TrendingUp,TrendingDown,User,ArrowLeft,Edit3} from "lucide-react";
-import {apiRequest,clearSession,derivePasswordHash} from "../lib/api";
+import {apiRequest,financeRequest,clearSession,derivePasswordHash} from "../lib/api";
 import {mergeFinanceTransactions,enqueueFinanceUpserts,enqueueFinanceDelete,readFinanceOutbox,acknowledgeFinanceOutbox,financeOutboxStorageKey} from "../lib/finance-sync";
 import {pointFor as chartPointFor} from "../lib/chart-geometry";
 import {discardFinanceOutboxTombstones} from "../lib/finance-sync";
@@ -12,6 +12,8 @@ import NovyraSettingsHub from "./NovyraSettingsHub";
 import NovyraBusinessDashboard from "./NovyraBusinessDashboard";
 import NovyraPersonalHome from "./NovyraPersonalHome";
 import NovyraAssistantCenter from "./NovyraAssistantCenter";
+import PersonalAccountsPanel from "./PersonalAccountsPanel";
+import {calculateAccountBalances as calculateLedgerAccountBalances,validateTransfer as validateLedgerTransfer,type PersonalAccount} from "../lib/personal-ledger";
 import JalaliDatePicker from "./JalaliDatePicker";
 import NewTransactionSheet,{type TransactionSheetForm} from "./NewTransactionSheet";
 import NovyraBusinessReports from "./NovyraBusinessReports";
@@ -33,7 +35,7 @@ function rng(seed:number){let s=seed;return()=>(s=(s*16807)%2147483647)/21474836
 function makeSeries(kind:"rising"|"plateau"|"falling",seed:number,n=40){const r=rng(seed),out:number[]=[];for(let i=0;i<n;i++){const t=i/(n-1);let b;if(kind==="rising")b=0.2+0.75*Math.pow(t,1.5);else if(kind==="plateau")b=0.55+0.22*Math.sin(t*6.5)+0.1*Math.sin(t*17);else b=0.72-0.3*t+0.16*Math.sin(t*9);out.push(Math.max(0.14,Math.min(1,b+(r()-0.5)*0.2)))}return out}
 type Language=(typeof languages)[number]["code"];
 type Account={id:string;email:string;displayName:string;role?:string;profile?:{accountType?:"personal"|"business";appLockType?:"none"|"pin"|"pattern"|"biometric"}};
-type Tx={id:string;title:string;category:string;amount:number;kind:"income"|"expense"|"transfer";date:string;note?:string;account?:string;fromAccount?:string;toAccount?:string;updatedAt?:string};
+type Tx={id:string;title:string;category:string;amount:number;kind:"income"|"expense"|"transfer";date:string;note?:string;account?:string;accountId?:string;fromAccount?:string;toAccount?:string;fromAccountId?:string;toAccountId?:string;currency?:string;updatedAt?:string};
 type Commitment={id:string;title:string;amount:number;dueDate:string;category:string;note?:string;reminderDays:number;status:"open"|"paid";seriesId?:string;installmentNumber?:number;installmentCount?:number;paidTransactionId?:string};
 type Props={account:Account;language:Language;notice?:string;onClearNotice:()=>void;onLanguageChange:(v:Language)=>void;directionOverride?:"rtl"|"ltr"|null;accountType?:"personal"|"business";onAccountTypeChange?:(v:"personal"|"business")=>void;onLogout:()=>void;appLockType?:"none"|"pin"|"pattern";onAppLockChange?:(type:"none"|"pin"|"pattern",secret:string,currentSecret?:string)=>Promise<void>;};
 type Tab="overview"|"spending"|"income"|"transactions"|"reports"|"timeline"|"settings"|"more"|"calendar"|"manage"|"assistant";
