@@ -8,6 +8,7 @@ test("pre-sync migration, cross-context tombstones and 60-second no-resurrection
     accounts: [] as Array<Record<string, any>>,
     categories: [] as Array<Record<string, any>>,
     recurring: [] as Array<Record<string, any>>,
+    ledgerRevision: 1,
   };
   const makeContext = async (seed = false) => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
@@ -40,6 +41,10 @@ test("pre-sync migration, cross-context tombstones and 60-second no-resurrection
       const url = new URL(request.url());
       if (!url.hostname.includes("projectx-novyratam.workers.dev")) return route.continue();
       const path = url.pathname;
+      if (path === "/finance/ledger") {
+        if (request.method() === "GET") return route.fulfill({ json: { accounts: server.accounts.map(row => ({ ...row })), transactions: server.transactions.map(row => ({ ...row })), revision: server.ledgerRevision } });
+        if (request.method() === "PUT") { const payload = request.postDataJSON(); if (Number(payload.revision) !== server.ledgerRevision) return route.fulfill({ status: 409, json: { error: "revision_conflict" } }); for (const item of payload.accounts || []) { const existing = server.accounts.find(row => row.id === item.id); if (existing?.deletedAt) continue; if (existing) Object.assign(existing, item); else server.accounts.push({ ...item }); } for (const item of payload.transactions || []) { const existing = server.transactions.find(row => row.id === item.id); if (existing?.deletedAt) continue; if (existing) Object.assign(existing, item); else server.transactions.push({ ...item }); } server.ledgerRevision += 1; return route.fulfill({ json: { ok: true, revision: server.ledgerRevision } }); }
+      }
       if (path === "/auth/me") return route.fulfill({ json: { user: { id: "tombstone-user", email: "tombstone@example.test", displayName: "Tombstone User", profile: { accountType: "personal", appLockType: "none" } } } });
       if (path === "/workspaces" && request.method() === "GET") return route.fulfill({ json: { workspaces: [workspace] } });
       if (path === "/workspaces" && request.method() === "POST") return route.fulfill({ json: { workspace } });
