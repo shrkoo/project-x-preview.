@@ -114,7 +114,7 @@ export function parseBankSmsDetailed(raw: string): BankSmsExtraction | null {
   const date = dateFrom(normalizedText);
   const bank = BANKS.find(([, aliases]) => aliases.some(alias => normalizeToken(normalizedText).includes(normalizeToken(alias))));
   const cardText = normalizedText.replace(/\b\d{4}[-/.]\d{1,2}[-/.]\d{1,2}\b/g, " ");
-  const cardSection = cardText.match(/(?:کارت|card)[^\d]{0,12}([0-9*Xx -]{8,28})/i);
+  const cardSection = cardText.match(/(?:کارت|card)[^\d]{0,12}([0-9*Xx -]{4,28})/i);
   const cardDigits = (cardSection?.[1] || "").replace(/\D/g, "");
   const cardLast4 = cardDigits.length >= 4 ? cardDigits.slice(-4) : null;
   const fingerprint = [type || "unknown", amount ?? "", date || "", bank?.[0] || "", cardLast4 || "", normalizeToken(normalizedText).slice(0, 180)].join("|");
