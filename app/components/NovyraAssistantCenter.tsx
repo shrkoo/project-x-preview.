@@ -1053,7 +1053,7 @@ export default function NovyraAssistantCenter(props: Props) {
     };
     document.addEventListener("click", handleAction);
     return () => document.removeEventListener("click", handleAction);
-  }, [visibleMessages, speakingMessageId]);
+  }, [visibleMessages]);
 
   const composer = (
     <form className={"nva-composer nva-composer-fixed nva-composer-section" + (deepThinking ? " is-deep-thinking" : "")} onSubmit={submit}>
