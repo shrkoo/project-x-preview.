@@ -4,8 +4,8 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   ArrowLeft, ArrowRight, BookOpen, ChartNoAxesCombined, ClipboardList, Copy, Check, FileText,
   History, MessageCircle, MessageCircleDashed, Plus, ReceiptText, Search, Send, ShieldCheck, Sparkles, Camera, Image as ImageIcon, ThumbsUp, ThumbsDown, Share2,
-  TrendingDown, Wallet, X, Pencil, Trash2, Paperclip, Mic, Volume2,
-  Menu, Settings, FolderPlus, Folder, SlidersHorizontal, Download, Radio, Gauge, Phone, Square, Home
+  TrendingDown, Wallet, X, Pencil, Trash2, Paperclip, Mic
+  Menu, Settings, FolderPlus, Folder, SlidersHorizontal, Download, Radio, Gauge Square, Home
 } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { buildAssistantFinanceContext, type AssistantAccount, type AssistantTransaction } from "../lib/assistant-context";
@@ -312,7 +312,6 @@ export default function NovyraAssistantCenter(props: Props) {
   const [temporaryIntroOpen, setTemporaryIntroOpen] = useState(false);
   const [proSheetOpen, setProSheetOpen] = useState(false);
   const [voiceMode, setVoiceMode] = useState(false);
-  const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null);
   const [microphoneAvailable, setMicrophoneAvailable] = useState(false);
   const [isPro, setIsPro] = useState<boolean | null>(null);
 
@@ -337,12 +336,10 @@ export default function NovyraAssistantCenter(props: Props) {
   const analyserRef = useRef<AnalyserNode | null>(null);
   const waveformFrameRef = useRef<number | null>(null);
   const recognitionSessionRef = useRef(0);
-  const speechSessionRef = useRef(0);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const recordedChunksRef = useRef<BlobPart[]>([]);
   const voiceTurnRef = useRef(false);
-  const audioPlaybackRef = useRef<HTMLAudioElement | null>(null);
   const retryAttachmentsRef = useRef<PendingAttachment[]>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -461,10 +458,8 @@ export default function NovyraAssistantCenter(props: Props) {
   useEffect(() => () => {
     abortRef.current?.abort();
     requestAbortRef.current?.abort();
-    if (mediaRecorderRef.current) { mediaRecorderRef.current.onstop = null; try { mediaRecorderRef.current.stop(); } catch {} }
     recognitionRef.current?.stop?.();
     mediaStreamRef.current?.getTracks().forEach(track => track.stop());
-    audioPlaybackRef.current?.pause();
   }, []);
 
   useEffect(() => {
@@ -631,7 +626,10 @@ export default function NovyraAssistantCenter(props: Props) {
     const timeout = window.setTimeout(() => requestController.abort(), 15000);
     const deepStages = deepThinking ? animateDeepStages() : Promise.resolve();
     const extra = sendAttachments.map(item => item.text || "").filter(Boolean).join("\n");
-    const modelPrompt = deepThinking ? prompt + "\n\nپاسخ را با خلاصه، ریسک‌ها و اقدام بعدی را توضیح بده. فقط ارقام از پیش محاسبه‌شده موتور مالی را گزارش کن و هیچ مبلغی را محاسبه، جمع یا پیش‌بینی نکن؛ اگر داده کافی نیست سؤال مشخص بپرس. داده ناموجود را حدس نزن و زنجیره تفکر پنهان را افشا نکن." : prompt;
+    const personalizationPrompt = temporaryPersonalized
+      ? "\\n\\nدستورهای شخصی‌سازی کاربر: " + assistantMemory.trim() + (assistantPersona === "friendly" ? "\\nلحن پاسخ دوستانه باشد." : "\\nلحن پاسخ حرفه‌ای باشد.")
+      : "";
+    const modelPrompt = (deepThinking ? prompt + "\\n\\nپاسخ را با خلاصه، ریسک‌ها و اقدام بعدی توضیح بده. تعداد تراکنش‌های بررسی‌شده را ذکر کن و فقط محاسبات قابل اتکا را گزارش کن؛ داده ناموجود را حدس نزن و زنجیره تفکر پنهان را افشا نکن." : prompt) + personalizationPrompt;
     const requestPromise = apiRequest<{ reply?: string; usageCount?: number }>("/ai/chat", {
       method: "POST",
       body: JSON.stringify({
@@ -665,7 +663,6 @@ export default function NovyraAssistantCenter(props: Props) {
     setTemporaryMessages(current => [...current, assistantMessage].slice(-40));
     const streamController = new AbortController(); abortRef.current = streamController;
     await typeAssistantText(reply, partial => setTemporaryMessages(current => current.map(item => item.id === assistantMessage.id ? { ...item, content: partial } : item)), streamController.signal);
-    voiceTurnRef.current = false;
     if (abortRef.current === streamController) abortRef.current = null;
     manualAbortRef.current = false; setSending(false); setTypingVisible(false);
   }
@@ -947,113 +944,6 @@ export default function NovyraAssistantCenter(props: Props) {
     }
   }
 
-  function stopSpeaking() {
-    speechSessionRef.current += 1;
-    audioPlaybackRef.current?.pause();
-    audioPlaybackRef.current = null;
-    if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
-    setSpeakingMessageId(null);
-  }
-
-  async function loadSpeechVoices(speech: SpeechSynthesis): Promise<SpeechSynthesisVoice[]> {
-    const immediate = speech.getVoices();
-    if (immediate.length) return immediate;
-    return new Promise<SpeechSynthesisVoice[]>(resolve => {
-      let finished = false;
-      const finish = () => {
-        if (finished) return;
-        finished = true;
-        window.clearTimeout(timer);
-        speech.removeEventListener("voiceschanged", finish);
-        resolve(speech.getVoices());
-      };
-      const timer = window.setTimeout(finish, 500);
-      speech.addEventListener("voiceschanged", finish, { once: true });
-    });
-  }
-
-  function splitSpeechText(value: string): string[] {
-    const sentences = value.match(/[^.!؟!،,؛\n]+[.!؟!،,؛]?/gu) || [value];
-    const chunks: string[] = [];
-    for (const sentence of sentences) {
-      let remaining = sentence.trim();
-      while (remaining.length >= 180) {
-        let splitAt = remaining.slice(0, 179).search(/[.!؟!،,؛](?=\s|$)/u);
-        if (splitAt < 1) splitAt = remaining.lastIndexOf(" ", 179);
-        if (splitAt < 1) splitAt = 179;
-        else splitAt += 1;
-        chunks.push(remaining.slice(0, splitAt).trim());
-        remaining = remaining.slice(splitAt).trim();
-      }
-      if (remaining) chunks.push(remaining);
-    }
-    return chunks.filter(Boolean);
-  }
-
-  function speakText(value: string, messageId = "voice-turn") {
-    const text = stripAssistantEmoji(toLatinDigits(value.trim())).slice(0, 12000);
-    if (!text) return;
-    if (speakingMessageId === messageId) { stopSpeaking(); return; }
-    stopSpeaking();
-    const speech = typeof window !== "undefined" && "speechSynthesis" in window ? window.speechSynthesis : null;
-    if (!speech || typeof SpeechSynthesisUtterance === "undefined") {
-      setError("پخش صوتی در این مرورگر پشتیبانی نمی‌شود.");
-      return;
-    }
-    speech.cancel();
-    const session = speechSessionRef.current + 1;
-    speechSessionRef.current = session;
-    setSpeakingMessageId(messageId);
-
-    void (async () => {
-      const voices = await loadSpeechVoices(speech);
-      if (speechSessionRef.current !== session) return;
-      const voice = voices.find(item => item.lang?.toLowerCase() === "fa-ir")
-        || voices.find(item => item.lang?.toLowerCase().startsWith("fa"))
-        || voices.find(item => item.default);
-      const chunks = splitSpeechText(text);
-      if (!chunks.length) { setSpeakingMessageId(null); return; }
-
-      const speakChunk = (index: number, usePreferredVoice: boolean) => {
-        if (speechSessionRef.current !== session) return;
-        if (index >= chunks.length) {
-          setSpeakingMessageId(current => current === messageId ? null : current);
-          return;
-        }
-        const utterance = new SpeechSynthesisUtterance(chunks[index]);
-        utterance.lang = "fa-IR";
-        utterance.rate = 1;
-        utterance.pitch = 1;
-        if (usePreferredVoice && voice) utterance.voice = voice;
-        utterance.onend = () => {
-          if (speechSessionRef.current === session) speakChunk(index + 1, usePreferredVoice);
-        };
-        utterance.onerror = (event: SpeechSynthesisErrorEvent) => {
-          if (speechSessionRef.current !== session || event.error === "canceled" || event.error === "interrupted") return;
-          if (usePreferredVoice && voice) {
-            speech.cancel();
-            speakChunk(index, false);
-            return;
-          }
-          speechSessionRef.current += 1;
-          speech.cancel();
-          setSpeakingMessageId(null);
-          setError("پخش صدا در این دستگاه با خطا روبه‌رو شد.");
-        };
-        speech.speak(utterance);
-      };
-
-      // One short utterance at a time is more reliable in Chrome on Android.
-      speakChunk(0, Boolean(voice));
-    })().catch(() => {
-      if (speechSessionRef.current === session) {
-        speechSessionRef.current += 1;
-        speech.cancel();
-        setSpeakingMessageId(null);
-        setError("پخش صدا در این دستگاه با خطا روبه‌رو شد.");
-      }
-    });
-  }
   function createProject() {
     const value = window.prompt(en ? "Project name" : "نام پروژه");
     const name = value?.trim().slice(0, 48);
@@ -1122,9 +1012,7 @@ export default function NovyraAssistantCenter(props: Props) {
 
   function endVoiceMode() {
     stopDictation();
-    mediaRecorderRef.current?.stop();
     mediaStreamRef.current?.getTracks().forEach(track => track.stop());
-    audioPlaybackRef.current?.pause();
     abortRef.current?.abort();
     voiceTurnRef.current = false;
     setIsRecording(false); setVoiceMode(false); setSending(false);
