@@ -461,12 +461,78 @@ export default function NovyraAssistantCenter(props: Props) {
     const title = normalized.replace(amountMatch[0], "").replace(/تومان|ریال|خرید|پرداخت|هزینه|خرج|درآمد|دریافت|واریز|فروش|purchase|buy|paid|expense|income|received|deposit/gi, "").trim().slice(0, 100) || (income ? "دریافت وجه" : "خرید");
     return { kind: income ? "income" : "expense", title, amount, date: props.asOfDate, category, source: voiceTurnRef.current ? "voice" : "manual" };
   }
+  function isAccountBalanceRequest(prompt: string): boolean {
+    return /موجودی|مانده(?:ی)?\\s*(?:حساب|بانک|کارت)?|account\\s+balance|balance\\s+(?:of\\s+)?(?:my\\s+)?accounts?/i.test(String(prompt || ""));
+  }
   function buildPersonalDataReply(prompt: string): string | null {
     if (props.accountType !== "personal") return null;
     const q = String(prompt || "").toLowerCase();
     const rows = props.items.filter(item => item && (item.kind === "income" || item.kind === "expense") && Number.isFinite(Number(item.amount)) && Number(item.amount) > 0 && /^\d{4}-\d{2}-\d{2}$/.test(String(item.date || "")));
     const commitments = (Array.isArray(props.commitments) ? props.commitments : []) as any[];
-    const money = (value: number) => Number(value || 0).toLocaleString("en-US") + " " + props.currency;
+    const money = (value: number, currency = props.currency) => Number(value || 0).toLocaleString("en-US") + " " + currency;
+    if (isAccountBalanceRequest(prompt)) {
+      const accounts: PersonalAccountRecord[] = props.accounts.map((item, index) => ({
+        id: String(item.id || "account-" + index),
+        name: String(item.name || "Account"),
+        bankName: item.bankName,
+        currency: String(item.currency || props.currency),
+        openingBalance: Number(item.openingBalance ?? item.balance) || 0,
+        openingDate: item.openingDate,
+        createdAt: String(item.createdAt || "1970-01-01T00:00:00.000Z"),
+        type: item.type,
+        last4: item.last4
+      }));
+      const accountIds = new Set(accounts.map(item => item.id));
+      const transactions: PersonalTransactionRecord[] = props.items.flatMap((item, index) => {
+        if ((item.kind !== "income" && item.kind !== "expense") || !item.accountId || !accountIds.has(item.accountId)) return [];
+        const account = accounts.find(value => value.id === item.accountId);
+        const date = String(item.date || "").slice(0, 10);
+        if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || date > props.asOfDate) return [];
+        const source = ["manual", "sms", "voice", "photo"].includes(String(item.source)) ? item.source as PersonalTransactionRecord["source"] : "manual";
+        return [{
+          id: String((item as AssistantTransaction & { id?: string }).id || "assistant-transaction-" + index),
+          accountId: item.accountId,
+          type: item.kind,
+          amount: Number(item.amount),
+          category: String(item.category || "Other"),
+          date,
+          desc: String(item.title || ""),
+          source,
+          currency: String(item.currency || account?.currency || props.currency)
+        }];
+      });
+      const transfers: PersonalTransferRecord[] = props.items.flatMap((item, index) => {
+        if (item.kind !== "transfer" || !item.fromAccountId || !item.toAccountId || !accountIds.has(item.fromAccountId) || !accountIds.has(item.toAccountId)) return [];
+        const date = String(item.date || "").slice(0, 10);
+        if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || date > props.asOfDate) return [];
+        const from = accounts.find(value => value.id === item.fromAccountId);
+        return [{
+          id: String((item as AssistantTransaction & { id?: string }).id || "assistant-transfer-" + index),
+          kind: "transfer",
+          amount: Number(item.amount),
+          date,
+          fromAccountId: item.fromAccountId,
+          toAccountId: item.toAccountId,
+          currency: String(item.currency || from?.currency || props.currency)
+        }];
+      });
+      const analysis = analyzePersonalFinance({
+        accounts, transactions, transfers, commitments: [], currency: props.currency,
+        asOfDate: props.asOfDate, monthStart: props.periodStart, monthEnd: props.periodEnd
+      });
+      const tracked = analysis.ledger.accounts.filter(account => account.type !== "unassigned");
+      if (!tracked.length) return "هنوز حساب بانکی یا کیف پولی برای محاسبه موجودی ثبت نشده است. ابتدا یک حساب بساز و موجودی اولیه آن را وارد کن.";
+      const lines = tracked.map(account =>
+        "- " + account.name + (account.bankName ? " (" + account.bankName + ")" : "") + ": " + money(account.balance, account.currency)
+      );
+      const totals = new Map<string, number>();
+      for (const account of tracked) totals.set(account.currency, (totals.get(account.currency) || 0) + account.balance);
+      const totalLines = [...totals.entries()].map(([currency, total]) => "- جمع حساب‌های " + currency + ": " + money(total, currency));
+      const syncNote = props.syncStatus === "synced"
+        ? "وضعیت همگام‌سازی: آخرین داده‌های همگام‌شده برنامه."
+        : "توجه: همگام‌سازی کامل نیست؛ ممکن است تغییرات ذخیره‌نشده یا همگام‌نشده در این محاسبه نباشند.";
+      return "موجودی محاسبه‌شده حساب‌ها تا تاریخ " + props.asOfDate + ":\\n" + lines.join("\\n") + "\\n\\nجمع بر اساس ارز (بدون تبدیل یا جمع ارزهای متفاوت):\\n" + totalLines.join("\\n") + "\\n\\nمبنای محاسبه: موجودی اولیه + درآمدها - هزینه‌ها و اعمال انتقال‌های ثبت‌شده بین حساب‌ها.\\n" + syncNote;
+    }
     if (/امروز/.test(q) && /(خرج|هزینه|چقدر)/.test(q)) {
       const today = rows.filter(item => item.kind === "expense" && String(item.date).slice(0, 10) === props.asOfDate);
       if (!today.length) return "داده‌ی کافی ندارم؛ برای امروز هزینه ثبت‌شده‌ای در اطلاعات در دسترس پیدا نکردم.";
@@ -851,7 +917,9 @@ export default function NovyraAssistantCenter(props: Props) {
     const deepNote = deepVerificationNote();
     try {
       const localPersonalReply = temporaryPersonalized ? buildPersonalDataReply(prompt) : null;
-      if (localPersonalReply) {
+      if (props.accountType === "personal" && isAccountBalanceRequest(prompt) && !temporaryPersonalized) {
+        reply = "برای بررسی موجودی، در تنظیمات گفتگوی موقت اجازه استفاده از اطلاعات مالی شخصی را فعال کن.";
+      } else if (localPersonalReply) {
         reply = localPersonalReply;
       } else {
       const temporaryRequestMessages = next.slice(-12).map(message => ({ role: message.role, content: message.content }));
@@ -939,6 +1007,8 @@ export default function NovyraAssistantCenter(props: Props) {
         reply = "پیش‌نویس تراکنش آماده بررسی است. مبلغ، نوع، دسته و تاریخ را بازبینی کن؛ هیچ چیزی بدون تأیید تو ثبت نمی‌شود.";
       } else if (localPersonalReply) {
         reply = localPersonalReply;
+      } else if (props.accountType === "personal" && isAccountBalanceRequest(userPrompt) && !financialDataConsent) {
+        reply = "برای بررسی موجودی حساب‌ها، ابتدا گزینه اجازه ارسال خلاصه ناشناس مالی را در پایین کادر گفتگو فعال کن.";
       } else if (props.accountType === "personal" && !financialDataConsent && /هزینه|خرج|درآمد|موجودی|حساب|تراکنش|بودجه|پس‌انداز|قسط|بدهی|طلب|expense|spend|income|balance|account|transaction|budget|saving|installment|debt|receivable/i.test(userPrompt)) {
         reply = buildOfflineAccountingReply(userPrompt, {});
       } else {
@@ -1875,6 +1945,17 @@ export default function NovyraAssistantCenter(props: Props) {
       {attachMenuOpen && <>
         <div className="nva-attach-menu-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setAttachMenuOpen(false); }}/>
         <div className="nva-attach-menu" role="dialog" aria-modal="true" aria-label={en ? "Add to message" : "افزودن به پیام"} dir="rtl">
+          <button type="button" className="nva-attach-menu-row" onClick={() => {
+            setAttachMenuOpen(false);
+            if (props.accountType !== "personal") { setError(en ? "Account balance analysis is available in the personal workspace." : "بررسی موجودی در فضای حساب شخصی فعال است."); return; }
+            if (temporaryMode ? !temporaryPersonalized : !financialDataConsent) { setError(en ? "Allow personal-finance data in the chat first." : "برای بررسی موجودی، ابتدا اجازه استفاده از اطلاعات مالی را فعال کن."); return; }
+            void sendMessage(en ? "Check the current balance of each of my accounts. Show account-level balances and totals separately by currency, applying recorded transfers without double counting." : "موجودی فعلی تک‌تک حساب‌های من را از روی دفتر مالی محاسبه کن. موجودی هر حساب و جمع هر ارز را جداگانه نشان بده؛ انتقال‌های ثبت‌شده را درست اعمال کن و ارزهای متفاوت را با هم جمع نکن.");
+          }}><span className="nva-attach-menu-icon"><Wallet size={22}/></span><span className="nva-attach-menu-copy">{en ? "Check account balances" : "بررسی موجودی حساب‌ها"}</span></button>
+          <button type="button" className="nva-attach-menu-row" onClick={() => {
+            setAttachMenuOpen(false);
+            setDraft(en ? "Analyze the attached invoice or receipt. Extract the merchant, invoice date, currency, subtotal, tax, final total, payment status and readable line items. Mark unclear fields as unknown, ask me to confirm uncertain values, and do not create or save a transaction." : "فاکتور یا رسید پیوست‌شده را تحلیل کن. نام فروشنده، تاریخ، واحد پول، مبلغ قبل از مالیات، مالیات، مبلغ نهایی، وضعیت پرداخت و اقلام قابل‌خواندن را استخراج کن. موارد ناخوانا را نامشخص بنویس، برای مقادیر نامطمئن از من تأیید بگیر و هیچ تراکنشی ایجاد یا ثبت نکن.");
+            photoInputRef.current?.click();
+          }}><span className="nva-attach-menu-icon"><ReceiptText size={22}/></span><span className="nva-attach-menu-copy">{en ? "Analyze invoice with a photo" : "تحلیل فاکتور با عکس"}</span></button>
           <button type="button" className="nva-attach-menu-row" onClick={() => { setAttachMenuOpen(false); cameraInputRef.current?.click(); }}><span className="nva-attach-menu-icon"><Camera size={22}/></span><span className="nva-attach-menu-copy">{en ? "Camera" : "دوربین"}</span></button>
           <button type="button" className="nva-attach-menu-row" onClick={() => { setAttachMenuOpen(false); photoInputRef.current?.click(); }}><span className="nva-attach-menu-icon"><ImageIcon size={22}/></span><span className="nva-attach-menu-copy">{en ? "Photos" : "عکس‌ها"}</span></button>
           <button type="button" className="nva-attach-menu-row" onClick={() => { setAttachMenuOpen(false); fileInputRef.current?.click(); }}><span className="nva-attach-menu-icon"><Paperclip size={22}/></span><span className="nva-attach-menu-copy">{en ? "Files" : "فایل‌ها"}</span></button>
