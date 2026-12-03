@@ -139,6 +139,108 @@ async function cleanupExpiredStories(env,db) {
   await db.prepare("DELETE FROM stories WHERE expires_at<=datetime('now')").run();
 }
 const readBody = async request => { try { return await request.json(); } catch { return null; } };
+
+function sanitizePersonalFinanceContext(value) {
+  if (typeof value !== "string" || !value.trim() || value.length > 20000) return "";
+  let source;
+  try { source = JSON.parse(value); } catch { return ""; }
+  if (!source || source.accountType !== "personal" || !String(source.scope || "").startsWith("PERSONAL FINANCE ONLY")) return "";
+  const cleanText = (input, max = 120) => String(input ?? "").replace(/[\\u0000-\\u001f\\u007f]/g, " ").replace(/\\s+/g, " ").trim().slice(0, max);
+  const number = input => Number.isFinite(Number(input)) ? Number(input) : 0;
+  const count = input => Math.max(0, Math.min(1000000, Math.floor(number(input))));
+  const date = input => {
+    const value = cleanText(input, 10);
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return "";
+    const parsed = new Date(value + "T12:00:00Z");
+    return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value ? value : "";
+  };
+  const totalsSource = source.totals && typeof source.totals === "object" ? source.totals : {};
+  const totals = {};
+  for (const key of [
+    "allRecordedIncome", "allRecordedExpenses", "allRecordedNet",
+    "currentPeriodIncome", "currentPeriodExpenses", "currentPeriodNet",
+    "previousPeriodIncome", "previousPeriodExpenses", "previousPeriodNet",
+    "previousPeriodTransactionCount", "currentPeriodTransferCount",
+    "transactionCount", "currentPeriodTransactionCount"
+  ]) totals[key] = number(totalsSource[key]);
+  const periodSource = source.period && typeof source.period === "object" ? source.period : {};
+  const currentSource = periodSource.current && typeof periodSource.current === "object" ? periodSource.current : {};
+  const previousSource = periodSource.previousComparable && typeof periodSource.previousComparable === "object" ? periodSource.previousComparable : {};
+  const output = {
+    scope: "PERSONAL FINANCE ONLY. Partial records entered by the user in this app; not a bank feed or complete verified ledger.",
+    dataAvailability: {
+      source: "User-entered records in this app",
+      bankConnections: false,
+      cloudSync: false,
+      completeHistoryGuaranteed: false,
+      omittedRecentTransactionCount: count(source.dataAvailability?.omittedRecentTransactionCount)
+    },
+    accountType: "personal",
+    currency: cleanText(source.currency, 12),
+    period: {
+      current: {
+        start: date(currentSource.start),
+        end: date(currentSource.end),
+        asOfDate: date(currentSource.asOfDate),
+        calendar: cleanText(currentSource.calendar, 24),
+        dateFormat: cleanText(currentSource.dateFormat, 24)
+      },
+      previousComparable: {
+        start: date(previousSource.start),
+        end: date(previousSource.end),
+        durationDays: count(previousSource.durationDays)
+      },
+      elapsedDays: count(periodSource.elapsedDays)
+    },
+    totals,
+    accounts: (Array.isArray(source.accounts) ? source.accounts : []).slice(0, 30)
+      .filter(item => item && typeof item === "object")
+      .map(item => ({ name: cleanText(item.name, 48), balance: number(item.balance) }))
+      .filter(item => item.name),
+    spendingByCategory: (Array.isArray(source.spendingByCategory) ? source.spendingByCategory : []).slice(0, 12)
+      .filter(item => item && typeof item === "object")
+      .map(item => ({ category: cleanText(item.category, 48), amount: Math.max(0, number(item.amount)) }))
+      .filter(item => item.category),
+    increasedExpenseCategories: (Array.isArray(source.increasedExpenseCategories) ? source.increasedExpenseCategories : []).slice(0, 12)
+      .filter(item => item && typeof item === "object")
+      .map(item => ({
+        category: cleanText(item.category, 48),
+        currentAmount: Math.max(0, number(item.currentAmount)),
+        previousAmount: Math.max(0, number(item.previousAmount)),
+        changePercent: number(item.changePercent)
+      }))
+      .filter(item => item.category),
+    dailyExpenses: (Array.isArray(source.dailyExpenses) ? source.dailyExpenses : []).slice(0, 14)
+      .filter(item => item && typeof item === "object" && date(item.date))
+      .map(item => ({ date: date(item.date), amount: Math.max(0, number(item.amount)) })),
+    possibleRecurringExpenses: (Array.isArray(source.possibleRecurringExpenses) ? source.possibleRecurringExpenses : []).slice(0, 10)
+      .filter(item => item && typeof item === "object")
+      .map(item => ({
+        label: cleanText(item.label, 72),
+        category: cleanText(item.category, 48),
+        averageAmount: Math.max(0, number(item.averageAmount)),
+        occurrences: count(item.occurrences),
+        cadenceDays: count(item.cadenceDays),
+        estimatedNextDate: date(item.estimatedNextDate)
+      }))
+      .filter(item => item.label),
+    insights: (Array.isArray(source.insights) ? source.insights : []).slice(0, 8).map(item => cleanText(item, 400)).filter(Boolean),
+    recentTransactions: (Array.isArray(source.recentTransactions) ? source.recentTransactions : []).slice(0, 60)
+      .filter(item => item && typeof item === "object" && date(item.date) && ["income", "expense", "transfer"].includes(item.kind) && number(item.amount) > 0)
+      .map(item => ({
+        date: date(item.date),
+        kind: item.kind,
+        amount: number(item.amount),
+        title: cleanText(item.title, 72),
+        category: cleanText(item.category, 48),
+        account: cleanText(item.account, 48),
+        fromAccount: cleanText(item.fromAccount, 48),
+        toAccount: cleanText(item.toAccount, 48)
+      }))
+  };
+  const serialized = JSON.stringify(output);
+  return serialized.length <= 16000 ? serialized : JSON.stringify({ scope: output.scope, accountType: "personal", currency: output.currency, period: output.period, totals: output.totals, dataAvailability: output.dataAvailability });
+}
 async function createSession(db, userId) {
   const token = randomToken();
   const tokenHash = await digest(token);
@@ -943,7 +1045,7 @@ export default {
    if(path==="/ai/chat" && request.method==="POST") {
     if(!env.AI || typeof env.AI.run!=="function") return fail("سرویس هوش مصنوعی هنوز روی Worker فعال نشده است.",503);
     const body=await readBody(request), incoming=Array.isArray(body?.messages)?body.messages.slice(-12):[];
-    const financialContext=String(body?.financialContext||"").slice(0,16000);
+    const financialContext=sanitizePersonalFinanceContext(body?.financialContext);
     const detailedAnalysis=body?.assistantStyle==="detailed";
     const safeMessages=incoming.map(item=>({
       role:item?.role==="assistant"?"assistant":"user",
