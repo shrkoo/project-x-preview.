@@ -459,7 +459,7 @@ export function buildAnonymousModelContext(input: {
     expenses:Math.round(item.expenses*100)/100,net:Math.round((item.income-item.expenses)*100)/100,
     transactionCount:item.transactionCount
   }));
-  const categoriesByCurrency = new Map<string,typeof categories extends Map<string,infer V>?V[]:never>();
+  const categoriesByCurrency = new Map<string,Array<{currency:string;category:string;amount:number;count:number}>>();
   for (const item of categories.values()) {
     const group = categoriesByCurrency.get(item.currency) || [];
     group.push(item);
