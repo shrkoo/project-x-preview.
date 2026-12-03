@@ -12,6 +12,8 @@ export type AssistantTransaction = {
   account?: string;
   fromAccount?: string;
   toAccount?: string;
+  fromAccountId?: string;
+  toAccountId?: string;
   currency?: string;
 };
 export type AssistantAccount = { id?: string; name: string; balance: number; type?: string; currency?: string; openingBalance?: number; bankName?: string; last4?: string; createdAt?: string; openingDate?: string };
@@ -148,6 +150,12 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
     createdAt: item.createdAt || "1970-01-01T00:00:00.000Z", currency: item.currency || input.currency,
     openingDate: item.openingDate || "1970-01-01", type: item.type as any, last4: item.last4
   }));
+  const engineTransfers = (input.items || []).filter(item => item.kind === "transfer" && (!input.currency || !item.currency || item.currency === input.currency)).map((item, index) => ({
+    id: item.id || "legacy-transfer-" + index,
+    fromAccountId: item.fromAccountId || accountIdByName.get(String(item.fromAccount || "")) || "",
+    toAccountId: item.toAccountId || accountIdByName.get(String(item.toAccount || "")) || "",
+    amount: Number(item.amount), date: item.date, currency: item.currency || input.currency
+  })).filter(item => item.fromAccountId && item.toAccountId);
   const engineTransactions = (input.items || []).filter(item => (item.kind === "income" || item.kind === "expense") && (!input.currency || !item.currency || item.currency === input.currency)).map((item, index) => ({
     id: item.id || "legacy-transaction-" + index,
     accountId: item.accountId || accountIdByName.get(String(item.account || "")) || "",
@@ -155,7 +163,7 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
     date: item.date, desc: item.title || item.category || "", source: (item.source || "manual") as "manual" | "sms" | "voice" | "photo", currency: item.currency || input.currency
   })).filter(item => item.accountId);
   const rawEngine = input.accountType === "personal" && engineAccounts.length ? analyzePersonalFinance({
-    accounts: engineAccounts, transactions: engineTransactions, commitments: input.commitments || [],
+    accounts: engineAccounts, transactions: engineTransactions, transfers: engineTransfers, commitments: input.commitments || [],
     asOfDate: validDate(input.asOfDate) ? input.asOfDate : new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10),
     periodStart, periodEnd, currency: input.currency,
     savingsGoal: amountOf(input.savingsGoalTarget) > 0 ? { target: amountOf(input.savingsGoalTarget), saved: amountOf(input.savedForGoal) } : null,
