@@ -273,6 +273,8 @@ export default function NovyraAssistantCenter(props: Props) {
   const [playbackElapsed, setPlaybackElapsed] = useState(0);
   const [playbackDuration, setPlaybackDuration] = useState(0);
   const [audioLevel, setAudioLevel] = useState(0);
+  const [voiceElapsed, setVoiceElapsed] = useState(0);
+  const voiceStartedAtRef = useRef(0);
   const [voiceMenuOpen, setVoiceMenuOpen] = useState(false);
   const playbackStartedAtRef = useRef(0);
   const playbackElapsedRef = useRef(0);
@@ -313,6 +315,17 @@ export default function NovyraAssistantCenter(props: Props) {
   const activeConversation = conversations.find(item => item.id === activeId) || null;
   const messages = activeConversation?.messages || [];
   const visibleMessages = temporaryMode ? temporaryMessages : messages;
+
+  useEffect(() => {
+    if (!voiceMode) { setVoiceElapsed(0); return; }
+    voiceStartedAtRef.current = Date.now();
+    const timer = window.setInterval(() => {
+      const elapsed = Math.min(120, Math.floor((Date.now() - voiceStartedAtRef.current) / 1000));
+      setVoiceElapsed(elapsed);
+      if (elapsed >= 120) endVoiceMode();
+    }, 250);
+    return () => window.clearInterval(timer);
+  }, [voiceMode]);
 
   useEffect(() => {
     if (!speakingMessageId || speechPaused) return;
@@ -356,7 +369,14 @@ export default function NovyraAssistantCenter(props: Props) {
       };
       tick();
     }).catch(() => setAudioLevel(0));
-    return () => { active = false; };
+    return () => {
+      active = false;
+      if (analyserFrameRef.current !== null) cancelAnimationFrame(analyserFrameRef.current);
+      analyserStreamRef.current?.getTracks().forEach(track => track.stop());
+      analyserStreamRef.current = null;
+      void analyserContextRef.current?.close();
+      analyserContextRef.current = null;
+    };
   }, [voiceMode]);
 
   useEffect(() => {
@@ -498,6 +518,9 @@ export default function NovyraAssistantCenter(props: Props) {
     if (mediaRecorderRef.current) { mediaRecorderRef.current.onstop = null; try { mediaRecorderRef.current.stop(); } catch {} }
     recognitionRef.current?.stop?.();
     mediaStreamRef.current?.getTracks().forEach(track => track.stop());
+    analyserStreamRef.current?.getTracks().forEach(track => track.stop());
+    void analyserContextRef.current?.close();
+    if (analyserFrameRef.current !== null) cancelAnimationFrame(analyserFrameRef.current);
     audioPlaybackRef.current?.pause();
   }, []);
 
@@ -1073,6 +1096,7 @@ export default function NovyraAssistantCenter(props: Props) {
   function pauseSpeech() {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
     window.speechSynthesis.pause();
+    audioPlaybackRef.current?.pause();
     playbackElapsedRef.current += Math.max(0, (Date.now() - playbackStartedAtRef.current) / 1000);
     setSpeechPaused(true);
   }
@@ -1081,6 +1105,7 @@ export default function NovyraAssistantCenter(props: Props) {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
     playbackStartedAtRef.current = Date.now();
     window.speechSynthesis.resume();
+    void audioPlaybackRef.current?.play().catch(() => undefined);
     setSpeechPaused(false);
   }
 
@@ -1438,7 +1463,7 @@ export default function NovyraAssistantCenter(props: Props) {
 .nva-voice-orb-wrap{width:280px;height:280px;display:grid;place-items:center}
 .nva-voice-orb{width:280px;height:280px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff 0%,#d9e9ff 22%,#2F7BFF 66%,#1649ad 100%);box-shadow:0 0 85px #2F7BFF55;animation:nva-orb-breathe 3s ease-in-out infinite;transition:transform .12s linear}
 @keyframes nva-orb-breathe{0%,100%{filter:brightness(.92)}50%{filter:brightness(1.12)}}
-.nva-voice-caption{text-align:center;max-width:88%;min-height:86px}.nva-voice-caption h2{font-size:22px;margin:0 0 8px}.nva-voice-caption p{color:#aaa;font-size:14px;line-height:1.7;max-height:54px;overflow:auto}
+.nva-voice-caption{text-align:center;max-width:88%;min-height:86px}.nva-voice-timer{display:block;margin-bottom:8px;color:#aaa;font:13px Arial,sans-serif;font-variant-numeric:tabular-nums}.nva-voice-caption h2{font-size:22px;margin:0 0 8px}.nva-voice-caption p{color:#aaa;font-size:14px;line-height:1.7;max-height:54px;overflow:auto}
 .nva-voice-controls{position:absolute;left:18px;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px}
 .nva-voice-close,.nva-voice-mic{width:48px;height:48px;flex:0 0 48px;border:0;border-radius:50%;display:grid;place-items:center;background:#fff;color:#111}
 .nva-voice-mic{background:#2F2F2F;color:#fff}.nva-voice-mic.active{background:#b42318}
@@ -1569,7 +1594,7 @@ export default function NovyraAssistantCenter(props: Props) {
         </header>
         {voiceMenuOpen && <div className="nva-voice-menu"><button type="button" onClick={endVoiceMode}>{en ? "End conversation" : "پایان مکالمه"}</button><button type="button" onClick={() => { setVoiceMenuOpen(false); setSettingsOpen(true); }}>{en ? "Settings" : "تنظیمات"}</button></div>}
         <div className="nva-voice-orb-wrap"><div className="nva-voice-orb" style={{ transform: "scale(" + (1 + audioLevel * 0.24) + ")" }}/></div>
-        <div className="nva-voice-caption"><h2>{sending ? (en ? "Thinking" : "در حال فکر کردن") : speakingMessageId ? (en ? "Speaking" : "در حال پاسخ") : isRecording ? (en ? "Listening" : "در حال شنیدن") : (en ? "Ready" : "آماده")}</h2><p>{draft || (en ? "Speak naturally. Homa will reply aloud." : "طبیعی صحبت کن؛ هما با صدا پاسخ می‌دهد.")}</p></div>
+        <div className="nva-voice-caption"><time className="nva-voice-timer" dir="ltr">{("0" + Math.floor(voiceElapsed / 60)).slice(-2)}:{("0" + (voiceElapsed % 60)).slice(-2)}</time><h2>{sending ? (en ? "Thinking" : "در حال فکر کردن") : speakingMessageId ? (en ? "Speaking" : "در حال پاسخ") : isRecording ? (en ? "Listening" : "در حال شنیدن") : (en ? "Ready" : "آماده")}</h2><p>{draft || (en ? "Speak naturally. Homa will reply aloud." : "طبیعی صحبت کن؛ هما با صدا پاسخ می‌دهد.")}</p></div>
         <div className="nva-voice-controls">
           <button type="button" className="nva-voice-close" onClick={endVoiceMode} aria-label={en ? "End voice conversation" : "پایان مکالمه"}><X size={23}/></button>
           <button type="button" className={"nva-voice-mic" + (isRecording ? " active" : "")} onClick={() => { if (isRecordingRef.current) stopDictation(); else void startDictation(); }} aria-label={isRecording ? (en ? "Mute microphone" : "بی‌صدا کردن میکروفون") : (en ? "Enable microphone" : "فعال‌کردن میکروفون")}><Mic size={21}/></button>
