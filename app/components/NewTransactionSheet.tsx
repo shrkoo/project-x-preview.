@@ -58,7 +58,7 @@ export default function NewTransactionSheet(p:Props){
   setAmount(format(parsed.amount));
   setType(parsed.type);
   setDate(parsed.date||today());
-  setTitle(parsed.type==="income"?(p.language==="en"?"Bank deposit":"واریز بانکی"):(p.language==="en"?"Bank withdrawal":"برداشت بانکی"));
+  setTitle((parsed.type==="income"?(p.language==="en"?"Bank deposit":"واریز بانکی"):(p.language==="en"?"Bank withdrawal":"برداشت بانکی"))+(parsed.bankName?" "+parsed.bankName:"")+(parsed.last4?" ****"+parsed.last4:""));
   const suggestedCategory=classifyPersonalCategory(sms,parsed.type);
   if(suggestedCategory)setCategory(suggestedCategory);
   const normalizeMatch=(value:string)=>normalizeLocalizedDigits(value).normalize("NFKC").toLocaleLowerCase().replace(/[\s‌\-]/g,"");
