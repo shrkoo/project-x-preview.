@@ -718,7 +718,7 @@ export default function NovyraAssistantCenter(props: Props) {
     const timeout = window.setTimeout(() => requestController.abort(), 15000);
     const deepStages = deepThinking ? animateDeepStages() : Promise.resolve();
     const extra = sendAttachments.map(item => item.text || "").filter(Boolean).join("\n");
-    const modelPrompt = deepThinking ? userPrompt + "\n\nپاسخ را با تحلیل مالی دقیق، جدول خلاصه، محاسبات مرحله‌ای، سود و زیان، نقطه سربه‌سر در صورت امکان، ریسک‌ها و اقدام بعدی ارائه کن. داده ناموجود را حدس نزن و زنجیره تفکر پنهان را افشا نکن." : userPrompt;
+    const modelPrompt = deepThinking ? userPrompt + "\n\nپاسخ را با تحلیل مالی شخصی دقیق، جدول خلاصه، مقایسه دوره‌های هم‌طول، الگوهای هزینه، جریان نقدی، توان پس‌انداز، برآورد محتاطانه در صورت کافی بودن داده‌ها، محدودیت‌ها و اقدام بعدی ارائه کن. داده ناموجود را حدس نزن و زنجیره تفکر پنهان را افشا نکن." : userPrompt;
     const requestPromise = apiRequest<{ reply?: string; usageCount?: number; draft?: ExpenseDraft | null }>("/ai/chat", {
       method: "POST",
       body: JSON.stringify({
