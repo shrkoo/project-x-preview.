@@ -1,5 +1,9 @@
 import { buildPersonalFinanceInsights } from "./personal-finance-insights.ts";
+import { analyzePersonalFinance, type PersonalCommitment } from "./personal-finance-engine.ts";
 export type AssistantTransaction = {
+  id?: string;
+  accountId?: string;
+  source?: "manual" | "sms" | "voice" | "photo";
   title?: string;
   category?: string;
   amount: number;
@@ -10,7 +14,7 @@ export type AssistantTransaction = {
   toAccount?: string;
   currency?: string;
 };
-export type AssistantAccount = { name: string; balance: number; type?: string; currency?: string; openingBalance?: number; bankName?: string };
+export type AssistantAccount = { id?: string; name: string; balance: number; type?: string; currency?: string; openingBalance?: number; bankName?: string; last4?: string; createdAt?: string; openingDate?: string };
 type AssistantContextInput = {
   accountType: "personal" | "business";
   currency: string;
@@ -20,6 +24,8 @@ type AssistantContextInput = {
   categoryBudgets?: Record<string, number>;
   savingsGoalTarget?: number | null;
   savedForGoal?: number | null;
+  commitments?: PersonalCommitment[];
+  lowBalanceThreshold?: number;
   now?: Date;
   maxTransactions?: number;
   periodStart?: string;
@@ -47,6 +53,8 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
   const cleanItems = (Array.isArray(input.items) ? input.items : [])
     .filter(item => item && validDate(item.date) && ["income", "expense", "transfer"].includes(item.kind))
     .map(item => ({
+      id: String(item.id || ""),
+      accountId: String(item.accountId || ""),
       date: item.date,
       kind: item.kind,
       amount: amountOf(item.amount),
@@ -73,6 +81,7 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
     .filter(item => item && typeof item.name === "string" && item.name.trim())
     .slice(0, 30)
     .map(item => ({
+      id: String(item.id || ""),
       name: item.name.trim().slice(0, 48),
       bankName: String(item.bankName || "").trim().slice(0, 48),
       balance: Number.isFinite(Number(item.balance)) ? Number(item.balance) : 0,
@@ -128,6 +137,42 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
     items: cleanItems, accounts, periodStart, periodEnd, currency: input.currency,
     asOfDate: validDate(input.asOfDate) ? input.asOfDate : new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
   }) : null;
+  const accountIdByName = new Map(accounts.map(item => [item.name, item.id]));
+  const engineAccounts = (input.accounts || []).filter(item => item && item.id).map(item => ({
+    id: String(item.id), name: item.name, bankName: item.bankName, openingBalance: Number(item.openingBalance) || 0,
+    createdAt: item.createdAt || "1970-01-01T00:00:00.000Z", currency: item.currency || input.currency,
+    openingDate: item.openingDate || "1970-01-01", type: item.type as any, last4: item.last4
+  }));
+  const engineTransactions = (input.items || []).filter(item => item.kind === "income" || item.kind === "expense").map((item, index) => ({
+    id: item.id || "legacy-transaction-" + index,
+    accountId: item.accountId || accountIdByName.get(String(item.account || "")) || "",
+    type: item.kind as "income" | "expense", amount: Number(item.amount), category: item.category || "سایر",
+    date: item.date, desc: item.title || item.category || "", source: item.source || "manual" as const, currency: item.currency || input.currency
+  })).filter(item => item.accountId);
+  const rawEngine = input.accountType === "personal" && engineAccounts.length ? analyzePersonalFinance({
+    accounts: engineAccounts, transactions: engineTransactions, commitments: input.commitments || [],
+    asOfDate: validDate(input.asOfDate) ? input.asOfDate : new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10),
+    periodStart, periodEnd, currency: input.currency,
+    savingsGoal: amountOf(input.savingsGoalTarget) > 0 ? { target: amountOf(input.savingsGoalTarget), saved: amountOf(input.savedForGoal) } : null,
+    lowBalanceThreshold: input.lowBalanceThreshold
+  }) : null;
+  const safeEngine = rawEngine ? {
+    coverage: rawEngine.coverage,
+    today: rawEngine.today,
+    period: rawEngine.period,
+    accounts: rawEngine.accounts.map((item, index) => ({ reference: "account-" + (index + 1), balance: item.balance, currency: item.currency })),
+    upcomingCommitments: rawEngine.upcomingCommitments.map((item, index) => ({ reference: "commitment-" + (index + 1), amount: item.amount, dueDate: item.dueDate, kind: item.kind, accountRef: item.accountId ? "account-" + (engineAccounts.findIndex(account => account.id === item.accountId) + 1) : null })),
+    unusualExpenses: rawEngine.unusualExpenses.map(item => ({ amount: item.amount, category: item.category, baseline: item.baseline, multiple: item.multiple })),
+    recurringIncome: rawEngine.recurringIncome.map(item => ({ occurrences: item.transactionIds.length, typicalDays: item.typicalDays, typicalAmount: item.typicalAmount, estimatedMonthly: item.estimatedMonthly })),
+    fixedExpenses: rawEngine.fixedExpenses.map(item => ({ occurrences: item.transactionIds.length, typicalDays: item.typicalDays, typicalAmount: item.typicalAmount, estimatedMonthly: item.estimatedMonthly })),
+    detectedSubscriptions: rawEngine.detectedSubscriptions.map(item => ({ occurrences: item.transactionIds.length, typicalDays: item.typicalDays, typicalAmount: item.typicalAmount, estimatedMonthly: item.estimatedMonthly })),
+    duplicateTransactions: rawEngine.duplicateTransactions.map(item => ({ amount: item.amount, date: item.date, accountRef: "account-" + (engineAccounts.findIndex(account => account.id === item.accountId) + 1) })),
+    forecast: rawEngine.forecast,
+    lowBalanceAlerts: rawEngine.lowBalanceAlerts.map(item => ({ balance: item.balance, currency: item.currency, threshold: item.threshold })),
+    savingsCapacity: rawEngine.savingsCapacity,
+    goal: rawEngine.goal,
+    savingPlan: rawEngine.savingPlan
+  } : null;
   const safePersonalInsights = rawInsights ? {
     dataCoverage: rawInsights.dataCoverage,
     currentPeriod: rawInsights.currentPeriod,
@@ -184,6 +229,7 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
     budgetStatus,
     savingsGoal,
     personalInsights: safePersonalInsights,
+    deterministicPersonalEngine: safeEngine,
     recentTransactions,
     includedRecentTransactionCount: Math.min(cleanItems.length, maxTransactions),
     omittedTransactionCount: Math.max(0, cleanItems.length - maxTransactions)
