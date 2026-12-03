@@ -254,8 +254,10 @@ export function analyzePersonalFinance(input: PersonalFinanceAnalysisInput) {
     const accountRecurringIncome = recurringIncome.filter(pattern => pattern.transactionIds.some(id => validTransactions.find(tx => tx.id === id)?.accountId === account.id)).reduce((sum, pattern) => sum + pattern.estimatedMonthly, 0);
     const accountDailyExpense = daysElapsed ? accountExpenses / daysElapsed : null;
     const remainingExpense = accountDailyExpense === null ? null : accountDailyExpense * daysRemaining;
-    const due = commitments.filter(item => item.accountId === account.id).reduce((sum, item) => sum + item.amount, 0);
-    return { accountId: account.id, name: account.name, currency: account.currency || "", currentBalance: balances[account.id] || 0, projectedIncome: accountRecurringIncome, estimatedRemainingExpenses: remainingExpense === null ? null : Math.round(remainingExpense * 100) / 100, upcomingCommitments: due, projectedEndingBalance: remainingExpense === null ? null : Math.round(((balances[account.id] || 0) + accountRecurringIncome - remainingExpense - due) * 100) / 100 };
+    const accountCommitments = commitments.filter(item => item.accountId === account.id);
+    const duePayments = accountCommitments.filter(item => classifyCommitmentKind(item) !== "receivable").reduce((sum, item) => sum + item.amount, 0);
+    const dueReceivables = accountCommitments.filter(item => classifyCommitmentKind(item) === "receivable").reduce((sum, item) => sum + item.amount, 0);
+    return { accountId: account.id, name: account.name, currency: account.currency || "", currentBalance: balances[account.id] || 0, projectedIncome: accountRecurringIncome, estimatedRemainingExpenses: remainingExpense === null ? null : Math.round(remainingExpense * 100) / 100, upcomingCommitments: duePayments, upcomingReceivables: dueReceivables, projectedEndingBalance: remainingExpense === null ? null : Math.round(((balances[account.id] || 0) + accountRecurringIncome + dueReceivables - remainingExpense - duePayments) * 100) / 100 };
   });
   const periodDays = start && end ? Math.max(1, Math.floor((end.getTime() - start.getTime()) / DAY) + 1) : 30;
   const comparableDays = Math.min(periodDays, Math.max(1, daysElapsed || periodDays));
