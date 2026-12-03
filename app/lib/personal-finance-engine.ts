@@ -27,7 +27,7 @@ export type PersonalCommitment = {
   title: string;
   amount: number;
   dueDate: string;
-  kind: "bill" | "installment" | "debt" | "receivable" | "subscription";
+  kind?: "bill" | "installment" | "debt" | "receivable" | "subscription";
   status: "open" | "paid";
   accountId?: string;
 };
@@ -235,7 +235,7 @@ export function analyzePersonalFinance(input: PersonalFinanceAnalysisInput) {
     today: { expense: todayExpense, previousActiveDayAverage: priorAverage, versusAverage: priorAverage === null ? null : todayExpense - priorAverage },
     period: { income, expenses, net: income - expenses, topCategory },
     accounts: totalBalanceByAccount,
-    upcomingCommitments: upcoming.map(item => ({ id: item.id, title: item.title, amount: item.amount, dueDate: item.dueDate, kind: item.kind, accountId: item.accountId || null })),
+    upcomingCommitments: upcoming.map(item => ({ id: item.id, title: item.title, amount: item.amount, dueDate: item.dueDate, kind: item.kind || "bill", accountId: item.accountId || null })),
     unusualExpenses,
     recurringIncome,
     fixedExpenses,
