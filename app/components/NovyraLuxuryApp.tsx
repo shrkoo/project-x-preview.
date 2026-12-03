@@ -38,6 +38,37 @@ type Account={id:string;email:string;displayName:string;role?:string;profile?:{a
 type Tx={id:string;title:string;category:string;amount:number;kind:"income"|"expense"|"transfer";date:string;note?:string;account?:string;accountId?:string;fromAccount?:string;toAccount?:string;fromAccountId?:string;toAccountId?:string;currency?:string;updatedAt?:string};
 type Commitment={id:string;title:string;amount:number;dueDate:string;category:string;note?:string;reminderDays:number;status:"open"|"paid";seriesId?:string;installmentNumber?:number;installmentCount?:number;paidTransactionId?:string};
 type Props={account:Account;language:Language;notice?:string;onClearNotice:()=>void;onLanguageChange:(v:Language)=>void;directionOverride?:"rtl"|"ltr"|null;accountType?:"personal"|"business";onAccountTypeChange?:(v:"personal"|"business")=>void;onLogout:()=>void;appLockType?:"none"|"pin"|"pattern";onAppLockChange?:(type:"none"|"pin"|"pattern",secret:string,currentSecret?:string)=>Promise<void>;};
+function readAllPersonalAccountsFromStorage():PersonalAccount[]{
+  const byId=new Map<string,PersonalAccount>();
+  for(let i=0;i<localStorage.length;i++){
+    const key=localStorage.key(i)||"";
+    if(!key.startsWith("nv-personal-accounts:"))continue;
+    const currency=key.slice("nv-personal-accounts:".length)||"USD";
+    let names:string[]=[];let details:Record<string,any>={};let ids:Record<string,string>={};
+    try{const parsed=JSON.parse(localStorage.getItem(key)||"[]");names=Array.isArray(parsed)?parsed.map((x:any)=>typeof x==="string"?x:String(x?.name||"")).filter(Boolean):[]}catch{}
+    try{details=JSON.parse(localStorage.getItem("nv-personal-account-details:"+currency)||"{}")||{}}catch{}
+    try{ids=JSON.parse(localStorage.getItem("nv-personal-account-ids:"+currency)||"{}")||{}}catch{}
+    for(const name of new Set([...names,...Object.keys(details)])){
+      const detail=details[name]||{};
+      const allowed=["bank","cash","card","credit","savings","wallet","other","unassigned"];
+      const type=allowed.includes(detail.type)?detail.type as PersonalAccount["type"]:"cash";
+      const id=ids[name]||financeCollectionStableId("accounts",name,currency);
+      byId.set(id,{id,name,type,currency,openingBalance:Number(detail.initialBalance??detail.openingBalance??0)||0,openingDate:String(detail.openingDate||today()).slice(0,10),createdAt:String(detail.createdAt||new Date().toISOString())});
+    }
+  }
+  return [...byId.values()];
+}
+function persistPersonalAccountsToStorage(accounts:PersonalAccount[]){
+  const grouped=new Map<string,PersonalAccount[]>();
+  for(const account of accounts){const currency=account.currency||"USD";const list=grouped.get(currency)||[];list.push(account);grouped.set(currency,list);}
+  for(const [currency,list] of grouped){
+    const visible=list.filter(account=>account.type!=="unassigned");
+    localStorage.setItem("nv-personal-accounts:"+currency,JSON.stringify(visible.map(account=>account.name)));
+    localStorage.setItem("nv-personal-account-ids:"+currency,JSON.stringify(Object.fromEntries(visible.map(account=>[account.name,account.id]))));
+    localStorage.setItem("nv-personal-account-details:"+currency,JSON.stringify(Object.fromEntries(visible.map(account=>[account.name,{type:account.type,initialBalance:account.openingBalance,openingDate:account.openingDate,createdAt:account.createdAt}]))));
+  }
+}
+
 type Tab="overview"|"spending"|"income"|"transactions"|"reports"|"timeline"|"settings"|"more"|"calendar"|"manage"|"assistant";
 
 function HomaHeader({dir,profileLabel,syncLabel,syncStatus,notificationsLabel,onHome,onProfile,onNotifications,showBack,onBack,backLabel}:{dir:"rtl"|"ltr";profileLabel:string;syncLabel:string;syncStatus:"syncing"|"synced"|"error";notificationsLabel:string;onHome:()=>void;onProfile:()=>void;onNotifications:()=>void;showBack:boolean;onBack:()=>void;backLabel:string}){
