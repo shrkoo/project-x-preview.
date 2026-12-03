@@ -625,14 +625,14 @@ export default function NovyraAssistantCenter(props: Props) {
     const personalizationPrompt = temporaryPersonalized
       ? "\n\nدستورهای شخصی‌سازی کاربر: " + assistantMemory.trim() + (assistantPersona === "friendly" ? "\nلحن پاسخ دوستانه باشد." : "\nلحن پاسخ حرفه‌ای باشد.")
       : "";
-    const modelPrompt = (deepThinking ? prompt + "\n\nپاسخ را با خلاصه، ریسک‌ها و اقدام بعدی توضیح بده. تعداد تراکنش‌های بررسی‌شده را ذکر کن و فقط محاسبات قابل اتکا را گزارش کن؛ داده ناموجود را حدس نزن و زنجیره تفکر پنهان را افشا نکن." : prompt) + personalizationPrompt;
+    const modelPrompt = (deepThinking ? prompt + "\n\nپاسخ را با خلاصه، ریسک‌ها و اقدام بعدی توضیح بده. تعداد تراکنش‌های بررسی‌شده را ذکر کن و فقط محاسبات قابل اتکا را گزارش کن؛ داده ناموجود را حدس نزن و زنجیره تفکر پنهان را افشا نکن." : prompt + "\n\nپاسخ را کوتاه و مستقیم بده؛ فقط نتیجه اصلی را بیان کن.") + personalizationPrompt;
     const requestPromise = apiRequest<{ reply?: string; usageCount?: number }>("/ai/chat", {
       method: "POST",
       body: JSON.stringify({
         messages: next.slice(-12).map((message, index, list) => ({ role: message.role, content: index === list.length - 1 ? modelPrompt + (extra ? "\n\nمتن استخراج‌شده از پیوست:\n" + extra : "") : message.content })),
         ...(temporaryPersonalized && financialDataConsent ? { financialContext: getFinancialContext() } : {}),
         financialDataConsent: temporaryPersonalized && financialDataConsent,
-        ...(temporaryPersonalized ? { assistantStyle: deepThinking ? "detailed" : assistantStyle } : {}),
+        ...(temporaryPersonalized ? { assistantStyle: deepThinking ? "detailed" : "concise" } : {}),
         ...(temporaryPersonalized && assistantMemory.trim() ? { customInstructions: assistantMemory.trim() } : {}),
         ...(temporaryPersonalized ? { assistantPersona } : {}),
         temporary: true
@@ -693,7 +693,7 @@ export default function NovyraAssistantCenter(props: Props) {
     const timeout = window.setTimeout(() => requestController.abort(), 15000);
     const deepStages = deepThinking ? animateDeepStages() : Promise.resolve();
     const extra = sendAttachments.map(item => item.text || "").filter(Boolean).join("\n");
-    const modelPrompt = deepThinking ? userPrompt + "\n\nپاسخ را با خلاصه، ریسک‌ها و اقدام بعدی را توضیح بده. فقط ارقام از پیش محاسبه‌شده موتور مالی را گزارش کن و هیچ مبلغی را محاسبه، جمع یا پیش‌بینی نکن؛ اگر داده کافی نیست سؤال مشخص بپرس. داده ناموجود را حدس نزن و زنجیره تفکر پنهان را افشا نکن." : userPrompt;
+    const modelPrompt = deepThinking ? userPrompt + "\n\nتحلیل عمیق فعال است: تعداد تراکنش‌های بررسی‌شده و مبنای داده را بیان کن؛ مراحل محاسبه قابل بازبینی، مقایسه‌ها، ریسک‌ها و اقدام بعدی را بنویس. ارقام را دوباره با داده‌های موجود تطبیق بده و هیچ داده ناموجودی را حدس نزن. زنجیره تفکر پنهان را افشا نکن." : userPrompt + "\n\nپاسخ را کوتاه و مستقیم بده؛ فقط نتیجه اصلی را بیان کن.";
     const requestPromise = apiRequest<{ reply?: string; usageCount?: number; draft?: ExpenseDraft | null }>("/ai/chat", {
       method: "POST",
       body: JSON.stringify({
