@@ -13,7 +13,7 @@ import { buildOfflineAccountingReply, toLatinDigits } from "../lib/assistant-off
 import type { PersonalCommitment } from "../lib/personal-finance-engine";
 import { profilePreferences, readRegionalPreferences } from "../lib/regional-preferences";
 
-type ExpenseDraft = { kind: "income" | "expense"; title: string; amount: number; date: string; category: string; account?: string; note?: string };
+type ExpenseDraft = { kind: "income" | "expense"; title: string; amount: number; date: string; category: string; account?: string; note?: string; source?: "manual" | "sms" | "voice" | "photo" };
 type ChatMessage = { id: string; role: "user" | "assistant"; content: string; createdAt: number; draft?: ExpenseDraft };
 type Conversation = { id: string; title: string; updatedAt: number; messages: ChatMessage[]; projectId?: string | null };
 type PendingAttachment = { id: string; name: string; mime: string; size: number; dataUrl: string; text?: string };
@@ -86,7 +86,8 @@ function normalizeTransactionDraft(value: any): ExpenseDraft | undefined {
       Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== date || !category) return undefined;
   const account = typeof value.account === "string" ? value.account.trim().slice(0, 48) : "";
   const note = typeof value.note === "string" ? value.note.trim().slice(0, 300) : "";
-  return { kind: value.kind, title, amount, date, category, ...(account ? { account } : {}), ...(note ? { note } : {}) };
+  const source = ["manual","sms","voice","photo"].includes(value.source) ? value.source : undefined;
+  return { kind: value.kind, title, amount, date, category, ...(account ? { account } : {}), ...(note ? { note } : {}), ...(source ? { source } : {}) };
 }
 function normalizeExpenseDraft(value: any): ExpenseDraft | undefined {
   const draft = normalizeTransactionDraft(value);
@@ -668,13 +669,14 @@ export default function NovyraAssistantCenter(props: Props) {
         body: JSON.stringify({
           ...(sendAttachments.length ? { attachments: sendAttachments.map(({ name, mime, dataUrl, text }) => ({ name, mime, dataUrl, text })) } : {}),
           messages: next.slice(-12).map(message => ({ role: message.role, content: message.content })),
-          financialContext: getFinancialContext(),
+          ...(financeDataConsent ? { financialContext: getFinancialContext() } : {}),
           assistantStyle,
         }),
         signal: requestController.signal
       } as RequestInit) as { reply?: string; usageCount?: number; draft?: ExpenseDraft | null };
       reply = stripAssistantEmoji(toLatinDigits(String(result.reply || "").trim()));
-      safeDraft = normalizeTransactionDraft(result.draft);
+      const draftSource = voiceTurnRef.current ? "voice" : sendAttachments.some(item => item.mime.startsWith("image/")) ? "photo" : "manual";
+      safeDraft = normalizeTransactionDraft(result.draft ? { ...result.draft, source: draftSource } : null);
       usage = typeof result.usageCount === "number" ? result.usageCount : null;
     } catch {
       if (manualAbortRef.current) { setTypingVisible(false); setSending(false); setError(""); return; }
