@@ -2013,7 +2013,7 @@ const transactions=body.transactions.map(item=>{
         }
         continue;
       }
-      const match=String(item?.dataUrl||"").match(/^data:(image\\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+      const match=String(item?.dataUrl||"").match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
       if(!match||match[1]!==mime||match[2].length>14_000_000) return fail("فقط عکس JPEG، PNG و WebP پشتیبانی می‌شود.",415);
       imageAttachmentCount++;
       if(imageAttachmentCount>3) return fail("حداکثر سه تصویر در هر پیام پشتیبانی می‌شود.",413);
@@ -2032,7 +2032,7 @@ const transactions=body.transactions.map(item=>{
         }
       }
       if(extractedImageText) {
-        const addition="\\n\\nIMAGE OCR / VISION EXTRACTION ("+String(item?.name||"receipt").slice(0,100)+"):\\n"+extractedImageText;
+        const addition="\n\nIMAGE OCR / VISION EXTRACTION ("+String(item?.name||"receipt").slice(0,100)+"):\n"+extractedImageText;
         const content=messages[lastUser].content;
         messages[lastUser].content=typeof content==="string"?content+addition:[...content,{type:"text",text:addition}];
       }
