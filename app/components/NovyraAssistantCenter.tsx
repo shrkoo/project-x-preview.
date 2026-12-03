@@ -254,9 +254,12 @@ function summarizeToday(items: AssistantTransaction[], accounts: AssistantAccoun
   const recurring = Array.isArray(context.possibleRecurringExpenses) ? context.possibleRecurringExpenses : [];
   if (recurring.length) {
     const top = recurring[0];
+    const cadenceText = en
+      ? ({ weekly: "weekly", biweekly: "every two weeks", monthly: "monthly", quarterly: "quarterly" } as Record<string, string>)[top.cadenceLabel] || `about every ${top.cadenceDays} days`
+      : ({ weekly: "هفتگی", biweekly: "هر دو هفته", monthly: "ماهانه", quarterly: "سه‌ماهه" } as Record<string, string>)[top.cadenceLabel] || `تقریباً هر ${top.cadenceDays} روز`;
     insights.push(en
-      ? `${top.label} may be a recurring payment; estimated next date: ${top.estimatedNextDate}. Please verify it.`
-      : `پرداخت «${top.label}» ممکن است تکرارشونده باشد؛ تاریخ احتمالی بعدی ${top.estimatedNextDate} است. آن را تأیید کن.`);
+      ? `${top.label} may be a ${cadenceText} payment; estimated next date: ${top.estimatedNextDate}. Please verify it.`
+      : `پرداخت «${top.label}» ممکن است ${cadenceText} باشد؛ تاریخ احتمالی بعدی ${top.estimatedNextDate} است. آن را تأیید کن.`);
   }
   const dailyExpenses = Array.isArray(context.dailyExpenses) ? context.dailyExpenses : [];
   const elapsedDays = Number(context.period?.elapsedDays || 0);
