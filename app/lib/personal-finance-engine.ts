@@ -22,6 +22,7 @@ export type PersonalLedgerTransaction = {
   currency?: string;
   fingerprint?: string;
 };
+export type PersonalLedgerTransfer = { id: string; fromAccountId: string; toAccountId: string; amount: number; date: string; currency?: string };
 export type PersonalCommitment = {
   id: string;
   title: string;
@@ -132,7 +133,7 @@ export function isDuplicatePersonalTransaction(candidate: Pick<PersonalLedgerTra
   const title = normalizeToken(candidate.desc || candidate.category);
   return existing.some(item => item.accountId === candidate.accountId && item.type === candidate.type && item.amount === candidate.amount && item.date === candidate.date && normalizeToken(item.desc || item.category) === title);
 }
-export function calculatePersonalAccountBalances(accounts: PersonalLedgerAccount[], transactions: PersonalLedgerTransaction[]): Record<string, number> {
+export function calculatePersonalAccountBalances(accounts: PersonalLedgerAccount[], transactions: PersonalLedgerTransaction[], transfers: PersonalLedgerTransfer[] = []): Record<string, number> {
   const balances: Record<string, number> = {};
   for (const account of accounts) {
     let balance = Number.isFinite(account.openingBalance) ? account.openingBalance : 0;
@@ -141,6 +142,11 @@ export function calculatePersonalAccountBalances(accounts: PersonalLedgerAccount
       if (!Number.isFinite(tx.amount) || tx.amount <= 0) continue;
       if (tx.type === "income") balance += tx.amount;
       else balance -= tx.amount;
+    }
+    for (const transfer of transfers) {
+      if (!Number.isFinite(transfer.amount) || transfer.amount <= 0 || (account.currency && transfer.currency && transfer.currency !== account.currency)) continue;
+      if (transfer.fromAccountId === account.id) balance -= transfer.amount;
+      if (transfer.toAccountId === account.id) balance += transfer.amount;
     }
     balances[account.id] = Math.round((balance + Number.EPSILON) * 100) / 100;
   }
@@ -169,6 +175,7 @@ export function classifyPersonalCategory(title: string, kind: "income" | "expens
 export type PersonalFinanceAnalysisInput = {
   accounts: PersonalLedgerAccount[];
   transactions: PersonalLedgerTransaction[];
+  transfers?: PersonalLedgerTransfer[];
   commitments?: PersonalCommitment[];
   asOfDate: string;
   periodStart: string;
@@ -188,7 +195,8 @@ export function analyzePersonalFinance(input: PersonalFinanceAnalysisInput) {
   const dailyTotals = new Map<string, number>();
   for (const tx of priorDaily) dailyTotals.set(tx.date, (dailyTotals.get(tx.date) || 0) + tx.amount);
   const priorAverage = dailyTotals.size ? [...dailyTotals.values()].reduce((a, b) => a + b, 0) / dailyTotals.size : null;
-  const balances = calculatePersonalAccountBalances(input.accounts, validTransactions);
+  const validTransfers = (input.transfers || []).filter(item => item && item.fromAccountId && item.toAccountId && Number.isFinite(item.amount) && item.amount > 0 && parseIsoDate(item.date) && input.accounts.some(account => account.id === item.fromAccountId) && input.accounts.some(account => account.id === item.toAccountId) && (!input.currency || !item.currency || item.currency === input.currency));
+  const balances = calculatePersonalAccountBalances(input.accounts, validTransactions, validTransfers);
   const income = current.filter(tx => tx.type === "income").reduce((sum, tx) => sum + tx.amount, 0);
   const expenses = current.filter(tx => tx.type === "expense").reduce((sum, tx) => sum + tx.amount, 0);
   const categoryTotals = new Map<string, number>();
