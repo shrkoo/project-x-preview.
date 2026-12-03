@@ -15,6 +15,11 @@ test("LIVE Preview Worker/D1 tombstones survive cross-device sync for 61 seconds
     account: "LiveCash-" + runId,
   };
   const authHeaders = { Authorization: "Bearer " + token };
+  const ledger = async () => {
+    const response = await fetch(apiBase + "/finance/ledger", { headers: authHeaders });
+    if (!response.ok) throw new Error("Preview Worker GET /finance/ledger failed: " + response.status + " " + await response.text());
+    return response.json() as Promise<{ accounts: Array<Record<string, any>>; transactions: Array<Record<string, any>>; deletedAccountIds: string[]; deletedTransactionIds: string[]; revision: number }>;
+  };
   const api = async (path: string) => {
     const response = await fetch(apiBase + path, { headers: authHeaders });
     if (!response.ok) throw new Error("Preview Worker GET " + path + " failed: " + response.status + " " + await response.text());
@@ -71,8 +76,10 @@ test("LIVE Preview Worker/D1 tombstones survive cross-device sync for 61 seconds
     console.log("LIVE E2E network/auth diagnostics:", diagnostic.join("\\n"));
     throw error;
   }
-  await expect.poll(async () => (await api("/finance/accounts?workspaceId=" + encodeURIComponent(workspaceId) + "&includeDeleted=1")).items.some(x => x.name === ids.account), { timeout: 45_000 }).toBe(true);
-  await expect.poll(async () => (await api("/finance/accounts?workspaceId=" + encodeURIComponent(workspaceId) + "&includeDeleted=1")).items.find(x => x.name === ids.account), { timeout: 45_000 }).toMatchObject({ type: "cash", initialBalance: 0 });
+  await expect.poll(async () => (await ledger()).accounts.some(x => x.name === ids.account), { timeout: 45_000 }).toBe(true);
+  await expect.poll(async () => (await ledger()).accounts.find(x => x.name === ids.account), { timeout: 45_000 }).toMatchObject({ type: "cash", openingBalance: 0 });
+  const accountId = (await ledger()).accounts.find(x => x.name === ids.account)?.id;
+  if (!accountId) throw new Error("Personal ledger account did not sync.");
   await expect.poll(async () => (await api("/finance/categories?workspaceId=" + encodeURIComponent(workspaceId) + "&includeDeleted=1")).items.some(x => x.name === ids.category), { timeout: 45_000 }).toBe(true);
 
   const secondContext = await contextFor(false);
@@ -94,11 +101,12 @@ test("LIVE Preview Worker/D1 tombstones survive cross-device sync for 61 seconds
   await second.goto("/");
   await expect(second.locator(".nv-p-home")).toBeVisible({ timeout: 45_000 });
   try {
-    await expect.poll(() => second.evaluate(({ ids }) => JSON.parse(localStorage.getItem("nv-personal-accounts:" + (JSON.parse(localStorage.getItem("novyra-preferences-v1") || "{}").currency || "USD")) || "[]").includes(ids.account), { ids }), { timeout: 45_000 }).toBe(true);
+    await expect.poll(() => second.evaluate(({ accountId }) => Object.keys(localStorage).filter(key => key.startsWith("nv-personal-accounts:")).some(key => JSON.parse(localStorage.getItem(key) || "[]").includes(accountId)), { accountId }), { timeout: 45_000 }).toBe(true);
   } catch (error) {
     const state = await second.evaluate(() => ({ preferences: localStorage.getItem("novyra-preferences-v1"), accountKeys: Object.keys(localStorage).filter(k => k.startsWith("nv-personal-accounts:")).map(k => [k, localStorage.getItem(k)]) }));
     const remoteCategories = await api("/finance/categories?workspaceId=" + encodeURIComponent(workspaceId) + "&includeDeleted=1");
-    console.log("LIVE E2E device B initial sync diagnostics:", JSON.stringify({ state, remoteCategories, requests: secondDiagnostic }));
+    const remoteLedger = await ledger();
+    console.log("LIVE E2E device B initial sync diagnostics:", JSON.stringify({ state, remoteCategories, remoteLedger, requests: secondDiagnostic }));
     throw error;
   }
   await expect.poll(() => second.evaluate(({ ids }) => JSON.parse(localStorage.getItem("novyra-preferences-v1") || "{}").categories?.includes(ids.category), { ids }), { timeout: 45_000 }).toBe(true);
@@ -131,22 +139,23 @@ test("LIVE Preview Worker/D1 tombstones survive cross-device sync for 61 seconds
   // The real Worker must return server tombstones for all three resource types.
   await expect.poll(async () => (await api("/finance/transactions?workspaceId=" + encodeURIComponent(workspaceId) + "&includeDeleted=1")).items.find(x => x.id === ids.transaction)?.deletedAt, { timeout: 45_000 }).toBeTruthy();
   try {
-    await expect.poll(async () => (await api("/finance/accounts?workspaceId=" + encodeURIComponent(workspaceId) + "&includeDeleted=1")).items.find(x => x.name === ids.account)?.deletedAt, { timeout: 45_000 }).toBeTruthy();
+    await expect.poll(async () => (await ledger()).deletedAccountIds.includes(accountId), { timeout: 45_000 }).toBe(true);
   } catch (error) {
-    const accountState = await first.evaluate(({ ids, userId, workspaceId }) => ({ currency: localStorage.getItem("novyra-finance-currency"), accounts: localStorage.getItem("nv-personal-accounts:" + (localStorage.getItem("novyra-finance-currency") || "USD")), idMap: localStorage.getItem("nv-personal-account-ids:" + (localStorage.getItem("novyra-finance-currency") || "USD")), outbox: Object.keys(localStorage).filter(key => key.includes("finance-collections-outbox")).map(key => [key, localStorage.getItem(key)]) }), { ids, userId, workspaceId });
-    console.log("LIVE E2E account deletion diagnostics:", JSON.stringify({ accountState, requests: diagnostic }));
+    const accountState = await first.evaluate(() => ({ currency: localStorage.getItem("novyra-finance-currency"), accounts: Object.keys(localStorage).filter(key => key.startsWith("nv-personal-accounts:")).map(key => [key, localStorage.getItem(key)]) }));
+    const remoteLedger = await ledger();
+    console.log("LIVE E2E account deletion diagnostics:", JSON.stringify({ accountState, remoteLedger, requests: diagnostic }));
     throw error;
   }
   await expect.poll(async () => (await api("/finance/categories?workspaceId=" + encodeURIComponent(workspaceId) + "&includeDeleted=1")).items.find(x => x.name === ids.category)?.deletedAt, { timeout: 45_000 }).toBeTruthy();
 
   // Device B must remove the local copies and must not recreate them across two refresh cycles.
   await second.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-  await expect.poll(() => second.evaluate(({ ids }) => JSON.parse(localStorage.getItem("nv-personal-accounts:" + (JSON.parse(localStorage.getItem("novyra-preferences-v1") || "{}").currency || "USD")) || "[]").includes(ids.account), { ids })).toBe(false);
+  await expect.poll(() => second.evaluate(({ accountId }) => Object.keys(localStorage).filter(key => key.startsWith("nv-personal-accounts:")).some(key => JSON.parse(localStorage.getItem(key) || "[]").includes(accountId)), { accountId })).toBe(false);
   await expect.poll(() => second.evaluate(({ ids }) => JSON.parse(localStorage.getItem("novyra-preferences-v1") || "{}").categories?.includes(ids.category), { ids })).toBe(false);
   await second.waitForTimeout(61_000);
   await second.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await expect.poll(async () => (await api("/finance/transactions?workspaceId=" + encodeURIComponent(workspaceId) + "&includeDeleted=1")).items.find(x => x.id === ids.transaction)?.deletedAt).toBeTruthy();
-  await expect.poll(async () => (await api("/finance/accounts?workspaceId=" + encodeURIComponent(workspaceId) + "&includeDeleted=1")).items.find(x => x.name === ids.account)?.deletedAt).toBeTruthy();
+  await expect.poll(async () => (await ledger()).deletedAccountIds.includes(accountId)).toBe(true);
   await expect.poll(async () => (await api("/finance/categories?workspaceId=" + encodeURIComponent(workspaceId) + "&includeDeleted=1")).items.find(x => x.name === ids.category)?.deletedAt).toBeTruthy();
   await expect.poll(() => second.evaluate(({ ids }) => JSON.parse(localStorage.getItem("nv-personal-accounts:" + (JSON.parse(localStorage.getItem("novyra-preferences-v1") || "{}").currency || "USD")) || "[]").includes(ids.account), { ids })).toBe(false);
   await expect.poll(() => second.evaluate(({ ids }) => JSON.parse(localStorage.getItem("novyra-preferences-v1") || "{}").categories?.includes(ids.category), { ids })).toBe(false);
