@@ -7,17 +7,19 @@ const chatStart = worker.indexOf('if(path==="/ai/chat" && request.method==="POST
 const chatEnd = worker.indexOf("const gameMatch=", chatStart);
 const chat = worker.slice(chatStart, chatEnd);
 
-test("Grok and fallback providers expose a review-only personal transaction draft tool", () => {
+test("preview Worker preserves the personal ledger API and passes personal insights to the AI", () => {
   assert.ok(chatStart >= 0 && chatEnd > chatStart);
-  assert.match(chat, /name:"prepare_transaction_draft"/);
-  assert.match(chat, /enum:personalFinanceMode\?\["income","expense"\]:\["expense"\]/);
-  assert.match(chat, /draft:\{kind,title,amount,date,category/);
-  assert.match(chat, /Nothing was saved/);
-  assert.doesNotMatch(chat, /prepare_expense_draft/);
+  assert.match(worker, /path==="\\/finance\\/ledger"/);
+  assert.match(worker, /startsWith\("PERSONAL FINANCE ONLY"\)/);
+  assert.match(worker, /personalInsights/);
+  assert.match(worker, /budgetStatus/);
+  assert.match(worker, /savingsGoal/);
 });
 
-test("income drafts are blocked outside the personal workspace", () => {
-  assert.match(chat, /kind!=="income"\|\|personalFinanceMode/);
-  assert.match(chat, /Only call prepare_transaction_draft for an explicitly requested business expense/);
-  assert.match(chat, /personalFinanceMode\s*\?\s*\["income","expense"\]/);
+test("Grok can prepare personal income and expense drafts without saving them", () => {
+  assert.match(chat, /name:"prepare_transaction_draft"/);
+  assert.match(chat, /enum:\["income","expense"\]/);
+  assert.match(chat, /draft:\{kind,title,amount,date,category/);
+  assert.match(chat, /Nothing was saved/);
+  assert.match(chat, /XAI_PAID_OPT_IN/);
 });
