@@ -59,16 +59,21 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
     }))
     .filter(item => item.amount > 0)
     .sort((a, b) => b.date.localeCompare(a.date));
-  const totals = cleanItems.reduce((result, item) => {
-    if (item.kind === "income") result.income += item.amount;
-    if (item.kind === "expense") result.expense += item.amount;
-    if (item.kind === "transfer") result.transfers += 1;
+  const emptyTotals = () => ({ income: 0, expense: 0, transfers: 0, monthIncome: 0, monthExpense: 0, transactionCount: 0 });
+  const totalsByCurrency: Record<string, ReturnType<typeof emptyTotals>> = {};
+  for (const item of cleanItems) {
+    const currency = item.currency || input.currency || "UNKNOWN";
+    const bucket = totalsByCurrency[currency] || (totalsByCurrency[currency] = emptyTotals());
+    bucket.transactionCount += 1;
+    if (item.kind === "income") bucket.income += item.amount;
+    if (item.kind === "expense") bucket.expense += item.amount;
+    if (item.kind === "transfer") bucket.transfers += 1;
     if (inCurrentPeriod(item.date)) {
-      if (item.kind === "income") result.monthIncome += item.amount;
-      if (item.kind === "expense") result.monthExpense += item.amount;
+      if (item.kind === "income") bucket.monthIncome += item.amount;
+      if (item.kind === "expense") bucket.monthExpense += item.amount;
     }
-    return result;
-  }, { income: 0, expense: 0, transfers: 0, monthIncome: 0, monthExpense: 0 });
+  }
+  const totals = totalsByCurrency[input.currency] || emptyTotals();
   const accounts = (Array.isArray(input.accounts) ? input.accounts : [])
     .filter(item => item && typeof item.name === "string" && item.name.trim())
     .slice(0, 30)
@@ -81,11 +86,31 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
       ...(Number.isFinite(Number(item.openingBalance)) ? { openingBalance: Number(item.openingBalance) } : {})
     }));
   const byCategory = new Map<string, number>();
+  const allTimeCategoryTotals = new Map<string, number>();
+  const monthlyBuckets = new Map<string, { month: string; currency: string; income: number; expense: number; transfers: number; count: number }>();
   for (const item of cleanItems) {
-    if (item.kind === "expense" && inCurrentPeriod(item.date)) {
-      byCategory.set(item.category || "سایر", (byCategory.get(item.category || "سایر") || 0) + item.amount);
+    const currency = item.currency || input.currency || "UNKNOWN";
+    const categoryKey = currency + "::" + (item.category || "Other");
+    if (item.kind === "expense") {
+      allTimeCategoryTotals.set(categoryKey, (allTimeCategoryTotals.get(categoryKey) || 0) + item.amount);
+      if (inCurrentPeriod(item.date) && currency === input.currency) {
+        byCategory.set(item.category || "Other", (byCategory.get(item.category || "Other") || 0) + item.amount);
+      }
     }
+    const month = item.date.slice(0, 7);
+    const monthKey = currency + "::" + month;
+    const bucket = monthlyBuckets.get(monthKey) || { month, currency, income: 0, expense: 0, transfers: 0, count: 0 };
+    bucket.count += 1;
+    if (item.kind === "income") bucket.income += item.amount;
+    if (item.kind === "expense") bucket.expense += item.amount;
+    if (item.kind === "transfer") bucket.transfers += 1;
+    monthlyBuckets.set(monthKey, bucket);
   }
+  const historicalMonthlySummary = Array.from(monthlyBuckets.values()).sort((a, b) => a.month.localeCompare(b.month) || a.currency.localeCompare(b.currency));
+  const historicalCategorySummary = Array.from(allTimeCategoryTotals, ([key, amount]) => {
+    const separator = key.indexOf("::");
+    return { currency: key.slice(0, separator), category: key.slice(separator + 2), expense: amount };
+  }).sort((a, b) => b.expense - a.expense);
   const monthlyBudget = amountOf(input.monthlyBudget);
   const categoryBudgets = Object.entries(input.categoryBudgets || {})
     .slice(0, 40)
@@ -107,7 +132,7 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
     remaining: Math.max(0, savingsTarget - savedForGoal),
     progressPercent: Math.min(100, Math.round(savedForGoal / savingsTarget * 1000) / 10)
   } : null;
-  const maxTransactions = Math.max(1, Math.min(80, Math.floor(input.maxTransactions || 60)));
+  const maxTransactions = Math.max(1, Math.min(80, Math.floor(input.maxTransactions || 80)));
   const payload = {
     scope: "PERSONAL FINANCE ONLY. Use only this user's personal accounts and records. Data may be incomplete and is not a verified full ledger.",
     accountType: input.accountType,
@@ -128,6 +153,7 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
       dateFormat: String(input.dateFormat || "YYYY-MM-DD").slice(0, 24)
     },
     totals: {
+      currency: input.currency,
       recordedIncome: totals.income,
       recordedExpenses: totals.expense,
       recordedNet: totals.income - totals.expense,
@@ -135,8 +161,11 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
       currentMonthExpenses: totals.monthExpense,
       currentMonthNet: totals.monthIncome - totals.monthExpense,
       recordedTransfers: totals.transfers,
-      transactionCount: cleanItems.length
+      transactionCount: totals.transactionCount
     },
+    totalsByCurrency,
+    historicalMonthlySummary,
+    historicalCategorySummary,
     accounts,
     accountBalanceSemantics: "Only each account's balance is a tracked account balance: opening balance plus linked income, expenses and transfers. recordedNet is income minus expenses and is not a bank balance. Unassigned legacy transactions are excluded from tracked account totals.",
     totalTrackedAccountBalances: accounts.filter(item => item.type !== "unassigned").reduce<Record<string, number>>((totals, item) => { const currency = item.currency || input.currency; totals[currency] = (totals[currency] || 0) + item.balance; return totals; }, {}),
@@ -154,5 +183,22 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
     includedRecentTransactionCount: Math.min(cleanItems.length, maxTransactions),
     omittedTransactionCount: Math.max(0, cleanItems.length - maxTransactions)
   };
-  return JSON.stringify(payload).slice(0, 12000);
+  // Keep the context valid JSON while shrinking detail arrays, never cut JSON mid-token.
+  let serialized = JSON.stringify(payload);
+  while (serialized.length > 22000) {
+    if (payload.recentTransactions.length > 12) {
+      payload.recentTransactions = payload.recentTransactions.slice(0, Math.max(12, Math.floor(payload.recentTransactions.length / 2)));
+      payload.includedRecentTransactionCount = payload.recentTransactions.length;
+      payload.omittedTransactionCount = Math.max(0, cleanItems.length - payload.includedRecentTransactionCount);
+      payload.dataAvailability.omittedRecentTransactionCount = payload.omittedTransactionCount;
+    } else if (payload.historicalMonthlySummary.length > 12) {
+      payload.historicalMonthlySummary = payload.historicalMonthlySummary.slice(-Math.max(12, Math.floor(payload.historicalMonthlySummary.length / 2)));
+    } else if (payload.historicalCategorySummary.length > 10) {
+      payload.historicalCategorySummary = payload.historicalCategorySummary.slice(0, Math.max(10, Math.floor(payload.historicalCategorySummary.length / 2)));
+    } else {
+      break;
+    }
+    serialized = JSON.stringify(payload);
+  }
+  return serialized;
 }
