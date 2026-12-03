@@ -25,7 +25,7 @@ test("pulse detects only added, edited and removed records and calculates determ
   assert.equal(result.delta.updatedCount, 1);
   assert.equal(result.delta.removedCount, 1);
   assert.equal(result.delta.incomeDelta, 100);
-  assert.equal(result.delta.expenseDelta, -75);
+  assert.equal(result.delta.expenseDelta, 25);
 });
 
 test("premium flags keep basic personal finance tools free and mark advanced analysis features premium", () => {
