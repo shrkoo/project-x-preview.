@@ -196,7 +196,7 @@ function sanitizePersonalFinanceContext(value) {
   const previousSource = periodSource.previousComparable && typeof periodSource.previousComparable === "object" ? periodSource.previousComparable : rawPrevious;
   const accountRows = (Array.isArray(source.accounts) ? source.accounts : []).slice(0, 30)
     .filter(item => item && typeof item === "object")
-    .map(item => ({ id: cleanText(item.id, 128), name: cleanText(item.name, 48), balance: number(item.balance), type: cleanText(item.type, 24), currency: cleanText(item.currency, 12), openingBalance: optionalNumber(item.openingBalance), openingDate: date(item.openingDate) }))
+    .map(item => ({ id: cleanText(item.id, 128), name: cleanText(item.name, 48), balance: number(item.balance), type: cleanText(item.type, 24), currency: cleanText(item.currency, 12), openingBalance: optionalNumber(item.openingBalance), openingDate: date(item.openingDate), bankName: cleanText(item.bankName, 48), last4: cleanText(item.last4, 4) }))
     .filter(item => item.name);
   const personalInsights = {
     dataCoverage: { validTransactions: count(rawInsights.dataCoverage?.validTransactions), periodTransactions: count(rawInsights.dataCoverage?.periodTransactions), accountCount: count(rawInsights.dataCoverage?.accountCount), asOfDate: date(rawInsights.dataCoverage?.asOfDate) },
@@ -497,7 +497,8 @@ export default {
       const currency=String(item.currency||"").trim().toUpperCase(),openingBalance=Number(item.openingBalance),openingDate=String(item.openingDate||"");
       if(!id||id.length>80||accountIds.has(id)||!name||!["bank","cash","card","credit","savings","wallet","other","unassigned"].includes(type)||!new RegExp("^[A-Z]{3}$").test(currency)||!Number.isFinite(openingBalance)||!isoDate(openingDate)) return fail("اطلاعات یکی از حساب‌ها معتبر نیست.");
       accountIds.add(id);
-      const clean={id,name,type,currency,openingBalance,openingDate,createdAt:typeof item.createdAt==="string"?item.createdAt:new Date().toISOString()};
+      const bankName=String(item.bankName||"").trim().slice(0,48),last4=String(item.last4||"").replace(/[^0-9]/g,"").slice(-4);
+      const clean={id,name,type,currency,openingBalance,openingDate,createdAt:typeof item.createdAt==="string"?item.createdAt:new Date().toISOString(),...(bankName?{bankName}:{}),...(last4?{last4}:{})};
       accountMap.set(id,clean);cleanAccounts.push(clean);
     }
     const txIds=new Set(),cleanTransactions=[];
