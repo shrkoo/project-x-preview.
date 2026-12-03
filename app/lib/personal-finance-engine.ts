@@ -94,31 +94,41 @@ export function calculatePersonalLedger(input: Pick<PersonalFinanceInput,"accoun
   const transactions = Array.isArray(input.transactions) ? input.transactions : [];
   const transfers = Array.isArray(input.transfers) ? input.transfers : [];
   const balances: Record<string, number> = {};
+  const accountsById = new Map(accounts.map(account => [account.id, account]));
   for (const account of accounts) {
     const opening = Number(account.openingBalance);
     balances[account.id] = Number.isFinite(opening) ? opening : 0;
   }
   for (const tx of transactions) {
     const value = amount(tx.amount);
-    if (!value || !tx.accountId || !Object.prototype.hasOwnProperty.call(balances, tx.accountId)) continue;
-    if (tx.currency && tx.currency !== accounts.find(a=>a.id===tx.accountId)?.currency) continue;
-    const account = accounts.find(a=>a.id===tx.accountId);
-    if (account?.openingDate && validDate(account.openingDate) && validDate(tx.date) && tx.date < account.openingDate) continue;
+    const account = tx.accountId ? accountsById.get(tx.accountId) : undefined;
+    if (!value || !account || !validDate(tx.date)) continue;
+    if (tx.currency !== account.currency) continue;
+    if (account.openingDate && validDate(account.openingDate) && tx.date < account.openingDate) continue;
     if (tx.type === "income") balances[tx.accountId] += value;
     if (tx.type === "expense") balances[tx.accountId] -= value;
   }
   for (const transfer of transfers) {
     const value = amount(transfer.amount);
-    if (!value || transfer.currency !== input.currency) continue;
-    if (!Object.prototype.hasOwnProperty.call(balances,transfer.fromAccountId) || !Object.prototype.hasOwnProperty.call(balances,transfer.toAccountId) || transfer.fromAccountId===transfer.toAccountId) continue;
-    balances[transfer.fromAccountId] -= value;
-    balances[transfer.toAccountId] += value;
+    const from = accountsById.get(transfer.fromAccountId);
+    const to = accountsById.get(transfer.toAccountId);
+    if (!value || !from || !to || from.id === to.id || from.currency !== to.currency) continue;
+    if (transfer.currency !== from.currency || !validDate(transfer.date)) continue;
+    if ((from.openingDate && validDate(from.openingDate) && transfer.date < from.openingDate)
+      || (to.openingDate && validDate(to.openingDate) && transfer.date < to.openingDate)) continue;
+    balances[from.id] -= value;
+    balances[to.id] += value;
   }
   const byAccount = accounts.map(account=>({
     ...account,
     balance: Math.round((balances[account.id] || 0)*100)/100
   }));
-  const currentTransactions = transactions.filter(tx=>tx.currency===input.currency && validDate(tx.date) && amount(tx.amount));
+  const currentTransactions = transactions.filter(tx => {
+    const account = tx.accountId ? accountsById.get(tx.accountId) : undefined;
+    return !!account && account.currency === input.currency && tx.currency === account.currency
+      && validDate(tx.date) && amount(tx.amount)
+      && (!account.openingDate || !validDate(account.openingDate) || tx.date >= account.openingDate);
+  });
   const income = currentTransactions.filter(tx=>tx.type==="income").reduce((sum,tx)=>sum+amount(tx.amount),0);
   const expenses = currentTransactions.filter(tx=>tx.type==="expense").reduce((sum,tx)=>sum+amount(tx.amount),0);
   return {
@@ -277,6 +287,14 @@ export function analyzePersonalFinance(input: PersonalFinanceInput) {
     progressPercent:Math.min(100,Math.round(amount(input.savingsGoal.saved)/amount(input.savingsGoal.target)*1000)/10),
     estimatedMonths:savingsCapacity>0?Math.ceil(Math.max(0,amount(input.savingsGoal.target)-amount(input.savingsGoal.saved))/savingsCapacity):null
   }:null;
+  const todayExpenses = items.filter(tx => tx.type === "expense" && tx.date === input.asOfDate).reduce((sum, tx) => sum + amount(tx.amount), 0);
+  const yesterdayDate = addDays(input.asOfDate, -1);
+  const yesterdayExpenses = items.filter(tx => tx.type === "expense" && tx.date === yesterdayDate).reduce((sum, tx) => sum + amount(tx.amount), 0);
+  const lastSevenDays = Array.from({ length: 7 }, (_, index) => {
+    const date = addDays(input.asOfDate, index - 6);
+    const total = items.filter(tx => tx.type === "expense" && tx.date === date).reduce((sum, tx) => sum + amount(tx.amount), 0);
+    return { date, expenses: total };
+  });
   const lowThreshold = amount(input.lowBalanceThreshold);
   const lowBalanceAccounts = ledger.accounts.filter(account=>account.currency===input.currency&&account.type!=="unassigned"&&(account.balance<0||(lowThreshold>0&&account.balance<lowThreshold)));
   const upcomingWarnings = upcoming.filter(item=>item.currency===input.currency||!item.currency).flatMap(item=>{
@@ -286,11 +304,29 @@ export function analyzePersonalFinance(input: PersonalFinanceInput) {
   return {
     ledger,
     currentMonth:{income:currentIncome,expenses:currentExpenses,net:currentIncome-currentExpenses,transactionCount:inPeriod.length},
+    dailyPulse:{todayExpenses,yesterdayExpenses,changePercent:yesterdayExpenses>0?Math.round((todayExpenses-yesterdayExpenses)/yesterdayExpenses*1000)/10:null,lastSevenDays},
     previousComparable:{start:previousMonthStart,end:previousComparableEnd,expenses:previousExpenseTotal,changePercent:previousExpenseTotal>0?Math.round((currentExpenses-previousExpenseTotal)/previousExpenseTotal*1000)/10:null},
     topCategories,
     unusualExpenses,
     possibleDuplicates,
     subscriptions,
+    recurringIncomeCandidates: (() => {
+      const groups = new Map<string, PersonalTransactionRecord[]>();
+      for (const tx of items.filter(item => item.type === "income")) {
+        const key = [normalizeText(tx.desc), tx.category, tx.accountId].join("|");
+        const group = groups.get(key) || [];
+        group.push(tx);
+        groups.set(key, group);
+      }
+      return [...groups.values()].flatMap(group => {
+        if (group.length < 3) return [];
+        const ordered = [...group].sort((a,b) => a.date.localeCompare(b.date));
+        const intervals = ordered.slice(1).map((item,index) => dayDiff(ordered[index].date,item.date));
+        const typical = median(intervals);
+        if (typical < 6 || typical > 40) return [];
+        return [{ description: ordered[0].desc || ordered[0].category, category: ordered[0].category, accountId: ordered[0].accountId, occurrences: ordered.length, typicalIntervalDays: Math.round(typical), typicalAmount: median(ordered.map(item => amount(item.amount))) }];
+      }).slice(0,8);
+    })(),
     upcomingCommitments:upcoming,
     upcomingCommitmentsTotal:upcomingTotal,
     projectedMonthExpense:projectedExpense,
@@ -310,6 +346,7 @@ export function buildAnonymousModelContext(input: {
   currency: string;
   asOfDate: string;
   analysis: ReturnType<typeof analyzePersonalFinance>;
+  transactions?: PersonalTransactionRecord[];
 }) {
   if (!input.consent) return null;
   return {
@@ -323,6 +360,9 @@ export function buildAnonymousModelContext(input: {
     estimatedRemainingExpense:input.analysis.estimatedRemainingExpense,
     savingsCapacity:input.analysis.savingsCapacity,
     unusualExpenseCount:input.analysis.unusualExpenses.length,
-    possibleDuplicateCount:input.analysis.possibleDuplicates.length
+    possibleDuplicateCount:input.analysis.possibleDuplicates.length,
+    transactions:(Array.isArray(input.transactions)?input.transactions:[]).filter(item => item && item.currency === input.currency && validDate(item.date) && item.date <= input.asOfDate && amount(item.amount)).slice(-120).map(item => ({
+      date:item.date,type:item.type,amount:amount(item.amount),category:String(item.category||"Other").slice(0,40)
+    }))
   };
 }
