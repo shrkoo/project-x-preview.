@@ -111,3 +111,17 @@ test("converts Persian calendar dates to Gregorian ISO ledger dates", () => {
   const parsed = parseBankSmsDetailed("بانک ملت واریز مبلغ ۱۰۰,۰۰۰ تاریخ ۱۴۰۵/۰۹/۱۲");
   assert.equal(parsed?.date, "2026-12-03");
 });
+
+test("month comparison follows the selected regional calendar period", () => {
+  const result = analyzePersonalFinance({
+    accounts:[{id:"a",name:"Bank",openingBalance:1000,createdAt:"2026-01-01",currency:"IRR"}],
+    transactions:[
+      {id:"old",accountId:"a",type:"expense",amount:100,category:"خوراک",date:"2026-11-10",source:"manual",currency:"IRR"},
+      {id:"new",accountId:"a",type:"expense",amount:300,category:"خوراک",date:"2026-12-02",source:"manual",currency:"IRR"}
+    ],
+    asOfDate:"2026-12-03",periodStart:"2026-11-22",periodEnd:"2026-12-21",currency:"IRR"
+  });
+  assert.equal(result.monthComparison.currentMonthExpenses,300);
+  assert.equal(result.monthComparison.previousMonthExpenses,100);
+  assert.equal(result.monthComparison.changePercent,200);
+});
