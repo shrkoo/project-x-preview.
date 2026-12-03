@@ -8,7 +8,8 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test:personal-finance": "node --experimental-strip-types --test app/lib/personal-finance.test.mjs app/lib/personal-finance-engine.test.mjs",
-    "test:assistant": "node --experimental-strip-types --test app/lib/assistant-context.test.mjs app/lib/assistant-offline.test.mjs app/lib/personal-finance.test.mjs app/lib/personal-finance-engine.test.mjs && node --test app/components/NovyraAssistantCenter.test.mjs"
+    "test:assistant": "node --experimental-strip-types --test app/lib/assistant-context.test.mjs app/lib/assistant-offline.test.mjs app/lib/personal-finance.test.mjs app/lib/personal-finance-engine.test.mjs && node --test app/components/NovyraAssistantCenter.test.mjs",
+    "prebuild": "npm run test:assistant"
   },
   "dependencies": {
     "next": "15.5.28",
