@@ -831,12 +831,15 @@ export default function NovyraAssistantCenter(props: Props) {
     let usage: number | null = null;
     try {
       const temporaryRequestMessages = next.slice(-12).map(message => ({ role: message.role, content: message.content }));
-      if (deepThinking && temporaryPersonalized && temporaryRequestMessages.length) temporaryRequestMessages[temporaryRequestMessages.length - 1].content += "\n\nلطفاً مراحل محاسبه را روشن بنویس، تعداد تراکنش‌های استفاده‌شده را ذکر کن و جمع‌ها را دوباره از روی داده‌ها بررسی کن.";
+      if (deepThinking && temporaryRequestMessages.length) temporaryRequestMessages[temporaryRequestMessages.length - 1].content += temporaryPersonalized
+        ? "\n\nلطفاً مراحل محاسبه را روشن بنویس، تعداد تراکنش‌های استفاده‌شده را ذکر کن و جمع‌ها را دوباره از روی داده‌ها بررسی کن."
+        : "\n\nپاسخ را با مراحل روشن و بازبینی مستقل ارائه کن؛ اگر داده‌ای در دسترس نیست، صریح بگو.";
       const result = await financeRequest<{ reply?: string; usageCount?: number }>("/ai/chat", {
         method: "POST",
         body: JSON.stringify({
           messages: temporaryRequestMessages,
-          ...(temporaryPersonalized ? { financialContext: getFinancialContext(), assistantStyle: deepThinking ? "detailed" : assistantStyle } : {}),
+          ...(temporaryPersonalized ? { financialContext: getFinancialContext() } : {}),
+          assistantStyle: deepThinking ? "detailed" : assistantStyle,
           ...(sendAttachments.length ? { attachments: sendAttachments.map(({ name, mime, dataUrl, text }) => ({ name, mime, dataUrl, text })) } : {}),
           temporary: true
         }),
