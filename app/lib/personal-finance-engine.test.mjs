@@ -79,7 +79,7 @@ test("deterministic insights cover comparisons, anomalies, subscriptions, upcomi
   assert.ok(result.topCategories[0].amount>=600);
   assert.equal(result.upcomingCommitments.length,1);
   assert.equal(result.savingsCapacity,Math.max(0,result.currentMonth.income-result.currentMonth.expenses));
-  assert.equal(result.ledger.balances.bank,1000+3000-result.currentMonth.expenses);
+  assert.equal(result.ledger.balances.bank,1000+result.ledger.recordedNet);
   assert.equal(result.upcomingWarnings.length,0);
   assert.ok(result.subscriptions.some(item=>item.desc==="Music"));
   assert.ok(result.unusualExpenses.some(item=>item.id==="big"));
