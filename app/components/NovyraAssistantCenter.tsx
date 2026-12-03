@@ -772,9 +772,89 @@ export default function NovyraAssistantCenter(props: Props) {
     if (photoInputRef.current) photoInputRef.current.value = "";
   }
 
+  async function startMediaRecorderDictation() {
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      setError(en ? "Microphone recording is not supported in this browser." : "ضبط صدا در این مرورگر پشتیبانی نمی‌شود.");
+      return;
+    }
+    let stream: MediaStream | null = null;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      const mimeType = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"].find(type => MediaRecorder.isTypeSupported(type)) || "";
+      const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+      mediaStreamRef.current = stream;
+      mediaRecorderRef.current = recorder;
+      recordedChunksRef.current = [];
+      isRecordingRef.current = true;
+      setIsRecording(true);
+      setError("");
+      recorder.ondataavailable = event => { if (event.data?.size) recordedChunksRef.current.push(event.data); };
+      recorder.onerror = () => {
+        isRecordingRef.current = false;
+        setIsRecording(false);
+        stream?.getTracks().forEach(track => track.stop());
+        mediaStreamRef.current = null;
+        mediaRecorderRef.current = null;
+        setError(en ? "Audio recording failed. Try the microphone again." : "ضبط صدا ناموفق بود؛ دوباره میکروفون را امتحان کن.");
+      };
+      recorder.onstop = () => {
+        stream?.getTracks().forEach(track => track.stop());
+        if (mediaStreamRef.current === stream) mediaStreamRef.current = null;
+        if (mediaRecorderRef.current === recorder) mediaRecorderRef.current = null;
+        isRecordingRef.current = false;
+        setIsRecording(false);
+        const blob = new Blob(recordedChunksRef.current, { type: recorder.mimeType || "audio/webm" });
+        recordedChunksRef.current = [];
+        if (!blob.size) {
+          setError(en ? "No speech was recorded." : "صدایی ضبط نشد.");
+          return;
+        }
+        const reader = new FileReader();
+        reader.onerror = () => setError(en ? "The recorded audio could not be read." : "خواندن صدای ضبط‌شده ممکن نشد.");
+        reader.onload = async () => {
+          if (typeof reader.result !== "string") {
+            setError(en ? "The recorded audio could not be read." : "خواندن صدای ضبط‌شده ممکن نشد.");
+            return;
+          }
+          try {
+            const result = await financeRequest<{ text?: string }>("/ai/stt", {
+              method: "POST",
+              body: JSON.stringify({ dataUrl: reader.result, mime: blob.type.split(";")[0] || "audio/webm", language: props.language })
+            });
+            const transcript = String(result.text || "").trim();
+            if (!transcript) throw new Error("empty_transcript");
+            voiceTranscriptRef.current = transcript;
+            setDraft(toLatinDigits(transcript));
+            if (voiceTurnRef.current) {
+              voiceTranscriptRef.current = "";
+              void sendMessage(transcript);
+            }
+          } catch {
+            setError(en ? "Speech recognition failed. Check your connection and try again." : "تبدیل گفتار ناموفق بود؛ اتصال را بررسی و دوباره تلاش کن.");
+          }
+        };
+        reader.readAsDataURL(blob);
+      };
+      recorder.start(250);
+    } catch {
+      stream?.getTracks().forEach(track => track.stop());
+      mediaStreamRef.current = null;
+      mediaRecorderRef.current = null;
+      isRecordingRef.current = false;
+      setIsRecording(false);
+      setError(en ? "Allow microphone access and try again." : "اجازه میکروفون را فعال کن و دوباره تلاش کن.");
+    }
+  }
+
   function stopDictation() {
     // Keep this recognition session valid until onend so Chrome can deliver its final result.
     isRecordingRef.current = false;
+    const recorder = mediaRecorderRef.current;
+    if (recorder && recorder.state !== "inactive") {
+      try { recorder.stop(); } catch { setError(en ? "Could not stop the recording." : "توقف ضبط صدا ناموفق بود."); }
+      setIsRecording(false);
+      return;
+    }
     const recognition = recognitionRef.current;
     try { recognition?.stop(); } catch {
       recognitionSessionRef.current += 1;
@@ -794,7 +874,7 @@ export default function NovyraAssistantCenter(props: Props) {
     };
     const Recognition = speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition;
     if (!Recognition) {
-      setError("تشخیص گفتار در این مرورگر پشتیبانی نمی‌شود.");
+      void startMediaRecorderDictation();
       return;
     }
     try {
@@ -843,13 +923,18 @@ export default function NovyraAssistantCenter(props: Props) {
         recognitionSessionRef.current += 1;
         recognitionRef.current = null;
         setIsRecording(false);
+        if (code === "network" || code === "service-not-allowed") {
+          setError("");
+          void startMediaRecorderDictation();
+          return;
+        }
         const messages: Record<string, string> = {
-          "audio-capture": "میکروفون پیدا نشد یا در دسترس نیست.",
-          "not-allowed": "اجازه استفاده از میکروفون داده نشده است.",
-          "service-not-allowed": "دسترسی سرویس تشخیص گفتار مجاز نیست.",
-          network: "اتصال سرویس تشخیص گفتار برقرار نشد."
+          "audio-capture": en ? "Microphone is unavailable." : "میکروفون پیدا نشد یا در دسترس نیست.",
+          "not-allowed": en ? "Microphone permission was denied." : "اجازه استفاده از میکروفون داده نشده است.",
+          "service-not-allowed": en ? "Speech recognition is unavailable." : "دسترسی سرویس تشخیص گفتار مجاز نیست.",
+          network: en ? "Speech recognition network connection failed." : "اتصال سرویس تشخیص گفتار برقرار نشد."
         };
-        setError(messages[code] || "تشخیص گفتار با مشکل روبه‌رو شد.");
+        setError(messages[code] || (en ? "Speech recognition failed." : "تشخیص گفتار با مشکل روبه‌رو شد."));
       };
       recognition.onend = () => {
         if (recognitionSessionRef.current !== session) return;
@@ -956,6 +1041,39 @@ export default function NovyraAssistantCenter(props: Props) {
     return chunks.filter(Boolean);
   }
 
+  async function playServerSpeech(text: string, messageId: string) {
+    try {
+      const result = await financeRequest<{ audio?: string; contentType?: string }>("/ai/tts", {
+        method: "POST",
+        body: JSON.stringify({ text, language: props.language })
+      });
+      if (!result.audio) throw new Error("speech_audio_missing");
+      const binary = atob(result.audio);
+      const bytes = new Uint8Array(binary.length);
+      for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+      const url = URL.createObjectURL(new Blob([bytes], { type: result.contentType || "audio/mpeg" }));
+      const audio = new Audio(url);
+      audioPlaybackRef.current = audio;
+      setSpeakingMessageId(messageId);
+      audio.onended = () => {
+        URL.revokeObjectURL(url);
+        if (audioPlaybackRef.current === audio) audioPlaybackRef.current = null;
+        setSpeakingMessageId(current => current === messageId ? null : current);
+        if (voiceTurnRef.current) window.setTimeout(() => { if (voiceTurnRef.current) startDictation(); }, 300);
+      };
+      audio.onerror = () => {
+        URL.revokeObjectURL(url);
+        if (audioPlaybackRef.current === audio) audioPlaybackRef.current = null;
+        setSpeakingMessageId(null);
+        setError(en ? "Audio playback failed on this device." : "پخش صدای پاسخ ناموفق بود.");
+      };
+      await audio.play();
+    } catch {
+      setSpeakingMessageId(null);
+      setError(en ? "No compatible speech service is available." : "سرویس صدای سازگار در دسترس نیست.");
+    }
+  }
+
   function speakText(value: string, messageId = "voice-turn") {
     const text = stripAssistantEmoji(toLatinDigits(value.trim())).slice(0, 12000);
     if (!text) return;
@@ -963,7 +1081,7 @@ export default function NovyraAssistantCenter(props: Props) {
     stopSpeaking();
     const speech = typeof window !== "undefined" && "speechSynthesis" in window ? window.speechSynthesis : null;
     if (!speech || typeof SpeechSynthesisUtterance === "undefined") {
-      setError("پخش صوتی در این مرورگر پشتیبانی نمی‌شود.");
+      void playServerSpeech(text, messageId);
       return;
     }
     const session = speechSessionRef.current + 1;
@@ -1085,7 +1203,7 @@ export default function NovyraAssistantCenter(props: Props) {
 
   useEffect(() => {
     const speechWindow = window as Window & { SpeechRecognition?: new () => any; webkitSpeechRecognition?: new () => any };
-    setMicrophoneAvailable(Boolean(speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition));
+    setMicrophoneAvailable(Boolean(speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition || (navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== "undefined")));
   }, []);
 
   function endVoiceMode() {
@@ -1305,7 +1423,7 @@ export default function NovyraAssistantCenter(props: Props) {
          </>
       )}
 
-      {voiceMode && <div className="nva-voice-fullscreen" role="dialog" aria-modal="true" aria-label={en ? "Voice conversation" : "گفتگوی صوتی"}><button type="button" className="nva-voice-end" onClick={endVoiceMode}><X size={20}/>{en ? "End" : "پایان"}</button><div className="nva-voice-orb"><Sparkles size={48}/></div><h2>{sending ? (en ? "Thinking" : "فکر می‌کنم") : speakingMessageId ? (en ? "Speaking" : "صحبت می‌کنم") : (en ? "Listening" : "گوش می‌دهم")}</h2><p>{en ? "HomaAi voice conversation" : "گفتگوی صوتی HomaAi"}</p></div>}
+      {voiceMode && <div className="nva-voice-fullscreen" role="dialog" aria-modal="true" aria-label={en ? "Voice conversation" : "گفتگوی صوتی"}><button type="button" className="nva-voice-end" onClick={endVoiceMode}><X size={20}/>{en ? "End" : "پایان"}</button><div className="nva-voice-orb"><Sparkles size={48}/></div><h2>{sending ? (en ? "Thinking" : "فکر می‌کنم") : speakingMessageId ? (en ? "Speaking" : "صحبت می‌کنم") : (en ? "Listening" : "گوش می‌دهم")}</h2><p>{en ? "Speak, then tap Send voice if needed." : "صحبت کن و در صورت نیاز دکمه ارسال گفتار را بزن."}</p>{isRecording && <button type="button" className="nva-voice-end" style={{ position: "relative", marginTop: 16 }} onClick={stopDictation}>{en ? "Send voice" : "ارسال گفتار"}</button>}</div>}
       {temporaryIntroOpen && <div className="nva-temporary-settings-backdrop" role="presentation"><section className="nva-temporary-settings nva-temporary-intro" role="dialog" aria-modal="true"><button type="button" onClick={() => setTemporaryIntroOpen(false)} aria-label="Close"><X size={18}/></button><span className="nva-temporary-intro-icon"><MessageCircleDashed size={30}/></span><h2>{en ? "Temporary chat" : "چت موقت"}</h2><p>{en ? "This chat will not appear in history and will be cleared when you leave." : "این گفتگو در تاریخچه ذخیره نمی‌شود و با خروج از آن پاک خواهد شد."}</p><button type="button" className="nva-temporary-done" onClick={() => { try { localStorage.setItem("homai-temporary-intro-seen", "1"); } catch {} setTemporaryIntroOpen(false); }}>{en ? "Continue" : "ادامه"}</button></section></div>}
       {proSheetOpen && <div className="nva-temporary-settings-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setProSheetOpen(false); }}><section className="nva-temporary-settings nva-pro-sheet" role="dialog" aria-modal="true"><button type="button" onClick={() => setProSheetOpen(false)} aria-label="Close"><X size={18}/></button><span className="nva-temporary-intro-icon"><Sparkles size={30}/></span><h2>HomaAi Pro</h2><p>{en ? "Advanced financial insights and more detailed assistant responses." : "بینش‌های پیشرفته مالی و پاسخ‌های دقیق‌تر دستیار."}</p><button type="button" className="nva-temporary-done" onClick={() => { setProSheetOpen(false); window.alert(en ? "Pro notifications are not available yet." : "سامانه ثبت درخواست اطلاع‌رسانی هنوز فعال نشده است."); }}>{en ? "Notify me" : "اطلاع بده"}</button><small>{en ? "Payments are not available yet." : "پرداخت هنوز فعال نیست."}</small></section></div>}
       {temporarySettingsOpen && <div className="nva-temporary-settings-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setTemporarySettingsOpen(false); }}><section className="nva-temporary-settings" role="dialog" aria-modal="true" aria-label={en ? "Temporary chat settings" : "تنظیمات چت موقت"}><div className="nva-temporary-settings-handle"/><h2>{en ? "Temporary chat settings" : "تنظیمات چت موقت"}</h2><label className="nva-temporary-choice"><input type="radio" name="temporary-personalization" checked={temporaryPersonalized} onChange={() => setTemporaryPersonalized(true)}/><span><b>{en ? "Personalized" : "شخصی‌سازی‌شده"}</b><small>{en ? "Homa can use your financial information, preferences and memory." : "هما می‌تواند از اطلاعات مالی شما، ترجیحات و حافظه استفاده کند."}</small></span></label><label className="nva-temporary-choice"><input type="radio" name="temporary-personalization" checked={!temporaryPersonalized} onChange={() => setTemporaryPersonalized(false)}/><span><b>{en ? "Without personalization" : "بدون شخصی‌سازی"}</b><small>{en ? "Homa ignores your memory and account information and gives general answers only." : "هما حافظه و اطلاعات حساب شما را نادیده می‌گیرد و فقط پاسخ عمومی می‌دهد."}</small></span></label><button type="button" className="nva-temporary-done" onClick={() => setTemporarySettingsOpen(false)}>{en ? "Done" : "انجام شد"}</button></section></div>}
