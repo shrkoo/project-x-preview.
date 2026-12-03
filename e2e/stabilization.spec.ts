@@ -487,7 +487,7 @@ for (const viewport of [{ width: 360, height: 760 }, { width: 390, height: 844 }
       await expect(page.locator(".nv-p-transactions")).toBeVisible();
       const transactionsWidth=await page.evaluate(()=>document.documentElement.scrollWidth);
       expect(transactionsWidth).toBeLessThanOrEqual(viewport.width+1);
-      const settingsButton=page.getByRole("button",{name:"تنظیمات"});
+      const settingsButton=page.getByRole("button",{name:"تنظیمات",exact:true});
       await settingsButton.click({force:true});
       await expect(settingsButton).toHaveAttribute("aria-current","page");
       await expect(page.locator(".nvsh-root")).toBeVisible();
