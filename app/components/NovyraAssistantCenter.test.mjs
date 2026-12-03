@@ -191,11 +191,12 @@ test("personal financial data stays local until explicit consent and is anonymiz
   assert.match(component, /inputSource/);
 });
 
-test("continuous voice capture submits final recognition results and keeps manual mute across replies", () => {
+test("dictation stays active across pauses and stops only on explicit microphone action", () => {
   assert.match(component, /event\.results\[index\]\.isFinal/);
-  assert.match(component, /voiceMicMutedRef/);
-  assert.match(component, /voiceTurnRef\.current && !voiceMicMutedRef\.current/);
-  assert.match(component, /}, 4000\);/);
+  assert.match(component, /recognition\.continuous = true/);
+  assert.match(component, /recognition\.onend/);
+  assert.doesNotMatch(component, /voiceSilenceTimerRef\.current = window\.setTimeout/);
+  assert.doesNotMatch(component, /if \(spoken\) void sendMessage\(spoken\)/);
 });
 
 
