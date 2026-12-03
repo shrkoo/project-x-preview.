@@ -5,7 +5,7 @@ import {
   ArrowLeft, ArrowRight, BookOpen, CalendarClock, ChartNoAxesCombined, ClipboardList, Copy, Check, FileText,
   History, MessageCircle, MessageCircleDashed, Plus, ReceiptText, Search, Send, ShieldCheck, Sparkles, Camera, Image as ImageIcon, ThumbsUp, ThumbsDown, Share2,
   TrendingDown, Wallet, X, Pencil, Trash2, Paperclip, Mic,
-  Settings, FolderPlus, Folder, SlidersHorizontal, Download, Radio, Gauge, Square, Home
+  Menu, Settings, FolderPlus, Folder, SlidersHorizontal, Download, Radio, Gauge, Square, Home
 } from "lucide-react";
 import { apiRequest } from "../lib/api";
 import { buildAssistantFinanceContext, type AssistantAccount, type AssistantTransaction } from "../lib/assistant-context";
