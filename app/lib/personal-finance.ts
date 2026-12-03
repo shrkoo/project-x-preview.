@@ -1,0 +1,190 @@
+export type PersonalAccount = {
+  id: string;
+  name: string;
+  bankName: string;
+  openingBalance: number;
+  createdAt: string;
+  cardLast4?: string;
+};
+
+export type PersonalTransaction = {
+  id: string;
+  accountId: string;
+  type: "income" | "expense";
+  amount: number;
+  category: string;
+  date: string;
+  desc: string;
+  source: "manual" | "sms" | "voice" | "photo";
+  fingerprint?: string;
+};
+
+export type ParsedBankSms = {
+  amount: number | null;
+  date: string | null;
+  bankName: string | null;
+  cardLast4: string | null;
+  type: "income" | "expense" | null;
+  fingerprint: string;
+  missing: string[];
+};
+
+export type PremiumFeature =
+  | "deep-analysis" | "forecast" | "personal-reports" | "advanced-voice"
+  | "anomaly-detection" | "savings-coach" | "receipt-ocr";
+
+export const PREMIUM_FEATURES: Record<PremiumFeature, boolean> = {
+  "deep-analysis": true,
+  forecast: true,
+  "personal-reports": true,
+  "advanced-voice": true,
+  "anomaly-detection": true,
+  "savings-coach": true,
+  "receipt-ocr": true
+};
+
+export function toLatinDigits(value: unknown): string {
+  return String(value ?? "").replace(/[۰-۹٠-٩]/g, digit => {
+    const persian = "۰۱۲۳۴۵۶۷۸۹".indexOf(digit);
+    return String(persian >= 0 ? persian : "٠١٢٣٤٥٦٧٨٩".indexOf(digit));
+  });
+}
+
+const normalizeAmount = (value: string) => {
+  const digits = toLatinDigits(value).replace(/[٬،,\s]/g, "").replace(/٫/g, ".");
+  const parsed = Number(digits);
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
+};
+
+const bankNames = [
+  ["ملی", "بانک ملی"], ["ملت", "بانک ملت"], ["صادرات", "بانک صادرات"],
+  ["تجارت", "بانک تجارت"], ["سامان", "بانک سامان"], ["پاسارگاد", "بانک پاسارگاد"],
+  ["کشاورزی", "بانک کشاورزی"], ["مسکن", "بانک مسکن"], ["رفاه", "بانک رفاه"],
+  ["شهر", "بانک شهر"], ["آینده", "بانک آینده"], ["پارسیان", "بانک پارسیان"],
+  ["اقتصاد نوین", "بانک اقتصاد نوین"], ["قرض الحسنه مهر", "بانک مهر ایران"],
+  ["melli", "بانک ملی"], ["mellat", "بانک ملت"], ["tejarat", "بانک تجارت"],
+  ["saderat", "بانک صادرات"], ["saman", "بانک سامان"], ["pasargad", "بانک پاسارگاد"]
+] as const;
+
+function normalizeDate(raw: string): string | null {
+  const value = toLatinDigits(raw).replace(/[.]/g, "/");
+  const match = value.match(/(\d{4})[/-](\d{1,2})[/-](\d{1,2})/);
+  if (!match) return null;
+  const year = Number(match[1]), month = Number(match[2]), day = Number(match[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  return [String(year).padStart(4, "0"), String(month).padStart(2, "0"), String(day).padStart(2, "0")].join("-");
+}
+
+export function parseBankSms(rawText: string): ParsedBankSms {
+  const text = toLatinDigits(rawText).replace(/[\u200c\u200f\u202a-\u202e]/g, " ");
+  const dateMatch = text.match(/\b\d{4}[/-]\d{1,2}[/-]\d{1,2}\b/);
+  const date = dateMatch ? normalizeDate(dateMatch[0]) : null;
+  const cardMatch = text.match(/(?:\*{2,}|x{2,}|کارت\s*(?:به\s*نام)?\s*)[\s-]*(\d{4})\b/i)
+    || text.match(/(?:^|\D)(\d{4})\s*[- ]?\d{4}\s*[- ]?\d{4}\s*[- ]?(\d{4})(?:\D|$)/);
+  const cardLast4 = cardMatch ? (cardMatch[2] || cardMatch[1]) : null;
+  const bankName = bankNames.find(([alias]) => new RegExp(alias.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i").test(text))?.[1] || null;
+  const type = /واریز|دریافت|افزایش موجودی|deposit|credited|credit/i.test(text)
+    ? "income"
+    : /برداشت|خرید|پرداخت|کسر|انتقال از|withdraw|debit|purchase/i.test(text)
+      ? "expense" : null;
+
+  const labeled = text.match(/(?:مبلغ(?:\s*تراکنش)?|برداشت|واریز|مبلغ\s*انتقال|amount)\s*[:：]?\s*([\d][\d,٬،.\s]{1,})/i);
+  let amount = labeled ? normalizeAmount(labeled[1]) : null;
+  if (!amount) {
+    const candidates = [...text.matchAll(/(?:^|\D)(\d[\d,٬،]{2,})(?:\s*(?:ریال|تومان|IRR| toman))?/g)]
+      .map(match => normalizeAmount(match[1]))
+      .filter((value): value is number => value !== null && value >= 100);
+    if (candidates.length) amount = Math.max(...candidates);
+  }
+  const fingerprint = [type || "unknown", amount || "", date || "", cardLast4 || "", bankName || ""].join("|");
+  const missing = [
+    ...(amount ? [] : ["amount"]),
+    ...(date ? [] : ["date"]),
+    ...(type ? [] : ["type"]),
+    ...(bankName ? [] : ["bank"]),
+    ...(cardLast4 ? [] : ["card"])
+  ];
+  return { amount, date, bankName, cardLast4, type, fingerprint, missing };
+}
+
+export function guessAccount(accounts: PersonalAccount[], parsed: ParsedBankSms): PersonalAccount | null {
+  if (parsed.cardLast4) {
+    const byCard = accounts.find(account => account.cardLast4 === parsed.cardLast4);
+    if (byCard) return byCard;
+  }
+  if (parsed.bankName) {
+    const byBank = accounts.find(account => account.bankName.trim() && account.bankName.includes(parsed.bankName!.replace(/^بانک\s*/, "")));
+    if (byBank) return byBank;
+  }
+  return accounts.length === 1 ? accounts[0] : null;
+}
+
+export function calculateAccountBalance(account: PersonalAccount, transactions: PersonalTransaction[]): number {
+  return transactions.reduce((balance, item) => {
+    if (item.accountId !== account.id || !Number.isFinite(item.amount) || item.amount <= 0) return balance;
+    return balance + (item.type === "income" ? item.amount : -item.amount);
+  }, Number.isFinite(account.openingBalance) ? account.openingBalance : 0);
+}
+
+export function calculatePersonalTotals(transactions: PersonalTransaction[]) {
+  return transactions.reduce((totals, item) => {
+    if (!Number.isFinite(item.amount) || item.amount <= 0) return totals;
+    if (item.type === "income") totals.income += item.amount;
+    else totals.expense += item.amount;
+    return totals;
+  }, { income: 0, expense: 0 });
+}
+
+export function transactionFingerprint(item: Pick<PersonalTransaction, "accountId" | "type" | "amount" | "date" | "desc">): string {
+  return [item.accountId, item.type, Math.round(item.amount), item.date, item.desc.trim().toLowerCase().replace(/\s+/g, " ")].join("|");
+}
+
+export function isDuplicateTransaction(
+  candidate: PersonalTransaction,
+  existing: PersonalTransaction[]
+): boolean {
+  const fingerprint = candidate.fingerprint || transactionFingerprint(candidate);
+  return existing.some(item => (item.fingerprint || transactionFingerprint(item)) === fingerprint);
+}
+
+export function analyzePersonalFinance(accounts: PersonalAccount[], transactions: PersonalTransaction[], asOfDate: string) {
+  const todayExpenses = transactions.filter(item => item.type === "expense" && item.date === asOfDate);
+  const todayTotal = todayExpenses.reduce((sum, item) => sum + item.amount, 0);
+  const priorDays = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(asOfDate + "T12:00:00");
+    date.setDate(date.getDate() - index - 1);
+    const key = date.toISOString().slice(0, 10);
+    return transactions.filter(item => item.type === "expense" && item.date === key).reduce((sum, item) => sum + item.amount, 0);
+  });
+  const priorAverage = priorDays.length ? priorDays.reduce((sum, value) => sum + value, 0) / priorDays.length : 0;
+  const balances = accounts.map(account => ({ accountId: account.id, name: account.name, balance: calculateAccountBalance(account, transactions) }));
+  const categoryTotals = transactions.filter(item => item.type === "expense").reduce<Record<string, number>>((totals, item) => {
+    totals[item.category] = (totals[item.category] || 0) + item.amount;
+    return totals;
+  }, {});
+  const topCategory = Object.entries(categoryTotals).sort((a, b) => b[1] - a[1])[0] || null;
+  const unusual = todayTotal > 0 && priorAverage > 0 && todayTotal >= priorAverage * 2.5;
+  return { todayExpense: todayTotal, priorDailyAverage: Math.round(priorAverage), unusual, balances, topCategory };
+}
+
+export type SyncAdapter<T> = {
+  read(): T | null;
+  write(value: T): void;
+  export(value: T): string;
+  import(serialized: string): T;
+};
+
+export function createLocalSyncAdapter<T>(storage: Pick<Storage, "getItem" | "setItem">, key: string): SyncAdapter<T> {
+  return {
+    read() {
+      try { const raw = storage.getItem(key); return raw ? JSON.parse(raw) as T : null; } catch { return null; }
+    },
+    write(value) { storage.setItem(key, JSON.stringify(value)); },
+    export(value) { return JSON.stringify({ schema: "homa-personal-finance", version: 1, exportedAt: new Date().toISOString(), data: value }, null, 2); },
+    import(serialized) {
+      const parsed = JSON.parse(serialized);
+      if (!parsed || parsed.schema !== "homa-personal-finance" || parsed.version !== 1 || !parsed.data) throw new Error("invalid_backup");
+      return parsed.data as T;
+    }
+  };
+}
