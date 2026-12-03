@@ -66,12 +66,30 @@ const bankNames = [
   ["saderat", "بانک صادرات"], ["saman", "بانک سامان"], ["pasargad", "بانک پاسارگاد"]
 ] as const;
 
+function jalaliToGregorian(jy: number, jm: number, jd: number): string {
+  let year = jy + 1595;
+  let days = -355668 + 365 * year + Math.floor(year / 33) * 8 + Math.floor(((year % 33) + 3) / 4) + jd
+    + (jm < 7 ? (jm - 1) * 31 : (jm - 7) * 30 + 186);
+  let gy = 400 * Math.floor(days / 146097);
+  days %= 146097;
+  if (days > 36524) { gy += 100 * Math.floor(--days / 36524); days %= 36524; if (days >= 365) days++; }
+  gy += 4 * Math.floor(days / 1461);
+  days %= 1461;
+  if (days > 365) { gy += Math.floor((days - 1) / 365); days = (days - 1) % 365; }
+  let gd = days + 1;
+  const monthDays = [0, 31, ((gy % 4 === 0 && gy % 100 !== 0) || gy % 400 === 0) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  let gm = 1;
+  while (gm <= 12 && gd > monthDays[gm]) { gd -= monthDays[gm]; gm++; }
+  return [String(gy).padStart(4, "0"), String(gm).padStart(2, "0"), String(gd).padStart(2, "0")].join("-");
+}
+
 function normalizeDate(raw: string): string | null {
   const value = toLatinDigits(raw).replace(/[.]/g, "/");
   const match = value.match(/(\d{4})[/-](\d{1,2})[/-](\d{1,2})/);
   if (!match) return null;
   const year = Number(match[1]), month = Number(match[2]), day = Number(match[3]);
   if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  if (year >= 1200 && year < 1600) return jalaliToGregorian(year, month, day);
   return [String(year).padStart(4, "0"), String(month).padStart(2, "0"), String(day).padStart(2, "0")].join("-");
 }
 
@@ -287,4 +305,19 @@ export function buildPersonalFinanceInsights(
     })),
     duplicateTransactions
   };
+}
+
+export function suggestPersonalCategory(description: string): string {
+  const value = String(description || "").toLowerCase();
+  const rules: Array<[RegExp, string]> = [
+    [/حقوق|دستمزد|salary|payroll|واریز حقوق/, "حقوق"],
+    [/سوپر|خواربار|غذا|رستوران|کافه|grocery|food|restaurant|coffee/, "خوراک"],
+    [/تاکسی|اسنپ|تپسی|بنزین|سوخت|مترو|اتوبوس|transport|taxi|fuel/, "حمل‌ونقل"],
+    [/اجاره|مسکن|شارژ ساختمان|rent|housing/, "خانه"],
+    [/دارو|درمان|پزشک|بیمارستان|health|pharmacy|medical/, "سلامت"],
+    [/مدرسه|دانشگاه|شهریه|کتاب|education|tuition/, "آموزش"],
+    [/قبض|آب|برق|گاز|اینترنت|bill|utility/, "قبض"],
+    [/اشتراک|تمدید|subscription|membership|streaming/, "اشتراک"]
+  ];
+  return rules.find(([pattern]) => pattern.test(value))?.[1] || "عمومی";
 }
