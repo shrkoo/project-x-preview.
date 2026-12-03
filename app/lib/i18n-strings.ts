@@ -90,8 +90,8 @@ export type AssistantUiKey =
 
 const assistantUiStrings: Record<"fa" | "en" | "ar" | "tr", Record<AssistantUiKey, string>> = {
   fa: {
-    photoQuota: "تحلیل عکس: ۵ از ۵",
-    deepQuota: "تفکر عمیق‌تر: ۲ از ۲",
+    photoQuota: "تحلیل عکس: ۳ از ۵",
+    deepQuota: "تفکر عمیق‌تر: ۱ از ۲",
     upgradePlus: "ارتقا به Plus",
     reading: "در حال خواندن…",
     analyzing: "در حال تحلیل…",
@@ -108,8 +108,8 @@ const assistantUiStrings: Record<"fa" | "en" | "ar" | "tr", Record<AssistantUiKe
     file: "فایل"
   },
   en: {
-    photoQuota: "Image analysis: 5 of 5",
-    deepQuota: "Deeper thinking: 2 of 2",
+    photoQuota: "Image analysis: 3 of 5",
+    deepQuota: "Deeper thinking: 1 of 2",
     upgradePlus: "Upgrade to Plus",
     reading: "Reading…",
     analyzing: "Analyzing…",
@@ -126,8 +126,8 @@ const assistantUiStrings: Record<"fa" | "en" | "ar" | "tr", Record<AssistantUiKe
     file: "File"
   },
   ar: {
-    photoQuota: "تحليل الصور: ٥ من ٥",
-    deepQuota: "التفكير الأعمق: ٢ من ٢",
+    photoQuota: "تحليل الصور: ٣ من ٥",
+    deepQuota: "التفكير الأعمق: ١ من ٢",
     upgradePlus: "الترقية إلى Plus",
     reading: "جارٍ القراءة…",
     analyzing: "جارٍ التحليل…",
@@ -144,8 +144,8 @@ const assistantUiStrings: Record<"fa" | "en" | "ar" | "tr", Record<AssistantUiKe
     file: "ملف"
   },
   tr: {
-    photoQuota: "Görsel analizi: 5 / 5",
-    deepQuota: "Derin düşünme: 2 / 2",
+    photoQuota: "Görsel analizi: 3 / 5",
+    deepQuota: "Derin düşünme: 1 / 2",
     upgradePlus: "Plus'a yükselt",
     reading: "Okunuyor…",
     analyzing: "Analiz ediliyor…",
