@@ -1265,6 +1265,23 @@ export default function NovyraAssistantCenter(props: Props) {
 @media(max-width:390px){.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-home-prompts{padding-inline:24px!important;gap:10px!important}.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-home-prompts>button b{font-size:17px!important}.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-composer-section{left:14px!important;right:14px!important}}
 `}
 
+
+/* Final accounting-assistant mobile layout: three header actions only. */
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-mobile-topbar{
+  display:flex!important;flex-direction:row!important;direction:rtl!important;align-items:center!important;justify-content:space-between!important;
+  width:100%!important;height:80px!important;min-height:80px!important;flex:0 0 80px!important;margin:0!important;padding:0 24px!important;
+  gap:12px!important;box-sizing:border-box!important;background:#000!important;overflow:visible!important;
+}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-mobile-topbar>.nva-menu-trigger{order:0!important;flex:0 0 48px!important;width:48px!important;height:48px!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-mobile-topbar>.nva-header-spacer{order:1!important;display:block!important;flex:1 1 auto!important;min-width:0!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-mobile-topbar>.nva-temporary-trigger{order:2!important;flex:0 0 48px!important;width:48px!important;height:48px!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-mobile-topbar>.nva-new-chat-trigger{order:3!important;flex:0 0 48px!important;width:48px!important;height:48px!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-mobile-topbar>.nva-menu-trigger,
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-mobile-topbar>.nva-temporary-trigger,
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-mobile-topbar>.nva-new-chat-trigger{
+  border-radius:50%!important;background:#292929!important;border:1px solid #3b3b3b!important;color:#f5f5f5!important;
+  display:grid!important;place-items:center!important;padding:0!important;box-shadow:none!important;
+}
 </style>
       <header className="nva-heading nva-heading-redesign nva-mobile-topbar" dir="rtl">
         <button type="button" className="nva-menu-trigger nva-round-top-action" onClick={() => setDrawerOpen(true)} aria-label="منوی دستیار" title="منو"><Menu size={21}/></button>
@@ -1274,7 +1291,7 @@ export default function NovyraAssistantCenter(props: Props) {
       </header>
 
       {!activeId && !temporaryMode ? (
-        <section className="nva-home-prompts nva-accounting-suggestions" aria-label={en ? "Accounting suggestions" : "پیشنهادهای حسابداری"}>
+        <section key={[props.asOfDate, props.items.length, props.accounts.length, props.commitments.length].join(":")} className="nva-home-prompts nva-accounting-suggestions" aria-label={en ? "Accounting suggestions" : "پیشنهادهای حسابداری"}>
           {dynamicSuggestions.map(question => {
             const Icon = question.icon;
             return <button key={question.title} type="button" onClick={() => question.onSelect ? question.onSelect() : void sendMessage(question.prompt)} disabled={sending}>
