@@ -49,13 +49,13 @@ type Action = { title: string; description: string; prompt: string; icon: typeof
 const legacyTaskAliases = ["تحلیل وضعیت مالی", "پیداکردن هزینه‌های اضافی", "بررسی موجودی حساب‌ها", "گزارش این ماه", "بررسی جریان پول", "پیداکردن تراکنش", "راهنمای حسابداری", "مشاوره کسب‌وکار", "Analyze my finances", "Find avoidable spending", "Check account balances", "فاکتور را نگاه کن و اقلامش را استخراج کن", "این هزینه را در حساب ثبت کن", "چرا این ماه پول کمتری برایم مانده؟"];
 
 const faActions: Action[] = [
-  { title: "فاکتور را بررسی کن", description: "عکس و PDF متنی را بخوان و اقلام را استخراج کن", prompt: "فاکتور پیوست‌شده را بررسی کن. فروشنده، تاریخ، شماره، اقلام، تعداد، قیمت واحد، مالیات و جمع نهایی را استخراج کن. موارد نامطمئن و اختلاف محاسباتی را مشخص کن؛ چیزی را ثبت نکن.", icon: ReceiptText },
+  { title: "رسید خرید شخصی را بخوان", description: "مبلغ، تاریخ و توضیح رسید را استخراج کن", prompt: "رسید خرید شخصی پیوست‌شده را بخوان. نام فروشگاه، تاریخ، مبلغ نهایی، دسته و توضیح هزینه را استخراج کن. اطلاعات نامشخص را حدس نزن و درباره موارد ناقص سؤال بپرس؛ چیزی را ثبت نکن.", icon: ReceiptText },
   { title: "پیش‌نویس ثبت هزینه", description: "اطلاعات هزینه را آماده بررسی کن", prompt: "با اطلاعاتی که می‌دهم یک پیش‌نویس هزینه بساز. اگر مبلغ، تاریخ، دسته یا حساب مشخص نیست سؤال بپرس. قبل از تأیید من هیچ چیزی ثبت نکن.", icon: FileText },
   { title: "هزینه‌ها را دسته‌بندی کن", description: "الگوی هزینه‌های ثبت‌شده را پیدا کن", prompt: "هزینه‌های ثبت‌شده را بر اساس دسته و دوره گروه‌بندی کن. جمع‌ها را از داده واقعی محاسبه کن و انتقال‌ها را هزینه حساب نکن.", icon: ChartNoAxesCombined },
   { title: "چرا پول کمتری مانده؟", description: "تغییر موجودی و جریان پول را تحلیل کن", prompt: "با مقایسه دوره‌های قابل‌مقایسه توضیح بده چرا پول کمتری باقی مانده است. فقط از داده‌های موجود استفاده کن و موارد نامشخص را جدا کن.", icon: TrendingDown }
 ];
 const enActions: Action[] = [
-  { title: "Review an invoice", description: "Extract line items from a photo or text-based PDF", prompt: "Review the attached invoice. Extract vendor, date, number, line items, quantities, unit prices, tax and total. Flag uncertainty and arithmetic mismatches; do not save anything.", icon: ReceiptText },
+  { title: "Read a personal receipt", description: "Extract the amount, date and expense description", prompt: "Read the attached personal purchase receipt. Extract the merchant, date, final amount, category and expense description. Never guess missing fields; ask about anything unclear and do not save anything.", icon: ReceiptText },
   { title: "Prepare an expense draft", description: "Collect details for review before saving", prompt: "Prepare an expense draft from the details I provide. Ask for missing amount, date, category or account. Do not save anything before my confirmation.", icon: FileText },
   { title: "Categorize my expenses", description: "Group recorded spending by category and period", prompt: "Group recorded expenses by category and period. Calculate totals from the supplied data and do not count transfers as expenses.", icon: ChartNoAxesCombined },
   { title: "Why is less money left?", description: "Compare cash flow across comparable periods", prompt: "Explain why less money is left by comparing comparable periods. Use only available records and separate unknowns.", icon: TrendingDown }
@@ -1634,7 +1634,7 @@ export default function NovyraAssistantCenter(props: Props) {
 
       {!activeId && !temporaryMode ? (
         <section className="nva-home-prompts nva-accounting-suggestions" aria-label={en ? "Accounting suggestions" : "پیشنهادهای حسابداری"}>
-          {(en ? ["Start a transaction or expense", "Analyze an invoice or balance sheet", "Calculate tax or net profit"] : ["ثبت سند و هزینه را شروع کنید", "تحلیل فاکتور یا ترازنامه", "محاسبه مالیات یا سود خالص"]).map((question,index) => <button key={question} type="button" onClick={() => void sendMessage(question)} disabled={sending}>
+          {(en ? ["Start a personal transaction", "Read a personal purchase receipt", "Compare this month with last month"] : ["ثبت تراکنش شخصی را شروع کن", "رسید خرید شخصی را بخوان", "این ماه را با ماه قبل مقایسه کن"]).map((question,index) => <button key={question} type="button" onClick={() => void sendMessage(question)} disabled={sending}>
             <span className="nva-home-prompt-icon">{index===0?<ClipboardList size={21}/>:index===1?<ReceiptText size={21}/>:<ChartNoAxesCombined size={21}/>}</span>
             <span>{question}</span>
           </button>)}
