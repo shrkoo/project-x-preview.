@@ -1208,8 +1208,6 @@ export default function NovyraAssistantCenter(props: Props) {
 
   function endVoiceMode() {
     stopDictation();
-    mediaRecorderRef.current?.stop();
-    mediaStreamRef.current?.getTracks().forEach(track => track.stop());
     audioPlaybackRef.current?.pause();
     abortRef.current?.abort();
     voiceTurnRef.current = false;
