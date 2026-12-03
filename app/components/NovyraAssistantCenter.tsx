@@ -917,7 +917,7 @@ export default function NovyraAssistantCenter(props: Props) {
     const hasReceiptAttachment = sendAttachments.some(item => item.mime.startsWith("image/") || item.mime === "application/pdf");
     const imageCount = sendAttachments.filter(item => item.mime.startsWith("image/")).length;
     if (imageCount) { const today = localDayKey(); const used = photoUsage.date === today ? photoUsage.count : 0; if (used + imageCount > 5) { setPhotoLimitReached(true); setSending(false); setTypingVisible(false); return; } const nextUsage = { date: today, count: used + imageCount }; setPhotoUsage(nextUsage); setPhotoLimitReached(nextUsage.count >= 5); try { localStorage.setItem(photoUsageKey, JSON.stringify(nextUsage)); } catch {} }
-    const prompt = content || "لطفاً فایل پیوست‌شده را بررسی کن و فروشنده، تاریخ، مبلغ نهایی و اقلام قابل‌خواندن را در قالب جدول استخراج کن. موارد نامشخص را حدس نزن و چیزی را ثبت نکن.";
+    const prompt = content || "لطفاً تصویر فاکتور، رسید، چک یا سفته پیوست‌شده را بررسی کن و نوع سند، نام اشخاص، تاریخ‌ها، شماره سند، مبلغ و واحد پول و در صورت وجود اقلام فاکتور را استخراج کن. موارد نامشخص را حدس نزن و چیزی را ثبت نکن.";
     const lastMessage = temporaryMessages[temporaryMessages.length - 1];
     const userMessage: ChatMessage = { id: makeId(), role: "user", content: prompt + (sendAttachments.length ? "\n\n" + sendAttachments.filter(item => !item.mime.startsWith("image/")).map(item => item.name).join("، ") : ""), createdAt: Date.now(), ...(sendAttachments.some(item => item.mime.startsWith("image/")) ? { attachments: sendAttachments.filter(item => item.mime.startsWith("image/")) } : {}) };
     const next = retry && lastMessage?.role === "user" ? temporaryMessages : [...temporaryMessages, userMessage].slice(-40);
@@ -937,7 +937,7 @@ export default function NovyraAssistantCenter(props: Props) {
       } else {
       const temporaryRequestMessages = next.slice(-12).map(message => ({ role: message.role, content: message.content }));
       if (temporaryPersonalized && assistantMemory.trim() && temporaryRequestMessages.length) temporaryRequestMessages[temporaryRequestMessages.length - 1].content += "\n\nدستورالعمل‌های سفارشی کاربر: " + assistantMemory.trim().slice(0, 1200);
-      if (hasReceiptAttachment && temporaryRequestMessages.length) temporaryRequestMessages[temporaryRequestMessages.length - 1].content += "\n\nفروشنده، تاریخ، مبلغ نهایی، واحد پول و اقلام قابل‌خواندن را در یک جدول خلاصه کن؛ موارد ناخوانا را «نامشخص» بنویس، درباره اطمینان OCR ادعای عددی نکن و چیزی را ثبت نکن.";
+      if (hasReceiptAttachment && temporaryRequestMessages.length) temporaryRequestMessages[temporaryRequestMessages.length - 1].content += "\n\nنوع سند را تشخیص بده: فاکتور، رسید، چک یا سفته. فروشنده یا صادرکننده، دریافت‌کننده، تاریخ صدور، تاریخ سررسید، شماره سند، مبلغ و واحد پول و در صورت فاکتور اقلام و مالیات را استخراج کن. موارد ناخوانا را «نامشخص» بنویس، عددها را دقیقاً از تصویر بخوان و هیچ چیزی را ثبت نکن.";
       if (deepThinking && temporaryRequestMessages.length) temporaryRequestMessages[temporaryRequestMessages.length - 1].content += temporaryPersonalized
         ? "\n\nلطفاً مراحل محاسبه را روشن بنویس، تعداد تراکنش‌های استفاده‌شده را ذکر کن و جمع‌ها را دوباره از روی داده‌ها بررسی کن."
         : "\n\nپاسخ را با مراحل روشن و بازبینی مستقل ارائه کن؛ اگر داده‌ای در دسترس نیست، صریح بگو.";
@@ -1027,7 +1027,7 @@ export default function NovyraAssistantCenter(props: Props) {
         const safeMessages = props.accountType === "personal" && !financialDataConsent
           ? [{ role: "user", content: userPrompt + (deepThinking ? "\n\nلطفاً پاسخ را با مراحل محاسبه و بررسی دوباره ارائه کن." : "") }]
           : next.slice(-12).map(message => ({ role: message.role, content: message.content }));
-        if (hasReceiptAttachment && safeMessages.length) safeMessages[safeMessages.length - 1].content += "\n\nفروشنده، تاریخ، مبلغ نهایی، واحد پول و اقلام قابل‌خواندن را در یک جدول خلاصه کن؛ موارد ناخوانا را «نامشخص» بنویس، درباره اطمینان OCR ادعای عددی نکن و چیزی را ثبت نکن.";
+        if (hasReceiptAttachment && safeMessages.length) safeMessages[safeMessages.length - 1].content += "\n\nنوع سند را تشخیص بده: فاکتور، رسید، چک یا سفته. فروشنده یا صادرکننده، دریافت‌کننده، تاریخ صدور، تاریخ سررسید، شماره سند، مبلغ و واحد پول و در صورت فاکتور اقلام و مالیات را استخراج کن. موارد ناخوانا را «نامشخص» بنویس، عددها را دقیقاً از تصویر بخوان و هیچ چیزی را ثبت نکن.";
         if (deepThinking && safeMessages.length && (props.accountType !== "personal" || financialDataConsent)) safeMessages[safeMessages.length - 1].content += "\n\nلطفاً مراحل محاسبه را روشن بنویس، تعداد تراکنش‌های استفاده‌شده را ذکر کن و جمع‌ها را دوباره از روی داده‌ها بررسی کن.";
         const result = await financeRequest<{ reply?: string; usageCount?: number; draft?: ExpenseDraft | null }>("/ai/chat", {
           method: "POST",
