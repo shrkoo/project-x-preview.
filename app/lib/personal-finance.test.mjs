@@ -156,6 +156,8 @@ const smsCases = [
   ["مبلغ: ۵۰۰۰۰۰۰ ریال بابت واریز", { amount: 5000000, kind: "income" }],
   ["خرید مبلغ ۱۲۳٬۴۵۶ ریال", { amount: 123456, kind: "expense" }],
   ["واریز به حساب شما 2,450,000 ریال", { amount: 2450000, kind: "income" }],
+  ["برداشت ۲۵۰٬۰۰۰ ریال از کارت بانک ملت 6037****1234", { amount: 250000, kind: "expense", bankName: "ملت", last4: "1234" }],
+  ["واریز ۱,۰۰۰,۰۰۰ ریال از بانک ملی کارت ****5678", { amount: 1000000, kind: "income", bankName: "ملی", last4: "5678" }],
 ];
 for (const [message, expected] of smsCases) test(`bank SMS parses ${message}`, () => assert.deepEqual(parseBankSms(message), expected));
 test("unrecognized bank message returns null", () => assert.equal(parseBankSms("موجودی حساب شما ۱۰۰۰۰۰ ریال"), null));
