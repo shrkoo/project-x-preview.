@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  analyzePersonalFinance, calculateAccountBalance, calculatePersonalTotals,
+  analyzePersonalFinance, buildPersonalFinanceInsights, calculateAccountBalance, calculatePersonalTotals,
   createLocalSyncAdapter, guessAccount, isDuplicateTransaction, parseBankSms, toLatinDigits
 } from "./personal-finance.ts";
 
@@ -49,4 +49,19 @@ test("backup import rejects unrelated or unsupported data", () => {
   const backup = adapter.export({ accounts: [account], transactions: [] });
   assert.deepEqual(adapter.import(backup).accounts, [account]);
   assert.throws(() => adapter.import("{\"data\":{}}"), /invalid_backup/);
+});
+
+test("personal insights compare months, identify recurring patterns and forecast balances deterministically", () => {
+  const records = [
+    { id: "a", accountId: "a1", type: "income", amount: 2000000, category: "salary", date: "2026-11-01", desc: "Salary", source: "manual" },
+    { id: "b", accountId: "a1", type: "income", amount: 2000000, category: "salary", date: "2026-12-01", desc: "Salary", source: "manual" },
+    { id: "c", accountId: "a1", type: "expense", amount: 300000, category: "subscriptions", date: "2026-11-05", desc: "Music subscription", source: "manual" },
+    { id: "d", accountId: "a1", type: "expense", amount: 300000, category: "subscriptions", date: "2026-12-02", desc: "Music subscription", source: "manual" }
+  ];
+  const result = buildPersonalFinanceInsights([account], records, "2026-12-03");
+  assert.equal(result.monthIncome, 2000000);
+  assert.equal(result.monthExpense, 300000);
+  assert.equal(result.recurringIncome.length, 1);
+  assert.equal(result.subscriptions.length, 1);
+  assert.equal(result.estimatedRemainingExpense, 2700000);
 });
