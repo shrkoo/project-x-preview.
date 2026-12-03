@@ -376,7 +376,7 @@ export default {
   const requestId = crypto.randomUUID();
   try {
    if ((path === "/api/health" || path === "/health") && request.method === "GET") {
-    const requiredTables = ["users","sessions","auth_rate_limits","signup_verification_codes","finance_transfers","finance_transactions","accounts","custom_categories","recurring","ai_daily_usage","ai_conversations","ai_projects"];
+    const requiredTables = ["users","sessions","auth_rate_limits","signup_verification_codes","finance_transfers","finance_transactions","accounts","custom_categories","recurring","personal_ledger_snapshots","ai_daily_usage","ai_conversations","ai_projects"];
     const bindings = { D1: Boolean(env.DB), DB: Boolean(env.DB), ROOM_HUB: Boolean(env.ROOM_HUB), STORY_MEDIA_KV: Boolean(env.STORY_MEDIA), R2: Boolean(env.R2), AI: Boolean(env.AI) };
     const secrets = {
       GOOGLE_CLIENT_ID: Boolean(env.GOOGLE_CLIENT_ID),
@@ -413,6 +413,7 @@ export default {
       accounts: ["id","workspace_id","owner_id","name","currency","type","initial_balance","updated_at","deleted_at"],
       custom_categories: ["id","workspace_id","owner_id","name","kind","updated_at","deleted_at"],
       recurring: ["id","workspace_id","owner_id","data_json","updated_at","deleted_at"],
+      personal_ledger_snapshots: ["workspace_id","owner_id","revision","data_json","updated_at"],
       ai_daily_usage: ["user_id","usage_day","request_count","updated_at"],
       ai_conversations: ["user_id","id","title","project_id","messages_json","updated_at","created_at"],
       ai_projects: ["user_id","id","name","created_at","updated_at"]
@@ -1146,6 +1147,59 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
       for(let i=0;i<statements.length;i+=90) await db.batch(statements.slice(i,i+90));
       return json({ok:true,saved:body.items.length});
      }
+    }
+    if(path==="/finance/ledger" && request.method==="GET") {
+     const workspace=await db.prepare("SELECT id,currency FROM workspaces WHERE owner_id=? AND type='personal' LIMIT 1").bind(user.id).first();
+     if(!workspace) return json({accounts:[],transactions:[],deletedAccountIds:[],deletedTransactionIds:[],revision:1});
+     const row=await db.prepare("SELECT revision,data_json FROM personal_ledger_snapshots WHERE workspace_id=? AND owner_id=?").bind(workspace.id,user.id).first();
+     let data={accounts:[],transactions:[],deletedAccountIds:[],deletedTransactionIds:[]};
+     if(row?.data_json) { try { const parsed=JSON.parse(row.data_json); if(parsed&&typeof parsed==="object") data={...data,...parsed}; } catch {} }
+     return json({
+       accounts:Array.isArray(data.accounts)?data.accounts:[],
+       transactions:Array.isArray(data.transactions)?data.transactions:[],
+       deletedAccountIds:Array.isArray(data.deletedAccountIds)?data.deletedAccountIds:[],
+       deletedTransactionIds:Array.isArray(data.deletedTransactionIds)?data.deletedTransactionIds:[],
+       revision:Number(row?.revision)||1
+     });
+    }
+    if(path==="/finance/ledger" && request.method==="PUT") {
+     const body=await readBody(request)||{};
+     if(!Array.isArray(body.accounts)||!Array.isArray(body.transactions)||body.accounts.length>500||body.transactions.length>5000) return fail("اطلاعات دفتر مالی معتبر نیست.",400);
+     const workspace=await db.prepare("SELECT id,currency FROM workspaces WHERE owner_id=? AND type='personal' LIMIT 1").bind(user.id).first();
+     if(!workspace) return fail("فضای مالی شخصی پیدا نشد.",404);
+     const current=await db.prepare("SELECT revision,data_json FROM personal_ledger_snapshots WHERE workspace_id=? AND owner_id=?").bind(workspace.id,user.id).first();
+     const currentRevision=Number(current?.revision)||1;
+     const requestedRevision=Number(body.revision)||1;
+     if(current && requestedRevision!==currentRevision) return json({code:"LEDGER_CONFLICT",message:"دستگاه دیگری دفتر مالی را تغییر داده است. دوباره همگام‌سازی کن.",revision:currentRevision,requestId},409);
+     let previous={accounts:[],transactions:[],deletedAccountIds:[],deletedTransactionIds:[]};
+     if(current?.data_json) { try { const parsed=JSON.parse(current.data_json); if(parsed&&typeof parsed==="object") previous={...previous,...parsed}; } catch {} }
+     const accounts=body.accounts.map(item=>{
+       const id=String(item?.id||"").trim().slice(0,100),name=String(item?.name||"").trim().slice(0,100),currency=String(item?.currency||workspace.currency||"USD").trim().slice(0,12);
+       const initialBalance=Number(item?.openingBalance??item?.initialBalance??0);
+       const allowedTypes=["cash","bank","card","wallet","savings","credit","other","unassigned"];
+       if(!id||!name||!currency||!Number.isFinite(initialBalance)||Math.abs(initialBalance)>1e12) return null;
+       return {id,name,currency,type:allowedTypes.includes(String(item?.type||"cash"))?String(item.type||"cash"):"cash",openingBalance:initialBalance,openingDate:String(item?.openingDate||"").slice(0,10),createdAt:String(item?.createdAt||new Date().toISOString()).slice(0,40),bankName:String(item?.bankName||"").trim().slice(0,80),last4:String(item?.last4||"").replace(/\D/g,"").slice(-4)};
+     });
+     const transactions=body.transactions.map(item=>{
+       const id=String(item?.id||"").trim().slice(0,100),title=String(item?.title||"").trim().slice(0,120),amount=Number(item?.amount),kind=String(item?.kind||""),date=String(item?.date||"");
+       if(!id||!title||!Number.isFinite(amount)||amount<=0||amount>1e12||!["income","expense","transfer"].includes(kind)||!(/^\d{4}-\d{2}-\d{2}$/).test(date)) return null;
+       return {id,title,amount,kind,date,category:String(item?.category||"Other").trim().slice(0,60),currency:String(item?.currency||workspace.currency||"USD").slice(0,12),account:String(item?.account||"").trim().slice(0,100),accountId:String(item?.accountId||"").slice(0,100),fromAccount:String(item?.fromAccount||"").trim().slice(0,100),toAccount:String(item?.toAccount||"").trim().slice(0,100),fromAccountId:String(item?.fromAccountId||"").slice(0,100),toAccountId:String(item?.toAccountId||"").slice(0,100),note:String(item?.note||"").slice(0,500),updatedAt:String(item?.updatedAt||new Date().toISOString()).slice(0,40)};
+     });
+     if(accounts.some(item=>!item)||transactions.some(item=>!item)) return fail("یکی از حساب‌ها یا تراکنش‌ها اطلاعات نامعتبر دارد.",400);
+     const deletedAccountIds=new Set((Array.isArray(previous.deletedAccountIds)?previous.deletedAccountIds:[]).map(value=>String(value)));
+     const deletedTransactionIds=new Set((Array.isArray(previous.deletedTransactionIds)?previous.deletedTransactionIds:[]).map(value=>String(value)));
+     const incomingAccountIds=new Set(accounts.map(item=>item.id));
+     const incomingTransactionIds=new Set(transactions.map(item=>item.id));
+     for(const item of Array.isArray(previous.accounts)?previous.accounts:[]) if(item?.id&&!incomingAccountIds.has(String(item.id))) deletedAccountIds.add(String(item.id));
+     for(const item of Array.isArray(previous.transactions)?previous.transactions:[]) if(item?.id&&!incomingTransactionIds.has(String(item.id))) deletedTransactionIds.add(String(item.id));
+     const activeAccounts=accounts.filter(item=>!deletedAccountIds.has(item.id));
+     const activeTransactions=transactions.filter(item=>!deletedTransactionIds.has(item.id));
+     const data={accounts:activeAccounts,transactions:activeTransactions,deletedAccountIds:Array.from(deletedAccountIds),deletedTransactionIds:Array.from(deletedTransactionIds)};
+     const dataJson=JSON.stringify(data);
+     if(dataJson.length>1500000) return fail("دفتر مالی بیش از حد بزرگ است.",413);
+     const nextRevision=currentRevision+1;
+     await db.prepare("INSERT INTO personal_ledger_snapshots (workspace_id,owner_id,revision,data_json,updated_at) VALUES (?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(workspace_id) DO UPDATE SET owner_id=excluded.owner_id,revision=excluded.revision,data_json=excluded.data_json,updated_at=CURRENT_TIMESTAMP").bind(workspace.id,user.id,nextRevision,dataJson).run();
+     return json({ok:true,revision:nextRevision,savedAccounts:activeAccounts.length,savedTransactions:activeTransactions.length});
     }
     const financeCollectionDeleteMatch=path.match(/^\/finance\/(accounts|categories|recurring)\/([^/]+)$/);
     if(financeCollectionDeleteMatch && request.method==="DELETE") {
