@@ -33,6 +33,7 @@ type Props = {
   periodStart: string;
   periodEnd: string;
   asOfDate: string;
+  syncStatus: "syncing" | "synced" | "offline" | "conflict" | "error";
   onAddTransaction: (draft?: ExpenseDraft) => void;
   onOpenTransactions: () => void;
   onOpenReports: () => void;
@@ -320,7 +321,7 @@ export default function NovyraAssistantCenter(props: Props) {
       accountType: props.accountType, currency: props.currency, items: props.items, accounts: props.accounts,
       monthlyBudget: props.monthlyBudget, categoryBudgets: props.categoryBudgets,
       savingsGoalTarget: props.savingsGoalTarget, savedForGoal: props.savedForGoal, now: new Date(),
-      periodStart: props.periodStart, periodEnd: props.periodEnd, asOfDate: props.asOfDate,
+      periodStart: props.periodStart, periodEnd: props.periodEnd, asOfDate: props.asOfDate, syncStatus: props.syncStatus,
       calendar: regional.calendar, dateFormat: regional.dateFormat
     });
   }
