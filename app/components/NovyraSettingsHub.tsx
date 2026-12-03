@@ -57,7 +57,7 @@ export default function NovyraSettingsHub(p:Props){
       const account:any=accountById.get(item.accountId);
       return !!account&&(item.kind==="income"||item.kind==="expense")&&(!item.currency||item.currency===account.currency);
      });
-     const validCommitments=data.commitments.every((item:any)=>item&&typeof item.id==="string"&&typeof item.title==="string"&&Number.isFinite(Number(item.amount))&&Number(item.amount)>0&&/^\d{4}-\\d{2}-\\d{2}$/.test(String(item.dueDate||""))&&accountById.has(item.accountId)&&["bill","installment","debt","receivable"].includes(item.kind||"bill"));
+     const validCommitments=data.commitments.every((item:any)=>item&&typeof item.id==="string"&&typeof item.title==="string"&&Number.isFinite(Number(item.amount))&&Number(item.amount)>0&&/^\d{4}-\\d{2}-\\d{2}$/.test(String(item.dueDate||""))&&["bill","installment","debt","receivable"].includes(item.kind||"bill"));
      if(!validTransactions||!validCommitments)throw new Error("Invalid personal ledger links");
      p.onRestorePersonalAccounts?.(data.accounts);
      p.onRestoreCommitments?.(data.commitments);
