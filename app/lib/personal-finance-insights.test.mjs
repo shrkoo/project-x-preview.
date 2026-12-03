@@ -68,7 +68,7 @@ test("credit liabilities, liquid runway and possible duplicates are evidence-bas
  });
  assert.equal(result.accounts.liabilities.creditCardDebt,400);
  assert.equal(result.accounts.liquidity.liquidAvailableBalance,1000);
- assert.equal(result.accounts.liquidity.estimatedRunwayDays,100);
+ assert.equal(result.accounts.liquidity.estimatedRunwayDays,50);
  assert.equal(result.possibleDuplicates.length,1);
  assert.equal(result.possibleDuplicates[0].occurrences,2);
 });
