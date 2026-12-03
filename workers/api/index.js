@@ -488,7 +488,7 @@ export default {
       if(!item||typeof item!=="object") return fail("ساختار حساب نامعتبر است.");
       const id=String(item.id||"").trim(),name=String(item.name||"").trim().slice(0,48),type=String(item.type||"");
       const currency=String(item.currency||"").trim().toUpperCase(),openingBalance=Number(item.openingBalance),openingDate=String(item.openingDate||"");
-      if(!id||id.length>80||accountIds.has(id)||!name||!["bank","cash","card","savings","other","unassigned"].includes(type)||!new RegExp("^[A-Z]{3}$").test(currency)||!Number.isFinite(openingBalance)||openingBalance<0||!isoDate(openingDate)) return fail("اطلاعات یکی از حساب‌ها معتبر نیست.");
+      if(!id||id.length>80||accountIds.has(id)||!name||!["bank","cash","card","savings","other","unassigned"].includes(type)||!new RegExp("^[A-Z]{3}$").test(currency)||!Number.isFinite(openingBalance)||!isoDate(openingDate)) return fail("اطلاعات یکی از حساب‌ها معتبر نیست.");
       accountIds.add(id);
       const clean={id,name,type,currency,openingBalance,openingDate,createdAt:typeof item.createdAt==="string"?item.createdAt:new Date().toISOString()};
       accountMap.set(id,clean);cleanAccounts.push(clean);
