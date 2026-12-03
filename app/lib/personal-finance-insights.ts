@@ -119,7 +119,7 @@ export function buildPersonalFinanceInsights(input: InsightInput) {
     const list=duplicateGroups.get(key)||[];list.push(item);duplicateGroups.set(key,list);
   }
   const possibleDuplicates=[...duplicateGroups.values()].filter(list=>list.length>1).map(list=>({date:list[0].date,title:list[0].title,amount:list[0].amount,account:list[0].account||null,occurrences:list.length})).slice(0,5);
-  const estimatedRunwayDays=averageDailyExpense&&averageDailyExpense>0&&liquidAvailableBalance>0?Math.floor(liquidAvailableBalance/averageDailyExpense):null;
+  const estimatedRunwayDays=averageDailyExpense&&averageDailyExpense>0&&liquidAvailableBalance!==null&&liquidAvailableBalance>0?Math.floor(liquidAvailableBalance/averageDailyExpense):null;
   return {
     dataCoverage:{validTransactions:eligible.length,periodTransactions:periodItems.length,accountCount:accountRows.length,asOfDate:input.asOfDate},
     currentPeriod:{income:totalIncome,expenses:totalExpense,net:totalIncome-totalExpense,transactionCount:periodItems.length},
