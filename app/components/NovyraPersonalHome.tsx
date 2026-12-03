@@ -172,6 +172,27 @@ export default function NovyraPersonalHome(p:Props){
 .nv-finance.nv-personal-v1 .nv-p-category-frame::after{inset-inline-end:0!important;background:linear-gradient(to left,rgba(198,230,250,.9),transparent)!important}
 .nv-finance.nv-personal-v1 .nv-p-account-cards{scroll-snap-type:x mandatory!important;scroll-padding-inline:16px!important;overflow-x:auto!important;direction:inherit!important}
 .nv-finance.nv-personal-v1 .nv-p-account-cards>.nv-p-account-card{scroll-snap-align:start!important;scroll-snap-stop:always!important;}
+.nv-p-pulse{margin:0 16px 14px;padding:13px 14px;border:1px solid rgba(59,130,246,.16);border-radius:18px;background:rgba(255,255,255,.64);color:#1f2937}
+.nv-p-pulse-head{display:flex;align-items:center;gap:8px;color:#2563eb;font-size:13px}
+.nv-p-pulse p{margin:7px 0 5px;font-size:12px;line-height:1.8;color:#64748b}
+.nv-p-pulse-row{display:flex;justify-content:space-between;gap:12px;padding-top:7px;font-size:12px}
+.nv-p-pulse-row span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nv-p-pulse-row b{white-space:nowrap}
+.nv-p-engine-pulse{margin:0 16px 14px;padding:15px;border:1px solid rgba(59,130,246,.17);border-radius:19px;background:rgba(255,255,255,.68);color:#1f2937}
+.nv-p-engine-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;color:#2563eb}
+.nv-p-engine-head h2{margin:0;font-size:15px;color:#111827}
+.nv-p-engine-head small{display:block;margin-top:3px;color:#64748b;font-size:11px}
+.nv-p-engine-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.nv-p-engine-grid>div{min-width:0;padding:10px;border-radius:13px;background:rgba(15,23,42,.035)}
+.nv-p-engine-grid small{display:block;color:#64748b;font-size:11px;line-height:1.7}
+.nv-p-engine-grid b{display:block;margin:4px 0;font-size:15px;overflow-wrap:anywhere}
+.nv-p-engine-list{margin-top:12px;padding-top:10px;border-top:1px solid rgba(15,23,42,.08);font-size:12px}
+.nv-p-engine-list>div{display:flex;justify-content:space-between;gap:10px;padding:7px 0}
+.nv-p-engine-list>div span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nv-p-engine-warning{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding:10px;border-radius:12px;background:rgba(245,158,11,.09);color:#92400e;font-size:11px}
+.nv-p-engine-warning b{width:100%}
+.nv-p-engine-upgrade{width:100%;margin-top:12px;padding:11px;border:1px solid rgba(37,99,235,.2);border-radius:12px;background:rgba(37,99,235,.08);color:#1d4ed8;font:inherit;font-size:12px}
+
 `}
 </style>
  </div>;
