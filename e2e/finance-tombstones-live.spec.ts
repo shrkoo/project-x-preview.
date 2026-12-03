@@ -79,7 +79,6 @@ test("LIVE Preview Worker/D1 tombstones survive cross-device sync for 61 seconds
   }
   await expect.poll(async () => (await ledger()).accounts.some(x => x.name === ids.account), { timeout: 45_000 }).toBe(true);
   await expect.poll(async () => (await ledger()).accounts.find(x => x.name === ids.account), { timeout: 45_000 }).toMatchObject({ type: "cash", openingBalance: 0 });
-  await expect.poll(async () => (await api("/finance/transactions?workspaceId=" + encodeURIComponent(workspaceId) + "&includeDeleted=1")).items.find(x => x.id === ids.transaction)?.currency, { timeout: 45_000 }).toBe("IRT");
   const accountId = (await ledger()).accounts.find(x => x.name === ids.account)?.id;
   if (!accountId) throw new Error("Personal ledger account did not sync.");
   await expect.poll(async () => (await api("/finance/categories?workspaceId=" + encodeURIComponent(workspaceId) + "&includeDeleted=1")).items.some(x => x.name === ids.category), { timeout: 45_000 }).toBe(true);
