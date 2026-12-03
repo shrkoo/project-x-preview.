@@ -173,6 +173,19 @@ export function buildOfflineAccountingReply(prompt: string, context: OfflineFina
     return "برای محاسبه حقوق، مبلغ پایه، مزایا، کسورات و تعداد کارکنان را وارد کن.";
   }
 
+  if (/تحلیل|بررسی|گزارش/.test(text) && /درآمد|هزینه|سود|زیان|مالی/.test(text)) {
+    const hasLedger = items.length > 0;
+    const availableIncome = totalsAll.income;
+    const availableExpense = totalsAll.expense;
+    const net = availableIncome - availableExpense;
+    const rows = hasLedger
+      ? "داده‌های ثبت‌شده:\\nدرآمد: " + money(availableIncome, currency) + "\\nهزینه: " + money(availableExpense, currency) + "\\n" + (net >= 0 ? "سود خالص: " : "زیان خالص: ") + money(Math.abs(net), currency)
+      : "هنوز تراکنش قابل اتکایی برای این تحلیل در دسترس نیست. نمونه جدول برای تکمیل اطلاعات:\\n\\n| شرح | مبلغ |\\n|---|---:|\\n| درآمد | 100,000 |\\n| هزینه | 65,000 |\\n| سود خالص | 35,000 |";
+    return "تحلیل مالی\\n\\n" + rows
+      + "\\n\\nنمونه ثبت حسابداری برای یک فروش نقدی: بدهکار: صندوق یا بانک 100,000؛ بستانکار: درآمد فروش 100,000. برای ثبت هزینه: بدهکار: هزینه مربوط 65,000؛ بستانکار: صندوق یا بانک 65,000. این ارقام صرفاً نمونه‌اند و ثبت واقعی نیستند."
+      + "\\n\\nبرای دقیق‌کردن تحلیل، دو مورد را مشخص کن:\\n1. تحلیل مربوط به چه بازه‌ای است؟\\n2. مبلغ درآمد و هزینه را از تراکنش‌های ثبت‌شده بگیرم یا ارقام دیگری مدنظر داری؟";
+  }
+
   const financeReply = labeledFinanceReply(text, values, currency);
   if (financeReply) return financeReply;
 
