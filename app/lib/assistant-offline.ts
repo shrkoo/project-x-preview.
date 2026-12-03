@@ -121,7 +121,7 @@ export function buildOfflineAccountingReply(prompt: string, context: OfflineFina
   const currency = String(context.currency || "").trim();
   const values = numbersIn(question);
   const items = validItems(context.items);
-  const totalsAll = totals(items);
+  const totalsAll = totals(items);\n  const periodItems = items.filter(item => (!context.periodStart || !item.date || item.date >= context.periodStart) && (!context.periodEnd || !item.date || item.date <= context.periodEnd));\n  const periodTotals = totals(periodItems);
   const accounts = (context.accounts || []).filter(account =>
     account && typeof account.name === "string" && Number.isFinite(Number(account.balance))
   );
@@ -241,8 +241,8 @@ export function buildOfflineAccountingReply(prompt: string, context: OfflineFina
       const net = totalsAll.income - totalsAll.expense;
       const margin = totalsAll.income > 0 ? net / totalsAll.income * 100 : 0;
       return "تحلیل بر اساس تراکنش‌های ثبت‌شده:\n"
-        + "درآمد ثبت‌شده: " + money(totalsAll.income, currency) + "\n"
-        + "هزینه ثبت‌شده: " + money(totalsAll.expense, currency) + "\n"
+        + "درآمد ثبت‌شده: " + money(periodTotals.income, currency) + "\n"
+        + "هزینه ثبت‌شده: " + money(periodTotals.expense, currency) + "\n"
         + (net >= 0 ? "سود خالص: " : "زیان خالص: ") + money(Math.abs(net), currency) + "\n"
         + "حاشیه سود: " + format(margin) + "%";
     }
@@ -268,7 +268,7 @@ export function buildOfflineAccountingReply(prompt: string, context: OfflineFina
         + "| مجموع درآمد ثبت‌شده | " + money(totalsAll.income, currency) + " |\\n"
         + "| مجموع هزینه ثبت‌شده | " + money(totalsAll.expense, currency) + " |\\n"
         + "| خالص جریان ثبت‌شده | " + money(net, currency) + " |\\n"
-        + "| تعداد تراکنش‌ها | " + items.length + " |\\n"
+        + "| تعداد تراکنش‌ها | " + periodItems.length + " |\\n"
         + "| میانگین هر هزینه ثبت‌شده | " + money(averageExpense, currency) + " |\\n\\n"
         + "این جمع‌ها فقط مربوط به داده‌های موجود در برنامه‌اند و لزوماً همه فعالیت مالی تو را پوشش نمی‌دهند. انتقال بین حساب‌ها درآمد یا هزینه محسوب نشده است.";
     }
