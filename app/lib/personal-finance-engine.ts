@@ -347,18 +347,28 @@ export function buildAnonymousModelContext(input: {
   asOfDate: string;
   analysis: ReturnType<typeof analyzePersonalFinance>;
   transactions?: PersonalTransactionRecord[];
+  syncStatus?: string;
+  periodStart?: string;
+  periodEnd?: string;
 }) {
   if (!input.consent) return null;
   return {
+    accountType:"personal",
     currency:input.currency,
-    asOfDate:input.asOfDate,
+    period:{asOfDate:input.asOfDate,start:input.periodStart||null,end:input.periodEnd||null},
+    dataAvailability:{syncStatus:input.syncStatus||"unknown",validTransactionCount:input.analysis.dataCoverage.recordCount,trackedAccountCount:input.analysis.dataCoverage.accountCount},
     monthTotals:input.analysis.currentMonth,
     monthComparison:input.analysis.previousComparable,
+    dailyPulse:input.analysis.dailyPulse,
     categories:input.analysis.topCategories.slice(0,5),
     accountBalances:input.analysis.ledger.accounts.map(account=>({balance:account.balance,currency:account.currency,type:account.type})),
-    upcomingPaymentTotals:input.analysis.upcomingCommitmentsTotal,
+    upcomingPayments:{count:input.analysis.upcomingCommitments.length,total:input.analysis.upcomingCommitmentsTotal,warningCount:input.analysis.upcomingWarnings.length},
     estimatedRemainingExpense:input.analysis.estimatedRemainingExpense,
+    projectedMonthExpense:input.analysis.projectedMonthExpense,
     savingsCapacity:input.analysis.savingsCapacity,
+    savingsGoal:input.analysis.savingsGoal,
+    recurringIncomeCandidates:input.analysis.recurringIncomeCandidates.map(item=>({category:item.category,occurrences:item.occurrences,typicalIntervalDays:item.typicalIntervalDays,typicalAmount:item.typicalAmount})),
+    recurringExpenseCandidates:input.analysis.subscriptions.map(item=>({category:item.category,occurrences:item.occurrences,typicalAmount:item.typicalAmount,estimatedMonthlyCost:item.estimatedMonthlyCost})),
     unusualExpenseCount:input.analysis.unusualExpenses.length,
     possibleDuplicateCount:input.analysis.possibleDuplicates.length,
     transactions:(Array.isArray(input.transactions)?input.transactions:[]).filter(item => item && item.currency === input.currency && validDate(item.date) && item.date <= input.asOfDate && amount(item.amount)).slice(-120).map(item => ({
