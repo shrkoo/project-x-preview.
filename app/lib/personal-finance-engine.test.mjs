@@ -156,14 +156,14 @@ test("flags unusually large withdrawals as review prompts, not fraud findings", 
 test("receivables increase and debts reduce the correct account forecast", () => {
   const result=analyzePersonalFinance({
     accounts:[{id:"a",name:"Bank",openingBalance:1000,createdAt:"2026-01-01",currency:"IRR"}],
-    transactions:[],
+    transactions:[{id:"expense",accountId:"a",type:"expense",amount:100,category:"خوراک",date:"2026-12-03",source:"manual",currency:"IRR"}],
     commitments:[
-      {id:"debt",title:"بدهی",amount:100,dueDate:"2026-12-05",kind:"debt",status:"open",accountId:"a"},
-      {id:"claim",title:"طلب",amount:200,dueDate:"2026-12-06",kind:"receivable",status:"open",accountId:"a"}
+      {id:"debt",title:"بدهی",amount:100,dueDate:"2026-12-03",kind:"debt",status:"open",accountId:"a"},
+      {id:"claim",title:"طلب",amount:200,dueDate:"2026-12-03",kind:"receivable",status:"open",accountId:"a"}
     ],
-    asOfDate:"2026-12-03",periodStart:"2026-12-01",periodEnd:"2026-12-31",currency:"IRR"
+    asOfDate:"2026-12-03",periodStart:"2026-12-01",periodEnd:"2026-12-03",currency:"IRR"
   });
   assert.equal(result.forecast.projectedEndingBalances[0].upcomingCommitments,100);
   assert.equal(result.forecast.projectedEndingBalances[0].upcomingReceivables,200);
-  assert.equal(result.forecast.projectedEndingBalances[0].projectedEndingBalance,1100);
+  assert.equal(result.forecast.projectedEndingBalances[0].projectedEndingBalance,1000);
 });
