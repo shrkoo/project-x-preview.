@@ -17,11 +17,12 @@ test("assistant follows the selected language and direction while preserving the
   assert.match(component, /font-size:17px!important;line-height:2!important/);
 });
 
-test("header contains only menu and new-chat pencil controls", () => {
+test("assistant header exposes history, temporary chat, new-chat pencil and Pro upgrade", () => {
   assert.match(component, /className="nva-menu-trigger nva-round-top-action"/);
+  assert.match(component, /className="nva-temporary-trigger nva-round-top-action"/);
   assert.match(component, /className="nva-new-chat-trigger nva-round-top-action"/);
-  assert.doesNotMatch(component, /className="nva-plus-trigger"/);
-  assert.doesNotMatch(component, /MoreHorizontal|nva-chat-more|chatMenuId/);
+  assert.match(component, /ارتقا به Pro/);
+  assert.doesNotMatch(component, /Homa AI Plus|ChatGPT|افزونه/);
 });
 
 test("failed, empty or slow API responses fall back to local accounting calculations", () => {
@@ -201,4 +202,45 @@ test("continuous voice capture submits final recognition results and keeps manua
   assert.match(component, /voiceMicMutedRef/);
   assert.match(component, /voiceTurnRef\.current && !voiceMicMutedRef\.current/);
   assert.match(component, /}, 4000\);/);
+});
+
+
+test("temporary chat intro and messages are memory-only and never write a conversation record", () => {
+  assert.match(component, /setTemporaryMode\(true\); setTemporaryIntroOpen\(true\)/);
+  assert.match(component, /setTemporaryMessages\(current => \[\.\.\.current, assistantMessage\]/);
+  assert.doesNotMatch(component, /homai-temporary-intro-seen/);
+  assert.match(component, /temporaryPersonalized \? \{ financialContext: getFinancialContext\(\), assistantStyle: deepThinking \? "detailed" : assistantStyle \} : \{\}/);
+});
+
+test("without personalization the temporary request omits financial context and offline account data", () => {
+  assert.match(component, /temporaryPersonalized \? \{ financialContext: getFinancialContext\(\), assistantStyle: deepThinking \? "detailed" : assistantStyle \} : \{\}/);
+  assert.match(component, /temporaryPersonalized \? \{ items: props\.items, accounts: props\.accounts, currency: props\.currency/);
+});
+
+test("home suggestions react to uncategorized expenses, upcoming instruments, category increases and receipts", () => {
+  assert.match(component, /const dynamicSuggestions = useMemo<Action\[\]>/);
+  assert.match(component, /uncategorized\.length/);
+  assert.match(component, /upcoming\.length/);
+  assert.match(component, /if \(rising\)/);
+  assert.match(component, /تحلیل فاکتور \(عکس بگیر\)/);
+  assert.match(component, /dynamicSuggestions\.map/);
+});
+
+test("deeper thinking changes model detail and reports a second deterministic ledger check", () => {
+  assert.match(component, /assistantStyle: deepThinking \? "detailed" : assistantStyle/);
+  assert.match(component, /function deepVerificationNote\(\)/);
+  assert.match(component, /بازبینی دوم/);
+  assert.match(component, /مراحل بررسی/);
+});
+
+test("receipt attachments disclose that server extraction does not provide an OCR confidence score", () => {
+  assert.match(component, /درصد اطمینان OCR از سرویس دریافت نمی‌شود/);
+  assert.match(component, /env\.AI/);
+});
+
+test("dictation displays a live waveform while recognition is active", () => {
+  assert.match(component, /nva-inline-wave/);
+  assert.match(component, /audioLevel/);
+  assert.match(component, /recognition\.continuous = true/);
+  assert.match(component, /recognition\.interimResults = true/);
 });
