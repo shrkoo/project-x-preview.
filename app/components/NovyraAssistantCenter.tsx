@@ -1281,7 +1281,7 @@ export default function NovyraAssistantCenter(props: Props) {
         utterance.onend = () => {
           if (speechSessionRef.current !== fallbackSession) return;
           setSpeakingMessageId(current => current === messageId ? null : current);
-          if (voiceTurnRef.current) window.setTimeout(() => { if (voiceTurnRef.current) startDictation(); }, 300);
+          if (voiceTurnRef.current && !voiceMicMutedRef.current) window.setTimeout(() => { if (voiceTurnRef.current && !voiceMicMutedRef.current) startDictation(); }, 300);
         };
         utterance.onerror = () => {
           if (speechSessionRef.current !== fallbackSession) return;
