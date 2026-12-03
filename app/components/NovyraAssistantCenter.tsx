@@ -290,6 +290,8 @@ export default function NovyraAssistantCenter(props: Props) {
   const [isPro, setIsPro] = useState<boolean | null>(null);
 
   const [isRecording, setIsRecording] = useState(false);
+  const [voiceMicMuted, setVoiceMicMuted] = useState(false);
+  const voiceMicMutedRef = useRef(false);
   const [usageCount, setUsageCount] = useState<number | null>(null);
   const [assistantStorageReadyKey, setAssistantStorageReadyKey] = useState("");
   const [cloudHistoryReadyKey, setCloudHistoryReadyKey] = useState("");
@@ -1000,7 +1002,8 @@ export default function NovyraAssistantCenter(props: Props) {
     }
   }
 
-  function stopDictation() {
+  function stopDictation(manual = true) {
+    if (manual && voiceMode) { voiceMicMutedRef.current = true; setVoiceMicMuted(true); }
     // Keep this recognition session valid until onend so Chrome can deliver its final result.
     isRecordingRef.current = false;
     const recorder = mediaRecorderRef.current;
@@ -1018,6 +1021,8 @@ export default function NovyraAssistantCenter(props: Props) {
   }
 
   function startDictation() {
+    voiceMicMutedRef.current = false;
+    setVoiceMicMuted(false);
     if (isRecordingRef.current) {
       stopDictation();
       return;
@@ -1045,13 +1050,19 @@ export default function NovyraAssistantCenter(props: Props) {
       recognition.maxAlternatives = 1;
       recognition.onresult = (event: any) => {
         if (recognitionSessionRef.current !== session) return;
-        let transcript = "";
+        const finalParts: string[] = [];
+        const interimParts: string[] = [];
         for (let index = 0; index < event.results.length; index += 1) {
-          transcript += event.results[index][0]?.transcript || "";
+          const part = String(event.results[index][0]?.transcript || "").trim();
+          if (!part) continue;
+          if (event.results[index].isFinal) finalParts.push(part);
+          else interimParts.push(part);
         }
-        if (transcript.trim()) {
-          voiceTranscriptRef.current = transcript.trim();
-          setDraft(toLatinDigits(transcript.trim()));
+        const finalTranscript = finalParts.join(" ").trim();
+        const liveTranscript = [...finalParts, ...interimParts].join(" ").trim();
+        if (liveTranscript) {
+          voiceTranscriptRef.current = finalTranscript;
+          setDraft(toLatinDigits(liveTranscript));
           if (voiceTurnRef.current) {
             if (voiceSilenceTimerRef.current) window.clearTimeout(voiceSilenceTimerRef.current);
             voiceSilenceTimerRef.current = window.setTimeout(() => {
@@ -1059,7 +1070,7 @@ export default function NovyraAssistantCenter(props: Props) {
               isRecordingRef.current = false;
               try { recognition.stop(); } catch { /* onend handles the completed voice turn */ }
               setIsRecording(false);
-            }, 2400);
+            }, 4000);
           }
           requestAnimationFrame(() => {
             const field = textareaRef.current;
@@ -1101,6 +1112,7 @@ export default function NovyraAssistantCenter(props: Props) {
             const spoken = voiceTranscriptRef.current.trim();
             voiceTranscriptRef.current = "";
             if (spoken) void sendMessage(spoken);
+            else if (!voiceMicMutedRef.current) window.setTimeout(() => { if (voiceTurnRef.current && !voiceMicMutedRef.current) startDictation(); }, 350);
           }
           return;
         }
@@ -1239,7 +1251,7 @@ export default function NovyraAssistantCenter(props: Props) {
         if (speechSessionRef.current !== session) return;
         if (audioPlaybackRef.current === audio) audioPlaybackRef.current = null;
         setSpeakingMessageId(current => current === messageId ? null : current);
-        if (voiceTurnRef.current) window.setTimeout(() => { if (voiceTurnRef.current) startDictation(); }, 300);
+        if (voiceTurnRef.current && !voiceMicMutedRef.current) window.setTimeout(() => { if (voiceTurnRef.current && !voiceMicMutedRef.current) startDictation(); }, 300);
       };
       audio.onerror = () => {
         URL.revokeObjectURL(url);
@@ -1421,13 +1433,14 @@ export default function NovyraAssistantCenter(props: Props) {
   }, []);
 
   function endVoiceMode() {
-    stopDictation();
+    stopDictation(false);
     stopSpeaking();
     abortRef.current?.abort();
     voiceTurnRef.current = false;
     voiceTranscriptRef.current = "";
     if (voiceSilenceTimerRef.current) window.clearTimeout(voiceSilenceTimerRef.current);
     voiceSilenceTimerRef.current = null;
+    voiceMicMutedRef.current = false; setVoiceMicMuted(false);
     setIsRecording(false); setVoiceMode(false); setSending(false); setVoiceMenuOpen(false); setDraft("");
   }
 
@@ -1543,7 +1556,7 @@ export default function NovyraAssistantCenter(props: Props) {
 .nva-voice-caption{text-align:center;max-width:88%;min-height:86px}.nva-voice-timer{display:block;margin-bottom:8px;color:#aaa;font:13px Arial,sans-serif;font-variant-numeric:tabular-nums}.nva-voice-caption h2{font-size:22px;margin:0 0 8px}.nva-voice-caption p{color:#aaa;font-size:14px;line-height:1.7;max-height:54px;overflow:auto}
 .nva-voice-controls{position:absolute;left:18px;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px}
 .nva-voice-close,.nva-voice-mic{width:48px;height:48px;flex:0 0 48px;border:0;border-radius:50%;display:grid;place-items:center;background:#fff;color:#111}
-.nva-voice-mic{background:#2F2F2F;color:#fff}.nva-voice-mic.active{background:#b42318}
+.nva-voice-mic{background:#2F2F2F;color:#fff}.nva-voice-mic.active{background:#b42318}.nva-voice-mic.muted{background:#555;color:#aaa}
 .nva-voice-text{height:48px;flex:1;min-width:0;border:1px solid #3a3a3a;border-radius:26px;background:#222;display:flex;align-items:center;padding:0 8px 0 14px}
 .nva-voice-text input{min-width:0;flex:1;background:transparent;border:0;outline:0;color:#fff;font:14px Vazirmatn,sans-serif;text-align:right}
 .nva-voice-text button{width:34px;height:34px;border:0;border-radius:50%;background:#2F7BFF;color:#fff;display:grid;place-items:center}
@@ -1674,8 +1687,8 @@ export default function NovyraAssistantCenter(props: Props) {
         <div className="nva-voice-caption"><time className="nva-voice-timer" dir="ltr">{("0" + Math.floor(voiceElapsed / 60)).slice(-2)}:{("0" + (voiceElapsed % 60)).slice(-2)}</time><h2>{sending ? (en ? "Thinking" : "در حال فکر کردن") : speakingMessageId ? (en ? "Speaking" : "در حال پاسخ") : isRecording ? (en ? "Listening" : "در حال شنیدن") : (en ? "Ready" : "آماده")}</h2><p>{draft || (en ? "Speak naturally. Homa will reply aloud." : "طبیعی صحبت کن؛ هما با صدا پاسخ می‌دهد.")}</p></div>
         <div className="nva-voice-controls">
           <button type="button" className="nva-voice-close" onClick={endVoiceMode} aria-label={en ? "End voice conversation" : "پایان مکالمه"}><X size={23}/></button>
-          <button type="button" className={"nva-voice-mic" + (isRecording ? " active" : "")} onClick={() => { if (isRecordingRef.current) stopDictation(); else void startDictation(); }} aria-label={isRecording ? (en ? "Mute microphone" : "بی‌صدا کردن میکروفون") : (en ? "Enable microphone" : "فعال‌کردن میکروفون")}><Mic size={21}/></button>
-          <form className="nva-voice-text" onSubmit={event => { event.preventDefault(); const text = draft.trim(); if (text && !sending) { stopDictation(); void sendMessage(text); setDraft(""); } }}><input value={draft} onChange={event => setDraft(event.target.value)} placeholder={en ? "Type a message" : "پیام بنویس"} aria-label={en ? "Type a message" : "پیام بنویس"}/><button type="submit" disabled={!draft.trim() || sending}><Send size={18}/></button></form>
+          <button type="button" className={"nva-voice-mic" + (isRecording ? " active" : voiceMicMuted ? " muted" : "")} onClick={() => { if (isRecordingRef.current) stopDictation(); else void startDictation(); }} aria-label={isRecording ? (en ? "Mute microphone" : "بی‌صدا کردن میکروفون") : (en ? "Enable microphone" : "فعال‌کردن میکروفون")}><Mic size={21}/></button>
+          <form className="nva-voice-text" onSubmit={event => { event.preventDefault(); const text = draft.trim(); if (text && !sending) { stopDictation(false); void sendMessage(text); setDraft(""); } }}><input value={draft} onChange={event => setDraft(event.target.value)} placeholder={en ? "Type a message" : "پیام بنویس"} aria-label={en ? "Type a message" : "پیام بنویس"}/><button type="submit" disabled={!draft.trim() || sending}><Send size={18}/></button></form>
         </div>
       </div>}
       {temporaryIntroOpen && <div className="nva-temporary-settings-backdrop" role="presentation"><section className="nva-temporary-settings nva-temporary-intro" role="dialog" aria-modal="true"><button type="button" onClick={() => setTemporaryIntroOpen(false)} aria-label="Close"><X size={18}/></button><span className="nva-temporary-intro-icon"><MessageCircleDashed size={30}/></span><h2>{en ? "Temporary chat" : "چت موقت"}</h2><p>{en ? "This chat will not appear in history and will be cleared when you leave." : "این گفتگو در تاریخچه ذخیره نمی‌شود و با خروج از آن پاک خواهد شد."}</p><button type="button" className="nva-temporary-done" onClick={() => { try { localStorage.setItem("homai-temporary-intro-seen", "1"); } catch {} setTemporaryIntroOpen(false); }}>{en ? "Continue" : "ادامه"}</button></section></div>}
