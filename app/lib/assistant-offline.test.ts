@@ -106,3 +106,9 @@ test("offline general fallback never repeats the user's question", () => {
   assert.doesNotMatch(reply, /پرسش دریافت شد/);
   assert.doesNotMatch(reply, /«یک پرسش عمومی ناشناخته»/);
 });
+
+test("sample accounting analysis uses actual line breaks instead of escaped slash-n text", () => {
+  const reply = buildOfflineAccountingReply("تحلیل ثبت درآمد و هزینه");
+  assert.match(reply, /تحلیل درآمد، هزینه و ثبت حسابداری:\n/);
+  assert.doesNotMatch(reply, /\\\\n/);
+});
