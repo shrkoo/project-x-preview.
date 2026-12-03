@@ -6,6 +6,7 @@ test("two independent browser contexts see the same account transactions from th
     items: [] as Array<Record<string, any>>,
     collections: { accounts: [] as Array<Record<string, any>>, categories: [] as Array<Record<string, any>>, recurring: [] as Array<Record<string, any>> },
     workspace: { id: "finance-sync-workspace", type: "personal", name: "Personal", currency: "IRT" },
+    ledgerRevision: 1,
   };
   const makeContext = async () => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
@@ -22,6 +23,10 @@ test("two independent browser contexts see the same account transactions from th
       const url = new URL(request.url());
       if (!url.hostname.includes("projectx-novyratam.workers.dev")) return route.continue();
       const path = url.pathname;
+      if (path === "/finance/ledger") {
+        if (request.method() === "GET") return route.fulfill({ json: { accounts: server.collections.accounts.map(item => ({ ...item })), transactions: server.items.map(item => ({ ...item })), revision: server.ledgerRevision } });
+        if (request.method() === "PUT") { const payload = request.postDataJSON(); if (Number(payload.revision) !== server.ledgerRevision) return route.fulfill({ status: 409, json: { error: "revision_conflict" } }); server.collections.accounts = (payload.accounts || []).map((item: any) => ({ ...item })); server.items = (payload.transactions || []).map((item: any) => ({ ...item })); server.ledgerRevision += 1; return route.fulfill({ json: { ok: true, revision: server.ledgerRevision } }); }
+      }
       if (path === "/auth/me") return route.fulfill({ json: { user: { id: "finance-sync-user", email: "sync@example.test", displayName: "Sync User", profile: { accountType: "personal", appLockType: "none" } } } });
       if (path === "/workspaces") return route.fulfill({ json: { workspaces: [server.workspace] } });
       const segments = path.split("/");
@@ -91,7 +96,7 @@ test("two independent browser contexts see the same account transactions from th
   await expect(sheet.locator(".nv-tx-no-transfer-accounts")).toBeVisible();
   await expect(sheet.locator("#nv-tx-amount")).toBeHidden();
   const openAccountModal = async () => { const emptyCta=sheet.locator(".nv-tx-no-transfer-accounts button"); if(await emptyCta.isVisible()) await emptyCta.click(); else await sheet.locator(".nv-tx-account-section .nv-tx-section-title button").filter({hasText:"افزودن حساب"}).click(); };
-  const addAccount = async (name:string,kind:string,balance:string) => { await openAccountModal(); const modal=first.locator(".nv-tx-account-modal"); await expect(modal).toBeVisible(); if(name==="Cash"){await expect(modal.locator("label").nth(0).locator("input")).toHaveAttribute("required","");await expect(modal.locator("label").nth(1).locator("select")).not.toHaveAttribute("required");await expect(modal.locator("label").nth(1).locator("select")).toHaveValue("bank");await expect(modal.locator("label").nth(2).locator("input")).toHaveAttribute("required","");} await modal.locator("label").nth(0).locator("input").fill(name); await modal.locator("label").nth(1).locator("select").selectOption(kind); await modal.locator("label").nth(2).locator("input").fill(balance); await modal.getByRole("button",{name:"ذخیره حساب"}).click(); await expect(modal).toHaveCount(0); };
+  const addAccount = async (name:string,kind:string,balance:string) => { await openAccountModal(); const modal=first.locator(".nv-tx-account-modal"); await expect(modal).toBeVisible(); if(name==="Cash"){await expect(modal.locator("label").nth(0).locator("input")).toHaveAttribute("required","");await expect(modal.locator("label").nth(1).locator("select")).not.toHaveAttribute("required");await expect(modal.locator("label").nth(1).locator("select")).toHaveValue("bank");await expect(modal.locator("label").filter({hasText:"موجودی افتتاحیه"}).locator("input")).toHaveAttribute("required","");} await modal.locator("label").nth(0).locator("input").fill(name); await modal.locator("label").nth(1).locator("select").selectOption(kind); await modal.locator("label").filter({hasText:"موجودی افتتاحیه"}).locator("input").fill(balance); await modal.getByRole("button",{name:"ذخیره حساب"}).click(); await expect(modal).toHaveCount(0); };
   await addAccount("Cash","cash","1000000");
   await expect(sheet.locator(".nv-tx-no-transfer-accounts")).toHaveCount(0);
   await expect(sheet.locator("#nv-tx-amount")).toBeVisible();
