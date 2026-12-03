@@ -1174,7 +1174,7 @@ export default {
         reply=String(result?.response||result?.choices?.[0]?.message?.content||result?.result?.response||"").trim();
       }
       if(!reply) throw new Error("empty_ai_response");
-      return json({reply,remainingToday:Math.max(0,30-Number(usage.request_count||1)),...(draft?{draft}:{})});
+      return json({reply,usageCount:Number(usage.request_count||1),remainingToday:Math.max(0,30-Number(usage.request_count||1)),...(draft?{draft}:{})});
     } catch(error) {
       console.error("novyra-ai-inference-error",String(error?.message||error).slice(0,160));
       return fail("پاسخ ابری فعلاً در دسترس نیست؛ برنامه از محاسبه آفلاین استفاده می‌کند.",502);
