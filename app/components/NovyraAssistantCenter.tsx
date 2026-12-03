@@ -37,7 +37,7 @@ type Props = {
   onOpenSettings: () => void;
   onReturn?: () => void;
 };
-type Action = { title: string; description: string; prompt: string; icon: typeof Sparkles };
+type Action = { title: string; description: string; prompt: string; icon: typeof Sparkles; onSelect?: () => void };
 const faActions: Action[] = [
   { title: "رسید خرید را بخوان", description: "فروشگاه، تاریخ، شرح و مبلغ را از تصویر استخراج کن", prompt: "رسید خرید شخصی پیوست‌شده را بخوان. نام فروشگاه، تاریخ، شرح اقلام و مبلغ قابل پرداخت را استخراج کن. اطلاعات ناقص را مشخص کن و هیچ جمع یا مبلغی را خودت محاسبه نکن.", icon: ReceiptText },
   { title: "پیش‌نویس تراکنش شخصی", description: "درآمد یا هزینه را برای تأیید آماده کن", prompt: "با اطلاعاتی که می‌دهم پیش‌نویس درآمد یا هزینه شخصی بساز. اگر حساب، مبلغ، تاریخ یا دسته‌بندی مشخص نیست سؤال بپرس. قبل از تأیید من چیزی ثبت نکن.", icon: FileText },
@@ -1028,18 +1028,19 @@ export default function NovyraAssistantCenter(props: Props) {
     return totals;
   }, {});
   const topCategory = Object.entries(categoryTotals).sort((left, right) => right[1] - left[1])[0];
+  const accountSnapshot = props.accounts.map(item => item.name + ": " + Number(item.balance || 0).toLocaleString("en-US") + " " + props.currency).join("؛ ");
+  const contextualSuggestion: Action = upcomingCommitments.length
+    ? { title: "سررسیدهای پیش‌رو", description: upcomingCommitments.map(item => item.title + " · " + item.dueDate).join("، "), prompt: "سررسیدهای باز پیش‌رو را بر اساس اطلاعات واقعی زیر بررسی کن: " + upcomingCommitments.map(item => item.title + "، " + item.amount + " " + props.currency + "، " + item.dueDate + (item.counterparty ? "، طرف حساب " + item.counterparty : "")).join("؛ ") + ". موارد را حدس نزن و چیزی را ثبت نکن.", icon: Wallet }
+    : topCategory
+      ? { title: "تحلیل هزینه‌های " + topCategory[0], description: "بررسی بیشترین دسته هزینه در دوره جاری", prompt: "دسته «" + topCategory[0] + "» بیشترین هزینه ثبت‌شده این دوره را دارد: " + topCategory[1].toLocaleString("en-US") + " " + props.currency + ". با استفاده از تراکنش‌های واقعی، روند و راهکارهای کاهش هزینه را تحلیل کن؛ مبلغی را حدس نزن.", icon: ChartNoAxesCombined }
+      : { title: "گزارش مالی این ماه", description: "مرور درآمد، هزینه و روند موجودی", prompt: "یک گزارش مالی از داده‌های واقعی این حساب برای دوره جاری تهیه کن. درآمد، هزینه، خالص جریان نقدی و موجودی حساب‌ها را فقط بر اساس داده‌های محاسبه‌شده توضیح بده و اگر داده‌ای موجود نیست صریح بگو.", icon: ChartNoAxesCombined };
   const dynamicSuggestions: Action[] = [
-    ...(uncategorizedItems.length ? [{ title: "هزینه‌های دسته‌بندی‌نشده", description: uncategorizedItems.length + " هزینه نیازمند بررسی", prompt: "هزینه‌های دسته‌بندی‌نشده ثبت‌شده را بررسی کن. فقط همین تراکنش‌ها را نام ببر و برای هر مورد دسته پیشنهادی بده؛ چیزی را ثبت یا تغییر نده.", icon: ClipboardList }] : []),
-    ...(upcomingCommitments.length ? [{ title: "سررسیدهای پیش‌رو", description: upcomingCommitments.map(item => item.title + " · " + item.dueDate + (item.instrumentNumber ? " · شماره " + item.instrumentNumber : "")).join("، "), prompt: "سررسیدهای باز پیش‌رو را بر اساس اطلاعات واقعی زیر خلاصه کن: " + upcomingCommitments.map(item => item.title + "، " + item.kind + "، " + item.amount + "، " + item.dueDate + (item.instrumentNumber ? "، شماره " + item.instrumentNumber : "") + (item.counterparty ? "، طرف حساب " + item.counterparty : "") + (item.direction ? "، " + item.direction : "")).join("؛ ") + ". موارد را حدس نزن.", icon: Wallet }] : []),
-    ...(topCategory ? [{ title: "بیشترین هزینه: " + topCategory[0], description: "بررسی هزینه‌های ثبت‌شده در دوره جاری", prompt: "هزینه‌های دسته «" + topCategory[0] + "» در دوره جاری را با داده‌های واقعی بررسی کن. مبلغ ثبت‌شده این دسته " + topCategory[1] + " " + props.currency + " است. فقط از این داده و تراکنش‌های موجود استفاده کن.", icon: ChartNoAxesCombined }] : []),
-    { title: "تحلیل رسید خرید", description: "استخراج فروشگاه، تاریخ و مبلغ از تصویر یا PDF", prompt: "می‌خواهم یک رسید خرید را بررسی کنم. راهنمایی کن تصویر یا PDF رسید را از دکمه پیوست ارسال کنم و سپس اطلاعات قابل‌خواندن را استخراج کن.", icon: ReceiptText }
+    { title: "ثبت هزینه", description: "ثبت سریع یک هزینه جدید", prompt: "", icon: ClipboardList, onSelect: () => props.onAddTransaction({ kind: "expense", title: "", amount: 0, date: props.asOfDate, category: "عمومی" }) },
+    { title: "ثبت درآمد", description: "ثبت سریع یک درآمد جدید", prompt: "", icon: TrendingDown, onSelect: () => props.onAddTransaction({ kind: "income", title: "", amount: 0, date: props.asOfDate, category: "عمومی" }) },
+    { title: "موجودی حساب‌ها", description: props.accounts.length ? props.accounts.length + " حساب ثبت‌شده" : "هنوز حسابی ثبت نشده است", prompt: props.accounts.length ? "موجودی حساب‌های من را با این اطلاعات واقعی بررسی و خلاصه کن: " + accountSnapshot + ". اگر تراکنشی برای توضیح تغییر موجودی لازم است، فقط داده‌های موجود را بررسی کن." : "برای شروع، راهنمایی‌ام کن چطور حساب بانکی شخصی را در برنامه ثبت کنم. هیچ اطلاعاتی را حدس نزن.", icon: Wallet },
+    { title: "گزارش مالی", description: "مشاهده گزارش درآمد و هزینه", prompt: "", icon: ChartNoAxesCombined, onSelect: props.onOpenReports },
+    contextualSuggestion
   ];
-  if (!expenseItems.length && !props.items.some(item => item.kind === "income") && !upcomingCommitments.length) {
-    dynamicSuggestions.splice(0, dynamicSuggestions.length,
-      { title: "ثبت اولین هزینه", description: "شروع ثبت و دسته‌بندی هزینه‌های شخصی", prompt: "برای ثبت اولین هزینه شخصی راهنمایی‌ام کن. مبلغ، عنوان، تاریخ و حساب را بپرس و تا تأیید من چیزی ثبت نکن.", icon: ClipboardList },
-      { title: "تحلیل رسید خرید", description: "استخراج اطلاعات رسید از تصویر یا PDF", prompt: "می‌خواهم یک رسید خرید را بررسی کنم. راهنمایی کن تصویر یا PDF رسید را از دکمه پیوست ارسال کنم.", icon: ReceiptText }
-    );
-  }
   const recent = conversations.slice().sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 3);
   const filteredHistory = conversations.filter(item => !historySearch.trim() || (item.title + " " + item.messages.map(m => m.content).join(" ")).toLowerCase().includes(historySearch.toLowerCase()));
   const grouped = [
@@ -1241,20 +1242,42 @@ export default function NovyraAssistantCenter(props: Props) {
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-message-actions{direction:rtl!important;justify-content:flex-start!important}
 `}
 
+
+/* Homa accounting-first assistant home: match the supplied compact black mobile layout. */
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3{background:#000!important;color:#f5f5f5!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-mobile-topbar{height:80px!important;min-height:80px!important;flex:0 0 80px!important;justify-content:space-between!important;padding:0 22px!important;gap:12px!important;background:#000!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-header-spacer{display:block!important;flex:1 1 auto!important;min-width:0!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-menu-trigger,
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-temporary-trigger,
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-new-chat-trigger{width:48px!important;height:48px!important;min-width:48px!important;max-width:48px!important;flex:0 0 48px!important;border-radius:50%!important;background:#292929!important;border:1px solid #3b3b3b!important;color:#f5f5f5!important;display:grid!important;place-items:center!important;padding:0!important;box-shadow:none!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-pro-chip,
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-plus-trigger,
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-header-left-actions{display:none!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-home-prompts{width:100%!important;max-width:560px!important;margin:auto auto 0!important;padding:0 28px calc(104px + env(safe-area-inset-bottom))!important;gap:12px!important;background:#000!important;box-sizing:border-box!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-home-prompts>button{width:100%!important;min-height:48px!important;height:auto!important;border:0!important;border-radius:0!important;background:transparent!important;color:#dedee2!important;padding:5px 0!important;display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:16px!important;text-align:right!important;font-size:18px!important;font-weight:400!important;box-shadow:none!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-home-prompts>button>span:last-child{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:0!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-home-prompts>button b{font-size:18px!important;line-height:1.7!important;font-weight:400!important;color:#dedee2!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-home-prompts>button small{display:none!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-home-prompt-icon{width:32px!important;height:32px!important;min-width:32px!important;border-radius:0!important;background:transparent!important;color:#c5c7cc!important;display:grid!important;place-items:center!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-composer-section{left:20px!important;right:20px!important;bottom:calc(12px + env(safe-area-inset-bottom))!important;min-height:60px!important;border-radius:34px!important;background:#303033!important;border:1px solid #454549!important;padding:7px 10px!important;gap:9px!important;box-shadow:none!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-composer-section .nva-deep-inline{display:none!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-composer-section .nva-mic{background:transparent!important;color:#fff!important;border:0!important;box-shadow:none!important;width:38px!important;height:42px!important;min-width:38px!important;display:grid!important;place-items:center!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-composer-section .nva-attach{width:38px!important;height:42px!important;min-width:38px!important;border:0!important;background:transparent!important;color:#fff!important;box-shadow:none!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-composer-section textarea{background:transparent!important;color:#f5f5f5!important;font-size:16px!important;min-height:38px!important}
+@media(max-width:390px){.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-home-prompts{padding-inline:24px!important;gap:10px!important}.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-home-prompts>button b{font-size:17px!important}.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-composer-section{left:14px!important;right:14px!important}}
 </style>
       <header className="nva-heading nva-heading-redesign nva-mobile-topbar" dir="rtl">
-        <button type="button" className="nva-menu-trigger nva-round-top-action" onClick={() => setDrawerOpen(true)} aria-label="تاریخچه گفتگوها" title="تاریخچه"><History size={20}/></button>
+        <button type="button" className="nva-menu-trigger nva-round-top-action" onClick={() => setDrawerOpen(true)} aria-label="منوی دستیار" title="منو"><Menu size={21}/></button>
         <span className="nva-header-spacer" aria-hidden="true"/>
         <button type="button" className="nva-temporary-trigger nva-round-top-action" onClick={toggleTemporaryChat} aria-label="چت موقت" title="چت موقت"><MessageCircleDashed size={19}/></button>
         <button type="button" className="nva-new-chat-trigger nva-round-top-action" onClick={startNewChat} aria-label="گفتگوی جدید" title="گفتگوی جدید"><Pencil size={20}/></button>
-        {isPro !== true && <button type="button" className="nva-pro-chip" onClick={props.onUpgrade}>ارتقا به Pro ✦</button>}
       </header>
 
       {!activeId && !temporaryMode ? (
         <section className="nva-home-prompts nva-accounting-suggestions" aria-label={en ? "Accounting suggestions" : "پیشنهادهای حسابداری"}>
           {dynamicSuggestions.map(question => {
             const Icon = question.icon;
-            return <button key={question.title} type="button" onClick={() => void sendMessage(question.prompt)} disabled={sending}>
+            return <button key={question.title} type="button" onClick={() => question.onSelect ? question.onSelect() : void sendMessage(question.prompt)} disabled={sending}>
               <span className="nva-home-prompt-icon"><Icon size={21}/></span>
               <span><b>{question.title}</b><small>{question.description}</small></span>
             </button>;
