@@ -109,3 +109,10 @@ test("offline engine uses available ledger totals in broad financial analysis", 
   assert.match(reply, /هزینه: 35,000 Toman/);
   assert.match(reply, /سود خالص: 55,000 Toman/);
 });
+
+test("offline general fallback does not echo the user's question", () => {
+  const reply = buildOfflineAccountingReply("یک پرسش عمومی دارم");
+  assert.doesNotMatch(reply, /پرسش دریافت شد/);
+  assert.doesNotMatch(reply, /یک پرسش عمومی دارم/);
+  assert.ok(reply.trim().length > 20);
+});
