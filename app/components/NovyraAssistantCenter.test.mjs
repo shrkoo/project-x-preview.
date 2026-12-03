@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const component = await readFile(new URL("./NovyraAssistantCenter.tsx", import.meta.url), "utf8");
 const parent = await readFile(new URL("./NovyraLuxuryApp.tsx", import.meta.url), "utf8");
+const financeEngine = await readFile(new URL("../lib/personal-finance-engine.ts", import.meta.url), "utf8");
 
 test("temporary chat always opens its intro and messages are kept in component state only", () => {
   assert.match(component, /setTemporaryIntroOpen\(true\)/);
@@ -83,8 +84,7 @@ test("personal transaction drafts require user confirmation", () => {
 
 
 test("personal finance supports checks and promissory notes with due dates and counterparties", () => {
-  const engine = component.includes('kind?: "bill" | "installment" | "debt" | "receivable" | "subscription" | "check" | "promissory_note"');
-  assert.equal(engine, true);
+  assert.match(financeEngine, /kind\?: "bill" \| "installment" \| "debt" \| "receivable" \| "subscription" \| "check" \| "promissory_note"/);
   assert.match(parent, /<option value="check">چک<\/option>/);
   assert.match(parent, /<option value="promissory_note">سفته<\/option>/);
   assert.match(parent, /instrumentNumber/);
