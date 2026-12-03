@@ -10,7 +10,7 @@ import {
 import { apiRequest } from "../lib/api";
 import { buildAssistantFinanceContext, type AssistantAccount, type AssistantTransaction } from "../lib/assistant-context";
 import { buildOfflineAccountingReply, toLatinDigits } from "../lib/assistant-offline";
-import { classifyPersonalCategory, parseNaturalLanguagePersonalTransaction, parseReceiptText } from "../lib/personal-finance-engine";
+import { classifyPersonalCategory, parseNaturalLanguagePersonalTransaction, parseReceiptText, PERSONAL_FINANCE_PREMIUM } from "../lib/personal-finance-engine";
 
 type ExpenseDraft = { kind: "income" | "expense"; title: string; amount: number; date: string; category: string; account?: string; note?: string; source?: "manual" | "voice" | "photo" };
 type ChatMessage = { id: string; role: "user" | "assistant"; content: string; createdAt: number; draft?: ExpenseDraft };
@@ -895,6 +895,7 @@ export default function NovyraAssistantCenter(props: Props) {
     } catch { setError("برای نمایش موج زنده، اجازه دسترسی به میکروفون لازم است."); }
   }
   function startDictation() {
+    if (PERSONAL_FINANCE_PREMIUM.advancedVoice && isPro !== true) { setProSheetOpen(true); return; }
     if(isRecordingRef.current)return;
     const speechWindow=window as Window & {SpeechRecognition?:new()=>any;webkitSpeechRecognition?:new()=>any};
     const Recognition=speechWindow.SpeechRecognition||speechWindow.webkitSpeechRecognition;
@@ -1169,7 +1170,7 @@ export default function NovyraAssistantCenter(props: Props) {
       <button type="button" className="nva-attach" onClick={() => setAttachMenuOpen(open => !open)} disabled={sending} aria-expanded={attachMenuOpen} aria-haspopup="dialog" aria-label={en ? "Add attachment" : "افزودن پیوست"} title={en ? "افزودن پیوست" : "افزودن پیوست"}><Plus size={21}/></button>
       <textarea id="nva-message" ref={textareaRef} value={draft} onChange={event => { setDraft(event.target.value); event.currentTarget.style.setProperty("height", "auto", "important"); event.currentTarget.style.setProperty("height", Math.min(event.currentTarget.scrollHeight, 120) + "px", "important"); }}
         placeholder={isRecording ? "در حال شنیدن" : (temporaryMode ? (en ? "Temporary chat" : "چت موقت") : (en ? "Ask HomaAi" : "از HomaAi بپرس"))} rows={1} maxLength={4000} />
-      <button type="button" className={"nva-deep-inline" + (deepThinking ? " is-active" : "")} onClick={() => setDeepThinking(value => !value)} aria-pressed={deepThinking} aria-label={en ? "Deep analysis" : "تحلیل عمیق"} title={en ? "Deep analysis" : "تحلیل عمیق"}><Gauge size={18}/></button>
+      <button type="button" className={"nva-deep-inline" + (deepThinking ? " is-active" : "")} onClick={() => { if (PERSONAL_FINANCE_PREMIUM.deepAnalysis && isPro !== true) setProSheetOpen(true); else setDeepThinking(value => !value); }} aria-pressed={deepThinking} aria-label={en ? "Deep analysis" : "تحلیل عمیق"} title={en ? "Deep analysis" : "تحلیل عمیق"}><Gauge size={18}/></button>
       <button type="button" onClick={() => { if (!isRecordingRef.current) { setVoiceMode(true); void startDictation(); } }} disabled={sending} aria-label={isRecording ? "توقف میکروفون" : "میکروفون"} title={isRecording ? "توقف میکروفون" : "میکروفون"} className={isRecording ? "nva-mic is-recording" : "nva-mic"}><Mic size={18}/></button>
       {sending ? (
         <button type="button" className="nva-stop" onClick={stopResponse} aria-label={en ? "Stop response" : "توقف پاسخ"} title={en ? "Stop response" : "توقف پاسخ"}><Square size={16} fill="currentColor"/></button>
@@ -1395,7 +1396,7 @@ export default function NovyraAssistantCenter(props: Props) {
           <button type="button" className="nva-attach-menu-row" onClick={() => { setAttachMenuOpen(false); cameraInputRef.current?.click(); }}><span className="nva-attach-menu-icon"><Camera size={22}/></span><span className="nva-attach-menu-copy">{en ? "Camera" : "دوربین"}</span></button>
           <button type="button" className="nva-attach-menu-row" onClick={() => { setAttachMenuOpen(false); photoInputRef.current?.click(); }}><span className="nva-attach-menu-icon"><ImageIcon size={22}/></span><span className="nva-attach-menu-copy">{en ? "Photos" : "عکس‌ها"}</span></button>
           <button type="button" className="nva-attach-menu-row" onClick={() => { setAttachMenuOpen(false); fileInputRef.current?.click(); }}><span className="nva-attach-menu-icon"><Paperclip size={22}/></span><span className="nva-attach-menu-copy">{en ? "Files" : "فایل‌ها"}</span></button>
-          <button type="button" className={"nva-attach-menu-row nva-deep-toggle" + (deepThinking ? " is-active" : "")} onClick={() => setDeepThinking(value => !value)} aria-pressed={deepThinking}>
+          <button type="button" className={"nva-attach-menu-row nva-deep-toggle" + (deepThinking ? " is-active" : "")} onClick={() => { if (PERSONAL_FINANCE_PREMIUM.deepAnalysis && isPro !== true) setProSheetOpen(true); else setDeepThinking(value => !value); }} aria-pressed={deepThinking}>
             <span className="nva-attach-menu-icon"><Gauge size={22}/></span>
             <span className="nva-attach-menu-copy"><b>{en ? "Deeper thinking" : "تفکر عمیق‌تر"}</b><small>{en ? "A closer review with visible calculation steps" : "بررسی دقیق‌تر با نمایش مراحل محاسبه"}</small></span>
             <span className="nva-deep-switch" aria-hidden="true"><i/></span>
