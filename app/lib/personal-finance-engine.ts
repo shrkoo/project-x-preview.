@@ -246,13 +246,16 @@ export function analyzePersonalFinance(input: PersonalFinanceAnalysisInput) {
   const duplicateTransactions = validTransactions.filter(tx => duplicateIds.has(tx.id)).map(tx => ({ transactionId: tx.id, amount: tx.amount, date: tx.date, accountId: tx.accountId }));
   const daysElapsed = asOf && start ? Math.max(1, Math.floor((asOf.getTime() - start.getTime()) / DAY) + 1) : 0;
   const daysRemaining = asOf && end ? Math.max(0, Math.floor((end.getTime() - asOf.getTime()) / DAY)) : 0;
-  const dailyAverage = daysElapsed ? expenses / daysElapsed : null;
+  const expenseCount = current.filter(tx => tx.type === "expense").length;
+  const incomeCount = current.filter(tx => tx.type === "income").length;
+  const dailyAverage = daysElapsed && expenseCount > 0 ? expenses / daysElapsed : null;
   const forecastExpenses = dailyAverage === null ? null : Math.round((expenses + dailyAverage * daysRemaining) * 100) / 100;
   const projectedEndingBalances = input.accounts.map(account => {
     const accountTransactions = current.filter(tx => tx.accountId === account.id);
     const accountExpenses = accountTransactions.filter(tx => tx.type === "expense").reduce((sum, tx) => sum + tx.amount, 0);
     const accountRecurringIncome = recurringIncome.filter(pattern => pattern.transactionIds.some(id => validTransactions.find(tx => tx.id === id)?.accountId === account.id)).reduce((sum, pattern) => sum + pattern.estimatedMonthly, 0);
-    const accountDailyExpense = daysElapsed ? accountExpenses / daysElapsed : null;
+    const accountExpenseCount = accountTransactions.filter(tx => tx.type === "expense").length;
+    const accountDailyExpense = daysElapsed && accountExpenseCount > 0 ? accountExpenses / daysElapsed : null;
     const remainingExpense = accountDailyExpense === null ? null : accountDailyExpense * daysRemaining;
     const accountCommitments = commitments.filter(item => item.accountId === account.id);
     const duePayments = accountCommitments.filter(item => classifyCommitmentKind(item) !== "receivable").reduce((sum, item) => sum + item.amount, 0);
@@ -271,12 +274,12 @@ export function analyzePersonalFinance(input: PersonalFinanceAnalysisInput) {
   const detectedSubscriptions = fixedExpenses.filter(pattern => pattern.category === "اشتراک" || /اشتراک|subscription|netflix|spotify|stream|سرویس/.test(normalizeToken(pattern.title)));
   const lowBalanceThreshold = Math.max(0, Number(input.lowBalanceThreshold) || 0);
   const lowBalanceAlerts = totalBalanceByAccount.filter(account => account.balance < lowBalanceThreshold && lowBalanceThreshold > 0).map(account => ({ ...account, threshold: lowBalanceThreshold }));
-  const savingsCapacity = Math.max(0, income - expenses);
+  const savingsCapacity = incomeCount > 0 && expenseCount > 0 ? Math.max(0, income - expenses) : null;
   const goal = input.savingsGoal && input.savingsGoal.target > 0 ? { ...input.savingsGoal, progressPercent: Math.min(100, Math.round(input.savingsGoal.saved / input.savingsGoal.target * 1000) / 10), remaining: Math.max(0, input.savingsGoal.target - input.savingsGoal.saved) } : null;
-  const monthlySavingCapacity = daysElapsed > 0 ? Math.round(savingsCapacity * 30 / daysElapsed) : 0;
+  const monthlySavingCapacity = savingsCapacity !== null && daysElapsed > 0 ? Math.round(savingsCapacity * 30 / daysElapsed) : null;
   const savingPlan = goal ? (() => {
     const monthlyRequired = goal.remaining > 0 && goal.dueDate ? Math.ceil(goal.remaining / Math.max(1, Math.ceil((new Date(goal.dueDate + "T12:00:00Z").getTime() - (asOf?.getTime() || Date.now())) / (30 * DAY)))) : null;
-    return { target: goal.target, saved: goal.saved, remaining: goal.remaining, progressPercent: goal.progressPercent, monthlyRequired, monthlyCapacity: monthlySavingCapacity, recommendedMonthlySaving: monthlyRequired === null ? monthlySavingCapacity : Math.min(monthlySavingCapacity, monthlyRequired), capacityGap: monthlyRequired === null ? 0 : Math.max(0, monthlyRequired - monthlySavingCapacity), status: monthlyRequired === null ? "flexible" as const : monthlySavingCapacity >= monthlyRequired ? "on-track" as const : "adjustment-needed" as const };
+    return { target: goal.target, saved: goal.saved, remaining: goal.remaining, progressPercent: goal.progressPercent, monthlyRequired, monthlyCapacity: monthlySavingCapacity, recommendedMonthlySaving: monthlyRequired === null ? monthlySavingCapacity : monthlySavingCapacity === null ? null : Math.min(monthlySavingCapacity, monthlyRequired), capacityGap: monthlyRequired === null || monthlySavingCapacity === null ? null : Math.max(0, monthlyRequired - monthlySavingCapacity), status: monthlySavingCapacity === null ? "insufficient-data" as const : monthlyRequired === null ? "flexible" as const : monthlySavingCapacity >= monthlyRequired ? "on-track" as const : "adjustment-needed" as const };
   })() : null;
   return {
     coverage: { transactionCount: validTransactions.length, accountCount: input.accounts.length, hasCurrentData: current.length > 0 },
