@@ -6,10 +6,14 @@ export type AssistantTransaction = {
   kind: "income" | "expense" | "transfer";
   date: string;
   account?: string;
+  accountId?: string;
   fromAccount?: string;
   toAccount?: string;
+  fromAccountId?: string;
+  toAccountId?: string;
+  currency?: string;
 };
-export type AssistantAccount = { name: string; balance: number; type?: string; currency?: string; openingBalance?: number };
+export type AssistantAccount = { id?: string; name: string; balance: number; type?: string; currency?: string; openingBalance?: number };
 type AssistantContextInput = {
   accountType: "personal" | "business";
   currency: string;
@@ -52,8 +56,12 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
       title: String(item.title || "").trim().slice(0, 72),
       category: String(item.category || "").trim().slice(0, 48),
       account: String(item.account || "").trim().slice(0, 48),
+      accountId: String(item.accountId || "").trim().slice(0, 128),
       fromAccount: String(item.fromAccount || "").trim().slice(0, 48),
-      toAccount: String(item.toAccount || "").trim().slice(0, 48)
+      toAccount: String(item.toAccount || "").trim().slice(0, 48),
+      fromAccountId: String(item.fromAccountId || "").trim().slice(0, 128),
+      toAccountId: String(item.toAccountId || "").trim().slice(0, 128),
+      currency: String(item.currency || input.currency || "").trim().slice(0, 12)
     }))
     .filter(item => item.amount > 0)
     .sort((a, b) => b.date.localeCompare(a.date));
@@ -71,6 +79,7 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
     .filter(item => item && typeof item.name === "string" && item.name.trim())
     .slice(0, 30)
     .map(item => ({
+      ...(typeof item.id === "string" ? { id: item.id.slice(0, 128) } : {}),
       name: item.name.trim().slice(0, 48),
       balance: Number.isFinite(Number(item.balance)) ? Number(item.balance) : 0,
       ...(typeof item.type === "string" ? { type: item.type.slice(0, 24) } : {}),
@@ -135,6 +144,8 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
       transactionCount: cleanItems.length
     },
     accounts,
+    accountBalanceSemantics: "Only each account's balance is a tracked account balance: opening balance plus linked income, expenses and transfers. recordedNet is income minus expenses and is not a bank balance. Unassigned legacy transactions are excluded from tracked account totals.",
+    totalTrackedAccountBalances: accounts.filter(item => item.type !== "unassigned").reduce<Record<string, number>>((totals, item) => { const currency = item.currency || input.currency; totals[currency] = (totals[currency] || 0) + item.balance; return totals; }, {}),
     budgetStatus,
     savingsGoal,
     personalInsights: input.accountType === "personal" ? buildPersonalFinanceInsights({
