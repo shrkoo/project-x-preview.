@@ -26,6 +26,7 @@ type AssistantContextInput = {
   savedForGoal?: number | null;
   commitments?: PersonalCommitment[];
   lowBalanceThreshold?: number;
+  premium?: boolean;
   now?: Date;
   maxTransactions?: number;
   periodStart?: string;
@@ -165,16 +166,16 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
     period: rawEngine.period,
     accounts: rawEngine.accounts.map((item, index) => ({ reference: "account-" + (index + 1), balance: item.balance, currency: item.currency })),
     upcomingCommitments: rawEngine.upcomingCommitments.map((item, index) => ({ reference: "commitment-" + (index + 1), amount: item.amount, dueDate: item.dueDate, kind: item.kind, accountRef: item.accountId ? "account-" + (engineAccounts.findIndex(account => account.id === item.accountId) + 1) : null })),
-    unusualExpenses: rawEngine.unusualExpenses.map(item => ({ date: item.date, amount: item.amount, category: item.category, baseline: item.baseline, multiple: item.multiple })),
-    recurringIncome: rawEngine.recurringIncome.map(item => ({ category: item.category, occurrences: item.transactionIds.length, typicalDays: item.typicalDays, typicalAmount: item.typicalAmount, estimatedMonthly: item.estimatedMonthly })),
-    fixedExpenses: rawEngine.fixedExpenses.map(item => ({ category: item.category, occurrences: item.transactionIds.length, typicalDays: item.typicalDays, typicalAmount: item.typicalAmount, estimatedMonthly: item.estimatedMonthly })),
-    detectedSubscriptions: rawEngine.detectedSubscriptions.map(item => ({ category: item.category, occurrences: item.transactionIds.length, typicalDays: item.typicalDays, typicalAmount: item.typicalAmount, estimatedMonthly: item.estimatedMonthly })),
+    unusualExpenses: input.premium ? rawEngine.unusualExpenses.map(item => ({ date: item.date, amount: item.amount, category: item.category, baseline: item.baseline, multiple: item.multiple })) : [],
+    recurringIncome: input.premium ? rawEngine.recurringIncome.map(item => ({ category: item.category, occurrences: item.transactionIds.length, typicalDays: item.typicalDays, typicalAmount: item.typicalAmount, estimatedMonthly: item.estimatedMonthly })) : [],
+    fixedExpenses: input.premium ? rawEngine.fixedExpenses.map(item => ({ category: item.category, occurrences: item.transactionIds.length, typicalDays: item.typicalDays, typicalAmount: item.typicalAmount, estimatedMonthly: item.estimatedMonthly })) : [],
+    detectedSubscriptions: input.premium ? rawEngine.detectedSubscriptions.map(item => ({ category: item.category, occurrences: item.transactionIds.length, typicalDays: item.typicalDays, typicalAmount: item.typicalAmount, estimatedMonthly: item.estimatedMonthly })) : [],
     duplicateTransactions: rawEngine.duplicateTransactions.map(item => ({ amount: item.amount, date: item.date, accountRef: "account-" + (engineAccounts.findIndex(account => account.id === item.accountId) + 1) })),
-    forecast: { projectedPeriodExpenses: rawEngine.forecast.projectedPeriodExpenses, daysRemaining: rawEngine.forecast.daysRemaining, estimated: rawEngine.forecast.estimated, projectedEndingBalances: rawEngine.forecast.projectedEndingBalances.map((item, index) => ({ reference: "account-" + (index + 1), currency: item.currency, currentBalance: item.currentBalance, projectedIncome: item.projectedIncome, estimatedRemainingExpenses: item.estimatedRemainingExpenses, upcomingCommitments: item.upcomingCommitments, projectedEndingBalance: item.projectedEndingBalance })) },
+    forecast: input.premium ? { projectedPeriodExpenses: rawEngine.forecast.projectedPeriodExpenses, daysRemaining: rawEngine.forecast.daysRemaining, estimated: rawEngine.forecast.estimated, projectedEndingBalances: rawEngine.forecast.projectedEndingBalances.map((item, index) => ({ reference: "account-" + (index + 1), currency: item.currency, currentBalance: item.currentBalance, projectedIncome: item.projectedIncome, estimatedRemainingExpenses: item.estimatedRemainingExpenses, upcomingCommitments: item.upcomingCommitments, projectedEndingBalance: item.projectedEndingBalance })) } : null,
     lowBalanceAlerts: rawEngine.lowBalanceAlerts.map(item => ({ accountRef: "account-" + (engineAccounts.findIndex(account => account.name === item.name) + 1), balance: item.balance, currency: item.currency, threshold: item.threshold })),
     savingsCapacity: rawEngine.savingsCapacity,
     goal: rawEngine.goal,
-    savingPlan: rawEngine.savingPlan
+    savingPlan: input.premium ? rawEngine.savingPlan : null
   } : null;
   const safePersonalInsights = rawInsights ? {
     dataCoverage: rawInsights.dataCoverage,
@@ -183,9 +184,9 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
     comparison: rawInsights.comparison,
     savingsRatePercent: rawInsights.savingsRatePercent,
     categoryBreakdown: rawInsights.categoryBreakdown,
-    recurringExpenseCandidates: rawInsights.recurringExpenseCandidates.map(({ category, occurrences, typicalIntervalDays, typicalAmount, estimatedMonthlyAmount }) => ({ category, occurrences, typicalIntervalDays, typicalAmount, estimatedMonthlyAmount })),
-    unusualExpenses: rawInsights.unusualExpenses.map(({ category, date, amount, categoryMedian, multipleOfMedian }) => ({ category, date, amount, categoryMedian, multipleOfMedian })),
-    cashFlowProjection: rawInsights.cashFlowProjection,
+    recurringExpenseCandidates: input.premium ? rawInsights.recurringExpenseCandidates.map(({ category, occurrences, typicalIntervalDays, typicalAmount, estimatedMonthlyAmount }) => ({ category, occurrences, typicalIntervalDays, typicalAmount, estimatedMonthlyAmount })) : [],
+    unusualExpenses: input.premium ? rawInsights.unusualExpenses.map(({ category, date, amount, categoryMedian, multipleOfMedian }) => ({ category, date, amount, categoryMedian, multipleOfMedian })) : [],
+    cashFlowProjection: input.premium ? rawInsights.cashFlowProjection : null,
     possibleDuplicates: rawInsights.possibleDuplicates.map(({ date, amount, occurrences }) => ({ date, amount, occurrences })),
     accounts: {
       count: rawInsights.accounts.count,
