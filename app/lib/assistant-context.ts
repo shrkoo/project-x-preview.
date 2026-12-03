@@ -106,8 +106,15 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
   } : null;
   const maxTransactions = Math.max(1, Math.min(80, Math.floor(input.maxTransactions || 60)));
   const payload = {
-    scope: "Only the data included here is available. This may be incomplete and is not necessarily a full ledger.",
+    scope: "PERSONAL FINANCE ONLY. Use only this user's personal accounts and records. Data may be incomplete and is not a verified full ledger.",
     accountType: input.accountType,
+    dataAvailability: {
+      source: "User-entered personal records in Homa AI",
+      bankConnections: false,
+      cloudSync: true,
+      completeHistoryGuaranteed: false,
+      omittedRecentTransactionCount: Math.max(0, cleanItems.length - maxTransactions)
+    },
     currency: String(input.currency || "").slice(0, 12),
     period: {
       currentMonth: monthKey,
