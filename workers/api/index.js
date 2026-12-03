@@ -457,6 +457,73 @@ export default {
     }
     return new Response(request.method==="HEAD"?null:bytes,{status:200,headers:baseHeaders});
    }
+   if(path==="/finance/ledger" && (request.method==="GET"||request.method==="PUT")) {
+    const authorization=request.headers.get("Authorization")||"";
+    if(!/^Bearer\\s+/i.test(authorization)) return fail("برای همگام‌سازی دفتر مالی وارد حساب شو.",401);
+    let authResponse;
+    try { authResponse=await fetch("https://project-x-api.projectx-novyratam.workers.dev/auth/me",{headers:{Authorization:authorization}}); }
+    catch { return fail("سرویس احراز هویت برای همگام‌سازی در دسترس نیست.",503); }
+    if(!authResponse.ok) return fail("نشست کاربر معتبر نیست؛ دوباره وارد شو.",401);
+    const authPayload=await authResponse.json();
+    const financeUserId=String(authPayload?.user?.id||"");
+    if(!financeUserId) return fail("شناسه حساب کاربری معتبر نیست.",401);
+   if(path==="/finance/ledger" && request.method==="GET") {
+    await db.prepare("CREATE TABLE IF NOT EXISTS personal_finance_ledgers (user_id TEXT PRIMARY KEY, payload TEXT NOT NULL DEFAULT '{\"accounts\":[],\"transactions\":[]}', revision INTEGER NOT NULL DEFAULT 1, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+    await db.prepare("INSERT OR IGNORE INTO personal_finance_ledgers (user_id,payload,revision) VALUES (?, ?, 1)").bind(financeUserId,'{"accounts":[],"transactions":[]}').run();
+    const row=await db.prepare("SELECT payload,revision,updated_at AS updatedAt FROM personal_finance_ledgers WHERE user_id=?").bind(financeUserId).first();
+    let ledger={accounts:[],transactions:[]};
+    try { const parsed=JSON.parse(row?.payload||"{}"); ledger={accounts:Array.isArray(parsed.accounts)?parsed.accounts:[],transactions:Array.isArray(parsed.transactions)?parsed.transactions:[]}; } catch {}
+    return json({...ledger,revision:Number(row?.revision||1),updatedAt:row?.updatedAt||null});
+   }
+   if(path==="/finance/ledger" && request.method==="PUT") {
+    const body=await readBody(request);
+    const revision=Number(body?.revision);
+    const accounts=Array.isArray(body?.accounts)?body.accounts:[];
+    const transactions=Array.isArray(body?.transactions)?body.transactions:[];
+    if(!Number.isSafeInteger(revision)||revision<1) return fail("نسخه همگام‌سازی معتبر نیست.");
+    if(accounts.length>100||transactions.length>5000) return fail("تعداد حساب‌ها یا تراکنش‌ها از حد مجاز بیشتر است.",413);
+    const accountIds=new Set(), accountMap=new Map(), cleanAccounts=[];
+    const isoDate=value=>typeof value==="string"&&new RegExp("^\\d{4}-\\d{2}-\\d{2}$").test(value)&&!Number.isNaN(Date.parse(value+"T12:00:00Z"))&&new Date(value+"T12:00:00Z").toISOString().slice(0,10)===value;
+    for(const item of accounts) {
+      if(!item||typeof item!=="object") return fail("ساختار حساب نامعتبر است.");
+      const id=String(item.id||"").trim(),name=String(item.name||"").trim().slice(0,48),type=String(item.type||"");
+      const currency=String(item.currency||"").trim().toUpperCase(),openingBalance=Number(item.openingBalance),openingDate=String(item.openingDate||"");
+      if(!id||id.length>80||accountIds.has(id)||!name||!["bank","cash","card","savings","other","unassigned"].includes(type)||!new RegExp("^[A-Z]{3}$").test(currency)||!Number.isFinite(openingBalance)||openingBalance<0||!isoDate(openingDate)) return fail("اطلاعات یکی از حساب‌ها معتبر نیست.");
+      accountIds.add(id);
+      const clean={id,name,type,currency,openingBalance,openingDate,createdAt:typeof item.createdAt==="string"?item.createdAt:new Date().toISOString()};
+      accountMap.set(id,clean);cleanAccounts.push(clean);
+    }
+    const txIds=new Set(),cleanTransactions=[];
+    for(const item of transactions) {
+      if(!item||typeof item!=="object") return fail("ساختار تراکنش نامعتبر است.");
+      const id=String(item.id||"").trim(),title=String(item.title||"").trim().slice(0,100),category=String(item.category||"").trim().slice(0,60);
+      const kind=String(item.kind||""),amount=Number(item.amount),date=String(item.date||""),currency=String(item.currency||"").trim().toUpperCase();
+      const accountId=String(item.accountId||""),fromAccountId=String(item.fromAccountId||""),toAccountId=String(item.toAccountId||"");
+      if(!id||id.length>80||txIds.has(id)||!title||!["income","expense","transfer"].includes(kind)||!Number.isFinite(amount)||amount<=0||!isoDate(date)||!new RegExp("^[A-Z]{3}$").test(currency)) return fail("اطلاعات یکی از تراکنش‌ها معتبر نیست.");
+      if(kind==="transfer") {
+        const from=accountMap.get(fromAccountId),to=accountMap.get(toAccountId);
+        if(!from||!to||from.id===to.id||from.currency!==to.currency||from.currency!==currency) return fail("حساب مبدأ و مقصد انتقال معتبر یا هم‌ارز نیستند.");
+      } else {
+        const linked=accountMap.get(accountId);
+        if(!linked||linked.currency!==currency) return fail("حساب متصل به تراکنش وجود ندارد یا واحد پول آن متفاوت است.");
+      }
+      txIds.add(id);
+      cleanTransactions.push({id,title,category,kind,amount,date,currency,...(kind==="transfer"?{fromAccountId,toAccountId}:{accountId}),...(String(item.note||"").trim()?{note:String(item.note).trim().slice(0,500)}:{})});
+    }
+    const payload=JSON.stringify({accounts:cleanAccounts,transactions:cleanTransactions});
+    if(payload.length>1500000) return fail("حجم دفتر مالی از حد مجاز بیشتر است.",413);
+    await db.prepare("CREATE TABLE IF NOT EXISTS personal_finance_ledgers (user_id TEXT PRIMARY KEY, payload TEXT NOT NULL DEFAULT '{\"accounts\":[],\"transactions\":[]}', revision INTEGER NOT NULL DEFAULT 1, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+    await db.prepare("INSERT OR IGNORE INTO personal_finance_ledgers (user_id,payload,revision) VALUES (?, ?, 1)").bind(financeUserId,'{"accounts":[],"transactions":[]}').run();
+    const saved=await db.prepare("UPDATE personal_finance_ledgers SET payload=?,revision=revision+1,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND revision=?").bind(payload,financeUserId,revision).run();
+    if(Number(saved?.meta?.changes||0)!==1) {
+      const current=await db.prepare("SELECT revision FROM personal_finance_ledgers WHERE user_id=?").bind(financeUserId).first();
+      return json({error:"دفتر مالی در دستگاه دیگری تغییر کرده است. ابتدا همگام‌سازی را تازه کن.",revision:Number(current?.revision||revision)},409);
+    }
+    return json({ok:true,revision:revision+1,updatedAt:new Date().toISOString()});
+   }
+
+   }
+
       const user = await authenticate(request,db);
    const publicShareMediaMatch=path.match(/^\/public\/shares\/([A-Za-z0-9_-]{40,60})\/media$/);
    const publicSharePageMatch=path.match(/^\/public\/shares\/([A-Za-z0-9_-]{40,60})$/);
@@ -569,61 +636,6 @@ export default {
     return json({ticket,expiresIn:60});
    }
    if (!user) return fail("برای استفاده از این بخش وارد حساب شو.",401);
-
-   if(path==="/finance/ledger" && request.method==="GET") {
-    await db.prepare("CREATE TABLE IF NOT EXISTS personal_finance_ledgers (user_id TEXT PRIMARY KEY, payload TEXT NOT NULL DEFAULT '{\"accounts\":[],\"transactions\":[]}', revision INTEGER NOT NULL DEFAULT 1, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
-    await db.prepare("INSERT OR IGNORE INTO personal_finance_ledgers (user_id,payload,revision) VALUES (?, ?, 1)").bind(user.id,'{"accounts":[],"transactions":[]}').run();
-    const row=await db.prepare("SELECT payload,revision,updated_at AS updatedAt FROM personal_finance_ledgers WHERE user_id=?").bind(user.id).first();
-    let ledger={accounts:[],transactions:[]};
-    try { const parsed=JSON.parse(row?.payload||"{}"); ledger={accounts:Array.isArray(parsed.accounts)?parsed.accounts:[],transactions:Array.isArray(parsed.transactions)?parsed.transactions:[]}; } catch {}
-    return json({...ledger,revision:Number(row?.revision||1),updatedAt:row?.updatedAt||null});
-   }
-   if(path==="/finance/ledger" && request.method==="PUT") {
-    const body=await readBody(request);
-    const revision=Number(body?.revision);
-    const accounts=Array.isArray(body?.accounts)?body.accounts:[];
-    const transactions=Array.isArray(body?.transactions)?body.transactions:[];
-    if(!Number.isSafeInteger(revision)||revision<1) return fail("نسخه همگام‌سازی معتبر نیست.");
-    if(accounts.length>100||transactions.length>5000) return fail("تعداد حساب‌ها یا تراکنش‌ها از حد مجاز بیشتر است.",413);
-    const accountIds=new Set(), accountMap=new Map(), cleanAccounts=[];
-    const isoDate=value=>typeof value==="string"&&new RegExp("^\\d{4}-\\d{2}-\\d{2}$").test(value)&&!Number.isNaN(Date.parse(value+"T12:00:00Z"))&&new Date(value+"T12:00:00Z").toISOString().slice(0,10)===value;
-    for(const item of accounts) {
-      if(!item||typeof item!=="object") return fail("ساختار حساب نامعتبر است.");
-      const id=String(item.id||"").trim(),name=String(item.name||"").trim().slice(0,48),type=String(item.type||"");
-      const currency=String(item.currency||"").trim().toUpperCase(),openingBalance=Number(item.openingBalance),openingDate=String(item.openingDate||"");
-      if(!id||id.length>80||accountIds.has(id)||!name||!["bank","cash","card","savings","other","unassigned"].includes(type)||!new RegExp("^[A-Z]{3}$").test(currency)||!Number.isFinite(openingBalance)||openingBalance<0||!isoDate(openingDate)) return fail("اطلاعات یکی از حساب‌ها معتبر نیست.");
-      accountIds.add(id);
-      const clean={id,name,type,currency,openingBalance,openingDate,createdAt:typeof item.createdAt==="string"?item.createdAt:new Date().toISOString()};
-      accountMap.set(id,clean);cleanAccounts.push(clean);
-    }
-    const txIds=new Set(),cleanTransactions=[];
-    for(const item of transactions) {
-      if(!item||typeof item!=="object") return fail("ساختار تراکنش نامعتبر است.");
-      const id=String(item.id||"").trim(),title=String(item.title||"").trim().slice(0,100),category=String(item.category||"").trim().slice(0,60);
-      const kind=String(item.kind||""),amount=Number(item.amount),date=String(item.date||""),currency=String(item.currency||"").trim().toUpperCase();
-      const accountId=String(item.accountId||""),fromAccountId=String(item.fromAccountId||""),toAccountId=String(item.toAccountId||"");
-      if(!id||id.length>80||txIds.has(id)||!title||!["income","expense","transfer"].includes(kind)||!Number.isFinite(amount)||amount<=0||!isoDate(date)||!new RegExp("^[A-Z]{3}$").test(currency)) return fail("اطلاعات یکی از تراکنش‌ها معتبر نیست.");
-      if(kind==="transfer") {
-        const from=accountMap.get(fromAccountId),to=accountMap.get(toAccountId);
-        if(!from||!to||from.id===to.id||from.currency!==to.currency||from.currency!==currency) return fail("حساب مبدأ و مقصد انتقال معتبر یا هم‌ارز نیستند.");
-      } else {
-        const linked=accountMap.get(accountId);
-        if(!linked||linked.currency!==currency) return fail("حساب متصل به تراکنش وجود ندارد یا واحد پول آن متفاوت است.");
-      }
-      txIds.add(id);
-      cleanTransactions.push({id,title,category,kind,amount,date,currency,...(kind==="transfer"?{fromAccountId,toAccountId}:{accountId}),...(String(item.note||"").trim()?{note:String(item.note).trim().slice(0,500)}:{})});
-    }
-    const payload=JSON.stringify({accounts:cleanAccounts,transactions:cleanTransactions});
-    if(payload.length>1500000) return fail("حجم دفتر مالی از حد مجاز بیشتر است.",413);
-    await db.prepare("CREATE TABLE IF NOT EXISTS personal_finance_ledgers (user_id TEXT PRIMARY KEY, payload TEXT NOT NULL DEFAULT '{\"accounts\":[],\"transactions\":[]}', revision INTEGER NOT NULL DEFAULT 1, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
-    await db.prepare("INSERT OR IGNORE INTO personal_finance_ledgers (user_id,payload,revision) VALUES (?, ?, 1)").bind(user.id,'{"accounts":[],"transactions":[]}').run();
-    const saved=await db.prepare("UPDATE personal_finance_ledgers SET payload=?,revision=revision+1,updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND revision=?").bind(payload,user.id,revision).run();
-    if(Number(saved?.meta?.changes||0)!==1) {
-      const current=await db.prepare("SELECT revision FROM personal_finance_ledgers WHERE user_id=?").bind(user.id).first();
-      return json({error:"دفتر مالی در دستگاه دیگری تغییر کرده است. ابتدا همگام‌سازی را تازه کن.",revision:Number(current?.revision||revision)},409);
-    }
-    return json({ok:true,revision:revision+1,updatedAt:new Date().toISOString()});
-   }
 
    if(path==="/social/stories" && request.method==="GET") {
     await cleanupExpiredStories(env,db);
