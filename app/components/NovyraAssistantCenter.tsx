@@ -961,7 +961,6 @@ export default function NovyraAssistantCenter(props: Props) {
     setTemporaryMessages(current => [...current, assistantMessage].slice(-40));
     const streamController = new AbortController(); abortRef.current = streamController;
     await typeAssistantText(reply, partial => setTemporaryMessages(current => current.map(item => item.id === assistantMessage.id ? { ...item, content: partial } : item)), streamController.signal);
-    if (voiceTurnRef.current) speakText(reply, assistantMessage.id);
     if (abortRef.current === streamController) abortRef.current = null;
     manualAbortRef.current = false; setSending(false); setTypingVisible(false);
   }
