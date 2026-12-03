@@ -99,7 +99,8 @@ test("Android microphone uses the selected language and completes voice turns af
 test("voice capture falls back to multilingual server transcription and cloud speech", () => {
   assert.match(component, /async function startMediaRecorderDictation/);
   assert.match(component, /recognition\.lang = speechLocale/);
-  assert.match(component, /if \(!voice\)/);
+  assert.match(component, /voices\.find\(item => item\.default\)/);
+  assert.match(component, /\|\| voices\[0\]/);
   assert.match(component, /utterance\.lang = speechLocale/);
   assert.match(worker, /const languageCandidate=String\(body\?\.language\|\|""\)/);
   assert.match(worker, /@cf\/openai\/whisper-large-v3-turbo/);
