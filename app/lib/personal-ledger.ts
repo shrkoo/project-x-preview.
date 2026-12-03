@@ -1,3 +1,4 @@
+import { calculatePersonalLedger } from "./personal-finance-engine.ts";
 export type PersonalAccountType = "bank" | "cash" | "card" | "credit" | "savings" | "wallet" | "other" | "unassigned";
 export type PersonalAccount = {
   id: string;
@@ -24,22 +25,48 @@ export type PersonalTransaction = {
   note?: string;
 };
 export function calculateAccountBalances(accounts: PersonalAccount[], items: PersonalTransaction[]): Record<string, number> {
-  const result: Record<string, number> = {};
-  for (const account of accounts) {
-    const opening = Number(account.openingBalance);
-    let balance = Number.isFinite(opening) ? opening : 0;
-    for (const item of items) {
-      if (item.currency !== account.currency || item.date < account.openingDate) continue;
-      const amount = Number(item.amount);
-      if (!Number.isFinite(amount) || amount <= 0) continue;
-      if (item.kind === "income" && item.accountId === account.id) balance += amount;
-      if (item.kind === "expense" && item.accountId === account.id) balance -= amount;
-      if (item.kind === "transfer" && item.fromAccountId === account.id) balance -= amount;
-      if (item.kind === "transfer" && item.toAccountId === account.id) balance += amount;
-    }
-    result[account.id] = Math.round(balance * 100) / 100;
-  }
-  return result;
+  const transactions = items.filter(item => item.kind === "income" || item.kind === "expense").flatMap(item => {
+    if (!item.accountId) return [];
+    return [{
+      id: item.id,
+      accountId: item.accountId,
+      type: item.kind as "income" | "expense",
+      amount: item.amount,
+      category: item.category,
+      date: item.date,
+      desc: item.note || item.title,
+      source: "manual" as const,
+      currency: item.currency
+    }];
+  });
+  const transfers = items.filter(item => item.kind === "transfer" && item.fromAccountId && item.toAccountId).map(item => ({
+    id: item.id,
+    kind: "transfer" as const,
+    amount: item.amount,
+    date: item.date,
+    fromAccountId: item.fromAccountId!,
+    toAccountId: item.toAccountId!,
+    currency: item.currency
+  }));
+  return calculatePersonalLedger({
+    accounts: accounts.map(account => ({
+      id: account.id,
+      name: account.name,
+      bankName: account.bankName,
+      currency: account.currency,
+      openingBalance: account.openingBalance,
+      createdAt: account.createdAt,
+      openingDate: account.openingDate,
+      type: account.type,
+      last4: account.last4
+    })),
+    transactions,
+    transfers,
+    currency: accounts[0]?.currency || "USD",
+    asOfDate: new Date().toISOString().slice(0, 10),
+    monthStart: new Date().toISOString().slice(0, 8) + "01",
+    monthEnd: new Date().toISOString().slice(0, 10)
+  }).balances;
 }
 export function calculatePersonalTotals(items: PersonalTransaction[], currency: string) {
   return items.filter(item => item.currency === currency).reduce((totals, item) => {
