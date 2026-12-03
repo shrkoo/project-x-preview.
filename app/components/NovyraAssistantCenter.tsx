@@ -926,7 +926,7 @@ export default function NovyraAssistantCenter(props: Props) {
         recognitionSessionRef.current += 1;
         recognitionRef.current = null;
         setIsRecording(false);
-        if (code === "network" || code === "service-not-allowed") {
+        if (code === "network" || code === "service-not-allowed" || code === "language-not-supported") {
           setError("");
           void startMediaRecorderDictation();
           return;
