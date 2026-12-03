@@ -456,6 +456,16 @@ export default function NovyraAssistantCenter(props: Props) {
     suggestions.push({ title: en ? "Analyze a receipt (take a photo)" : "تحلیل فاکتور (عکس بگیر)", description: en ? "Attach a receipt or invoice for review" : "عکس رسید یا فاکتور را پیوست کن", prompt: "فاکتور یا رسید پیوست‌شده را تحلیل کن و فروشنده، تاریخ، مبلغ نهایی و اقلام قابل‌خواندن را در قالب جدول نشان بده. موارد نامشخص را حدس نزن و چیزی را ثبت نکن.", icon: ReceiptText });
     return suggestions.slice(0, 4);
   }, [props.items, props.accounts, props.commitments, props.asOfDate, props.periodStart, props.periodEnd, en, temporaryMode, temporaryPersonalized]);
+  const emptySuggestions = useMemo<Action[]>(() => {
+    const defaults: Action[] = [
+      { title: en ? "Record a new expense" : "ثبت هزینه جدید", description: "", prompt: "می‌خواهم یک هزینه جدید ثبت کنم؛ برای ساخت پیش‌نویس اطلاعات لازم را از من بپرس.", icon: ClipboardList },
+      { title: en ? "Check account balances" : "بررسی موجودی حساب‌ها", description: "", prompt: "موجودی فعلی تک‌تک حساب‌های من را از روی دفتر مالی محاسبه کن. موجودی هر حساب و جمع هر ارز را جداگانه نشان بده؛ انتقال‌ها را بدون دوباره‌شماری اعمال کن.", icon: Wallet },
+      { title: en ? "Analyze invoice with a photo" : "تحلیل فاکتور با عکس", description: "", prompt: "فاکتور یا رسید پیوست‌شده را تحلیل کن. فروشنده، تاریخ، مبلغ نهایی و اقلام قابل‌خواندن را استخراج کن؛ موارد نامشخص را حدس نزن و چیزی را ثبت نکن.", icon: ReceiptText }
+    ];
+    const combined = [...dynamicSuggestions, ...defaults];
+    const unique = combined.filter((item, index, list) => list.findIndex(other => other.title === item.title) === index);
+    return unique.slice(0, 3);
+  }, [dynamicSuggestions, en]);
   function buildSpokenTransactionDraft(prompt: string): ExpenseDraft | undefined {
     const normalized = toLatinDigits(String(prompt || "").trim()).replace(/[٬،]/g, ",").toLowerCase();
     const amountMatch = normalized.match(/(\d[\d,]*(?:\.\d+)?)\s*(میلیارد|میلیون|هزار)?/);
@@ -1929,6 +1939,12 @@ export default function NovyraAssistantCenter(props: Props) {
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-chat-image-preview img{width:200px!important;max-width:200px!important;max-height:300px!important;object-fit:cover!important;border-radius:16px!important}
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-error{top:50%!important;bottom:auto!important;left:50%!important;transform:translate(-50%,-50%)!important}
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-photo-limit{bottom:calc(env(safe-area-inset-bottom) + 76px)!important}
+/* No phone or voice-conversation entry point in Homa assistant */
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-voice-chat,
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-voice-fullscreen,
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 button:has(svg.lucide-phone),
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 button[aria-label*="چت صوتی"],
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 button[aria-label*="مکالمه صوتی"]{display:none!important}
 
 `}</style>
       <header className="nva-heading nva-heading-redesign nva-mobile-topbar" dir="rtl">
@@ -1945,7 +1961,7 @@ export default function NovyraAssistantCenter(props: Props) {
            <section className="nva-chat-panel" aria-label={temporaryMode ? (en ? "Temporary chat" : "چت موقت") : (en ? "Conversation" : "گفتگو")}>
              
              <div className="nva-chat-messages" ref={scrollRef} role="log" aria-live="polite">
-              {visibleMessages.length === 0 && <div className="nva-empty-state"><p className="nva-chat-empty">برای شروع، پرسشت را برای هما بنویس.</p><div className="nva-empty-suggestions"><button type="button" onClick={() => { setDraft("می‌خواهم یک هزینه جدید ثبت کنم؛ برای ساخت پیش‌نویس اطلاعات لازم را از من بپرس."); textareaRef.current?.focus(); }}>ثبت هزینه جدید</button><button type="button" onClick={() => void sendMessage("موجودی فعلی تک‌تک حساب‌های من را از روی دفتر مالی محاسبه کن. موجودی هر حساب و جمع هر ارز را جداگانه نشان بده؛ انتقال‌ها را بدون دوباره‌شماری اعمال کن.")}>بررسی موجودی حساب‌ها</button><button type="button" onClick={() => photoInputRef.current?.click()}>تحلیل فاکتور با عکس</button></div></div>}
+              {visibleMessages.length === 0 && <div className="nva-empty-state"><p className="nva-chat-empty">{en ? "Write your question to Homa to get started." : "برای شروع، پرسشت را برای هما بنویس."}</p><div className="nva-empty-suggestions">{emptySuggestions.map((action, index) => <button type="button" key={action.title + "-" + index} onClick={() => { if (/invoice|receipt|فاکتور|رسید|عکس/i.test(action.title)) { setDraft(action.prompt); photoInputRef.current?.click(); } else if (/ثبت هزینه|record.*expense/i.test(action.title)) { setDraft(action.prompt); textareaRef.current?.focus(); } else { void sendMessage(action.prompt); } }}>{action.title}</button>)}</div></div>}
               
               {visibleMessages.map(message => (
                 <article key={message.id} className={"nva-message " + (message.role === "user" ? "from-user" : "from-assistant")}>
