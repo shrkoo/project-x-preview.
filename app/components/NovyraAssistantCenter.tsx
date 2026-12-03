@@ -1094,17 +1094,17 @@ export default function NovyraAssistantCenter(props: Props) {
   }
 
   function pauseSpeech() {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-    window.speechSynthesis.pause();
+    if (typeof window === "undefined") return;
+    if ("speechSynthesis" in window) window.speechSynthesis.pause();
     audioPlaybackRef.current?.pause();
     playbackElapsedRef.current += Math.max(0, (Date.now() - playbackStartedAtRef.current) / 1000);
     setSpeechPaused(true);
   }
 
   function resumeSpeech() {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    if (typeof window === "undefined") return;
     playbackStartedAtRef.current = Date.now();
-    window.speechSynthesis.resume();
+    if ("speechSynthesis" in window) window.speechSynthesis.resume();
     void audioPlaybackRef.current?.play().catch(() => undefined);
     setSpeechPaused(false);
   }
