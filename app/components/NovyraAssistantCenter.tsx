@@ -462,7 +462,7 @@ export default function NovyraAssistantCenter(props: Props) {
     return { kind: income ? "income" : "expense", title, amount, date: props.asOfDate, category, source: voiceTurnRef.current ? "voice" : "manual" };
   }
   function isAccountBalanceRequest(prompt: string): boolean {
-    return /موجودی|مانده(?:ی)?\s*(?:حساب|بانک|کارت)?|account\s+balance|balance\s+(?:of\s+)?(?:my\s+)?accounts?/i.test(String(prompt || ""));
+    return /موجودی|مانده|account\s+balance|balance/i.test(String(prompt || ""));
   }
   function buildPersonalDataReply(prompt: string): string | null {
     if (props.accountType !== "personal") return null;
