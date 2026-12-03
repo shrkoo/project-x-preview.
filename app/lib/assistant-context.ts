@@ -135,7 +135,7 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
     ...(item.account && accountRefs.has(item.account) ? { accountRef: accountRefs.get(item.account) } : {})
   }));
   const rawInsights = input.accountType === "personal" ? buildPersonalFinanceInsights({
-    items: cleanItems, accounts, periodStart, periodEnd, currency: input.currency,
+    items: selectedItems, accounts, periodStart, periodEnd, currency: input.currency,
     asOfDate: validDate(input.asOfDate) ? input.asOfDate : new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
   }) : null;
   const accountIdByName = new Map<string, string>(accounts.map(item => [item.name, item.id] as const));
