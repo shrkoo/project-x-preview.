@@ -112,7 +112,8 @@ export default function Home() {
       if (!alive) return;
       setAccount(data.user);
       const deviceLock = localStorage.getItem("projectx-app-lock-type");
-      if ((deviceLock === "pin" || deviceLock === "pattern") && localStorage.getItem("projectx-app-lock-configured") === "1" && localStorage.getItem("projectx-app-lock-user") === data.user.id) setLocked(true);
+      const biometricLock = localStorage.getItem("projectx-app-lock-biometric") === "1" && localStorage.getItem("projectx-app-lock-user") === data.user.id;
+      if (biometricLock || ((deviceLock === "pin" || deviceLock === "pattern") && localStorage.getItem("projectx-app-lock-configured") === "1" && localStorage.getItem("projectx-app-lock-user") === data.user.id)) setLocked(true);
       localStorage.setItem("projectx-account", JSON.stringify({ name: data.user.displayName, email: data.user.email }));
       setStartupReady(true);
     }).catch(error => {
@@ -173,7 +174,9 @@ export default function Home() {
     const lockIfConfigured = () => {
       const type = localStorage.getItem("projectx-app-lock-type") || "none";
       const owner = localStorage.getItem("projectx-app-lock-user");
-      if ((type === "pin" || type === "pattern") && owner === account.id && localStorage.getItem("projectx-app-lock-configured") === "1") setLocked(true); else document.documentElement.classList.remove("novyra-app-obscured");
+      const biometric = localStorage.getItem("projectx-app-lock-biometric") === "1" && owner === account.id;
+      const localLock = (type === "pin" || type === "pattern") && owner === account.id && localStorage.getItem("projectx-app-lock-configured") === "1";
+      if (biometric || localLock) setLocked(true); else document.documentElement.classList.remove("novyra-app-obscured");
     };
     const onVisibility = () => {
       if (document.visibilityState === "hidden") { hiddenAt = Date.now(); document.documentElement.classList.add("novyra-app-obscured"); if (delay() === 0) lockIfConfigured(); }
