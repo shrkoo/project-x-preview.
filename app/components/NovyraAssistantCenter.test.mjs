@@ -42,14 +42,15 @@ test("deep analysis shows progress and asks for structured finance results", () 
   assert.match(component, /در حال بررسی اعداد/);
   assert.match(component, /در حال مقایسه درآمد و هزینه/);
   assert.match(component, /در حال تدوین پیشنهاد/);
-  assert.match(component, /نقطه سربه‌سر/);
+  assert.match(component, /فقط ارقام از پیش محاسبه‌شده موتور مالی را گزارش کن/);
+  assert.match(component, /هیچ مبلغی را محاسبه، جمع یا پیش‌بینی نکن/);
   assert.match(component, /nva-deep-inline/);
 });
 
-test("invoice attachments use Persian and English OCR for image and PDF files", () => {
+test("personal receipt attachments use Persian and English OCR for image and PDF files", () => {
   assert.match(component, /tesseract\.recognize\(file, "fas\+eng"\)/);
   assert.match(component, /pdfjs\.getDocument/);
-  assert.match(component, /extractInvoiceText\(file, mime\)/);
+  assert.match(component, /extractReceiptText\(file, mime\)/);
   assert.match(component, /nva-ocr-preview/);
 });
 
@@ -104,4 +105,10 @@ test("microphone status has no ellipsis and assistant styling keeps the requeste
   assert.match(component, /font-size:17px!important;line-height:2!important/);
   assert.match(component, /background:#1E40AF!important/);
   assert.match(component, /nva-message\.from-assistant \.nva-message-content\{[^}]*background:transparent!important/);
+});
+
+test("visible assistant suggestions stay within personal finance scope", () => {
+  assert.match(component, /رسید خرید را بخوان/);
+  assert.match(component, /پیش‌نویس تراکنش شخصی/);
+  assert.doesNotMatch(component, /مشاوره کسب‌وکار|حقوق پرسنل|مالیات شرکت|فاکتور رسمی|ترازنامه|نقطه سربه‌سر/);
 });
