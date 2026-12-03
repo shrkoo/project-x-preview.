@@ -1174,11 +1174,13 @@ export default function NovyraAssistantCenter(props: Props) {
             {isImage ? <div className="as-image-thumb">
               <button type="button" className="as-image-open" onClick={() => setImagePreview(item)} aria-label={getAssistantUiText(language, "previewImage")}><img src={item.dataUrl} alt={item.name}/></button>
               <button type="button" className="as-attachment-remove" onClick={() => { setAttachments(current => current.filter(file => file.id !== item.id)); setAttachmentsConfirmed(false); }} aria-label={getAssistantUiText(language, "remove")}><X size={14}/></button>
-            </div> : isLongText ? <button type="button" className="as-text-card" onClick={() => { setTextEditorAttachment(item); setTextEditorValue(item.text || ""); }}>
-              <span className="as-file-icon as-file-sheet"><FileText size={20}/></span>
-              <span className="as-file-copy"><b>{item.text?.split(/\r?\n/)[0]?.slice(0, 44) || item.name}</b><small>{getAssistantUiText(language, "text")} · {new Intl.NumberFormat("fa-IR").format(item.text?.length || 0)} {en ? "characters" : "کاراکتر"}</small></span>
-              <span className="as-attachment-remove-inline"><button type="button" onClick={event => { event.stopPropagation(); setAttachments(current => current.filter(file => file.id !== item.id)); setAttachmentsConfirmed(false); }} aria-label={getAssistantUiText(language, "remove")}>×</button></span>
-            </button> : <div className="as-file-card">
+            </div> : isLongText ? <div className="as-text-card">
+              <button type="button" className="as-text-open" onClick={() => { setTextEditorAttachment(item); setTextEditorValue(item.text || ""); }}>
+                <span className="as-file-icon as-file-sheet"><FileText size={20}/></span>
+                <span className="as-file-copy"><b>{item.text?.split(/\r?\n/)[0]?.slice(0, 44) || item.name}</b><small>{getAssistantUiText(language, "text")} · {new Intl.NumberFormat("fa-IR").format(item.text?.length || 0)} {en ? "characters" : "کاراکتر"}</small></span>
+              </button>
+              <button type="button" className="as-attachment-remove" onClick={() => { setAttachments(current => current.filter(file => file.id !== item.id)); setAttachmentsConfirmed(false); }} aria-label={getAssistantUiText(language, "remove")}><X size={14}/></button>
+            </div> : <div className="as-file-card">
               <span className={"as-file-icon as-file-" + fileKind}>{item.mime === "application/pdf" ? <FileText size={20}/> : isImage ? <ImageIcon size={20}/> : <FileText size={20}/>}</span>
               <span className="as-file-copy"><b>{item.name}</b><small>{extension} · {new Intl.NumberFormat(language === "fa" ? "fa-IR" : language === "ar" ? "ar" : "en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(item.size / (1024 * 1024))} {en ? "MB" : "مگابایت"}</small></span>
               <button type="button" className="as-attachment-remove" onClick={() => { setAttachments(current => current.filter(file => file.id !== item.id)); setAttachmentsConfirmed(false); }} aria-label={getAssistantUiText(language, "remove")}><X size={14}/></button>
@@ -1527,6 +1529,7 @@ export default function NovyraAssistantCenter(props: Props) {
 .nv-finance.nv-assistant-active .nva-page.as-assistant-screen .as-image-open img{width:64px!important;height:64px!important;object-fit:cover!important;display:block!important}
 .nv-finance.nv-assistant-active .nva-page.as-assistant-screen .as-attachment-remove{position:absolute!important;top:-7px!important;right:-7px!important;width:24px!important;height:24px!important;min-width:24px!important;border:1px solid #555!important;border-radius:50%!important;background:#171717!important;color:#fff!important;display:grid!important;place-items:center!important;padding:0!important;z-index:2!important}
 .nv-finance.nv-assistant-active .nva-page.as-assistant-screen .as-file-card,.nv-finance.nv-assistant-active .nva-page.as-assistant-screen .as-text-card{width:200px!important;min-width:200px!important;height:64px!important;min-height:64px!important;box-sizing:border-box!important;display:flex!important;align-items:center!important;gap:9px!important;padding:8px!important;border:0!important;border-radius:16px!important;background:#2B2B2B!important;color:#F9FAFB!important;text-align:start!important}
+.nv-finance.nv-assistant-active .nva-page.as-assistant-screen .as-text-open{display:flex!important;align-items:center!important;gap:9px!important;flex:1 1 auto!important;min-width:0!important;height:100%!important;padding:0!important;border:0!important;background:transparent!important;color:inherit!important;text-align:start!important}
 .nv-finance.nv-assistant-active .nva-page.as-assistant-screen .as-file-icon{width:40px!important;height:40px!important;min-width:40px!important;flex:0 0 40px!important;border-radius:11px!important;display:grid!important;place-items:center!important;background:#3A3F47!important;color:#D1D5DB!important}
 .nv-finance.nv-assistant-active .nva-page.as-assistant-screen .as-file-icon.as-file-pdf{background:#572D35!important;color:#FF9CA8!important}
 .nv-finance.nv-assistant-active .nva-page.as-assistant-screen .as-file-icon.as-file-image{background:#243D5B!important;color:#8DBBFF!important}
