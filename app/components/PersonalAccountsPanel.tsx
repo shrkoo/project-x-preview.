@@ -26,6 +26,7 @@ const types: { value: PersonalAccountType; fa: string; en: string }[] = [
 ];
 export default function PersonalAccountsPanel({ accounts, balances, transactionCounts, currency, locale, digits, language, syncStatus, onSave, onDelete }: Props) {
   const en = language === "en";
+  const totals = accounts.reduce<Record<string, number>>((result, account) => { result[account.currency] = (result[account.currency] || 0) + (balances[account.id] || 0); return result; }, {});
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [name, setName] = useState("");
@@ -53,7 +54,7 @@ export default function PersonalAccountsPanel({ accounts, balances, transactionC
   return <section className="nf-panel">
     <div className="nf-modal-head"><div><h2>{en ? "My accounts" : "حساب‌های شخصی من"}</h2><p>{en ? "Track manually entered bank, cash, card and savings balances." : "موجودی بانک، وجه نقد، کارت و پس‌انداز را جداگانه مدیریت کن."}</p><small>{syncStatus==="synced"?(en?"Cloud sync active":"همگام‌سازی ابری فعال است"):syncStatus==="syncing"?(en?"Syncing your ledger":"در حال همگام‌سازی دفتر مالی"):syncStatus==="conflict"?(en?"Another device changed this ledger. Reload before editing.":"دفتر مالی در دستگاه دیگری تغییر کرده؛ برای جلوگیری از تداخل، صفحه را تازه‌سازی کن."): (en?"Offline: changes are saved on this device and will sync when the API is available.":"اتصال برقرار نیست؛ تغییرات روی همین دستگاه ذخیره می‌شوند و پس از اتصال همگام خواهند شد.")}</small></div><button type="button" className="nf-primary" onClick={() => start()}><Plus size={16}/>{en ? "Add account" : "افزودن حساب"}</button></div>
     {!accounts.length && <div className="nf-empty"><Wallet size={28}/><h3>{en ? "No accounts yet" : "هنوز حسابی ثبت نشده است"}</h3><p>{en ? "Create your first personal account and enter its opening balance." : "اولین حساب شخصی‌ات را بساز و موجودی افتتاحیه را وارد کن."}</p><button type="button" onClick={() => start()}>{en ? "Create account" : "ساخت حساب"}</button></div>}
-    <div className="nf-account-list">{accounts.map(account => <article className="nf-transaction" key={account.id}>
+    <div className="nf-metrics">{Object.entries(totals).map(([unit,total])=><article key={unit}><span>{en?"Total tracked in":"جمع موجودی"} {unit}</span><b>{cash(total,unit,locale,digits)}</b></article>)}</div><div className="nf-account-list">{accounts.map(account => <article className="nf-transaction" key={account.id}>
       <span className="nf-tx-icon income"><Wallet size={17}/></span>
       <div className="nf-tx-title"><b>{account.name}</b><small>{(types.find(item => item.value === account.type)?.[en ? "en" : "fa"] || account.type)} · {account.currency} · {en ? "Opening" : "افتتاحیه"} {new Intl.DateTimeFormat(en ? "en-US" : "fa-IR").format(new Date(account.openingDate + "T12:00:00"))}</small><small>{en ? "Opening balance" : "موجودی افتتاحیه"}: {cash(account.openingBalance, account.currency, locale, digits)}</small></div>
       <strong>{cash(balances[account.id] || 0, account.currency, locale, digits)}</strong>
