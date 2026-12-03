@@ -21,7 +21,7 @@ import {countries} from "../data/countries";
 import {currencies} from "../data/currencies";
 import {parseMoney,currencyDisplayLabel} from "../lib/money";
 import {buildPersonalFinanceInsights} from "../lib/personal-finance-insights";
-import {resolveActiveAccountNames,compareWeeklyExpenses,buildCumulativeExpenseSeries,isValidTransfer,summarizeTransactions,localDateKey,localDateOffset,validatePersonalTransaction,resolvePersonalTransactionTitle,nextRecurringDate} from "../lib/personal-finance";
+import {compareWeeklyExpenses,buildCumulativeExpenseSeries,isValidTransfer,summarizeTransactions,localDateKey,localDateOffset,validatePersonalTransaction,resolvePersonalTransactionTitle,nextRecurringDate} from "../lib/personal-finance";
 import {personalCategoryKey,personalCategoryLabel} from "../data/personal-categories";
 import {languages,languageByCode} from "../data/languages";
 import {calendars,type CalendarCode} from "../data/calendars";
