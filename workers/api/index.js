@@ -1846,7 +1846,9 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
    if(path==="/ai/chat" && request.method==="POST") {
     const body=await readBody(request), incoming=Array.isArray(body?.messages)?body.messages.slice(-12):[];
     const rawAttachments=Array.isArray(body?.attachments)?body.attachments.slice(0,3):[];
-    const financialContext=typeof body?.financialContext==="string"?body.financialContext.trim().slice(0,22000):"";
+    const financialContext=typeof body?.financialContext==="string"?body.financialContext.trim():"";
+    if(financialContext.length>24000) return fail("اطلاعات مالی ارسالی بیش از حد مجاز است.",413);
+    if(financialContext) { try { JSON.parse(financialContext); } catch { return fail("ساختار اطلاعات مالی معتبر نیست.",400); } }
     const assistantStyle=["concise","balanced","detailed"].includes(body?.assistantStyle)?body.assistantStyle:"balanced";
     let financeAccountType="personal";
     try {
