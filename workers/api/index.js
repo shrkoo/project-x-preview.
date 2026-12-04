@@ -5,7 +5,7 @@ import { handleForgotPassword } from "./auth-forgot.mjs";
 import { mergeBusinessRecordPayload } from "./business-sync.js";
 import { handlePasswordLogin } from "./auth-login.mjs";
 import { isNewPasswordHash, parsePasswordHash, verifyPassword } from "./auth-password.mjs";
-import { filterFinancialContextByConsent } from "./finance-consent.mjs";
+import { hasFinancialConsent } from "./finance-consent.mjs";
 import { generateRegistrationOptions, verifyRegistrationResponse, generateAuthenticationOptions, verifyAuthenticationResponse } from "@simplewebauthn/server";
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -1958,7 +1958,11 @@ const transactions=body.transactions.map(item=>{
       const parsedContext=JSON.parse(financialContext||"{}");
       if(parsedContext?.accountType==="business") financeAccountType="business";
     } catch { /* Missing or malformed context defaults to the personal assistant scope. */ }
-    if(financeAccountType==="personal") financialContext=await filterFinancialContextByConsent(db,user.id,financialContext);
+    if(financeAccountType==="personal") {
+      const financeConsentAllowed=await hasFinancialConsent(db,user.id);
+      if(!financeConsentAllowed && rawAttachments.length) return fail("برای ارسال فایل مالی به سرویس هوش مصنوعی، ابتدا رضایت را در تنظیمات فعال کن.",403);
+      if(!financeConsentAllowed) financialContext="";
+    }
     const personalFinanceMode=financeAccountType==="personal";
     const safeMessages=incoming.map(item=>({role:item?.role==="assistant"?"assistant":"user",content:String(item?.content||"").trim().slice(0,8000)})).filter(item=>item.content);
     if(!safeMessages.length||safeMessages[safeMessages.length-1].role!=="user") return fail("پیام معتبر وارد کن.");
