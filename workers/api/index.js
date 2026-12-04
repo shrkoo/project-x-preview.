@@ -2087,7 +2087,7 @@ const transactions=body.transactions.map(item=>{
     if(body?.attachmentOnly===true && documentLanguage) responseLanguage=documentLanguage;
     const shouldPrepareDraft=!neutralTemporaryMode&&/(?:prepare|create|make|draft|record|save)\s+(?:an?\s+)?(?:expense|cost|income)|ثبت\s+(?:هزینه|درآمد)|پیش[‌ ]?نویس\s+(?:هزینه|درآمد)|آماده\s+ثبت/i.test(latestUserText);
     const shouldCalculateInvoice=attachmentKind==="invoice"&&/(?:check|verify|recalculate|calculate)\s+(?:the\s+)?(?:invoice\s+)?(?:totals?|amounts?)|بررسی\s+(?:جمع|مبلغ)|محاسبه\s+(?:جمع|مبلغ)|دوباره\s+محاسبه/i.test(latestUserText);
-    const maxCompletionTokens=deepThinking?900:imageCount>0?450:shouldCalculateInvoice?500:shouldPrepareDraft?400:latestUserText.length<=160&&!financeIntent?300:550;
+    const maxCompletionTokens=deepThinking?900:imageCount>0?450:shouldCalculateInvoice?500:shouldPrepareDraft?400:latestUserText.length<=160&&!financeIntent?200:450;
     const systemPrompt=[
       "Identity: Homa (هما). In Persian, identify yourself only as دستیار هما. Reply in the latest user message language; if only a document is sent, reply in its detected language and name that language.",
       neutralTemporaryMode
