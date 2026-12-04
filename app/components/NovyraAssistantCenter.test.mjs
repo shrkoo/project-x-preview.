@@ -8,6 +8,7 @@ const styles = await readFile(new URL("../homai-responsive.css", import.meta.url
 const worker = await readFile(new URL("../../workers/api/index.js", import.meta.url), "utf8");
 const inlineStyles = component.match(/<style>\{`([\s\S]*?)`}<\/style>/)?.[1] || "";
 const financeApp = await readFile(new URL("./NovyraLuxuryApp.tsx", import.meta.url), "utf8");
+const api = await readFile(new URL("../lib/api.ts", import.meta.url), "utf8");
 
 test("assistant follows the selected language and direction while preserving the requested dark palette", () => {
   assert.match(component, /const en = props\.language !== "fa"/);
@@ -40,7 +41,7 @@ test("sending uses real server-sent events and displays incoming chunks immediat
   assert.match(component, /nva-typing-indicator/);
   assert.match(component, /financeStreamRequest/);
   assert.match(component, /setStreamingReply\(current => current \+ chunk\)/);
-  assert.match(component, /text\/event-stream/);
+  assert.match(api, /text\/event-stream/);
   assert.match(component, /streamingReply &&/);
   assert.doesNotMatch(component, /await typeAssistantText\(/);
   assert.match(component, /setSending\(true\)/);
