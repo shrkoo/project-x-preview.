@@ -2022,6 +2022,7 @@ const transactions=body.transactions.map(item=>{
     } catch { /* Missing or malformed context defaults to the authenticated workspace scope. */ }
     const financeConsentAllowed=await hasFinancialConsent(db,user.id);
     const latestUserText=String(incoming[incoming.length-1]?.content||"");
+    if(!responseLanguage&&latestUserText.trim()) responseLanguage=detectAssistantDocumentLanguage(latestUserText);
     const financeIntent=/(?:finance|financial|money|income|expense|spending|budget|saving|savings|debt|balance|account|cash|payment|loan|installment|credit|check|cheque|promissory|receipt|bill|invoice|ledger|transaction|chart|graph|report|cashflow|مالی|پول|دخل|خرج|درآمد|هزینه|بودجه|پس.?انداز|بدهی|طلب|مانده|موجودی|حساب|قسط|وام|چک|سفته|فاکتور|رسید|تراکنش|نمودار|گزارش|دارایی|پارە|قەرز|خەرجی|شيك|فاتورة|رصيد|ميزانية|ديون|مخطط)/i.test(latestUserText);
     if(!financeIntent) financialContext="";
     if(temporaryChat&&!temporaryPersonalized) financialContext="";
@@ -2136,8 +2137,8 @@ const transactions=body.transactions.map(item=>{
       body?.attachmentOnly===true&&documentLanguage
         ? "The user sent only a document. Respond in its detected language ("+documentLanguage+") and briefly identify that language."
         : responseLanguage
-          ? "For predefined Homa UI actions, use interface language "+responseLanguage+"; for natural-language user messages, match the message language."
-          : "Match the latest natural-language user message.",
+          ? "The required response language for this request is "+responseLanguage+". Reply entirely in this language; do not inherit the language from earlier conversation turns."
+          : "Match the latest natural-language user message and never inherit the language from earlier conversation turns.",
       financialContext?"FINANCIAL CONTEXT (partial data for the selected workspace):\n"+financialContext:""
     ].filter(Boolean).join("\n\n");
     let usage=null;
