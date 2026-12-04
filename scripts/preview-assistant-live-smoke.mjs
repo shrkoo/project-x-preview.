@@ -12,7 +12,20 @@ const authHeaders = {
 async function readSse(response, startedAt) {
   const contentType = response.headers.get("content-type") || "";
   if (!response.ok) throw new Error("AI request failed: HTTP " + response.status + " " + (await response.text()).slice(0, 500));
-  if (!contentType.includes("text/event-stream")) throw new Error("Expected SSE response, received " + contentType);
+  if (contentType.includes("application/json")) {
+    const data = await response.json();
+    return {
+      reply: typeof data.reply === "string" ? data.reply : "",
+      firstChunkMs: null,
+      totalMs: Date.now() - startedAt,
+      provider: String(data.provider || response.headers.get("x-homa-provider") || ""),
+      model: String(data.model || response.headers.get("x-homa-model") || ""),
+      reasoning: String(data.reasoningEffort || response.headers.get("x-homa-reasoning-effort") || ""),
+      documentLanguage: String(data.documentLanguage || response.headers.get("x-homa-document-language") || ""),
+      attachmentKind: String(data.attachmentKind || response.headers.get("x-homa-attachment-kind") || ""),
+    };
+  }
+  if (!contentType.includes("text/event-stream")) throw new Error("Expected SSE or JSON response, received " + contentType);
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
