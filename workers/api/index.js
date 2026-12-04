@@ -2431,7 +2431,7 @@ const transactions=body.transactions.map(item=>{
         return fail("کلید xAI/Groq یا سرویس جایگزین هوش مصنوعی روی Worker تنظیم نشده است.",503);
       }
       if(!reply) throw new Error("empty_ai_response");
-      return json({reply,usageCount:Number(usage.request_count||1),provider:useXai?"xai":groqKey?"groq":"workers-ai",model:useXai?"grok-4.7":groqKey?(imageCount>0?"qwen/qwen3.8-27b":deepThinking?"openai/gpt-oss-120b":"openai/gpt-oss-20b"):(cloudflareModelUsed||"workers-ai"),reasoningEffort:useXai?(deepThinking?"xhigh":"medium"):groqKey? (imageCount>0?groqReasoningEffort:(deepThinking?"high":"medium")):"medium",documentUsageCount,deepUsageCount,draft:transactionDraft,attachmentKind,documentLanguage,timings:{attachmentProcessingMs,modelResponseMs:Math.max(0,Math.round(performance.now()-modelStartedAt))}});
+      return json({reply,usageCount:Number(usage.request_count||1),provider:useXai?"xai":groqKey?"groq":"workers-ai",model:useXai?"grok-4.7":groqKey?(imageCount>0?"qwen/qwen3.8-27b":deepThinking?"openai/gpt-oss-120b":"openai/gpt-oss-20b"):(cloudflareModelUsed||"workers-ai"),reasoningEffort:useXai?(deepThinking?"xhigh":"medium"):groqKey?(imageCount>0?(deepThinking?"high":"none"):(deepThinking?"high":"medium")):"medium",documentUsageCount,deepUsageCount,draft:transactionDraft,attachmentKind,documentLanguage,timings:{attachmentProcessingMs,modelResponseMs:Math.max(0,Math.round(performance.now()-modelStartedAt))}});
     } catch(error) {
       console.error("novyra-ai-inference-error",String(error?.message||error).slice(0,160));
       return fail("پاسخ‌گویی هوش مصنوعی موقتاً ناموفق بود. دوباره تلاش کن.",502);
