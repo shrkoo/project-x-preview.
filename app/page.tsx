@@ -159,7 +159,7 @@ export default function Home() {
     setNotice("");
   }
 
-  if (!startupReady) return <main className="social-startup" aria-label="NOVYRA"><span className="social-startup-mark">N</span><span>NOVYRA</span></main>;
+  if (!startupReady) return <main className="social-startup" aria-label="Homa AI"><span className="social-startup-mark">H</span><span>Homa AI</span></main>;
 
   if (googleSetupPending && googleSetupUser) {
     return <GoogleSetup user={googleSetupUser} onComplete={(user, nextLanguage) => completeOnboarding(user, nextLanguage)} />;

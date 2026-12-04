@@ -1606,8 +1606,8 @@ button{cursor:pointer}
 .novyra-ai-shortcut button{position:relative;z-index:1;display:flex;align-items:center;gap:9px;width:100%;padding:10px;border:0;border-radius:9px;background:transparent;color:#edf3ec;font-size:11px}
 .novyra-ai-shortcut button:hover{background:#2b4032}
 .novyra-ai-spark{color:#d7e8d4;font-size:17px}
-.social-startup{min-height:100vh;display:grid;place-content:center;justify-items:center;gap:14px;background:#101a15;color:#e6efe5;font:800 13px Arial,sans-serif;letter-spacing:.2em}
-.social-startup-mark{width:48px;height:48px;display:grid;place-items:center;border-radius:15px;background:#304739;font-size:27px}
+.social-startup{min-height:100vh;display:grid;place-content:center;justify-items:center;gap:14px;background:radial-gradient(ellipse at 20% 15%,#1d638b 0%,transparent 48%),linear-gradient(145deg,#071b32,#0c3553 55%,#07565d);color:#eefaff;font:800 13px Arial,sans-serif;letter-spacing:.12em}
+.social-startup-mark{width:48px;height:48px;display:grid;place-items:center;border-radius:15px;background:linear-gradient(145deg,#1b8ac1,#17a8a0);color:#fff;font-size:27px;box-shadow:0 8px 24px #04172c66,inset 0 1px 0 #ffffff66}
 @media(max-width:760px){
   .social-app{padding:0 15px calc(112px + env(safe-area-inset-bottom))}
   .social-topbar{height:63px}
@@ -3571,3 +3571,88 @@ body { font-family:Arial,Helvetica,sans-serif!important; }
 @media(prefers-reduced-motion:reduce) {
  .nv-story,.nv-post-card,.novyra-bottom-tab { transition:none!important; }
 }
+
+/* Homa AI blue-glass first-launch language screen */
+.px-onboarding.px-language-screen{
+  --px-glass-text:#12334d;--px-glass-muted:#58758a;--px-glass-blue:#087fa4;
+  color:#12334d;
+  background:
+    radial-gradient(ellipse at 12% 8%,rgba(47,159,211,.20),transparent 40%),
+    radial-gradient(ellipse at 90% 86%,rgba(30,181,171,.16),transparent 38%),
+    linear-gradient(145deg,#eaf6ff 0%,#f7fcff 52%,#e9f8f7 100%);
+}
+.px-language-screen .px-onboarding-brand{color:#123b5c}
+.px-language-screen .px-logo{
+  color:#fff;background:linear-gradient(145deg,#167db6,#17a8a0);
+  border:1px solid rgba(255,255,255,.75);
+  box-shadow:0 8px 24px rgba(21,105,151,.20),inset 0 1px rgba(255,255,255,.42);
+}
+.px-language-screen .px-logo svg{width:70%;height:70%;display:block;filter:none}
+.px-language-screen .px-brand-wordmark{color:#123b5c}
+.px-language-screen .px-glass-panel{
+  border:1px solid rgba(91,165,198,.28);
+  background:rgba(255,255,255,.76);
+  box-shadow:0 22px 60px rgba(25,91,130,.13),inset 0 1px 0 rgba(255,255,255,.95);
+  backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+}
+.px-language-screen .px-eyebrow{color:#27819f}
+.px-language-screen .px-language-intro{color:#087e99}
+.px-language-screen .px-glass-panel h1{color:#123b5c}
+.px-language-screen .px-stage-subtitle{color:#58758a}
+.px-language-screen .px-language-option{
+  color:#153d58;background:rgba(255,255,255,.82);
+  border:1px solid rgba(88,157,190,.28);
+  box-shadow:0 6px 18px rgba(24,94,132,.06);
+}
+.px-language-screen .px-language-option:hover{border-color:#58a9c9;background:#f4fbff}
+.px-language-screen .px-language-option.is-selected{
+  border-color:#168cb4;background:linear-gradient(120deg,#e6f5ff,#e5f8f6);
+  box-shadow:inset 0 0 0 1px #168cb4,0 8px 20px rgba(20,129,164,.10);
+}
+.px-language-screen .px-radio{border-color:#79a9bd;color:#fff}
+.px-language-screen .px-language-option.is-selected .px-radio{background:#128ca8;border-color:#128ca8}
+.px-language-screen .px-primary-action{
+  color:#fff;background:linear-gradient(110deg,#167fba,#119b9d);
+  border:1px solid rgba(18,135,166,.55);
+  box-shadow:0 10px 24px rgba(14,126,163,.20);
+}
+.px-language-screen .px-primary-action:hover{background:linear-gradient(110deg,#116da5,#0d8588);box-shadow:0 12px 28px rgba(14,126,163,.24)}
+.px-language-screen .px-footnote,.px-language-screen .px-onboarding-footer{color:#68869a}
+.px-language-screen .px-onboarding-footer i{background:#8ab8c9}
+
+/* Homa AI blue-glass authentication and device-access surfaces */
+.px-onboarding:not(.px-language-screen){
+  --px-glass-text:#12334d;--px-glass-muted:#58758a;--px-glass-blue:#087fa4;--px-glass-line:rgba(91,165,198,.28);
+  color:#12334d;
+  background:
+    radial-gradient(ellipse at 12% 8%,rgba(47,159,211,.18),transparent 40%),
+    radial-gradient(ellipse at 90% 86%,rgba(30,181,171,.14),transparent 38%),
+    linear-gradient(145deg,#eaf6ff 0%,#f7fcff 52%,#e9f8f7 100%);
+}
+.px-onboarding:not(.px-language-screen) .px-onboarding-brand{color:#123b5c}
+.px-onboarding:not(.px-language-screen) .px-logo{
+  color:#fff;background:linear-gradient(145deg,#167db6,#17a8a0);
+  border:1px solid rgba(255,255,255,.75);box-shadow:0 8px 24px rgba(21,105,151,.20),inset 0 1px rgba(255,255,255,.42);
+}
+.px-onboarding:not(.px-language-screen) .px-brand-wordmark{color:#123b5c}
+.px-onboarding:not(.px-language-screen) .px-auth-panel{
+  border:1px solid rgba(91,165,198,.28);background:rgba(255,255,255,.78);
+  box-shadow:0 22px 60px rgba(25,91,130,.13),inset 0 1px 0 rgba(255,255,255,.95);
+  backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+}
+.px-onboarding:not(.px-language-screen) .px-auth-emblem{color:#fff;background:linear-gradient(145deg,#167db6,#17a8a0);box-shadow:0 10px 26px rgba(20,126,165,.20)}
+.px-onboarding:not(.px-language-screen) .px-auth-panel h1{color:#123b5c}
+.px-onboarding:not(.px-language-screen) .px-auth-panel .px-stage-subtitle{color:#58758a}
+.px-onboarding:not(.px-language-screen) .px-google-button{color:#24445a;background:rgba(255,255,255,.9);border:1px solid rgba(91,165,198,.30)}
+.px-onboarding:not(.px-language-screen) .px-separator{color:#718da0}
+.px-onboarding:not(.px-language-screen) .px-separator:before,.px-onboarding:not(.px-language-screen) .px-separator:after{background:rgba(91,165,198,.28)}
+.px-onboarding:not(.px-language-screen) .px-field{color:#36566d}
+.px-onboarding:not(.px-language-screen) .px-field input{color:#12334d;background:rgba(250,253,255,.94);border:1px solid rgba(91,165,198,.32)}
+.px-onboarding:not(.px-language-screen) .px-field input::placeholder{color:#8ba4b4}
+.px-onboarding:not(.px-language-screen) .px-field input:focus{border-color:#168cb4;box-shadow:0 0 0 3px rgba(22,140,180,.12)}
+.px-onboarding:not(.px-language-screen) .px-forgot-link,.px-onboarding:not(.px-language-screen) .px-switch-mode button{color:#087fa4}
+.px-onboarding:not(.px-language-screen) .px-primary-action{color:#fff;background:linear-gradient(110deg,#167fba,#119b9d);border:1px solid rgba(18,135,166,.55);box-shadow:0 10px 24px rgba(14,126,163,.20)}
+.px-onboarding:not(.px-language-screen) .px-primary-action:hover{background:linear-gradient(110deg,#116da5,#0d8588)}
+.px-onboarding:not(.px-language-screen) .px-switch-mode,.px-onboarding:not(.px-language-screen) .px-auth-security{color:#68869a}
+.px-onboarding:not(.px-language-screen) .px-onboarding-footer{color:#68869a}
+.px-onboarding:not(.px-language-screen) .px-onboarding-footer i{background:#8ab8c9}
