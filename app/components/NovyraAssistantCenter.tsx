@@ -91,6 +91,58 @@ const stripAssistantEmoji = (value: string) => value
   .replace(/[\u{1F300}-\u{1FAFF}\u{1F1E6}-\u{1F1FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, "")
   .replace(/[\uFE0E\uFE0F\u200D\u20E3]/g, "");
 
+
+function renderInlineMarkdown(value: string) {
+  return value.split(/(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g).map((part, index) => {
+    if (part.startsWith("**") && part.endsWith("**")) return <strong key={index}>{part.slice(2, -2)}</strong>;
+    if (part.startsWith("*") && part.endsWith("*")) return <em key={index}>{part.slice(1, -1)}</em>;
+    if (part.startsWith("`") && part.endsWith("`")) return <code key={index}>{part.slice(1, -1)}</code>;
+    return <span key={index}>{part.replace(/\*\*/g, "").replace(/\*/g, "")}</span>;
+  });
+}
+
+function renderAssistantMarkdown(value: string) {
+  const lines = String(value || "").replace(/\r/g, "").split("\n");
+  const blocks: any[] = [];
+  let paragraph: string[] = [];
+  let list: { ordered: boolean; items: string[] } | null = null;
+  const flushParagraph = () => { if (paragraph.length) { blocks.push(<p key={"p" + blocks.length}>{paragraph.map((line, index) => <span key={index}>{index > 0 && <br/>}{renderInlineMarkdown(line)}</span>)}</p>); paragraph = []; } };
+  const flushList = () => { if (list) { const ListTag = list.ordered ? "ol" : "ul"; blocks.push(<ListTag key={"l" + blocks.length}>{list.items.map((item, index) => <li key={index}>{renderInlineMarkdown(item)}</li>)}</ListTag>); list = null; } };
+  for (const line of lines) {
+    const heading = line.match(/^#{1,3}\s+(.+)$/);
+    const bullet = line.match(/^\s*[-*]\s+(.+)$/);
+    const ordered = line.match(/^\s*\d+[.)]\s+(.+)$/);
+    if (!line.trim()) { flushParagraph(); flushList(); continue; }
+    if (heading) { flushParagraph(); flushList(); blocks.push(<h4 key={"h" + blocks.length}>{renderInlineMarkdown(heading[1])}</h4>); continue; }
+    if (bullet || ordered) {
+      flushParagraph();
+      const isOrdered = Boolean(ordered);
+      if (list && list.ordered !== isOrdered) flushList();
+      if (!list) list = { ordered: isOrdered, items: [] };
+      list.items.push((bullet || ordered)![1]);
+      continue;
+    }
+    flushList();
+    paragraph.push(line);
+  }
+  flushParagraph(); flushList();
+  return <div className="nva-markdown">{blocks}</div>;
+}
+
+function attachmentActions(kind: string | undefined, en: boolean) {
+  if (kind === "invoice") return [
+    { label: en ? "Record expense" : "ثبت هزینه", prompt: en ? "Extract the invoice details and prepare an expense draft for review. Do not save anything." : "اطلاعات فاکتور را استخراج کن و پیش‌نویس هزینه را برای بررسی آماده کن؛ هیچ چیزی را ثبت نکن." },
+    { label: en ? "Check totals" : "بررسی جمع", prompt: en ? "Recalculate the invoice line items, subtotal, tax and final total. Show the arithmetic and discrepancies." : "اقلام فاکتور، جمع جزء، مالیات و مبلغ نهایی را دوباره محاسبه کن و مغایرت‌ها را نشان بده." },
+    { label: en ? "Summarize" : "خلاصه", prompt: en ? "Give a concise summary of the invoice, parties, amounts and dates." : "خلاصه کوتاهی از فاکتور، طرفین، مبلغ‌ها و تاریخ‌ها ارائه کن." },
+    { label: en ? "Translate" : "ترجمه", prompt: en ? "Translate the invoice text into my message language while preserving amounts and dates." : "متن فاکتور را به زبان پیام من ترجمه کن و مبلغ‌ها و تاریخ‌ها را دقیق نگه دار." }
+  ];
+  if (kind === "cheque") return [
+    { label: en ? "Extract details" : "استخراج اطلاعات", prompt: en ? "Extract the visible cheque or promissory-note fields. Mark unreadable fields; do not claim authenticity or legal validity." : "اطلاعات قابل‌مشاهده چک یا سفته را استخراج کن؛ موارد ناخوانا را مشخص کن و درباره اصالت یا اعتبار حقوقی ادعایی نکن." },
+    { label: en ? "Due-date reminder" : "یادآور سررسید", prompt: en ? "Extract the visible due date and amount and suggest a reminder. Do not create it until I confirm." : "تاریخ و مبلغ سررسید قابل‌مشاهده را استخراج و پیشنهاد یادآور بده؛ بدون تأیید من یادآور ثبت نکن." }
+  ];
+  return [];
+}
+
 const makeId = () => Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 9);
 
 async function typeAssistantText(value: string, update: (partial: string) => void, signal: AbortSignal) {
@@ -1785,7 +1837,7 @@ export default function NovyraAssistantCenter(props: Props) {
                       <><span className="nva-message-mark" aria-hidden="true"><Sparkles size={16}/></span><div className="nva-answer-card">
                         <b className="nva-answer-label">{copy.result}</b>
                         <div className="nva-message-content">{renderAssistantMarkdown(message.content)}</div>{message.documentLanguage && <small className="nva-document-language">{en ? "Document language: " : "زبان سند: "}{message.documentLanguage}</small>}{(message.responseMs !== undefined || message.model) && <small className="nva-response-meta">{message.model ? `${message.model}${message.reasoningEffort ? ` · ${message.reasoningEffort}` : ""} · ` : ""}{message.responseMs !== undefined ? (en ? `Response time: ${(Math.round(message.responseMs / 100) / 10)}s` : `زمان پاسخ: ${(Math.round(message.responseMs / 100) / 10)} ثانیه`) : ""}</small>}<small className="nva-brand-footer">{en ? "Homa | Financial intelligence" : "هما | هوشمندی در تصمیم مالی"}</small><small className="nva-source-basis">{temporaryMode ? (temporaryPersonalized ? (financeSummary.transactionCount ? (en ? `Based on ${financeSummary.transactionCount} transactions` : `بر اساس ${financeSummary.transactionCount} تراکنش`) : (en ? "Not enough data" : "داده‌ی کافی ندارم")) : (en ? "General answer · no account data used" : "پاسخ عمومی؛ بدون استفاده از اطلاعات حساب")) : (financeSummary.transactionCount ? (en ? `Based on ${financeSummary.transactionCount} transactions` : `بر اساس ${financeSummary.transactionCount} تراکنش`) : (en ? "Not enough data" : "داده‌ی کافی ندارم"))}</small>
-                        {message.draft && <div className="nva-expense-draft"><div><b>{message.draft.kind === "income" ? (en ? "Income draft" : "پیش‌نویس درآمد") : (en ? "Expense draft" : "پیش‌نویس هزینه")}</b><strong>{message.draft.amount.toLocaleString("en-US")} {props.currency}</strong></div><p>{message.draft.title} · {message.draft.category} · {message.draft.date}</p>{message.draft.account && <small>{en ? "Account: " : "حساب: "}{message.draft.account}</small>}<div className="nva-expense-draft-actions"><button type="button" onClick={() => props.onAddTransaction(message.draft)}>{en ? "Edit" : "ویرایش"}</button><button type="button" onClick={() => props.onAddTransaction(message.draft)}>{en ? "Confirm in entry form" : "تأیید در فرم ثبت"}</button><button type="button" onClick={() => { if (temporaryMode) setTemporaryMessages(current => current.map(item => item.id === message.id ? { ...item, draft: undefined } : item)); else setConversations(current => current.map(item => ({ ...item, messages: item.messages.map(entry => entry.id === message.id ? { ...entry, draft: undefined } : entry) }))); }}>{en ? "Cancel" : "لغو"}</button></div><small>{en ? "Nothing has been saved yet. Confirm in the transaction form to save." : "هنوز هیچ چیزی ثبت نشده است؛ برای ثبت نهایی در فرم تراکنش تأیید کن."}</small></div>}
+                        {(() => { const sourceId = assistantAttachmentSources[message.id]; const linkedFiles = sourceId ? (messageAttachments[sourceId] || []) : []; const actions = attachmentActions(message.attachmentKind, en); return actions.length && linkedFiles.length ? <div className="nva-attachment-suggestions">{actions.map(action => <button key={action.label} type="button" disabled={sending || attachmentActionBusy} onClick={() => { setAttachmentActionBusy(true); void sendMessage(action.prompt, false, undefined, linkedFiles).finally(() => setAttachmentActionBusy(false)); }}>{action.label}</button>)}</div> : null; })()}{message.draft && <div className="nva-expense-draft"><div><b>{message.draft.kind === "income" ? (en ? "Income draft" : "پیش‌نویس درآمد") : (en ? "Expense draft" : "پیش‌نویس هزینه")}</b><strong>{message.draft.amount.toLocaleString("en-US")} {props.currency}</strong></div><p>{message.draft.title} · {message.draft.category} · {message.draft.date}</p>{message.draft.account && <small>{en ? "Account: " : "حساب: "}{message.draft.account}</small>}<div className="nva-expense-draft-actions"><button type="button" onClick={() => props.onAddTransaction(message.draft)}>{en ? "Edit" : "ویرایش"}</button><button type="button" onClick={() => props.onAddTransaction(message.draft)}>{en ? "Confirm in entry form" : "تأیید در فرم ثبت"}</button><button type="button" onClick={() => { if (temporaryMode) setTemporaryMessages(current => current.map(item => item.id === message.id ? { ...item, draft: undefined } : item)); else setConversations(current => current.map(item => ({ ...item, messages: item.messages.map(entry => entry.id === message.id ? { ...entry, draft: undefined } : entry) }))); }}>{en ? "Cancel" : "لغو"}</button></div><small>{en ? "Nothing has been saved yet. Confirm in the transaction form to save." : "هنوز هیچ چیزی ثبت نشده است؛ برای ثبت نهایی در فرم تراکنش تأیید کن."}</small></div>}
                        </div>
                     </> ) : <><div className="nva-message-content">{message.content}</div>{(messageAttachments[message.id] || []).length > 0 && <div className="nva-message-attachments">{(messageAttachments[message.id] || []).map(file => file.mime.startsWith("image/") ? <img key={file.id} src={file.dataUrl} alt={en ? "Sent image" : "تصویر ارسال‌شده"}/> : <span className="nva-message-pdf" key={file.id}><FileText size={16}/>{file.mime === "application/pdf" ? (file.name.replace(/\.pdf$/i,"").slice(0,18) || "PDF") : file.name.slice(0,18)}</span>)}</div>}</>}
                     {message.role === "assistant" && <div className="nva-message-actions" role="group" aria-label="عملیات پاسخ">
