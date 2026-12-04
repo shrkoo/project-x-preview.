@@ -21,6 +21,13 @@ const translations: Record<string, AssistantCopy> = {
     newChat: "گفتگوی جدید", search: "جست‌وجوی گفتگوها", save: "ذخیره",
     cancel: "انصراف", rename: "تغییر نام", delete: "حذف"
   },
+  ku: {
+    confirmDelete: "ئەم گفتوگۆیە بسڕدرێتەوە؟", send: "ناردن",
+    noMessages: "بۆ دەستپێکردن، پرسیارەکەت لە دەستیار هەما بکە.", result: "وەڵام",
+    noHistory: "هێشتا هیچ گفتوگۆیەک نییە", history: "مێژووی گفتوگۆکان",
+    newChat: "گفتوگۆی نوێ", search: "گەڕان لە گفتوگۆکان", save: "پاشەکەوت",
+    cancel: "پاشگەزبوونەوە", rename: "گۆڕینی ناو", delete: "سڕینەوە"
+  },
   en: {
     confirmDelete: "Delete this conversation?", send: "Send",
     noMessages: "Start a conversation by asking the Homa AI Assistant a question.", result: "Response",
