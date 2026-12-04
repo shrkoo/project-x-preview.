@@ -221,7 +221,7 @@ test("ten Azar chart points share RTL x/y/date labels from 1 Azar right to 10 Az
 
 
 test("personal horizontal strips keep edge fades on fixed frames and snap account cards from the start", () => {
-  const source = readFileSync(new URL("./../components/NovyraPersonalHome.tsx", import.meta.url), "utf8");
+  const source = readFileSync(new URL("./../components/HomaPersonalHome.tsx", import.meta.url), "utf8");
   assert.match(source, /nv-p-account-frame::before/);
   assert.match(source, /nv-p-account-frame::after/);
   assert.match(source, /nv-p-category-frame::before/);
@@ -283,7 +283,7 @@ test("weekly comparison excludes current-week transactions from the previous wee
 });
 
 test("account and category horizontal carousels keep end padding and scroll snapping", () => {
-  const source = readFileSync(new URL("../components/NovyraPersonalHome.tsx", import.meta.url), "utf8");
+  const source = readFileSync(new URL("../components/HomaPersonalHome.tsx", import.meta.url), "utf8");
   assert.match(source,/\.nv-p-account-cards::after/);
   assert.match(source,/\.nv-p-category-strip::after/);
   assert.match(source,/scroll-snap-type:\s*x mandatory/);
