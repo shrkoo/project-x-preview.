@@ -184,7 +184,8 @@ test("voice capture sends recorded audio to Groq Whisper and preserves language-
   assert.ok(component.includes("utterance.lang = speechLocale"));
   assert.ok(worker.includes("whisper-large-v3-turbo"));
   assert.ok(worker.includes('provider:"groq"'));
-  assert.ok(worker.includes("xai/grok-tts"));
+  assert.ok(worker.includes("canopylabs/orpheus-v1-english"));
+  assert.doesNotMatch(worker, /xai\\/grok-tts|api\\.x\\.ai/);
 });
 
 test("chat text strips emoji and automatic speech is enabled only for voice conversations", () => {
