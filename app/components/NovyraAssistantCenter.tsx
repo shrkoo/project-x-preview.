@@ -40,55 +40,27 @@ type Props = {
   onReturn?: () => void;
 };
 type Action = { title: string; description: string; prompt: string; icon: typeof Sparkles; onSelect?: () => void };
-type SuggestionId = "balances" | "expense" | "income" | "invoice" | "week" | "topCategory" | "budget" | "today" | "commitments" | "savings" | "monthCompare" | "reduce" | "largestExpense" | "dailyAverage" | "categoryShare" | "incomeExpense" | "cashFlow" | "accountBalance" | "dueSoon" | "budgetPace" | "expenseTrend" | "incomeTrend" | "recurringSpend" | "savingsPotential" | "transactionReview";
+type SuggestionId = "balances" | "expense" | "income" | "invoice" | "week" | "topCategory" | "budget" | "today" | "commitments" | "savings" | "monthCompare" | "reduce";
 let previousAssistantSuggestionIds: SuggestionId[] = [];
-const extendedSuggestionLabels: Record<string, Record<string, string>> = {
-  largestExpense: { fa: "بزرگ‌ترین هزینه‌ام کدام است؟", en: "What is my largest expense?", ar: "ما أكبر مصروف لدي؟", tr: "En büyük harcamam hangisi?" },
-  dailyAverage: { fa: "میانگین هزینه روزانه‌ام چقدر است؟", en: "What is my average daily spending?", ar: "ما متوسط إنفاقي اليومي؟", tr: "Günlük ortalama harcamam ne kadar?" },
-  categoryShare: { fa: "سهم هر دسته از هزینه‌ها چقدر است؟", en: "How much does each category contribute?", ar: "ما حصة كل فئة من المصروفات؟", tr: "Her kategorinin harcamalardaki payı nedir?" },
-  incomeExpense: { fa: "درآمد و هزینه‌ام چه تفاوتی دارند؟", en: "How do my income and expenses compare?", ar: "كيف تقارن إيراداتي بمصروفاتي؟", tr: "Gelirim ve giderim nasıl karşılaştırılır?" },
-  cashFlow: { fa: "جریان ورودی و خروجی پولم چگونه است؟", en: "How is my money flowing in and out?", ar: "كيف تتحرك الأموال الداخلة والخارجة؟", tr: "Para giriş ve çıkışım nasıl?" },
-  accountBalance: { fa: "موجودی حساب‌هایم را مرور کن", en: "Review my account balances", ar: "راجع أرصدة حساباتي", tr: "Hesap bakiyelerimi gözden geçir" },
-  dueSoon: { fa: "چه پرداخت‌هایی نزدیک هستند؟", en: "Which payments are coming up?", ar: "ما المدفوعات المستحقة قريباً؟", tr: "Yaklaşan ödemelerim neler?" },
-  budgetPace: { fa: "با چه سرعتی بودجه‌ام مصرف می‌شود؟", en: "How quickly am I using my budget?", ar: "ما سرعة استهلاك ميزانيتي؟", tr: "Bütçemi ne hızla kullanıyorum?" },
-  expenseTrend: { fa: "روند هزینه‌هایم چگونه تغییر کرده؟", en: "How has my spending trend changed?", ar: "كيف تغير اتجاه إنفاقي؟", tr: "Harcama eğilimim nasıl değişti?" },
-  incomeTrend: { fa: "روند درآمدم چگونه تغییر کرده؟", en: "How has my income trend changed?", ar: "كيف تغير اتجاه دخلي؟", tr: "Gelir eğilimim nasıl değişti?" },
-  recurringSpend: { fa: "پرداخت‌های تکرارشونده‌ام را بررسی کن", en: "Review my recurring payments", ar: "راجع مدفوعاتي المتكررة", tr: "Tekrarlanan ödemelerimi incele" },
-  savingsPotential: { fa: "کجا امکان صرفه‌جویی دارم؟", en: "Where could I save money?", ar: "أين يمكنني توفير المال؟", tr: "Nerelerde tasarruf edebilirim?" },
-  transactionReview: { fa: "تراکنش‌های ثبت‌شده‌ام را مرور کن", en: "Review my recorded transactions", ar: "راجع معاملاتي المسجلة", tr: "Kayıtlı işlemlerimi gözden geçir" }
-};
-function assistantSuggestionLabel(language: string, id: SuggestionId): string {
-  return extendedSuggestionLabels[id]?.[language] || getAssistantSuggestionText(language, id as Parameters<typeof getAssistantSuggestionText>[1]);
-}
 function chooseAssistantSuggestions(props: Props & { monthlyBudget?: number | string }): SuggestionId[] {
+  const relevant: SuggestionId[] = [];
+  if (props.accounts.length) relevant.push("balances");
+  if (props.commitments.some(item => item.status === "open" && item.dueDate >= props.asOfDate)) relevant.push("commitments");
   const expenses = props.items.filter(item => item.kind === "expense" && Number(item.amount) > 0 && item.date >= props.periodStart && item.date <= props.periodEnd);
-  const incomes = props.items.filter(item => item.kind === "income" && Number(item.amount) > 0 && item.date >= props.periodStart && item.date <= props.periodEnd);
-  const due = props.commitments.filter(item => item.status === "open" && item.dueDate >= props.asOfDate);
-  const hasBudget = Number(props.monthlyBudget) > 0;
-  const hasRecurring = props.commitments.some(item => item.status === "open" && item.kind === "subscription");
-  const supported: SuggestionId[] = [
-    ...(props.accounts.length ? ["balances", "accountBalance", "cashFlow"] as SuggestionId[] : []),
-    ...(expenses.length ? ["expense", "week", "topCategory", "today", "largestExpense", "dailyAverage", "categoryShare", "expenseTrend", "savingsPotential", "transactionReview"] as SuggestionId[] : []),
-    ...(incomes.length ? ["income", "incomeTrend", "incomeExpense", "cashFlow"] as SuggestionId[] : []),
-    ...(hasBudget && expenses.length ? ["budget", "budgetPace"] as SuggestionId[] : []),
-    ...(due.length ? ["commitments", "dueSoon"] as SuggestionId[] : []),
-    ...(hasRecurring ? ["recurringSpend"] as SuggestionId[] : []),
-    ...(expenses.length >= 2 && incomes.length ? ["monthCompare", "reduce"] as SuggestionId[] : []),
-    ...(expenses.length >= 3 ? ["savings"] as SuggestionId[] : []),
-    ...(props.accounts.length || expenses.length || incomes.length ? ["invoice"] as SuggestionId[] : [])
-  ];
-  const unique = [...new Set(supported)];
-  const fresh = unique.filter(id => !previousAssistantSuggestionIds.includes(id));
+  if (expenses.length) relevant.push("topCategory");
+  if (Number(props.monthlyBudget) > 0) relevant.push("budget");
+  const all: SuggestionId[] = ["balances","expense","income","invoice","week","topCategory","budget","today","commitments","savings","monthCompare","reduce"];
+  const eligible = all.filter(id => id !== "budget" || Number(props.monthlyBudget) > 0)
+    .filter(id => id !== "commitments" || relevant.includes("commitments"))
+    .filter(id => id !== "topCategory" || relevant.includes("topCategory"));
   const shuffle = (values: SuggestionId[]) => {
     const result = [...values];
-    for (let i = result.length - 1; i > 0; i -= 1) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [result[i], result[j]] = [result[j], result[i]];
-    }
+    for (let i=result.length-1;i>0;i-=1) { const j=Math.floor(Math.random()*(i+1)); [result[i],result[j]]=[result[j],result[i]]; }
     return result;
   };
-  let chosen = shuffle(fresh).slice(0, 3);
-  if (chosen.length < 3) chosen = [...chosen, ...shuffle(unique.filter(id => !chosen.includes(id)))].slice(0, 3);
+  const priority = [...new Set(relevant)].filter(id => !previousAssistantSuggestionIds.includes(id));
+  let chosen = [...priority, ...shuffle(eligible.filter(id => !priority.includes(id) && !previousAssistantSuggestionIds.includes(id)))].slice(0,3);
+  if (chosen.length < 3) chosen = [...chosen, ...shuffle(eligible.filter(id => !chosen.includes(id)))].slice(0,3);
   previousAssistantSuggestionIds = chosen;
   return chosen;
 }
@@ -1139,24 +1111,15 @@ export default function NovyraAssistantCenter(props: Props) {
   const categoryTotals = expenseItems.reduce<Record<string,number>>((totals,item)=>{const key=item.category||"نامشخص";totals[key]=(totals[key]||0)+Number(item.amount);return totals;},{});
   const topCategory = Object.entries(categoryTotals).sort((left,right)=>right[1]-left[1])[0];
   const accountSnapshot = props.accounts.map(item=>item.name+": "+Number(item.balance||0).toLocaleString("en-US")+" "+props.currency).join("؛ ");
-  const suggestionIcons: Record<SuggestionId,typeof Sparkles> = {balances:Wallet,expense:ClipboardList,income:TrendingDown,invoice:ReceiptText,week:History,topCategory:ChartNoAxesCombined,budget:Wallet,today:FileText,commitments:CalendarClock,savings:ChartNoAxesCombined,monthCompare:ChartNoAxesCombined,reduce:BookOpen,largestExpense:TrendingDown,dailyAverage:ChartNoAxesCombined,categoryShare:ChartNoAxesCombined,incomeExpense:Wallet,cashFlow:TrendingDown,accountBalance:Wallet,dueSoon:CalendarClock,budgetPace:Gauge,expenseTrend:ChartNoAxesCombined,incomeTrend:TrendingDown,recurringSpend:CalendarClock,savingsPotential:BookOpen,transactionReview:ClipboardList};
+  const suggestionIcons: Record<SuggestionId,typeof Sparkles> = {balances:Wallet,expense:ClipboardList,income:TrendingDown,invoice:ReceiptText,week:History,topCategory:ChartNoAxesCombined,budget:Wallet,today:FileText,commitments:CalendarClock,savings:ChartNoAxesCombined,monthCompare:ChartNoAxesCombined,reduce:BookOpen};
   const dynamicSuggestions: Action[] = suggestionIds.map(id => {
-    // Preserve the base-key lookup contract: getAssistantSuggestionText(language, id).
-    // Cloudflare Pages publish trigger; no runtime behavior change.
-    const title = getAssistantSuggestionText(language,id as Parameters<typeof getAssistantSuggestionText>[1]) || assistantSuggestionLabel(language,id);
+    const title = getAssistantSuggestionText(language,id);
     if(id==="expense") return {title,description:title,prompt:title,icon:suggestionIcons[id],onSelect:()=>props.onAddTransaction({kind:"expense",title:"",amount:0,date:props.asOfDate,category:"عمومی"})};
     if(id==="income") return {title,description:title,prompt:title,icon:suggestionIcons[id],onSelect:()=>props.onAddTransaction({kind:"income",title:"",amount:0,date:props.asOfDate,category:"عمومی"})};
     if(id==="invoice") return {title,description:title,prompt:title,icon:suggestionIcons[id],onSelect:()=>photoInputRef.current?.click()};
     if(id==="balances") return {title,description:title,prompt:props.accounts.length?title+"؛ "+accountSnapshot:title,icon:suggestionIcons[id]};
     if(id==="commitments") return {title,description:title,prompt:title+"؛ "+upcomingCommitments.map(item=>item.title+"، "+item.amount+" "+props.currency+"، "+item.dueDate).join("؛ "),icon:suggestionIcons[id]};
-    if((id==="topCategory"||id==="categoryShare")&&topCategory) return {title,description:title,prompt:title+"؛ بیشترین دسته ثبت‌شده: "+topCategory[0]+" · "+topCategory[1].toLocaleString("en-US")+" "+props.currency,icon:suggestionIcons[id]};
-    if(id==="largestExpense"&&expenseItems.length){const largest=expenseItems.reduce((best,item)=>Number(item.amount)>Number(best.amount)?item:best,expenseItems[0]);return {title,description:title,prompt:title+"؛ بزرگ‌ترین مورد ثبت‌شده: "+largest.title+" · "+Number(largest.amount).toLocaleString("en-US")+" "+props.currency+" · "+largest.date,icon:suggestionIcons[id]};}
-    if(id==="dailyAverage"&&expenseItems.length){const days=Math.max(1,Math.ceil((new Date(props.periodEnd).getTime()-new Date(props.periodStart).getTime())/86400000)+1);const total=expenseItems.reduce((sum,item)=>sum+Number(item.amount),0);return {title,description:title,prompt:title+"؛ مجموع هزینه: "+total.toLocaleString("en-US")+" "+props.currency+" در "+days+" روز؛ میانگین محاسبه‌شده: "+Math.round(total/days).toLocaleString("en-US")+" "+props.currency+" در روز.",icon:suggestionIcons[id]};}
-    if(id==="incomeExpense")return {title,description:title,prompt:title+"؛ درآمد ثبت‌شده: "+props.items.filter(item=>item.kind==="income"&&item.date>=props.periodStart&&item.date<=props.periodEnd).reduce((sum,item)=>sum+Number(item.amount),0).toLocaleString("en-US")+" "+props.currency+"؛ هزینه ثبت‌شده: "+expenseItems.reduce((sum,item)=>sum+Number(item.amount),0).toLocaleString("en-US")+" "+props.currency,icon:suggestionIcons[id]};
-    if(id==="cashFlow"||id==="accountBalance")return {title,description:title,prompt:title+"؛ "+accountSnapshot,icon:suggestionIcons[id]};
-    if(id==="dueSoon"||id==="recurringSpend")return {title,description:title,prompt:title+"؛ "+upcomingCommitments.map(item=>item.title+"، "+item.amount+" "+props.currency+"، "+item.dueDate).join("؛ "),icon:suggestionIcons[id]};
-    if(id==="budgetPace")return {title,description:title,prompt:title+"؛ بودجه ماهانه: "+Number(props.monthlyBudget).toLocaleString("en-US")+" "+props.currency+"؛ هزینه ثبت‌شده: "+expenseItems.reduce((sum,item)=>sum+Number(item.amount),0).toLocaleString("en-US")+" "+props.currency,icon:suggestionIcons[id]};
-    if(id==="expenseTrend"||id==="incomeTrend"||id==="savingsPotential"||id==="transactionReview"||id==="monthCompare"||id==="reduce"||id==="week"||id==="today")return {title,description:title,prompt:title+"؛ بازه داده: "+props.periodStart+" تا "+props.periodEnd+"؛ تعداد تراکنش‌های مرتبط: "+props.items.length,icon:suggestionIcons[id]};
+    if(id==="topCategory"&&topCategory) return {title,description:title,prompt:title+"؛ "+topCategory[0]+" · "+topCategory[1].toLocaleString("en-US")+" "+props.currency,icon:suggestionIcons[id]};
     return {title,description:title,prompt:title,icon:suggestionIcons[id]};
   });
   const recent = conversations.slice().sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 3);
