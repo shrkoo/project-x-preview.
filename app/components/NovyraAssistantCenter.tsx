@@ -982,7 +982,6 @@ export default function NovyraAssistantCenter(props: Props) {
     });
     const remainingSlots = Math.max(0, 8 - attachments.length);
     const allPicked = Array.from(fileList);
-    const isImageFile = (file: File) => file.type.startsWith("image/") || /\.(jpe?g|png|webp|gif|heic|heif)$/i.test(file.name);
     const picked = allPicked.slice(0, remainingSlots);
     const candidates: PendingAttachment[] = [];
     for (const file of picked) {
@@ -1005,30 +1004,30 @@ export default function NovyraAssistantCenter(props: Props) {
         if (item.mime === "text/csv") {
           const text = (await file.text()).slice(0, 18000);
           if (!text.trim()) throw new Error("empty_csv");
-          updateAttachment(item.id, { text, progress: 100, progressLabel: getAssistantUiText(language, "done"), status: "done" });
+          updateAttachment(item.id, { text, progress: 100, progressLabel: getAssistantUiText(uiLanguage, "done"), status: "done" });
           continue;
         }
         if (item.mime === "application/vnd.ms-excel" || item.mime === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") {
           const dataUrl = await readDataUrl(file);
-          updateAttachment(item.id, { dataUrl, text: "فایل Excel پیوست شده است؛ محتوای صفحه‌گسترده در این مرحله استخراج نشده است.", progress: null, progressLabel: getAssistantUiText(language, "needsConfirmation"), status: "needs-review" });
+          updateAttachment(item.id, { dataUrl, text: "فایل Excel پیوست شده است؛ محتوای صفحه‌گسترده در این مرحله استخراج نشده است.", progress: null, progressLabel: getAssistantUiText(uiLanguage, "needsConfirmation"), status: "needs-review" });
           continue;
         }
         const dataUrl = await readDataUrl(file);
-        updateAttachment(item.id, { dataUrl, progress: null, progressLabel: getAssistantUiText(language, "reading"), status: "reading" });
+        updateAttachment(item.id, { dataUrl, progress: null, progressLabel: getAssistantUiText(uiLanguage, "reading"), status: "reading" });
         let extractedText = "";
         let ocrConfidence: number | null = null;
         let receipt: ReturnType<typeof parseReceiptText> | undefined;
         try {
           const mime = item.mime;
           const progressCallback: AttachmentProgress = (progress, label) => {
-            updateAttachment(item.id, { progress, progressLabel: label.startsWith("صفحه ") ? label : getAssistantUiText(language, "reading"), status: "reading" });
+            updateAttachment(item.id, { progress, progressLabel: label.startsWith("صفحه ") ? label : getAssistantUiText(uiLanguage, "reading"), status: "reading" });
           };
           const extraction = await (progressCallback ? extractReceiptText(file, mime, progressCallback, language) : extractReceiptText(file, mime));
           extractedText = extraction.text;
           ocrConfidence = extraction.confidence;
           if (extractedText.trim()) receipt = parseReceiptText(extractedText);
         } catch {
-          updateAttachment(item.id, { status: "error", progress: null, progressLabel: getAssistantUiText(language, "failed") });
+          updateAttachment(item.id, { status: "error", progress: null, progressLabel: getAssistantUiText(uiLanguage, "failed") });
           setError(en ? "Text could not be extracted from this file. You can try again or paste the details." : "متن فایل استخراج نشد؛ دوباره تلاش کن یا جزئیات را دستی وارد کن.");
           continue;
         }
@@ -1037,11 +1036,11 @@ export default function NovyraAssistantCenter(props: Props) {
           ...(ocrConfidence !== null ? { ocrConfidence } : {}),
           ...(receipt ? { receipt } : {}),
           progress: extractedText ? 100 : null,
-          progressLabel: extractedText ? getAssistantUiText(language, "done") : getAssistantUiText(language, "needsConfirmation"),
+          progressLabel: extractedText ? getAssistantUiText(uiLanguage, "done") : getAssistantUiText(uiLanguage, "needsConfirmation"),
           status: extractedText ? "done" : "needs-review"
         });
       } catch (cause) {
-        updateAttachment(item.id, { status: "error", progress: null, progressLabel: getAssistantUiText(language, "failed") });
+        updateAttachment(item.id, { status: "error", progress: null, progressLabel: getAssistantUiText(uiLanguage, "failed") });
         setError(cause instanceof Error && cause.message === "pdf_text_unavailable"
           ? (en ? "This PDF has no readable text layer. Upload clear page images instead." : "این PDF لایه متن قابل‌خواندن ندارد؛ تصویر واضح صفحه‌ها را ارسال کن.")
           : (en ? "The selected file could not be read." : "خواندن فایل انتخاب‌شده ممکن نشد."));
@@ -1217,7 +1216,7 @@ export default function NovyraAssistantCenter(props: Props) {
   const accountSnapshot = props.accounts.map(item=>item.name+": "+Number(item.balance||0).toLocaleString("en-US")+" "+props.currency).join("؛ ");
   const suggestionIcons: Record<SuggestionId,typeof Sparkles> = {balances:Wallet,expense:ClipboardList,income:TrendingDown,invoice:ReceiptText,week:History,topCategory:ChartNoAxesCombined,budget:Wallet,today:FileText,commitments:CalendarClock,savings:ChartNoAxesCombined,monthCompare:ChartNoAxesCombined,reduce:BookOpen};
   const dynamicSuggestions: Action[] = suggestionIds.map(id => {
-    const title = getAssistantSuggestionText(language,id);
+    const title = getAssistantSuggestionText(uiLanguage,id);
     if(id==="expense") return {title,description:title,prompt:title,icon:suggestionIcons[id],onSelect:()=>props.onAddTransaction({kind:"expense",title:"",amount:0,date:props.asOfDate,category:"عمومی"})};
     if(id==="income") return {title,description:title,prompt:title,icon:suggestionIcons[id],onSelect:()=>props.onAddTransaction({kind:"income",title:"",amount:0,date:props.asOfDate,category:"عمومی"})};
     if(id==="invoice") return {title,description:title,prompt:title,icon:suggestionIcons[id],onSelect:()=>photoInputRef.current?.click()};
@@ -1275,28 +1274,28 @@ export default function NovyraAssistantCenter(props: Props) {
           const isLongText = Boolean(item.text && item.text.length > 800);
           const extension = item.name.split(".").pop()?.toUpperCase() || (item.mime === "application/pdf" ? "PDF" : "FILE");
           const fileKind = item.mime === "application/pdf" ? "pdf" : isImage ? "image" : item.mime.includes("excel") || extension === "CSV" ? "sheet" : "other";
-          const statusLabel = item.status === "reading" ? (item.progressLabel || getAssistantUiText(language, "reading")) : item.status === "error" ? getAssistantUiText(language, "failed") : item.status === "done" ? getAssistantUiText(language, "done") : getAssistantUiText(language, "needsConfirmation");
+          const statusLabel = item.status === "reading" ? (item.progressLabel || getAssistantUiText(uiLanguage, "reading")) : item.status === "error" ? getAssistantUiText(uiLanguage, "failed") : item.status === "done" ? getAssistantUiText(uiLanguage, "done") : getAssistantUiText(uiLanguage, "needsConfirmation");
           return <div className="as-attachment-item" key={item.id}>
             {isImage ? <div className="as-image-thumb">
-              <button type="button" className="as-image-open" onClick={() => setImagePreview(item)} aria-label={getAssistantUiText(language, "previewImage")}><img src={item.dataUrl} alt={item.name}/></button>
-              <button type="button" className="as-attachment-remove" onClick={() => { setAttachments(current => current.filter(file => file.id !== item.id)); setAttachmentsConfirmed(false); }} aria-label={getAssistantUiText(language, "remove")}><X size={14}/></button>
+              <button type="button" className="as-image-open" onClick={() => setImagePreview(item)} aria-label={getAssistantUiText(uiLanguage, "previewImage")}><img src={item.dataUrl} alt={item.name}/></button>
+              <button type="button" className="as-attachment-remove" onClick={() => { setAttachments(current => current.filter(file => file.id !== item.id)); setAttachmentsConfirmed(false); }} aria-label={getAssistantUiText(uiLanguage, "remove")}><X size={14}/></button>
             </div> : isLongText ? <div className="as-text-card">
               <button type="button" className="as-text-open" onClick={() => { setTextEditorAttachment(item); setTextEditorValue(item.text || ""); }}>
                 <span className="as-file-icon as-file-sheet"><FileText size={20}/></span>
-                <span className="as-file-copy"><b>{item.text?.split(/\r?\n/)[0]?.slice(0, 44) || item.name}</b><small>{getAssistantUiText(language, "text")} · {new Intl.NumberFormat("fa-IR").format(item.text?.length || 0)} {en ? "characters" : "کاراکتر"}</small></span>
+                <span className="as-file-copy"><b>{item.text?.split(/\r?\n/)[0]?.slice(0, 44) || item.name}</b><small>{getAssistantUiText(uiLanguage, "text")} · {new Intl.NumberFormat("fa-IR").format(item.text?.length || 0)} {en ? "characters" : "کاراکتر"}</small></span>
               </button>
-              <button type="button" className="as-attachment-remove" onClick={() => { setAttachments(current => current.filter(file => file.id !== item.id)); setAttachmentsConfirmed(false); }} aria-label={getAssistantUiText(language, "remove")}><X size={14}/></button>
+              <button type="button" className="as-attachment-remove" onClick={() => { setAttachments(current => current.filter(file => file.id !== item.id)); setAttachmentsConfirmed(false); }} aria-label={getAssistantUiText(uiLanguage, "remove")}><X size={14}/></button>
             </div> : <div className="as-file-card">
               <span className={"as-file-icon as-file-" + fileKind}>{item.mime === "application/pdf" ? <FileText size={20}/> : isImage ? <ImageIcon size={20}/> : <FileText size={20}/>}</span>
               <span className="as-file-copy"><b>{item.name}</b><small>{extension} · {new Intl.NumberFormat(language === "fa" ? "fa-IR" : language === "ar" ? "ar" : "en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(item.size / (1024 * 1024))} {en ? "MB" : "مگابایت"}</small></span>
-              <button type="button" className="as-attachment-remove" onClick={() => { setAttachments(current => current.filter(file => file.id !== item.id)); setAttachmentsConfirmed(false); }} aria-label={getAssistantUiText(language, "remove")}><X size={14}/></button>
+              <button type="button" className="as-attachment-remove" onClick={() => { setAttachments(current => current.filter(file => file.id !== item.id)); setAttachmentsConfirmed(false); }} aria-label={getAssistantUiText(uiLanguage, "remove")}><X size={14}/></button>
             </div>}
             <div className="as-attachment-status">
               {item.status === "reading" ? <span className="as-progress-indeterminate" aria-hidden="true"/> : item.status === "done" ? <Check size={13}/> : item.status === "error" ? <X size={13}/> : <ShieldCheck size={13}/>}{item.progress !== null && item.progress !== undefined && item.status === "reading" ? <span className="as-progress-track"><i style={{ width: item.progress + "%" }}/></span> : null}
               <small>{statusLabel}{item.progress !== null && item.progress !== undefined && item.status === "reading" ? " · " + new Intl.NumberFormat("fa-IR").format(item.progress) + "٪" : ""}</small>
-              {item.status === "error" && <button type="button" onClick={() => { setAttachments(current => current.filter(file => file.id !== item.id)); setAttachmentsConfirmed(false); (item.mime.startsWith("image/") ? photoInputRef : fileInputRef).current?.click(); }}>{getAssistantUiText(language, "retry")}</button>}
+              {item.status === "error" && <button type="button" onClick={() => { setAttachments(current => current.filter(file => file.id !== item.id)); setAttachmentsConfirmed(false); (item.mime.startsWith("image/") ? photoInputRef : fileInputRef).current?.click(); }}>{getAssistantUiText(uiLanguage, "retry")}</button>}
             </div>
-            {item.receipt && <details className="as-receipt-details"><summary>{en ? "Review extracted receipt text" : "مشاهده متن استخراج‌شده رسید"}</summary><table className="nva-receipt-table"><tbody><tr><th>{en ? "Merchant" : "فروشگاه"}</th><td>{item.receipt.merchant || "—"}</td></tr><tr><th>{en ? "Amount" : "مبلغ"}</th><td>{item.receipt.amount ? item.receipt.amount.toLocaleString("en-US") + " " + props.currency : "—"}</td></tr><tr><th>{en ? "Date" : "تاریخ"}</th><td>{item.receipt.date || "—"}</td></tr><tr><th>{en ? "Description" : "شرح"}</th><td>{item.receipt.description || "—"}</td></tr></tbody></table>{item.ocrConfidence !== undefined && item.ocrConfidence !== null && <small className={item.ocrConfidence < 65 ? "nva-receipt-low-confidence" : "nva-receipt-confidence"}>{en ? "OCR confidence: " : "اطمینان خواندن متن: "}{Math.round(item.ocrConfidence)}٪</small>}<small>{item.receipt.missingFields.length ? getAssistantUiText(language, "needsConfirmation") : getAssistantUiText(language, "done")}</small>{item.text && <details className="nva-receipt-lines"><summary>{en ? "Recognized receipt lines" : "سطرهای خوانده‌شده"}</summary><p>{item.text.split(/\r?\n/).filter(Boolean).slice(0,16).join("\n")}</p></details>}</details>}{!item.receipt && item.text && <small className="nva-ocr-preview">{item.text.slice(0,180)}</small>}
+            {item.receipt && <details className="as-receipt-details"><summary>{en ? "Review extracted receipt text" : "مشاهده متن استخراج‌شده رسید"}</summary><table className="nva-receipt-table"><tbody><tr><th>{en ? "Merchant" : "فروشگاه"}</th><td>{item.receipt.merchant || "—"}</td></tr><tr><th>{en ? "Amount" : "مبلغ"}</th><td>{item.receipt.amount ? item.receipt.amount.toLocaleString("en-US") + " " + props.currency : "—"}</td></tr><tr><th>{en ? "Date" : "تاریخ"}</th><td>{item.receipt.date || "—"}</td></tr><tr><th>{en ? "Description" : "شرح"}</th><td>{item.receipt.description || "—"}</td></tr></tbody></table>{item.ocrConfidence !== undefined && item.ocrConfidence !== null && <small className={item.ocrConfidence < 65 ? "nva-receipt-low-confidence" : "nva-receipt-confidence"}>{en ? "OCR confidence: " : "اطمینان خواندن متن: "}{Math.round(item.ocrConfidence)}٪</small>}<small>{item.receipt.missingFields.length ? getAssistantUiText(uiLanguage, "needsConfirmation") : getAssistantUiText(uiLanguage, "done")}</small>{item.text && <details className="nva-receipt-lines"><summary>{en ? "Recognized receipt lines" : "سطرهای خوانده‌شده"}</summary><p>{item.text.split(/\r?\n/).filter(Boolean).slice(0,16).join("\n")}</p></details>}</details>}{!item.receipt && item.text && <small className="nva-ocr-preview">{item.text.slice(0,180)}</small>}
           </div>;
         })}
         <button type="button" className="nva-attachment-confirm" onClick={() => setAttachmentsConfirmed(true)}>{attachmentsConfirmed ? (en ? "Preview confirmed" : "پیش‌نمایش تأیید شد") : (en ? "Confirm preview" : "تأیید پیش‌نمایش")}</button>
@@ -1687,11 +1686,11 @@ export default function NovyraAssistantCenter(props: Props) {
       {!activeId && !temporaryMode && (
         <>
           <header className="nva-heading nva-heading-redesign nva-mobile-topbar nva-mobile-topbar-empty as-header" dir={props.direction}>
-            <button type="button" className="nva-new-chat-trigger nva-round-top-action as-round as-new-chat" onClick={() => { startNewChat(); setSuggestionIds(chooseAssistantSuggestions(latestPropsRef.current)); }} aria-label={en ? "New chat" : getAssistantSuggestionText(language,"newChat")} title={en ? "New chat" : getAssistantSuggestionText(language,"newChat")}><Pencil size={20}/></button>
+            <button type="button" className="nva-new-chat-trigger nva-round-top-action as-round as-new-chat" onClick={() => { startNewChat(); setSuggestionIds(chooseAssistantSuggestions(latestPropsRef.current)); }} aria-label={en ? "New chat" : getAssistantSuggestionText(uiLanguage,"newChat")} title={en ? "New chat" : getAssistantSuggestionText(uiLanguage,"newChat")}><Pencil size={20}/></button>
             <button type="button" className="nva-pro-trigger as-pro" onClick={props.onUpgrade} aria-label={en ? "Get Pro" : "دریافت Pro"}><span>{en ? "Get Pro" : "دریافت Pro"}</span><span aria-hidden="true" className="as-sparkle">✦</span></button>
-            <button type="button" className="nva-menu-trigger nva-round-top-action as-round as-menu" onClick={() => setDrawerOpen(true)} aria-label={getAssistantSuggestionText(language,"menu")} title={getAssistantSuggestionText(language,"menu")}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M5 8h14M5 16h14"/></svg></button>
+            <button type="button" className="nva-menu-trigger nva-round-top-action as-round as-menu" onClick={() => setDrawerOpen(true)} aria-label={getAssistantSuggestionText(uiLanguage,"menu")} title={getAssistantSuggestionText(uiLanguage,"menu")}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M5 8h14M5 16h14"/></svg></button>
           </header>
-          <section className="nva-home-prompts nva-accounting-suggestions as-suggestions" aria-label={getAssistantSuggestionText(language,"suggestions")}>
+          <section className="nva-home-prompts nva-accounting-suggestions as-suggestions" aria-label={getAssistantSuggestionText(uiLanguage,"suggestions")}>
             {dynamicSuggestions.map(question => {
               const Icon = question.icon;
               return <button className="as-suggestion" key={question.title} type="button" onClick={() => question.onSelect ? question.onSelect() : void sendMessage(question.prompt)} disabled={sending}>
@@ -1702,12 +1701,12 @@ export default function NovyraAssistantCenter(props: Props) {
           </section>
         </>
       )}
-      {imagePreview && <div className="as-image-lightbox" role="dialog" aria-modal="true" aria-label={getAssistantUiText(language, "previewImage")} onClick={() => setImagePreview(null)}><button type="button" onClick={() => setImagePreview(null)} aria-label={getAssistantUiText(language, "cancel")}><X size={22}/></button><img src={imagePreview.dataUrl} alt={imagePreview.name} onClick={event => event.stopPropagation()}/></div>}
-      {textEditorAttachment && <div className="as-text-editor-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setTextEditorAttachment(null); }}><section className="as-text-editor-sheet" role="dialog" aria-modal="true" aria-label={getAssistantUiText(language, "editText")}><header><b>{getAssistantUiText(language, "editText")}</b><button type="button" onClick={() => setTextEditorAttachment(null)} aria-label={getAssistantUiText(language, "cancel")}><X size={18}/></button></header><textarea value={textEditorValue} onChange={event => setTextEditorValue(event.target.value)} rows={12} maxLength={18000}/><footer><button type="button" onClick={() => setTextEditorAttachment(null)}>{getAssistantUiText(language, "cancel")}</button><button type="button" onClick={() => { setAttachments(current => current.map(item => item.id === textEditorAttachment.id ? { ...item, text: textEditorValue, size: new Blob([textEditorValue]).size } : item)); setAttachmentsConfirmed(false); setTextEditorAttachment(null); }}>{getAssistantUiText(language, "save")}</button></footer></section></div>}
+      {imagePreview && <div className="as-image-lightbox" role="dialog" aria-modal="true" aria-label={getAssistantUiText(uiLanguage, "previewImage")} onClick={() => setImagePreview(null)}><button type="button" onClick={() => setImagePreview(null)} aria-label={getAssistantUiText(uiLanguage, "cancel")}><X size={22}/></button><img src={imagePreview.dataUrl} alt={imagePreview.name} onClick={event => event.stopPropagation()}/></div>}
+      {textEditorAttachment && <div className="as-text-editor-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setTextEditorAttachment(null); }}><section className="as-text-editor-sheet" role="dialog" aria-modal="true" aria-label={getAssistantUiText(uiLanguage, "editText")}><header><b>{getAssistantUiText(uiLanguage, "editText")}</b><button type="button" onClick={() => setTextEditorAttachment(null)} aria-label={getAssistantUiText(uiLanguage, "cancel")}><X size={18}/></button></header><textarea value={textEditorValue} onChange={event => setTextEditorValue(event.target.value)} rows={12} maxLength={18000}/><footer><button type="button" onClick={() => setTextEditorAttachment(null)}>{getAssistantUiText(uiLanguage, "cancel")}</button><button type="button" onClick={() => { setAttachments(current => current.map(item => item.id === textEditorAttachment.id ? { ...item, text: textEditorValue, size: new Blob([textEditorValue]).size } : item)); setAttachmentsConfirmed(false); setTextEditorAttachment(null); }}>{getAssistantUiText(uiLanguage, "save")}</button></footer></section></div>}
       {(activeId || temporaryMode) && (
         <>
           <header className="nva-heading nva-heading-redesign nva-mobile-topbar" dir={props.direction}>
-            <button type="button" className="nva-menu-trigger nva-round-top-action" onClick={() => setDrawerOpen(true)} aria-label={getAssistantSuggestionText(language,"menu")} title={getAssistantSuggestionText(language,"menu")}><Menu size={21}/></button>
+            <button type="button" className="nva-menu-trigger nva-round-top-action" onClick={() => setDrawerOpen(true)} aria-label={getAssistantSuggestionText(uiLanguage,"menu")} title={getAssistantSuggestionText(uiLanguage,"menu")}><Menu size={21}/></button>
             <span className="nva-header-spacer" aria-hidden="true"/>
             <button type="button" className="nva-temporary-trigger nva-round-top-action" onClick={toggleTemporaryChat} aria-label="چت موقت" title="چت موقت"><MessageCircleDashed size={19}/></button>
             <button type="button" className="nva-new-chat-trigger nva-round-top-action" onClick={startNewChat} aria-label={en ? "New chat" : "گفتگوی جدید"} title={en ? "New chat" : "گفتگوی جدید"}><Pencil size={20}/></button>
@@ -1727,7 +1726,7 @@ export default function NovyraAssistantCenter(props: Props) {
                         {message.draft && <div className="nva-expense-draft"><div><b>{en ? "Expense draft" : "پیش‌نویس هزینه"}</b><strong>{message.draft.amount.toLocaleString("en-US")} {props.currency}</strong></div><p>{message.draft.title} · {message.draft.category} · {message.draft.date}</p>{message.draft.account && <small>{en ? "Account: " : "حساب: "}{message.draft.account}</small>}<div className="nva-expense-draft-actions"><button type="button" onClick={() => props.onAddTransaction(message.draft)}>{en ? "Edit" : "ویرایش"}</button><button type="button" onClick={() => props.onAddTransaction(message.draft)}>{en ? "Confirm in entry form" : "تأیید در فرم ثبت"}</button><button type="button" onClick={() => { if (temporaryMode) setTemporaryMessages(current => current.map(item => item.id === message.id ? { ...item, draft: undefined } : item)); else setConversations(current => current.map(item => ({ ...item, messages: item.messages.map(entry => entry.id === message.id ? { ...entry, draft: undefined } : entry) }))); }}>{en ? "Cancel" : "لغو"}</button></div><small>{en ? "Nothing has been saved yet. Confirm in the transaction form to save." : "هنوز هیچ چیزی ثبت نشده است؛ برای ثبت نهایی در فرم تراکنش تأیید کن."}</small></div>}
                         {(message.finance || isFinanceAssistantReply("", message.content)) && <div className="nva-brand-footer" style={{ borderTop: "1px solid rgba(107,114,128,.28)", marginTop: 12, paddingTop: 8, fontSize: 11, color: "#6B7280" }}>{assistantBrandFooter(message.answerLanguage || language)}</div>}
                        </div>
-                    </> ) : <div className="nva-message-content">{sentAttachmentPreviews[message.id]?.length ? <div className="as-sent-attachments">{sentAttachmentPreviews[message.id].map(item => item.mime.startsWith("image/") ? <img key={item.id} className="as-sent-image" src={item.dataUrl} alt={item.name}/> : item.text && item.text.length > 800 ? <div key={item.id} className="as-sent-text-card"><FileText size={16}/><span>{item.name} · {getAssistantUiText(language, "text")}</span></div> : <div key={item.id} className="as-sent-file-card"><FileText size={16}/><span>{item.name}</span></div>)}</div> : null}{message.content}</div>}
+                    </> ) : <div className="nva-message-content">{sentAttachmentPreviews[message.id]?.length ? <div className="as-sent-attachments">{sentAttachmentPreviews[message.id].map(item => item.mime.startsWith("image/") ? <img key={item.id} className="as-sent-image" src={item.dataUrl} alt={item.name}/> : item.text && item.text.length > 800 ? <div key={item.id} className="as-sent-text-card"><FileText size={16}/><span>{item.name} · {getAssistantUiText(uiLanguage, "text")}</span></div> : <div key={item.id} className="as-sent-file-card"><FileText size={16}/><span>{item.name}</span></div>)}</div> : null}{message.content}</div>}
                     {message.role === "assistant" && <div className="nva-message-actions" role="group" aria-label="عملیات پاسخ">
                        <button type="button" data-assistant-action="copy" data-message-id={message.id} aria-label="کپی پاسخ" title="کپی">{lastCopied === message.id ? <Check size={18}/> : <Copy size={18}/>}</button>
                        <button type="button" data-assistant-action="like" data-message-id={message.id} className={messageFeedback[message.id] === "like" ? "is-selected" : ""} aria-label="پسندیدن پاسخ" aria-pressed={messageFeedback[message.id] === "like"} title="پسندیدن"><ThumbsUp size={18}/></button>
