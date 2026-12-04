@@ -1100,8 +1100,10 @@ export default function NovyraAssistantCenter(props: Props) {
     const readDataUrl = (file: File) => new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("file_read_failed")); reader.onerror = () => reject(new Error("file_read_failed")); reader.readAsDataURL(file); });
     const picked = Array.from(fileList).slice(0, Math.max(0, 5 - attachments.length));
     const next: PendingAttachment[] = [];
+    const currentImageCount = attachments.filter(item => item.mime.startsWith("image/")).length;
     for (const file of picked) {
       let mime = file.type || (file.name.toLowerCase().endsWith(".csv") ? "text/csv" : file.name.toLowerCase().endsWith(".pdf") ? "application/pdf" : "");
+      if (mime.startsWith("image/") && currentImageCount + next.filter(item => item.mime.startsWith("image/")).length >= 3) { setError(en ? "Attach up to three images per message." : "در هر پیام حداکثر سه تصویر پیوست کن."); continue; }
       if (!allowed.includes(mime)) { setError(en ? "Choose a JPG, PNG, WebP image, CSV or PDF." : "فقط تصویر JPG، PNG، WebP یا فایل CSV و PDF انتخاب کن."); continue; }
       if (file.size > 8 * 1024 * 1024) { setError(en ? "Each attachment must be 8 MB or smaller." : "حجم هر پیوست باید حداکثر ۸ مگابایت باشد."); continue; }
       try {
