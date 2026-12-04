@@ -200,6 +200,35 @@ test("assistant mobile layout keeps a 48px composer and suggestions clear at 360
 });
 
 
+
+test("attachment thumbnails are 96px squares above the composer text with no preview scroller", async () => {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 393, height: 800 } });
+    const markup = "<style>" + styles + "</style>" +
+      '<main class="nv-finance nv-assistant-active" dir="rtl"><section class="nva-page nva-fullscreen">' +
+      '<header class="nva-mobile-topbar"></header><section class="nva-chat-panel"><div class="nva-chat-messages"></div></section>' +
+      '<form class="nva-composer nva-composer-fixed nva-composer-section"><button class="nva-attach">+</button>' +
+      '<textarea></textarea><button class="nva-mic">Mic</button><button class="nva-send">Send</button>' +
+      '<div class="nva-pending-attachments"><span class="nva-attachment-preview"><img src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs="><button>×</button></span></div></form></section></main>';
+    await page.setContent(markup);
+    const metrics = await page.evaluate(() => {
+      const composer = document.querySelector(".nva-composer-section");
+      const preview = document.querySelector(".nva-attachment-preview").getBoundingClientRect();
+      const row = document.querySelector(".nva-pending-attachments");
+      const rowRect = row.getBoundingClientRect();
+      const textarea = document.querySelector(".nva-composer-section textarea").getBoundingClientRect();
+      return { width: preview.width, height: preview.height, previewRight: preview.right, composerRight: composer.getBoundingClientRect().right, rowHeight: rowRect.height, textareaTop: textarea.top, rowBottom: rowRect.bottom, overflow: getComputedStyle(row).overflow, maxHeight: getComputedStyle(row).maxHeight };
+    });
+    assert.equal(Math.round(metrics.width), 96);
+    assert.equal(Math.round(metrics.height), 96);
+    assert.ok(metrics.previewRight <= metrics.composerRight);
+    assert.ok(metrics.rowBottom <= metrics.textareaTop, "attachment row appears above message text");
+    assert.equal(metrics.overflow, "visible");
+    assert.equal(metrics.maxHeight, "none");
+  } finally { await browser.close(); }
+});
+
 test("fixed number-writing instructions are absent from prompts", () => {
   assert.doesNotMatch(component, /Write every number|Latin digits 0-9/);
 });
