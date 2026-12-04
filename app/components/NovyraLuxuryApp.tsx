@@ -597,7 +597,8 @@ nav.nv-goals-dock .nv-ref-dock-center .nf-dock-icon svg{width:23px!important;hei
 setAccountRevision(v=>v+1);
 const idsKey="nv-personal-account-ids:"+viewCurrency;
 let idMap:Record<string,string>={};try{idMap=JSON.parse(localStorage.getItem(idsKey)||"{}")}catch{}
-const idFor=(name:string)=>idMap[name]||financeCollectionStableId("accounts",name,viewCurrency);
+const existingAccountIds=new Map(personalAccounts.filter(item=>item.currency===viewCurrency).map(item=>[item.name,item.id]));
+const idFor=(name:string)=>idMap[name]||existingAccountIds.get(name)||financeCollectionStableId("accounts",name,viewCurrency);
 const removed=previous.filter(name=>!next.includes(name));
 const blocked=accountType==="personal"?removed.filter(name=>items.some(item=>item.account===name||item.fromAccount===name||item.toAccount===name||item.accountId===idFor(name)||item.fromAccountId===idFor(name)||item.toAccountId===idFor(name))):[];
 const safeNext=Array.from(new Set([...next,...blocked]));
@@ -611,7 +612,7 @@ if(accountType==="personal"){
 let details:Record<string,any>={};try{details=JSON.parse(localStorage.getItem("nv-personal-account-details:"+viewCurrency)||"{}")}catch{}
 for(const name of removed)if(!blocked.includes(name))delete details[name];
 localStorage.setItem("nv-personal-account-details:"+viewCurrency,JSON.stringify(details));
-const nextAccounts:PersonalAccount[]=safeNext.map(name=>({id:idMap[name]||financeCollectionStableId("accounts",name,viewCurrency),name,type:(details[name]?.type||"cash") as PersonalAccount["type"],currency:viewCurrency,openingBalance:Number(details[name]?.initialBalance||0),openingDate:String(details[name]?.openingDate||today()).slice(0,10),createdAt:String(details[name]?.createdAt||new Date().toISOString()),bankName:String(details[name]?.bankName||"").slice(0,48)||undefined,last4:String(details[name]?.last4||"").replace(/\D/g,"").slice(-4)||undefined}));
+const nextAccounts:PersonalAccount[]=safeNext.map(name=>({id:idMap[name]||existingAccountIds.get(name)||financeCollectionStableId("accounts",name,viewCurrency),name,type:(details[name]?.type||"cash") as PersonalAccount["type"],currency:viewCurrency,openingBalance:Number(details[name]?.initialBalance||0),openingDate:String(details[name]?.openingDate||today()).slice(0,10),createdAt:String(details[name]?.createdAt||new Date().toISOString()),bankName:String(details[name]?.bankName||"").slice(0,48)||undefined,last4:String(details[name]?.last4||"").replace(/\D/g,"").slice(-4)||undefined}));
 const unassigned=personalAccounts.filter(item=>item.currency===viewCurrency&&item.type==="unassigned");
 const otherCurrencies=personalAccounts.filter(item=>item.currency!==viewCurrency);
 const merged=[...otherCurrencies,...nextAccounts,...unassigned.filter(item=>!nextAccounts.some(account=>account.id===item.id))];
