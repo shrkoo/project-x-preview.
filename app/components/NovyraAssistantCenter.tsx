@@ -791,7 +791,7 @@ export default function NovyraAssistantCenter(props: Props) {
         financialDataConsent,
         answerLanguage: detectAssistantLanguage(userPrompt, language),
         documentLanguage: detectAssistantLanguage(extra, language),
-        assistantStyle: deepThinking ? "detailed" : "balanced",
+        assistantStyle: deepThinking ? "detailed" : "concise",
       }),
       signal: requestController.signal
     } as RequestInit).catch(() => null).finally(() => {
