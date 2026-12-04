@@ -494,11 +494,10 @@ export default function NovyraAssistantCenter(props: Props) {
     } catch { setMessageFeedback({}); }
   }, [feedbackStorageKey]);
   const financeSummary = useMemo(() => summarizeToday(props.items, props.accounts, en, props.currency, props.periodStart, props.periodEnd), [props.items, props.accounts, en, props.currency, props.periodStart, props.periodEnd]);
-  const financeContextDependencies = [props.items, props.accounts, props.commitments, props.currency, props.periodStart, props.periodEnd, props.asOfDate, props.monthlyBudget, props.country, props.calendar, props.locale, props.savingsGoal, props.accountType];
   const normalFinanceSnapshot = useMemo(() => buildStructuredFinanceContext({
     items: props.items, accounts: props.accounts, commitments: props.commitments, accountType: props.accountType, currency: props.currency,
     periodStart: props.periodStart, periodEnd: props.periodEnd, asOfDate: props.asOfDate, monthlyBudget: props.monthlyBudget, country: props.country, calendar: props.calendar, locale: props.locale, savingsGoal: props.savingsGoal, deep: false
-  }).modelContext, financeContextDependencies);
+  }).modelContext, [props.items, props.accounts, props.commitments, props.accountType, props.currency, props.periodStart, props.periodEnd, props.asOfDate, props.monthlyBudget, props.country, props.calendar, props.locale, props.savingsGoal]);
   const deepFinanceSnapshot = useMemo(() => buildStructuredFinanceContext({
     items: props.items, accounts: props.accounts, commitments: props.commitments, accountType: props.accountType, currency: props.currency,
     periodStart: props.periodStart, periodEnd: props.periodEnd, asOfDate: props.asOfDate, monthlyBudget: props.monthlyBudget, country: props.country, calendar: props.calendar, locale: props.locale, savingsGoal: props.savingsGoal, deep: true
