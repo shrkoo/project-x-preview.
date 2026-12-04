@@ -16,28 +16,28 @@ import { classifyPersonalCategory, parseNaturalLanguagePersonalTransaction, pars
 
 function detectAssistantLanguage(value: string, fallback = "en"): string {
   const text = String(value || "");
-  if (/[\\u0600-\\u06FF]/.test(text)) {
+  if (/[\u0600-\u06FF]/.test(text)) {
     if (/[گڵڕێۆە]/.test(text)) return "ku";
     if (/[پچژگکی]/.test(text)) return "fa";
     return "ar";
   }
-  if (/[\\u0400-\\u04FF]/.test(text)) return "ru";
-  if (/[\\u4E00-\\u9FFF]/.test(text)) return "zh";
+  if (/[\u0400-\u04FF]/.test(text)) return "ru";
+  if (/[\u4E00-\u9FFF]/.test(text)) return "zh";
   const lower = text.toLowerCase();
-  if (/\\b(hola|gracias|gastos|ingresos|factura)\\b/.test(lower)) return "es";
-  if (/\\b(bonjour|merci|dépenses|revenus|facture)\\b/.test(lower)) return "fr";
-  if (/\\b(hallo|danke|ausgaben|einnahmen|rechnung)\\b/.test(lower)) return "de";
-  if (/\\b(merhaba|teşekkür|gider|gelir|fatura)\\b/.test(lower)) return "tr";
+  if (/\b(hola|gracias|gastos|ingresos|factura)\b/.test(lower)) return "es";
+  if (/\b(bonjour|merci|dépenses|revenus|facture)\b/.test(lower)) return "fr";
+  if (/\b(hallo|danke|ausgaben|einnahmen|rechnung)\b/.test(lower)) return "de";
+  if (/\b(merhaba|teşekkür|gider|gelir|fatura)\b/.test(lower)) return "tr";
   return ["fa","ku","ar","tr","ru","zh","es","fr","de","hi","ur"].includes(fallback) ? fallback : "en";
 }
 function assistantTextDirection(value: string, fallback = "en"): "rtl" | "ltr" {
   return ["fa","ku","ar","ur"].includes(detectAssistantLanguage(value, fallback)) ? "rtl" : "ltr";
 }
 function cleanAssistantText(value: string): string {
-  return String(value || "").replace(/\\*{1,3}/g, "").replace(/_{1,3}/g, "")
-    .replace(/^\\s{0,3}#{1,6}\\s*/gm, "").replace(/`{1,3}/g, "")
-    .replace(/^\\s*[-+]\\s+/gm, "• ").replace(/^\\s*>\\s?/gm, "")
-    .replace(/[ \\t]+\\n/g, "\\n").replace(/\\n{3,}/g, "\\n\\n").trim();
+  return String(value || "").replace(/\*{1,3}/g, "").replace(/_{1,3}/g, "")
+    .replace(/^\s{0,3}#{1,6}\s*/gm, "").replace(/`{1,3}/g, "")
+    .replace(/^\s*[-+]\s+/gm, "• ").replace(/^\s*>\s?/gm, "")
+    .replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
 }
 function isFinanceAssistantReply(prompt: string, reply: string): boolean {
   return /(expense|income|spend|budget|balance|cash flow|invoice|receipt|transaction|saving|debt|installment|هزینه|درآمد|خرج|بودجه|موجودی|تراکنش|فاکتور|رسید|پس‌انداز|بدهی|قسط|مالی|gider|gelir|bütçe|fatura|مصروفات|إيرادات|ميزانية)/iu.test(prompt + " " + reply);
