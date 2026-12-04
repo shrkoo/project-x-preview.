@@ -2129,7 +2129,7 @@ const transactions=body.transactions.map(item=>{
       let transactionDraft=null;
       if(groqKey) {
         const groqModel=imageCount>0?"qwen/qwen3.8-27b":deepThinking?"openai/gpt-oss-120b":"openai/gpt-oss-20b";
-        const groqReasoningEffort=groqModel.startsWith("qwen/")?(deepThinking?"high":"none"):(deepThinking?"high":"medium");
+        const groqReasoningEffort=groqModel.startsWith("qwen/")?(deepThinking?"high":"none"):(deepThinking?"high":"low");
         const reasoningOutputOptions=groqModel.startsWith("openai/gpt-oss")?{include_reasoning:false}:{reasoning_format:"hidden"};
         const chatMessages=[{role:"system",content:systemPrompt},...messages.slice(-6)];
         if(!shouldPrepareDraft&&!shouldCalculateInvoice) {
