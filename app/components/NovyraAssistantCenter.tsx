@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   ArrowLeft, ArrowRight, ArrowDownLeft, ArrowUpRight, BookOpen, ChartNoAxesCombined, ClipboardList, Copy, Check, FileText,
-  History, MessageCircle, MessageCircleDashed, Plus, ReceiptText, Search, Send, ShieldCheck, Sparkles, Camera, Image as ImageIcon, ThumbsUp, ThumbsDown, Share2,
+  History, MessageCircle, MessageCircleDashed, MessageCircleCheck, Plus, ReceiptText, Search, Send, ShieldCheck, Sparkles, Camera, Image as ImageIcon, ThumbsUp, ThumbsDown, Share2,
   TrendingDown, Wallet, X, Pencil, Trash2, Paperclip, Mic, Volume2,
   Menu, Settings, FolderPlus, Folder, SlidersHorizontal, Download, Radio, Gauge, Square, Home, Pause, Play, MoreHorizontal
 } from "lucide-react";
@@ -984,6 +984,8 @@ export default function NovyraAssistantCenter(props: Props) {
       return;
     }
     const prompt = content;
+    const responseLanguage = voiceDetectedLanguageRef.current || "";
+    voiceDetectedLanguageRef.current = "";
     const lastMessage = temporaryMessages[temporaryMessages.length - 1];
     const userMessage: ChatMessage = { id: makeId(), role: "user", content: prompt, createdAt: Date.now() };
     const effectiveUserMessage = retry && lastMessage?.role === "user" ? lastMessage : userMessage;
@@ -1001,11 +1003,12 @@ export default function NovyraAssistantCenter(props: Props) {
         method: "POST",
         body: JSON.stringify({
           messages: next.slice(-12).map(message => ({ role: message.role, content: message.content || (message.role === "user" && sendAttachments.length ? "\u200b" : "") })),
-          ...(temporaryPersonalized ? { assistantStyle } : {}),
+          ...(temporaryPersonalized ? { assistantStyle, assistantPersona, assistantMemory } : {}),
           ...(temporaryPersonalized && financialDataConsent ? { financialContext: getFinancialContext() } : {}),
+          temporaryPersonalized,
           ...(sendAttachments.length ? { attachments: sendAttachments.map(({ name, mime, dataUrl, text }) => ({ name, mime, dataUrl, text })) } : {}),
           temporary: true,
-          responseLanguage: voiceDetectedLanguageRef.current || "",
+          responseLanguage,
           attachmentOnly: !content && sendAttachments.length > 0
         }),
         signal: requestController.signal
@@ -1935,6 +1938,7 @@ export default function NovyraAssistantCenter(props: Props) {
         <button type="button" className="nva-plus-trigger" onClick={props.onUpgrade}><Sparkles size={16}/><span>{en ? "Upgrade to Plus" : "ارتقا به Plus"}</span></button>
         <span className="nva-header-spacer" aria-hidden="true"/>
         <button type="button" className="nva-chat-bubble-trigger nva-round-top-action" onClick={() => { setTemporaryMode(false); startNewChat(); }} aria-label={en ? "New chat" : "گفتگوی جدید"} title={en ? "New chat" : "گفتگوی جدید"}><MessageCircle size={20}/></button>
+        <button type="button" className="nva-temporary-trigger nva-round-top-action" onClick={toggleTemporaryChat} aria-label={en ? "Temporary chat" : "چت موقت"} title={en ? "Temporary chat" : "چت موقت"}><MessageCircleDashed size={20}/></button>
       </header>
 
       {!activeId && !temporaryMode ? (
@@ -1950,7 +1954,7 @@ export default function NovyraAssistantCenter(props: Props) {
       ) : (
         <>
            <section className="nva-chat-panel" aria-label={temporaryMode ? (en ? "Temporary chat" : "چت موقت") : (en ? "Conversation" : "گفتگو")}>
-             {temporaryMode && <div className="nva-temporary-banner"><MessageCircleDashed size={28}/><b>{en ? "Temporary chat" : "چت موقت"}</b><span>{en ? "This conversation is not saved to history." : "این گفتگو در تاریخچه ذخیره نمی‌شود"}</span><button type="button" onClick={() => setTemporarySettingsOpen(true)}>{temporaryPersonalized ? (en ? "Personalized ▾" : "شخصی‌سازی‌شده ▾") : (en ? "Not personalized ▾" : "بدون شخصی‌سازی ▾")}</button></div>}
+             {temporaryMode && <div className="nva-temporary-banner"><MessageCircleCheck size={28}/><b>{en ? "Temporary chat" : "چت موقت"}</b><span>{en ? "This conversation is not saved to history." : "این گفتگو در تاریخچه ذخیره نمی‌شود"}</span><button type="button" onClick={() => setTemporarySettingsOpen(true)}>{temporaryPersonalized ? (en ? "Personalized ▾" : "شخصی‌سازی‌شده ▾") : (en ? "Not personalized ▾" : "بدون شخصی‌سازی ▾")}</button></div>}
              <div className="nva-chat-messages" ref={scrollRef} role="log" aria-live="polite">
               {visibleMessages.length === 0 && <p className="nva-chat-empty">{temporaryMode ? (en ? "Start a temporary conversation." : "گفتگوی موقت را شروع کن.") : copy.noMessages}</p>}
               {visibleMessages.map(message => (
@@ -1959,7 +1963,7 @@ export default function NovyraAssistantCenter(props: Props) {
                     {message.role === "assistant" ? (
                       <><span className="nva-message-mark" aria-hidden="true"><Sparkles size={16}/></span><div className="nva-answer-card">
                         <b className="nva-answer-label">{copy.result}</b>
-                        <div className="nva-message-content">{renderAssistantMarkdown(message.content)}</div>{message.documentLanguage && <small className="nva-document-language">{en ? "Document language: " : "زبان سند: "}{documentLanguageLabel(message.documentLanguage, en)}</small>}{(message.responseMs !== undefined || message.model) && <small className="nva-response-meta">{message.model ? `${message.model}${message.reasoningEffort ? ` · ${message.reasoningEffort}` : ""} · ` : ""}{message.responseMs !== undefined ? (en ? `Total: ${(Math.round(message.responseMs / 100) / 10)}s` : `کل: ${(Math.round(message.responseMs / 100) / 10)} ثانیه`) : ""}{message.ttftMs !== undefined ? (en ? ` · First token: ${(Math.round(message.ttftMs / 10) / 100)}s` : ` · اولین توکن: ${(Math.round(message.ttftMs / 10) / 100)} ثانیه`) : ""}{message.attachmentPreparationMs !== undefined ? (en ? ` · File prep: ${(Math.round(message.attachmentPreparationMs / 10) / 100)}s` : ` · آماده‌سازی فایل: ${(Math.round(message.attachmentPreparationMs / 10) / 100)} ثانیه`) : ""}{message.serverAttachmentMs !== undefined ? (en ? ` · Server file processing: ${(Math.round(message.serverAttachmentMs / 10) / 100)}s` : ` · پردازش فایل در سرور: ${(Math.round(message.serverAttachmentMs / 10) / 100)} ثانیه`) : ""}{message.serverModelMs !== undefined ? (en ? ` · Model: ${(Math.round(message.serverModelMs / 10) / 100)}s` : ` · زمان مدل: ${(Math.round(message.serverModelMs / 10) / 100)} ثانیه`) : ""}</small>}<small className="nva-source-basis">{temporaryMode ? (temporaryPersonalized ? (financeSummary.transactionCount ? (en ? `Based on ${financeSummary.transactionCount} transactions` : `بر اساس ${financeSummary.transactionCount} تراکنش`) : (en ? "Not enough data" : "داده‌ی کافی ندارم")) : (en ? "General answer · no account data used" : "پاسخ عمومی؛ بدون استفاده از اطلاعات حساب")) : (financeSummary.transactionCount ? (en ? `Based on ${financeSummary.transactionCount} transactions` : `بر اساس ${financeSummary.transactionCount} تراکنش`) : (en ? "Not enough data" : "داده‌ی کافی ندارم"))}</small><small className="nva-brand-footer">هما | هوشمندی در تصمیم مالی</small>
+                        <div className="nva-message-content">{renderAssistantMarkdown(message.content)}</div>{message.documentLanguage && <small className="nva-document-language">{en ? "Document language: " : "زبان سند: "}{documentLanguageLabel(message.documentLanguage, en)}</small>}<small className="nva-source-basis">{temporaryMode ? (temporaryPersonalized ? (financeSummary.transactionCount ? (en ? `Based on ${financeSummary.transactionCount} transactions` : `بر اساس ${financeSummary.transactionCount} تراکنش`) : (en ? "Not enough data" : "داده‌ی کافی ندارم")) : (en ? "General answer · no account data used" : "پاسخ عمومی؛ بدون استفاده از اطلاعات حساب")) : (financeSummary.transactionCount ? (en ? `Based on ${financeSummary.transactionCount} transactions` : `بر اساس ${financeSummary.transactionCount} تراکنش`) : (en ? "Not enough data" : "داده‌ی کافی ندارم"))}</small><small className="nva-brand-footer">هما | هوشمندی در تصمیم مالی</small>
                         {(() => { const sourceId = assistantAttachmentSources[message.id]; const linkedFiles = sourceId ? (messageAttachments[sourceId] || []) : []; const actions = attachmentActions(message.attachmentKind, en); return actions.length && linkedFiles.length ? <div className="nva-attachment-suggestions">{actions.map(action => <button key={action.label} type="button" disabled={sending || attachmentActionBusy} onClick={() => { setAttachmentActionBusy(true); void sendMessage(action.prompt, false, undefined, linkedFiles).finally(() => setAttachmentActionBusy(false)); }}>{action.label}</button>)}</div> : null; })()}{message.draft && <div className="nva-expense-draft"><div><b>{message.draft.kind === "income" ? (en ? "Income draft" : "پیش‌نویس درآمد") : (en ? "Expense draft" : "پیش‌نویس هزینه")}</b><strong>{message.draft.amount.toLocaleString("en-US")} {props.currency}</strong></div><p>{message.draft.title} · {message.draft.category} · {message.draft.date}</p>{message.draft.account && <small>{en ? "Account: " : "حساب: "}{message.draft.account}</small>}<div className="nva-expense-draft-actions"><button type="button" onClick={() => props.onAddTransaction(message.draft)}>{en ? "Edit" : "ویرایش"}</button><button type="button" onClick={() => props.onAddTransaction(message.draft)}>{en ? "Confirm in entry form" : "تأیید در فرم ثبت"}</button><button type="button" onClick={() => { if (temporaryMode) setTemporaryMessages(current => current.map(item => item.id === message.id ? { ...item, draft: undefined } : item)); else setConversations(current => current.map(item => ({ ...item, messages: item.messages.map(entry => entry.id === message.id ? { ...entry, draft: undefined } : entry) }))); }}>{en ? "Cancel" : "لغو"}</button></div><small>{en ? "Nothing has been saved yet. Confirm in the transaction form to save." : "هنوز هیچ چیزی ثبت نشده است؛ برای ثبت نهایی در فرم تراکنش تأیید کن."}</small></div>}
                        </div>
                     </> ) : <><div className="nva-message-content">{message.content}</div>{(messageAttachments[message.id] || []).length > 0 && <div className="nva-message-attachments">{(messageAttachments[message.id] || []).map(file => file.mime.startsWith("image/") ? <button type="button" className="nva-message-image-open" key={file.id} onClick={() => { setFullscreenImage(file.dataUrl); setFullscreenImageScale(1); }} aria-label={en ? "Open image" : "باز کردن تصویر"}><img src={file.dataUrl} alt={en ? "Sent image" : "تصویر ارسال‌شده"}/></button> : <span className="nva-message-pdf" key={file.id}><FileText size={16}/>{file.mime === "application/pdf" ? (file.name.replace(/\.pdf$/i,"").slice(0,18) || "PDF") : file.name.slice(0,18)}</span>)}</div>}</>}
