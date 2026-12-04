@@ -959,6 +959,7 @@ export default {
     })).filter(item=>item.content);
     if(!safeMessages.length || safeMessages[safeMessages.length-1].role!=="user") return fail("پیام معتبر وارد کن.");
     const day=new Date().toISOString().slice(0,10);
+    const imageCount=Math.max(0,Math.min(8,Math.floor(Number(body?.imageCount)||0)));
     const usage=await db.prepare(`
       INSERT INTO ai_daily_usage (user_id,usage_day,request_count,updated_at) VALUES (?,?,1,CURRENT_TIMESTAMP)
       ON CONFLICT(user_id,usage_day) DO UPDATE SET request_count=request_count+1,updated_at=CURRENT_TIMESTAMP
@@ -966,7 +967,7 @@ export default {
       RETURNING request_count
     `).bind(user.id,day).first();
     if(!usage) return fail("سهمیه روزانه دستیار هوشمند به پایان رسیده است.",429);
-    let deepUsage=null;
+    let deepUsage=null, imageUsage=null;
     if(detailedAnalysis) {
       deepUsage=await db.prepare(`
         INSERT INTO ai_daily_usage (user_id,usage_day,request_count,updated_at) VALUES (?,?,1,CURRENT_TIMESTAMP)
@@ -977,6 +978,19 @@ export default {
       if(!deepUsage) {
         await db.prepare("UPDATE ai_daily_usage SET request_count=MAX(0,request_count-1),updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND usage_day=?").bind(user.id,day).run();
         return fail("سهمیه روزانه تحلیل عمیق تکمیل شده است.",429);
+      }
+    }
+    if(imageCount>0) {
+      imageUsage=await db.prepare(`
+        INSERT INTO ai_daily_usage (user_id,usage_day,request_count,updated_at) VALUES (?,?,?,CURRENT_TIMESTAMP)
+        ON CONFLICT(user_id,usage_day) DO UPDATE SET request_count=request_count+excluded.request_count,updated_at=CURRENT_TIMESTAMP
+        WHERE request_count+excluded.request_count<=5
+        RETURNING request_count
+      `).bind(user.id,day+":images",imageCount).first();
+      if(!imageUsage) {
+        if(deepUsage) await db.prepare("UPDATE ai_daily_usage SET request_count=MAX(0,request_count-1),updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND usage_day=?").bind(user.id,day+":deep").run();
+        await db.prepare("UPDATE ai_daily_usage SET request_count=MAX(0,request_count-1),updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND usage_day=?").bind(user.id,day).run();
+        return fail("سهمیه روزانه تحلیل تصویر به پایان رسیده است.",429);
       }
     }
     const identityByLanguage={
@@ -1055,7 +1069,7 @@ export default {
               const cleaned=cleanDelta(reply);
               for(let offset=0;offset<cleaned.length;offset+=48) send({delta:cleaned.slice(offset,offset+48)});
             }
-            send({done:true,remainingToday:Math.max(0,30-Number(usage.request_count||1)),remainingDeepToday:detailedAnalysis?Math.max(0,2-Number(deepUsage?.request_count||1)):null});
+            send({done:true,remainingToday:Math.max(0,30-Number(usage.request_count||1)),remainingDeepToday:detailedAnalysis?Math.max(0,2-Number(deepUsage?.request_count||1)):null,remainingImagesToday:imageCount>0?Math.max(0,5-Number(imageUsage?.request_count||0)):null});
           } catch(error) {
             console.error("novyra-ai-stream-error",String(error?.message||error).slice(0,120));
             send({error:"پاسخ جریانی ناتمام ماند؛ لطفاً دوباره تلاش کن."});
@@ -1072,7 +1086,8 @@ export default {
         modelResult=await env.AI.run(selectedModel,{...modelInput,stream:false});
       }
       if(modelResult && typeof modelResult.getReader==="function") return await makeEventStream(modelResult);
-      if(modelResult?.response || modelResult?.choices?.[0]?.message?.content || modelResult?.result?.response) return await makeEventStream(modelResult);
+      if(!extractText(modelResult)) modelResult=await env.AI.run(selectedModel,{...modelInput,stream:false});
+      if(extractText(modelResult)) return await makeEventStream(modelResult);
       throw new Error("empty_ai_response");
     } catch(error) {
       console.error("novyra-ai-inference-error",String(error?.message||error).slice(0,160));
