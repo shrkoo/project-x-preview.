@@ -1250,7 +1250,8 @@ export default function NovyraAssistantCenter(props: Props) {
       const createRecognition=()=>{
         if(!isRecordingRef.current||recognitionSessionRef.current!==session)return;
         const recognition=new Recognition(); recognitionRef.current=recognition;
-        recognition.lang = voiceLanguage; recognition.interimResults = true; recognition.continuous = true; recognition.maxAlternatives = 1;
+        if (!voiceLanguage) recognition.lang = "fa-IR";
+    else recognition.lang = voiceLanguage; recognition.interimResults = true; recognition.continuous = true; recognition.maxAlternatives = 1;
         recognition.onresult=(event:any)=>{
           if(recognitionSessionRef.current!==session)return;
           let interim="";
