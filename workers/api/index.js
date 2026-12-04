@@ -1871,10 +1871,8 @@ const transactions=body.transactions.map(item=>{
     return json({deleted:true});
    }
       if(path==="/ai/stt" && request.method==="POST") {
-    const xaiKey=env.XAI_PAID_OPT_IN==="true"&&env.AI_PROVIDER==="xai"&&env.XAI_ENABLED==="true"?env.XAI_API_KEY:"";
     const groqKey=env.GROQ_API_KEY;
-    const useXai=Boolean(xaiKey&&!groqKey);
-    if(!xaiKey&&!groqKey&&!(env.AI&&typeof env.AI.run==="function")) return fail("سرویس تبدیل گفتار به متن در دسترس نیست.",503);
+    if(!groqKey) return fail("سرویس تبدیل گفتار به متن Groq روی Worker پیکربندی نشده است.",503);
     const body=await readBody(request), dataUrl=String(body?.dataUrl||""), mime=String(body?.mime||"audio/webm").split(";")[0].toLowerCase();
     const allowed=["audio/webm","audio/ogg","audio/wav","audio/mpeg","audio/mp4","audio/aac"];
     const match=dataUrl.match(/^data:audio\/[^;,]+(?:;[^,]*)?;base64,([A-Za-z0-9+/=]+)$/);
@@ -1889,7 +1887,7 @@ const transactions=body.transactions.map(item=>{
       const languageCandidate=String(body?.language||"").trim().toLowerCase().split("-")[0];
       const language=/^[a-z]{2}$/.test(languageCandidate)?languageCandidate:"";
       let textValue="", detectedLanguage=language||"auto";
-      if(useXai) {
+      if(groqKey) {
         const form=new FormData();
         form.append("model","grok-voice-transcribe-2.0");
         if(language) form.append("language",language);
@@ -1910,7 +1908,8 @@ const transactions=body.transactions.map(item=>{
         if(language) form.append("language",language);
         form.append("response_format","json");
         form.append("file",new Blob([bytes],{type:mime}),"homa-voice."+ext);
-        const response=await fetch("https://api.groq.com/openai/v1/audio/transcriptions",{method:"POST",headers:{Authorization:"Bearer "+groqKey},body:form});
+        console.info("homa-ai-groq-stt-request-start",{model:"whisper-large-v3-turbo",language:language||"auto",audioBytes:bytes.length,userId:user.id});
+      const response=await fetch("https://api.groq.com/openai/v1/audio/transcriptions",{method:"POST",headers:{Authorization:"Bearer "+groqKey},body:form});
         if(!response.ok) {
           const detail=(await response.text()).slice(0,240);
           console.error("novyra-groq-stt-error",response.status,detail);
@@ -1919,15 +1918,11 @@ const transactions=body.transactions.map(item=>{
         const result=await response.json();
         textValue=String(result?.text||"").trim();
         detectedLanguage=result?.language||detectedLanguage;
-      } else {
-        const result=await env.AI.run("@cf/openai/whisper-large-v3-turbo",{audio:match[1],...(language?{language}:{})});
-        textValue=String(result?.text||result?.transcription_info?.text||"").trim();
-        detectedLanguage=result?.language||detectedLanguage;
       }
       if(!textValue) return fail("گفتار قابل تشخیصی دریافت نشد.",422);
-      return json({text:textValue,language:detectedLanguage,provider:useXai?"xai":groqKey?"groq":"workers-ai",usageCount:Number(usage.request_count||1)});
+      return json({text:textValue,language:detectedLanguage,provider:"groq",usageCount:Number(usage.request_count||1)});
     } catch(error) {
-      console.error("novyra-groq-stt-failure",String(error?.message||error).slice(0,160));
+      console.error("homa-groq-stt-failure",String(error?.message||error).slice(0,160));
       return fail("تبدیل گفتار به متن موقتاً ناموفق بود.",502);
     }
    }
@@ -1997,7 +1992,7 @@ const transactions=body.transactions.map(item=>{
    }
    if(path==="/ai/chat" && request.method==="POST") {
     if(request.signal) request.signal.addEventListener("abort",()=>console.info("homa-ai-client-canceled",{requestId,route:"/ai/chat"}),{once:true});
-    const body=await readBody(request); let incoming=Array.isArray(body?.messages)?body.messages.slice(-12):[];
+    const body=await readBody(request); let incoming=Array.isArray(body?.messages)?body.messages.slice(-8):[];
     const incomingAttachments=Array.isArray(body?.attachments)?body.attachments:[];
     if(incomingAttachments.length>5) return fail("حداکثر پنج فایل یا تصویر در هر درخواست پشتیبانی می‌شود.",413);
     const rawAttachments=incomingAttachments;
@@ -2019,12 +2014,10 @@ const transactions=body.transactions.map(item=>{
     if(!financeConsentAllowed && rawAttachments.length) return fail("برای ارسال فایل مالی به سرویس هوش مصنوعی، ابتدا رضایت را در تنظیمات فعال کن.",403);
     if(!financeConsentAllowed) { financialContext=""; incoming=incoming.slice(-1); }
     const personalFinanceMode=financeAccountType==="personal";
-    const safeMessages=incoming.map(item=>({role:item?.role==="assistant"?"assistant":"user",content:String(item?.content||"").trim().slice(0,8000)})).filter(item=>item.content || (rawAttachments.length>0 && item.role==="user"));
+    const safeMessages=incoming.map(item=>({role:item?.role==="assistant"?"assistant":"user",content:String(item?.content||"").trim().slice(0,6000)})).filter(item=>item.content || (rawAttachments.length>0 && item.role==="user"));
     if(!safeMessages.length||safeMessages[safeMessages.length-1].role!=="user") return fail("پیام معتبر وارد کن.");
-    const xaiKey=env.XAI_PAID_OPT_IN==="true"&&env.AI_PROVIDER==="xai"&&env.XAI_ENABLED==="true"?env.XAI_API_KEY:"";
     const groqKey=env.GROQ_API_KEY;
-    const useXai=Boolean(xaiKey&&!groqKey);
-    if(deepThinking&&!xaiKey&&!groqKey&&!(env.AI&&typeof env.AI.run==="function")) return fail("تفکر عمیق‌تر در حال حاضر به مدل استدلالی متصل نیست.",503);
+    if(!groqKey) return fail("سرویس هوش مصنوعی Groq روی Worker پیکربندی نشده است.",503);
     const messages=safeMessages.map(item=>({role:item.role,content:item.content}));
     const lastUser=messages.length-1;
     const day=new Date().toISOString().slice(0,10);
@@ -2041,7 +2034,6 @@ const transactions=body.transactions.map(item=>{
     }
     const usage=await db.prepare("INSERT INTO ai_daily_usage (user_id,usage_day,request_count,updated_at) VALUES (?,?,1,CURRENT_TIMESTAMP) ON CONFLICT(user_id,usage_day) DO UPDATE SET request_count=request_count+1,updated_at=CURRENT_TIMESTAMP RETURNING request_count").bind(user.id,day).first();
     if(!usage) return fail("ثبت میزان استفادهٔ دستیار ناموفق بود؛ دوباره تلاش کن.",503);
-    const xaiFileInputs=[];
     const attachmentProcessingStartedAt=performance.now();
     let extractedDocumentText="";
     let imageCount=0;
@@ -2056,23 +2048,6 @@ const transactions=body.transactions.map(item=>{
           const binary=atob(pdfMatch[1]);
           pdfBytes=new Uint8Array(binary.length);
           for(let index=0;index<binary.length;index++) pdfBytes[index]=binary.charCodeAt(index);
-        }
-        if(useXai&&pdfBytes) {
-          const form=new FormData();
-          form.append("expires_after","86400");
-          form.append("purpose","assistants");
-          const filename=String(item?.name||"invoice.pdf").replace(/[^A-Za-z0-9._-]/g,"_").slice(0,120)||"invoice.pdf";
-          form.append("file",new Blob([pdfBytes],{type:"application/pdf"}),filename);
-          const upload=await fetch("https://api.x.ai/v1/files",{method:"POST",headers:{Authorization:"Bearer "+xaiKey},body:form});
-          if(!upload.ok) {
-            const detail=(await upload.text()).slice(0,240);
-            console.error("novyra-xai-pdf-upload-error",upload.status,detail);
-            return fail("بارگذاری PDF برای تحلیل ناموفق بود. دوباره تلاش کن.",502);
-          }
-          const uploaded=await upload.json();
-          if(!uploaded?.id) return fail("شناسه فایل PDF از سرویس تحلیل دریافت نشد.",502);
-          xaiFileInputs.push({type:"input_file",file_id:String(uploaded.id)});
-          continue;
         }
         let extracted=typeof item?.text==="string"?item.text.trim().slice(0,18000):"";
         if(!extracted&&pdfBytes&&env.AI&&typeof env.AI.toMarkdown==="function") {
@@ -2105,29 +2080,8 @@ const transactions=body.transactions.map(item=>{
       const match=String(item?.dataUrl||"").match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
       if(!match||match[1]!==mime||match[2].length>14_000_000) return fail("فقط عکس JPEG، PNG و WebP پشتیبانی می‌شود.",415);
       imageAttachmentCount++;
-      if(imageAttachmentCount>(useXai?5:3)) return fail(useXai?"حداکثر پنج تصویر در هر پیام پشتیبانی می‌شود.":"در مسیر فعلی تحلیل تصویر، حداکثر سه تصویر در هر درخواست پشتیبانی می‌شود.",413);
-      let extractedImageText="";
-      if(env.AI&&typeof env.AI.toMarkdown==="function") {
-        try {
-          const binary=atob(match[2]);
-          const bytes=new Uint8Array(binary.length);
-          for(let index=0;index<binary.length;index++) bytes[index]=binary.charCodeAt(index);
-          const filename=String(item?.name||"receipt-image").replace(/[^A-Za-z0-9._-]/g,"_").slice(0,100)||"receipt-image";
-          const converted=await env.AI.toMarkdown({name:filename,blob:new Blob([bytes],{type:mime})},{conversionOptions:{image:{descriptionLanguage:"en"}}});
-          extractedImageText=String(converted?.data||"").trim().slice(0,12000);
-          if(converted?.format==="error") extractedImageText="";
-        } catch(error) {
-          console.error("novyra-workers-ai-image-ocr-error",String(error?.message||error).slice(0,160));
-        }
-      }
-      if(extractedImageText) {
-        extractedDocumentText += "\\n" + extractedImageText;
-        const addition="\n\nIMAGE OCR / VISION EXTRACTION ("+String(item?.name||"receipt").slice(0,100)+"):\n"+extractedImageText;
-        const content=messages[lastUser].content;
-        messages[lastUser].content=typeof content==="string"?content+addition:[...content,{type:"text",text:addition}];
-      }
+      if(imageAttachmentCount>3) return fail("حداکثر سه تصویر در هر درخواست Groq پشتیبانی می‌شود.",413);
       imageCount++;
-      if(!xaiKey&&!groqKey&&!(env.AI&&typeof env.AI.run==="function")) return fail("سرویس تحلیل تصویر پیکربندی نشده است.",503);
       const content=messages[lastUser].content;
       if(typeof content==="string") messages[lastUser].content=[{type:"text",text:content}];
       messages[lastUser].content.push({type:"image_url",image_url:{url:item.dataUrl}});
@@ -2170,83 +2124,7 @@ const transactions=body.transactions.map(item=>{
     try {
       let reply="";
       let transactionDraft=null;
-      let cloudflareModelUsed="";
-      if(useXai) {
-        const xaiTools=[{
-          type:"function",
-          name:"prepare_transaction_draft",
-          description:"Prepare a personal income or expense transaction draft for the user to review in Homa AI. Never save or execute it.",
-          parameters:{
-            type:"object",
-            properties:{
-              kind:{type:"string",enum:personalFinanceMode?["income","expense"]:["expense"],description:"Transaction type"},
-              title:{type:"string",description:"Short transaction title or merchant"},
-              amount:{type:"number",description:"Positive amount in the workspace currency"},
-              date:{type:"string",description:"Transaction date in YYYY-MM-DD format"},
-              category:{type:"string",description:"Transaction category"},
-              account:{type:"string",description:"Account name if the user specified one"},
-              note:{type:"string",description:"Optional note"}
-            },
-            required:["kind","title","amount","date","category"],
-            additionalProperties:false
-          }
-        }];
-        const xaiInput=[{role:"system",content:systemPrompt},...messages.map(message=>({
-          role:message.role,
-          content:typeof message.content==="string"?message.content:message.content.map(part=>
-            part?.type==="image_url"?{type:"input_image",image_url:part.image_url?.url,detail:"high"}:{type:"input_text",text:String(part?.text||"")}
-          )
-        }))];
-        if(xaiFileInputs.length) {
-          const lastInput=xaiInput[xaiInput.length-1];
-          const currentContent=typeof lastInput.content==="string"?[{type:"input_text",text:lastInput.content}]:lastInput.content;
-          lastInput.content=[...currentContent,...xaiFileInputs];
-        }
-        const response=await fetch("https://api.x.ai/v1/responses",{
-          method:"POST",
-          headers:{Authorization:"Bearer "+xaiKey,"Content-Type":"application/json"},
-          signal:request.signal,
-          body:JSON.stringify({model:"grok-4.7",reasoning:{effort:deepThinking?"xhigh":"medium"},input:xaiInput,tools:xaiTools,max_output_tokens:deepThinking?2600:1800,store:false})
-        });
-        if(!response.ok) {
-          const detail=(await response.text()).slice(0,300);
-          console.error("novyra-xai-chat-error",response.status,detail);
-          throw new Error("xai_chat_http_"+response.status);
-        }
-        let result=await response.json();
-        const draftCall=(Array.isArray(result?.output)?result.output:[]).find(item=>item?.type==="function_call"&&item?.name==="prepare_transaction_draft")||null;
-        if(draftCall) {
-          let args={};
-          try { args=typeof draftCall.arguments==="string"?JSON.parse(draftCall.arguments):draftCall.arguments||{}; } catch {}
-          const kind=args.kind==="income"&&personalFinanceMode?"income":"expense";
-          const title=String(args.title||"").trim().slice(0,100);
-          const amount=Number(args.amount);
-          const date=String(args.date||"");
-          const category=String(args.category||"").trim().slice(0,48);
-          const account=String(args.account||"").trim().slice(0,48);
-          const note=String(args.note||"").trim().slice(0,300);
-          const parsedDate=new Date(date+"T12:00:00Z");
-          const valid=["income","expense"].includes(kind)&&(kind!=="income"||personalFinanceMode)&&title&&Number.isFinite(amount)&&amount>0&&amount<=1e15&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&!Number.isNaN(parsedDate.getTime())&&parsedDate.toISOString().slice(0,10)===date&&category;
-          const toolOutput=valid
-            ? {status:"draft_ready",message:"Transaction draft prepared for user review only. Nothing was saved.",draft:{kind,title,amount,date,category,account:account||undefined,note:note||undefined}}
-            : {status:"missing_or_invalid_fields",message:"No draft was created. Ask the user for missing or valid title, amount, date and category."};
-          if(valid) transactionDraft={...toolOutput.draft,source:transactionSource};
-          const followup=await fetch("https://api.x.ai/v1/responses",{
-            method:"POST",
-            headers:{Authorization:"Bearer "+xaiKey,"Content-Type":"application/json"},
-            signal:request.signal,
-            body:JSON.stringify({model:"grok-4.7",reasoning:{effort:deepThinking?"xhigh":"medium"},input:[...xaiInput,...(Array.isArray(result?.output)?result.output:[]),{type:"function_call_output",call_id:draftCall.call_id,output:JSON.stringify(toolOutput)}],tools:xaiTools,max_output_tokens:deepThinking?1800:1200,store:false})
-          });
-          if(followup.ok) result=await followup.json();
-          else {
-            const detail=(await followup.text()).slice(0,240);
-            console.error("novyra-xai-draft-followup-error",followup.status,detail);
-          }
-        }
-        reply=String(result?.output_text||"").trim();
-        if(!reply&&Array.isArray(result?.output)) reply=result.output.filter(item=>item?.type==="message").flatMap(item=>Array.isArray(item.content)?item.content:[]).filter(item=>item?.type==="output_text"||item?.type==="text").map(item=>String(item.text||"")).join("\\n").trim();
-        if(!reply&&draftCall) reply=transactionDraft?"پیش‌نویس تراکنش آماده بررسی است. برای تکمیل و ثبت نهایی، آن را در فرم برنامه بازبینی کن.":"برای ساخت پیش‌نویس، نوع تراکنش، عنوان، مبلغ، تاریخ و دسته باید مشخص باشند. اطلاعات ناقص را بفرست.";
-      } else if(groqKey && xaiFileInputs.length===0) {
+      if(groqKey) {
         const groqModel=imageCount>0?"qwen/qwen3.8-27b":deepThinking?"openai/gpt-oss-120b":"openai/gpt-oss-20b";
         const groqReasoningEffort=groqModel.startsWith("qwen/")?(deepThinking?"high":"none"):(deepThinking?"high":"medium");
         const reasoningOutputOptions=groqModel.startsWith("openai/gpt-oss")?{include_reasoning:false}:{reasoning_format:"hidden"};
@@ -2254,6 +2132,7 @@ const transactions=body.transactions.map(item=>{
         const shouldPrepareDraft=/(?:prepare|create|make|draft|record|save)\s+(?:an?\s+)?(?:expense|cost|income)|ثبت\s+(?:هزینه|درآمد)|پیش[‌ ]?نویس\s+(?:هزینه|درآمد)|آماده\s+ثبت/i.test(messages[lastUser].content);
         const shouldCalculateInvoice=attachmentKind==="invoice"&&/(?:check|verify|recalculate|calculate)\s+(?:the\s+)?(?:invoice\s+)?(?:totals?|amounts?)|بررسی\s+(?:جمع|مبلغ)|محاسبه\s+(?:جمع|مبلغ)|دوباره\s+محاسبه/i.test(messages[lastUser].content);
         if(!shouldPrepareDraft&&!shouldCalculateInvoice) {
+          console.info("homa-ai-groq-request-start",{mode:imageCount>0?"vision":deepThinking?"deep-thinking":"text",model:groqModel,imageCount,historyMessages:messages.length,userId:user.id});
           const streamStartedAt=performance.now();
           const response=await fetch("https://api.groq.com/openai/v1/chat/completions",{
             method:"POST",
@@ -2305,6 +2184,7 @@ const transactions=body.transactions.map(item=>{
             additionalProperties:false
           }
         }}];
+        console.info("homa-ai-groq-request-start",{mode:shouldCalculateInvoice?"invoice":deepThinking?"deep-thinking":"draft",model:groqModel,imageCount,historyMessages:messages.length,userId:user.id});
         const response=await fetch("https://api.groq.com/openai/v1/chat/completions",{
           method:"POST",
           headers:{Authorization:"Bearer "+groqKey,"Content-Type":"application/json"},
@@ -2412,186 +2292,9 @@ const transactions=body.transactions.map(item=>{
         reply=String(result?.choices?.[0]?.message?.content||"").trim();
         if(!reply&&calculationFallback) reply=calculationFallback;
         if(!reply&&draftCall) reply=transactionDraft?"پیش‌نویس تراکنش آماده بررسی است. برای تکمیل و ثبت نهایی، آن را در فرم برنامه بازبینی کن.":"برای ساخت پیش‌نویس، نوع تراکنش، عنوان، مبلغ، تاریخ و دسته باید مشخص باشند. اطلاعات ناقص را بفرست.";
-      } else if(env.AI&&typeof env.AI.run==="function") {
-        const cloudflareModel=deepThinking?"@cf/openai/gpt-oss-120b":"@cf/google/gemma-4-26b-a4b-it";
-        cloudflareModelUsed=cloudflareModel;
-        const cloudflareDraftTools=[{
-          name:"prepare_transaction_draft",
-          description:"Prepare a personal income or expense transaction draft for the user to review in Homa AI. Never save or execute it.",
-          parameters:{
-            type:"object",
-            properties:{
-              kind:{type:"string",enum:personalFinanceMode?["income","expense"]:["expense"],description:"Transaction type"},
-              title:{type:"string",description:"Short transaction title or merchant"},
-              amount:{type:"number",description:"Positive amount in the workspace currency"},
-              date:{type:"string",description:"Transaction date in YYYY-MM-DD format"},
-              category:{type:"string",description:"Transaction category"},
-              account:{type:"string",description:"Account name if the user specified one"},
-              note:{type:"string",description:"Optional note"}
-            },
-            required:["kind","title","amount","date","category"],
-            additionalProperties:false
-          }
-        }];
-        const lastUserContent=messages[lastUser].content;
-        const lastUserText=Array.isArray(lastUserContent)?lastUserContent.filter(part=>part?.type==="text").map(part=>String(part.text||"")).join("\n"):String(lastUserContent||"");
-        const draftIntent=/(?:prepare|create|make|draft|record|save)\s+(?:an?\s+)?(?:expense|cost|income)|ثبت\s+(?:هزینه|درآمد)|پیش[‌ ]?نویس\s+(?:هزینه|درآمد)|آماده\s+ثبت/i.test(lastUserText);
-        const streamableChatRequest=!draftIntent;
-        let streamMessages=messages;
-        let visionPrepassMs=0;
-        if(deepThinking&&imageCount>0) {
-          const visionStartedAt=performance.now();
-          const visionModel="@cf/google/gemma-4-26b-a4b-it";
-          const visionResult=await env.AI.run(visionModel,{
-            messages:[{role:"system",content:"You are Homa's image-reading stage. Extract only facts visibly present in the attached image(s). Preserve exact digits, dates, currency codes and amounts. Mark unreadable or uncertain fields as [unclear]. Do not calculate, infer, authenticate documents or invent missing values. Return concise structured observations."},...messages],
-            max_tokens:1800
-          });
-          const rawVision=visionResult?.choices?.[0]?.message?.content??visionResult?.response??"";
-          const visionText=Array.isArray(rawVision)?rawVision.map(part=>typeof part==="string"?part:String(part?.text||"")).join("\n").trim():String(rawVision||"").trim();
-          if(!visionText) throw new Error("workers_ai_vision_prepass_empty");
-          streamMessages=messages.map((item,index)=>index===lastUser?{...item,content:(lastUserText?lastUserText+"\n\n":"")+"Image observations from the vision model (unverified OCR; do not infer beyond these observations):\n"+visionText}:item);
-          visionPrepassMs=Math.max(0,Math.round(performance.now()-visionStartedAt));
-          console.info("homa-ai-vision-prepass-complete",{durationMs:visionPrepassMs,model:visionModel});
-        }
-        if(streamableChatRequest) {
-          const streamStartedAt=performance.now();
-          const upstream=await env.AI.run(cloudflareModel,{
-            messages:[{role:"system",content:systemPrompt},...streamMessages],
-            ...(deepThinking?{reasoning_effort:"high"}:{}),
-            max_tokens:deepThinking?2600:1800,
-            stream:true
-          });
-          if(!upstream||typeof upstream.getReader!=="function") throw new Error("workers_ai_stream_unavailable");
-          const reader=upstream.getReader();
-          const encoder=new TextEncoder();
-          const decoder=new TextDecoder();
-          const bodyStream=new ReadableStream({
-            async start(controller) {
-              let buffer="";
-              let firstChunkAt=0;
-              const emit=payload=>{
-                if(!payload||payload==="[DONE]") return;
-                let parsed;
-                try { parsed=JSON.parse(payload); } catch { return; }
-                const chunk=typeof parsed?.response==="string"?parsed.response:typeof parsed?.choices?.[0]?.delta?.content==="string"?parsed.choices[0].delta.content:"";
-                if(!chunk) return;
-                if(!firstChunkAt) { firstChunkAt=performance.now(); console.info("homa-ai-stream-ttft",{ms:Math.round(firstChunkAt-streamStartedAt),model:cloudflareModel,deepThinking}); }
-                controller.enqueue(encoder.encode("data: "+JSON.stringify({choices:[{delta:{content:chunk}}]})+"\n\n"));
-              };
-              try {
-                while(true) {
-                  const {value,done}=await reader.read();
-                  buffer+=decoder.decode(value||new Uint8Array(),{stream:!done});
-                  const lines=buffer.split(/\r?\n/);
-                  buffer=lines.pop()||"";
-                  for(const line of lines) if(line.startsWith("data:")) emit(line.slice(5).trim());
-                  if(done) break;
-                }
-                if(buffer.startsWith("data:")) emit(buffer.slice(5).trim());
-                const modelResponseMs=Math.max(0,Math.round(performance.now()-streamStartedAt));
-                const totalAttachmentMs=attachmentProcessingMs+visionPrepassMs;
-                console.info("homa-ai-stream-complete",{durationMs:modelResponseMs,modelResponseMs,attachmentProcessingMs:totalAttachmentMs,model:cloudflareModel,deepThinking});
-                controller.enqueue(encoder.encode("data: "+JSON.stringify({homa_metrics:{modelResponseMs,attachmentProcessingMs:totalAttachmentMs}})+"\n\n"));
-                controller.enqueue(encoder.encode("data: [DONE]\n\n"));
-                controller.close();
-              } catch(error) {
-                console.error("homa-ai-stream-error",String(error?.message||error).slice(0,160));
-                controller.error(error);
-              } finally { try { reader.releaseLock(); } catch {} }
-            },
-            cancel(reason) { console.info("homa-ai-stream-canceled",{model:cloudflareModel,deepThinking}); void reader.cancel(reason).catch(()=>undefined); }
-          });
-          return new Response(bodyStream,{status:200,headers:{...corsHeaders,"Content-Type":"text/event-stream; charset=utf-8","Cache-Control":"no-cache, no-transform","X-Accel-Buffering":"no","Access-Control-Expose-Headers":"X-Homa-Provider, X-Homa-Model, X-Homa-Reasoning-Effort, X-Homa-Attachment-Ms, X-Homa-Attachment-Kind, X-Homa-Document-Language, X-Homa-Usage-Count, X-Homa-Document-Usage-Count, X-Homa-Deep-Usage-Count","X-Homa-Provider":"workers-ai","X-Homa-Model":cloudflareModel,"X-Homa-Reasoning-Effort":deepThinking?"high":"standard","X-Homa-Attachment-Ms":String(attachmentProcessingMs+visionPrepassMs),"X-Homa-Attachment-Kind":attachmentKind,"X-Homa-Document-Language":documentLanguage,"X-Homa-Usage-Count":String(usage.request_count||1),"X-Homa-Document-Usage-Count":String(documentUsageCount),"X-Homa-Deep-Usage-Count":String(deepUsageCount)}});
-        }
-        let result=await env.AI.run(cloudflareModel,{
-          messages:[{role:"system",content:systemPrompt},...streamMessages],
-          tools:cloudflareDraftTools,
-          tool_choice:"auto",
-          ...(deepThinking?{reasoning_effort:"high"}:{}),
-          max_tokens:deepThinking?2600:1800
-        });
-        const toolCalls=Array.isArray(result?.tool_calls)?result.tool_calls:Array.isArray(result?.choices?.[0]?.message?.tool_calls)?result.choices[0].message.tool_calls:[];
-        const draftCall=toolCalls.find(item=>item?.name==="prepare_transaction_draft"||item?.function?.name==="prepare_transaction_draft")||null;
-        if(draftCall) {
-          let args=draftCall.arguments??draftCall.function?.arguments??{};
-          if(typeof args==="string") { try { args=JSON.parse(args); } catch { args={}; } }
-          const kind=args.kind==="income"&&personalFinanceMode?"income":"expense";
-          const title=String(args.title||"").trim().slice(0,100);
-          const amount=Number(args.amount);
-          const date=String(args.date||"");
-          const category=String(args.category||"").trim().slice(0,48);
-          const account=String(args.account||"").trim().slice(0,48);
-          const note=String(args.note||"").trim().slice(0,300);
-          const parsedDate=new Date(date+"T12:00:00Z");
-          const valid=["income","expense"].includes(kind)&&(kind!=="income"||personalFinanceMode)&&title&&Number.isFinite(amount)&&amount>0&&amount<=1e15&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&!Number.isNaN(parsedDate.getTime())&&parsedDate.toISOString().slice(0,10)===date&&category;
-          const toolOutput=valid
-            ? {status:"draft_ready",message:"Transaction draft prepared for user review only. Nothing was saved.",draft:{kind,title,amount,date,category,account:account||undefined,note:note||undefined}}
-            : {status:"missing_or_invalid_fields",message:"No draft was created. Ask the user for missing or valid title, amount, date and category."};
-          if(valid) transactionDraft={...toolOutput.draft,source:transactionSource};
-          const assistantToolMessage=Array.isArray(result?.choices?.[0]?.message?.tool_calls)
-            ? result.choices[0].message
-            : {role:"assistant",content:JSON.stringify({name:"prepare_transaction_draft",arguments:args})};
-          const toolMessage={role:"tool",...(draftCall.id?{tool_call_id:draftCall.id}:{}),content:JSON.stringify(toolOutput)};
-          const followup=await env.AI.run(cloudflareModel,{
-            messages:[{role:"system",content:systemPrompt},...messages,assistantToolMessage,toolMessage],
-            tools:cloudflareDraftTools,
-            tool_choice:"none",
-            ...(deepThinking?{reasoning_effort:"high"}:{}),
-            max_tokens:deepThinking?1800:1200
-          });
-          if(followup) result=followup;
-        }
-        if(!draftCall && (personalFinanceMode || !/income|earnings|درآمد|واریز|salary|received/i.test(messages[lastUser].content)) && /(?:prepare|create|make|draft)\\s+(?:an?\\s+)?(?:expense|cost|income|earnings)|پیش[‌ ]?نویس|ثبت\\s+(?:هزینه|درآمد)|آماده\\s+ثبت\\s+(?:هزینه|درآمد)/i.test(messages[lastUser].content)) {
-          try {
-            const extraction=await env.AI.run("@cf/google/gemma-4-26b-a4b-it",{
-              messages:[
-                {role:"system",content:"Extract a personal income or expense transaction draft only from explicit user-provided details. Return ONLY one JSON object with keys kind, title, amount, date, category, account, note. kind must be income or expense; amount must be a positive number and date Gregorian YYYY-MM-DD. Do not invent missing fields. If any required field is missing, return {}. No markdown."},
-                {role:"user",content:messages[lastUser].content}
-              ],
-              max_completion_tokens:500
-            });
-            const raw=String(extraction?.response||extraction?.choices?.[0]?.message?.content||extraction?.result?.response||"").trim();
-            const jsonText=raw.match(/\\{[\\s\\S]*\\}/)?.[0]||"{}";
-            const args=JSON.parse(jsonText);
-            const kind=args.kind==="income"&&personalFinanceMode?"income":"expense";
-          const title=String(args.title||"").trim().slice(0,100);
-            const amount=Number(args.amount);
-            const date=String(args.date||"");
-            const category=String(args.category||"").trim().slice(0,48);
-            const account=String(args.account||"").trim().slice(0,48);
-            const note=String(args.note||"").trim().slice(0,300);
-            const parsedDate=new Date(date+"T12:00:00Z");
-            const valid=["income","expense"].includes(kind)&&(kind!=="income"||personalFinanceMode)&&title&&Number.isFinite(amount)&&amount>0&&amount<=1e15&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&!Number.isNaN(parsedDate.getTime())&&parsedDate.toISOString().slice(0,10)===date&&category;
-            if(valid) transactionDraft={kind,title,amount,date,category,source:transactionSource,...(account?{account}:{}),...(note?{note}:{})};
-          } catch(error) {
-            console.error("novyra-ai-transaction-draft-extraction-error",String(error?.message||error).slice(0,120));
-          }
-          if(!transactionDraft) {
-            const source=String(messages[lastUser].content||"");
-            const allLabels="kind|نوع|title|عنوان|amount|مبلغ|date|تاریخ|category|دسته|account|حساب|note|یادداشت";
-            const field=names=>{
-              const pattern=new RegExp("(?:^|[\\n;.!?]\\s*)(?:"+names.join("|")+")\\s*[:：]\\s*([\\s\\S]*?)(?=\\s+(?:"+allLabels+")\\s*[:：]|$)","i");
-              return source.match(pattern)?.[1]?.trim()||"";
-            };
-            const title=field(["title","عنوان"]).replace(/[.!?]+$/,"");
-            const amountText=field(["amount","مبلغ"]).match(/[0-9۰-۹٠-٩][0-9۰-۹٠-٩,،._]*/)?.[0]||"";
-            const date=field(["date","تاریخ"]).match(/\d{4}-\d{2}-\d{2}/)?.[0]||"";
-            const category=field(["category","دسته"]).replace(/[.!?]\s*(?:do not save it|don't save it).*$/i,"").replace(/[.!?]+$/,"").trim();
-            const amount=Number(amountText.replace(/[,_،\\s]/g,"").replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))));
-            const parsedDate=new Date(date+"T12:00:00Z");
-            if(title&&Number.isFinite(amount)&&amount>0&&amount<=1e15&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&!Number.isNaN(parsedDate.getTime())&&parsedDate.toISOString().slice(0,10)===date&&category) {
-              transactionDraft={kind:/income|درآمد|واریز|salary|received/i.test(messages[lastUser].content)?"income":"expense",title:title.slice(0,100),amount,date,category:category.slice(0,48),source:transactionSource};
-            }
-          }
-        }
-        reply=String(result?.response||result?.choices?.[0]?.message?.content||result?.result?.response||"").trim();
-        if(!reply&&draftCall) reply=transactionDraft?"پیش‌نویس تراکنش آماده بررسی است. برای تکمیل و ثبت نهایی، آن را در فرم برنامه بازبینی کن.":"برای ساخت پیش‌نویس، نوع تراکنش، عنوان، مبلغ، تاریخ و دسته باید مشخص باشند. اطلاعات ناقص را بفرست.";
-        if(!reply&&transactionDraft) reply="Transaction draft prepared for review only. Nothing has been saved.";
-      } else {
-        return fail("کلید xAI/Groq یا سرویس جایگزین هوش مصنوعی روی Worker تنظیم نشده است.",503);
       }
       if(!reply) throw new Error("empty_ai_response");
-      return json({reply,usageCount:Number(usage.request_count||1),provider:useXai?"xai":groqKey?"groq":"workers-ai",model:useXai?"grok-4.7":groqKey?(imageCount>0?"qwen/qwen3.8-27b":deepThinking?"openai/gpt-oss-120b":"openai/gpt-oss-20b"):(cloudflareModelUsed||"workers-ai"),reasoningEffort:useXai?(deepThinking?"xhigh":"medium"):groqKey?(imageCount>0?(deepThinking?"high":"none"):(deepThinking?"high":"medium")):"medium",documentUsageCount,deepUsageCount,draft:transactionDraft,attachmentKind,documentLanguage,timings:{attachmentProcessingMs,modelResponseMs:Math.max(0,Math.round(performance.now()-modelStartedAt))}});
+      return json({reply,usageCount:Number(usage.request_count||1),provider:"groq",model:imageCount>0?"qwen/qwen3.8-27b":deepThinking?"openai/gpt-oss-120b":"openai/gpt-oss-20b",reasoningEffort:imageCount>0?(deepThinking?"high":"none"):(deepThinking?"high":"medium"),documentUsageCount,deepUsageCount,draft:transactionDraft,attachmentKind,documentLanguage,timings:{attachmentProcessingMs,modelResponseMs:Math.max(0,Math.round(performance.now()-modelStartedAt))}});
     } catch(error) {
       console.error("novyra-ai-inference-error",String(error?.message||error).slice(0,160));
       return fail("پاسخ‌گویی هوش مصنوعی موقتاً ناموفق بود. دوباره تلاش کن.",502);
