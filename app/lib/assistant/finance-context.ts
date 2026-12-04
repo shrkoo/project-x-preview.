@@ -8,11 +8,13 @@ export type FinanceTransaction = {
   toAccount?: string;
 };
 export type FinanceAccount = { name: string; balance: number };
+export type FinanceRecurringItem = { kind?: "income" | "expense"; amount: number; category?: string; frequency?: "weekly" | "monthly"; date?: string; lastGenerated?: string };
 export type FinanceCommitment = { amount: number; dueDate: string; status: "open" | "paid"; kind?: string };
 export type FinanceContextInput = {
   items: FinanceTransaction[];
   accounts: FinanceAccount[];
   commitments?: FinanceCommitment[];
+  recurringItems?: FinanceRecurringItem[];
   currency: string;
   periodStart: string;
   periodEnd: string;
@@ -42,8 +44,9 @@ export function buildAssistantFinanceContext(input: FinanceContextInput) {
   const transactions = (Array.isArray(input.items) ? input.items : [])
     .filter(item => item && validDate(item.date) && item.date >= from && item.date <= asOf &&
       (item.kind === "income" || item.kind === "expense" || item.kind === "transfer") && finite(item.amount) > 0)
-    .map(item => ({ amount: finite(item.amount), kind: item.kind, date: item.date, category: String(item.category || "Uncategorized").trim().slice(0,40) }));
-  const active = transactions.filter(item => item.kind !== "transfer");
+    .map(item => ({ amount: finite(item.amount), kind: item.kind, date: item.date, category: String(item.category || "Uncategorized").trim().slice(0,40), fromAccount: String(item.fromAccount || ""), toAccount: String(item.toAccount || "") }));
+  const active = transactions.filter(item => item.kind !== "transfer" && !(item.fromAccount && item.toAccount && item.fromAccount !== item.toAccount));
+  const transfersExcluded = transactions.length - active.length;
   const income = active.filter(item => item.kind === "income");
   const expenses = active.filter(item => item.kind === "expense");
   const sum = (rows: typeof active) => round(rows.reduce((total,item)=>total+item.amount,0));
@@ -93,7 +96,9 @@ export function buildAssistantFinanceContext(input: FinanceContextInput) {
   const dueDateBuckets=[...dueDateMap.entries()].sort(([a],[b])=>a.localeCompare(b)).slice(0,8).map(([dueDate,row])=>({dueDate,count:row.count,amount:round(row.amount)}));
   const recurringMap=new Map<string,{amount:number;count:number}>();
   for(const item of expenses){const key=item.category+"|"+Math.round(item.amount/100)*100;const row=recurringMap.get(key)||{amount:item.amount,count:0};row.count+=1;recurringMap.set(key,row);}
-  const recurring=[...recurringMap.entries()].filter(([,row])=>row.count>=3).slice(0,6).map(([key,row])=>({category:key.split("|")[0],typicalAmount:round(row.amount),observations:row.count}));
+  const detectedRecurring=[...recurringMap.entries()].filter(([,row])=>row.count>=3).slice(0,6).map(([key,row])=>({kind:"expense" as const,category:key.split("|")[0],typicalAmount:round(row.amount),observations:row.count,frequency:"pattern",source:"pattern-detected"}));
+  const configuredRecurring=(input.recurringItems||[]).filter(item=>item&&finite(item.amount)>0&&(item.kind==="income"||item.kind==="expense")).slice(0,12).map(item=>({kind:item.kind!,category:String(item.category||"Uncategorized").trim().slice(0,40),typicalAmount:round(finite(item.amount)),observations:1,frequency:item.frequency==="weekly"?"weekly":"monthly",source:"user-configured"}));
+  const recurring=[...configuredRecurring,...detectedRecurring].slice(0,12);
   const anomalyCounts=new Map<string,number>();
   for(const item of expenses){
     const peer=expenses.filter(other=>other.category===item.category);
@@ -122,7 +127,7 @@ export function buildAssistantFinanceContext(input: FinanceContextInput) {
     budget:budget>0?{monthlyBudget:formatAmount(budget),monthExpenses:formatAmount(monthExpenses),remaining:formatAmount(round(budget-monthExpenses)),daysRemaining:remainingMonth}:null,
     savingsGoal:goal?{target:formatAmount(goal.target),saved:formatAmount(goal.saved),progress:formatPercent(goal.progressPct),deadline:formatDate(goal.deadline)}:null,
     commitments:dueDateBuckets.map(item=>({dueDate:formatDate(item.dueDate),count:item.count,amount:formatAmount(item.amount)})),
-    recurringPayments:recurring.map(item=>({category:item.category,typicalAmount:formatAmount(item.typicalAmount),observations:item.observations})),
+    recurringPayments:recurring.map(item=>({kind:item.kind,category:item.category,typicalAmount:formatAmount(item.typicalAmount),frequency:item.frequency,source:item.source,observations:item.observations})),
     forecast:{recordedMonthExpenses:formatAmount(monthExpenses),dailyAverage:formatAmount(dailyExpense),projectedExpenses:formatAmount(forecastBase),min:formatAmount(round(forecastBase*.8)),max:formatAmount(round(forecastBase*1.2))},
     coverage:{from:formatDate(availableFrom||from),to:formatDate(availableTo||asOf),transactions:active.length,transfersExcluded}
   };
