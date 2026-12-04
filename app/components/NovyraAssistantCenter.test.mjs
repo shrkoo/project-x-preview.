@@ -347,3 +347,10 @@ test("plus menu geometry, blur and four-row structure hold at 360, 393 and 430 p
     }
   } finally { await browser.close(); }
 });
+
+
+test("failed assistant requests expose a retry action that preserves the original prompt and attachments", () => {
+  assert.match(component, /className="nva-error-retry"/);
+  assert.match(component, /sendMessage\(retryPrompt, true, undefined, retryAttachmentsRef\.current\)/);
+  assert.match(component, /setRetryPrompt\(" "\)/);
+});
