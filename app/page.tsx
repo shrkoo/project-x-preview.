@@ -173,14 +173,14 @@ export default function Home() {
     const lockIfConfigured = () => {
       const type = localStorage.getItem("projectx-app-lock-type") || "none";
       const owner = localStorage.getItem("projectx-app-lock-user");
-      if ((type === "pin" || type === "pattern") && owner === account.id && localStorage.getItem("projectx-app-lock-configured") === "1") setLocked(true); else document.documentElement.classList.remove("novyra-app-obscured");
+      if ((type === "pin" || type === "pattern") && owner === account.id && localStorage.getItem("projectx-app-lock-configured") === "1") setLocked(true); else document.documentElement.classList.remove("homa-app-obscured");
     };
     const onVisibility = () => {
-      if (document.visibilityState === "hidden") { hiddenAt = Date.now(); document.documentElement.classList.add("novyra-app-obscured"); if (delay() === 0) lockIfConfigured(); }
-      else if (hiddenAt) { if (Date.now() - hiddenAt >= delay()) lockIfConfigured(); else document.documentElement.classList.remove("novyra-app-obscured"); }
+      if (document.visibilityState === "hidden") { hiddenAt = Date.now(); document.documentElement.classList.add("homa-app-obscured"); if (delay() === 0) lockIfConfigured(); }
+      else if (hiddenAt) { if (Date.now() - hiddenAt >= delay()) lockIfConfigured(); else document.documentElement.classList.remove("homa-app-obscured"); }
     };
-    const onPageHide = () => { hiddenAt = Date.now(); document.documentElement.classList.add("novyra-app-obscured"); if (delay() === 0) lockIfConfigured(); };
-    const onPageShow = () => { if (hiddenAt && Date.now() - hiddenAt >= delay()) lockIfConfigured(); else document.documentElement.classList.remove("novyra-app-obscured"); };
+    const onPageHide = () => { hiddenAt = Date.now(); document.documentElement.classList.add("homa-app-obscured"); if (delay() === 0) lockIfConfigured(); };
+    const onPageShow = () => { if (hiddenAt && Date.now() - hiddenAt >= delay()) lockIfConfigured(); else document.documentElement.classList.remove("homa-app-obscured"); };
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("pagehide", onPageHide);
     window.addEventListener("pageshow", onPageShow);
@@ -200,11 +200,11 @@ export default function Home() {
     setNotice("");
   }
 
-  if (sessionRecovery) return <main className="social-startup" dir="rtl"><span className="social-startup-mark notranslate" translate="no" lang="en">H</span><span className="notranslate" translate="no" lang="en">HomaAi</span><p>{notice || "اتصال با سرور برقرار نشد."}</p><button type="button" onClick={() => window.location.reload()}>تلاش دوباره</button></main>;
+  if (sessionRecovery) return <main className="homa-startup" dir="rtl"><span className="homa-startup-mark notranslate" translate="no" lang="en">H</span><span className="notranslate" translate="no" lang="en">HomaAi</span><p>{notice || "اتصال با سرور برقرار نشد."}</p><button type="button" onClick={() => window.location.reload()}>تلاش دوباره</button></main>;
 
-  if (locked) return <AppLockScreen email={account?.email||""} name={account?.displayName||""} language={language} onUnlock={()=>{setLocked(false);document.documentElement.classList.remove("novyra-app-obscured");}} onLogout={logoutComplete}/>;
+  if (locked) return <AppLockScreen email={account?.email||""} name={account?.displayName||""} language={language} onUnlock={()=>{setLocked(false);document.documentElement.classList.remove("homa-app-obscured");}} onLogout={logoutComplete}/>;
 
-  if (!startupReady) return <main className="social-startup" aria-label="HomaAi"><span className="social-startup-mark notranslate" translate="no" lang="en">H</span><span className="notranslate" translate="no" lang="en">HomaAi</span></main>;
+  if (!startupReady) return <main className="homa-startup" aria-label="HomaAi"><span className="homa-startup-mark notranslate" translate="no" lang="en">H</span><span className="notranslate" translate="no" lang="en">HomaAi</span></main>;
 
   if (!account && googleOnboarding) return <Onboarding onComplete={completeOnboarding} initialNotice={notice} />;
 
