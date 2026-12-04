@@ -1341,7 +1341,7 @@ export default function NovyraAssistantCenter(props: Props) {
     };
     // Prefer server transcription so Whisper can identify the spoken language
     // instead of forcing the browser's currently selected UI locale.
-    if (navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== "undefined") {
+    if (typeof MediaRecorder !== "undefined") {
       void startMediaRecorderDictation();
       return;
     }
