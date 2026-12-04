@@ -125,18 +125,20 @@ export async function financeStreamRequest<T extends { reply?: string } = { repl
   let buffer = "";
   let reply = "";
   let done = false;
+  let modelResponseMs: number | undefined;
   const consume = (line: string) => {
     if (!line.startsWith("data:")) return;
     const payload = line.slice(5).trim();
     if (!payload || payload === "[DONE]") { if (payload === "[DONE]") done = true; return; }
     try {
       const event = JSON.parse(payload);
+      if (typeof event?.homa_metrics?.modelResponseMs === "number") { modelResponseMs = event.homa_metrics.modelResponseMs; return; }
       const delta = event?.choices?.[0]?.delta?.content;
       const chunk = typeof delta === "string" ? delta : Array.isArray(delta) ? delta.map((part: any) => part?.text || "").join("") : "";
       if (chunk) { reply += chunk; onChunk?.(chunk); }
     } catch { /* Ignore non-JSON keep-alive frames. */ }
   };
-  while (!done) {
+  while (true) {
     const { value, done: ended } = await reader.read();
     buffer += decoder.decode(value || new Uint8Array(), { stream: !ended });
     const lines = buffer.split(/\r?\n/);
@@ -152,6 +154,6 @@ export async function financeStreamRequest<T extends { reply?: string } = { repl
     reasoningEffort: response.headers.get("x-homa-reasoning-effort") || undefined,
     attachmentKind: response.headers.get("x-homa-attachment-kind") || undefined,
     documentLanguage: response.headers.get("x-homa-document-language") || undefined,
-    timings: { attachmentProcessingMs: Number(response.headers.get("x-homa-attachment-ms")) || undefined }
-  } as T & { model?: string; reasoningEffort?: string; attachmentKind?: string; documentLanguage?: string; timings?: { attachmentProcessingMs?: number } };
+    timings: { attachmentProcessingMs: Number(response.headers.get("x-homa-attachment-ms")) || undefined, modelResponseMs }
+  } as T & { model?: string; reasoningEffort?: string; attachmentKind?: string; documentLanguage?: string; timings?: { attachmentProcessingMs?: number; modelResponseMs?: number } };
 }
