@@ -47,10 +47,11 @@ async function readSse(response, startedAt) {
     model: response.headers.get("x-homa-model") || "",
     reasoning: response.headers.get("x-homa-reasoning-effort") || "",
     documentLanguage: response.headers.get("x-homa-document-language") || "",
+    attachmentKind: response.headers.get("x-homa-attachment-kind") || "",
   };
 }
 
-async function sendChat(messages, deepThinking = false, attachments = []) {
+async function sendChat(messages, deepThinking = false, attachments = [], extra = {}) {
   const startedAt = Date.now();
   const response = await fetch(base + "/ai/chat", {
     method: "POST",
@@ -60,6 +61,7 @@ async function sendChat(messages, deepThinking = false, attachments = []) {
       deepThinking,
       attachments,
       attachmentOnly: attachments.length > 0 && !String(messages.at(-1)?.content || "").trim(),
+      ...extra,
     }),
   });
   return readSse(response, startedAt);
@@ -76,6 +78,7 @@ if (fs.existsSync(voicePath)) {
   if (!voiceResponse.ok) throw new Error("Voice transcription returned HTTP " + voiceResponse.status);
   const voice = await voiceResponse.json();
   if (!String(voice.text || "").trim()) throw new Error("Voice transcription returned no text");
+  if (voice.provider !== "groq") throw new Error("Speech-to-text did not use Groq: " + String(voice.provider));
   const detectedVoiceLanguage = String(voice.language || "").toLowerCase();
   if (!(detectedVoiceLanguage === "english" || detectedVoiceLanguage === "en" || detectedVoiceLanguage.startsWith("en-"))) {
     throw new Error("Voice language was not detected as English: " + detectedVoiceLanguage);
@@ -94,9 +97,13 @@ for (let turn = 1; turn <= 10; turn += 1) {
   conversation.push({ role: "user", content: prompt });
   const result = await sendChat(conversation.slice(-12), deepThinking);
   if (!result.reply.trim()) throw new Error("Turn " + turn + " returned an empty answer");
+  if (result.provider !== "groq") throw new Error("Turn " + turn + " did not use Groq: " + result.provider);
   if (isPersian && !/[\u0600-\u06FF]/.test(result.reply)) throw new Error("Turn " + turn + " did not answer in Persian");
   if (!isPersian && !/[A-Za-z]/.test(result.reply)) throw new Error("Turn " + turn + " did not answer in English");
   if (!result.provider || !result.model) throw new Error("Turn " + turn + " omitted provider/model metadata");
+  if (turn === 1 && (result.firstChunkMs === null || result.firstChunkMs > 2000 || result.totalMs > 5000)) {
+    throw new Error("Simple text latency target missed: TTFT=" + result.firstChunkMs + "ms; total=" + result.totalMs + "ms");
+  }
   if (deepThinking && (!result.model.toLowerCase().includes("120b") || result.reasoning !== "high")) {
     throw new Error("Deep-thinking turn did not use the strong 120B model");
   }
@@ -117,21 +124,44 @@ const imageOnly = await sendChat([{ role: "user", content: "" }], false, [{
   dataUrl: png,
 }]);
 if (!imageOnly.reply.trim()) throw new Error("Image-only request returned no answer");
+if (imageOnly.provider !== "groq" || !imageOnly.model.includes("qwen/qwen3.8-27b")) throw new Error("Image analysis did not use Groq Qwen vision: " + imageOnly.provider + "/" + imageOnly.model);
 console.log("Image-only request PASS; provider=" + imageOnly.provider + "; model=" + imageOnly.model);
 
 const pdfPath = "/tmp/scanned-invoice.pdf";
 if (fs.existsSync(pdfPath)) {
   const pdfDataUrl = "data:application/pdf;base64," + fs.readFileSync(pdfPath).toString("base64");
-  const pdfOnly = await sendChat([{ role: "user", content: "" }], false, [{
+  const pdfOnly = await sendChat([{ role: "user", content: "Please recalculate the invoice totals from the visible line items and stated amounts." }], false, [{
     name: "scanned-invoice.pdf",
     mime: "application/pdf",
     dataUrl: pdfDataUrl,
   }]);
   if (!pdfOnly.reply.trim()) throw new Error("PDF-only request returned no answer");
+  if (pdfOnly.provider !== "groq") throw new Error("PDF invoice analysis did not use Groq: " + pdfOnly.provider);
+  if (pdfOnly.totalMs > 5000) throw new Error("Invoice latency target missed: " + pdfOnly.totalMs + "ms");
+  if (!/105/.test(pdfOnly.reply)) throw new Error("Invoice total 105 was not verified by the deterministic calculation: " + pdfOnly.reply.slice(0, 300));
   if (String(pdfOnly.documentLanguage).toLowerCase().slice(0, 2) !== "en") throw new Error("PDF-only request did not detect the English document language");
   if (!/[A-Za-z]/.test(pdfOnly.reply)) throw new Error("PDF-only answer did not use the document language");
-  console.log("PDF-only request PASS; document language=" + pdfOnly.documentLanguage + "; model=" + pdfOnly.model);
+  console.log("PDF invoice calculation PASS; document language=" + pdfOnly.documentLanguage + "; TTFT=" + pdfOnly.firstChunkMs + "ms; total=" + pdfOnly.totalMs + "ms; provider=" + pdfOnly.provider);
 }
+
+
+const temporaryPrompt = "TEMPORARY_HISTORY_SENTINEL_" + Date.now();
+const temporarySecret = "PRIVATE_FINANCE_SENTINEL_784219";
+const temporaryResult = await sendChat([{ role: "user", content: "What is my bank balance?" }], false, [], {
+  temporary: true,
+  temporaryPersonalized: false,
+  financialContext: JSON.stringify({ accounts: [{ name: "Private", balance: 784219 }], sentinel: temporarySecret }),
+  assistantPersona: "friendly",
+  assistantMemory: temporarySecret,
+});
+if (!temporaryResult.reply.trim() || temporaryResult.reply.includes(temporarySecret) || temporaryResult.reply.includes("784219")) {
+  throw new Error("Unpersonalized temporary chat leaked account finance or saved memory.");
+}
+const temporaryHistoryResponse = await fetch(base + "/ai/conversations", { headers: authHeaders });
+if (!temporaryHistoryResponse.ok) throw new Error("Could not verify temporary chat history isolation.");
+const temporaryHistory = await temporaryHistoryResponse.json();
+if (JSON.stringify(temporaryHistory).includes(temporaryPrompt)) throw new Error("Temporary chat was saved to account history.");
+console.log("Unpersonalized temporary chat privacy PASS; account finance and saved memory excluded.");
 
 const controller = new AbortController();
 const stopResponse = await fetch(base + "/ai/chat", {
