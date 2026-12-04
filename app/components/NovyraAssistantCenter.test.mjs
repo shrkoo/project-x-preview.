@@ -208,7 +208,7 @@ test("assistant mobile layout keeps a 48px composer and suggestions clear at 360
 
 
 
-test("attachment thumbnails are 96px squares above the composer text with no preview scroller", async () => {
+test("attachment thumbnails stay 96px squares above the composer at 360, 393 and 430px", async () => {
   const browser = await chromium.launch({ headless: true });
   try {
     const page = await browser.newPage({ viewport: { width: 393, height: 800 } });
@@ -217,22 +217,34 @@ test("attachment thumbnails are 96px squares above the composer text with no pre
       '<header class="nva-mobile-topbar"></header><section class="nva-chat-panel"><div class="nva-chat-messages"></div></section>' +
       '<form class="nva-composer nva-composer-fixed nva-composer-section"><button class="nva-attach">+</button>' +
       '<textarea></textarea><button class="nva-mic">Mic</button><button class="nva-send">Send</button>' +
-      '<div class="nva-pending-attachments"><span class="nva-attachment-preview"><img src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs="><button>×</button></span></div></form></section></main>';
+      '<div class="nva-pending-attachments"><span class="nva-attachment-preview"><img src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs="><button>×</button></span>' +
+      '<span class="nva-attachment-preview"><img src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs="><button>×</button></span>' +
+      '<span class="nva-attachment-preview"><img src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs="><button>×</button></span>' +
+      '<span class="nva-attachment-pdf"><span>invoice-2026</span><button>×</button></span></div></form></section></main>';
     await page.setContent(markup);
-    const metrics = await page.evaluate(() => {
-      const composer = document.querySelector(".nva-composer-section");
-      const preview = document.querySelector(".nva-attachment-preview").getBoundingClientRect();
-      const row = document.querySelector(".nva-pending-attachments");
-      const rowRect = row.getBoundingClientRect();
-      const textarea = document.querySelector(".nva-composer-section textarea").getBoundingClientRect();
-      return { width: preview.width, height: preview.height, previewRight: preview.right, composerRight: composer.getBoundingClientRect().right, rowHeight: rowRect.height, textareaTop: textarea.top, rowBottom: rowRect.bottom, overflow: getComputedStyle(row).overflow, maxHeight: getComputedStyle(row).maxHeight };
-    });
-    assert.equal(Math.round(metrics.width), 96);
-    assert.equal(Math.round(metrics.height), 96);
-    assert.ok(metrics.previewRight <= metrics.composerRight);
-    assert.ok(metrics.rowBottom <= metrics.textareaTop, "attachment row appears above message text");
-    assert.equal(metrics.overflow, "visible");
-    assert.equal(metrics.maxHeight, "none");
+    for (const width of [360, 393, 430]) {
+      await page.setViewportSize({ width, height: 800 });
+      const metrics = await page.evaluate(() => {
+        const composer = document.querySelector(".nva-composer-section").getBoundingClientRect();
+        const previews = [...document.querySelectorAll(".nva-attachment-preview")].map(el => el.getBoundingClientRect());
+        const row = document.querySelector(".nva-pending-attachments");
+        const rowRect = row.getBoundingClientRect();
+        const textarea = document.querySelector(".nva-composer-section textarea").getBoundingClientRect();
+        return { composer, previews, rowBottom: rowRect.bottom, textareaTop: textarea.top, overflow: getComputedStyle(row).overflow, maxHeight: getComputedStyle(row).maxHeight, pdf: document.querySelector(".nva-attachment-pdf").getBoundingClientRect() };
+      });
+      assert.equal(metrics.previews.length, 3);
+      for (const preview of metrics.previews) {
+        assert.equal(Math.round(preview.width), 96);
+        assert.equal(Math.round(preview.height), 96);
+        assert.ok(preview.left >= metrics.composer.left && preview.right <= metrics.composer.right);
+      }
+      assert.equal(metrics.previews[0].top, metrics.previews[1].top, "multiple images share a row");
+      assert.equal(metrics.previews[1].top, metrics.previews[2].top, "three images remain side by side");
+      assert.ok(metrics.rowBottom <= metrics.textareaTop, "attachment row appears above message text");
+      assert.equal(metrics.overflow, "visible");
+      assert.equal(metrics.maxHeight, "none");
+      assert.ok(metrics.pdf.width >= 112 && metrics.pdf.height <= 70, "PDF uses a compact card");
+    }
   } finally { await browser.close(); }
 });
 
