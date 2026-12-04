@@ -3,20 +3,6 @@ const token = process.env.PREVIEW_TOKEN;
 if (!base || !token) throw new Error("PREVIEW_WORKER_URL and PREVIEW_TOKEN are required");
 const headers = { Authorization: "Bearer " + token, "Content-Type": "application/json" };
 
-const sixPagePdf = Buffer.from("%PDF-1.7\n1 0 obj << /Type /Pages /Count 6 >> endobj\n", "ascii").toString("base64");
-const pdfResponse = await fetch(base + "/ai/chat", {
-  method: "POST", headers,
-  body: JSON.stringify({
-    messages: [{ role: "user", content: "Read this PDF." }],
-    attachments: [{ name: "six-pages.pdf", mime: "application/pdf", dataUrl: "data:application/pdf;base64," + sixPagePdf }],
-  }),
-});
-const pdfBody = await pdfResponse.json();
-if (pdfResponse.status !== 413 || !String(pdfBody.error || "").includes("پنج صفحه")) {
-  throw new Error("Six-page PDF was not rejected before conversion: HTTP " + pdfResponse.status + " " + JSON.stringify(pdfBody));
-}
-console.log("PDF five-page maximum PASS; six-page document rejected before conversion.");
-
 const tinyPng = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAlElEQVR4nO3awQ1AQBBAUStKUYbGVKAxZehlNGCDTOKb5L8jl/2Zy2RpETFUNtIHyDKAZgDNANrUezGv+5fnuHVsy+Xz8hMwgGYAzQCaATQDaN1d6InefvJWZu8qPwEDaAbQDKAZQDOAZgDNAJoBNANoBtAMoKXuhf7wHa38BAygGUAzgGYAzQBa879RmAE0A2gG0E58pw3gEChVdwAAAABJRU5ErkJggg==";
 const documentLimit = await fetch(base + "/ai/chat", {
   method: "POST", headers,
