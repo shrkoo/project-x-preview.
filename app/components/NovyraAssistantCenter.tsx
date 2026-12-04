@@ -15,9 +15,9 @@ import { profilePreferences, readRegionalPreferences } from "../lib/regional-pre
 import { selectAssistantSuggestions } from "../lib/assistant-suggestions";
 
 type ExpenseDraft = { kind: "income" | "expense"; title: string; amount: number; date: string; category: string; account?: string; note?: string; source?: "manual" | "voice" | "photo" };
-type ChatMessage = { id: string; role: "user" | "assistant"; content: string; createdAt: number; draft?: ExpenseDraft; responseMs?: number; ttftMs?: number; model?: string; reasoningEffort?: string; attachmentKind?: string; documentLanguage?: string };
+type ChatMessage = { id: string; role: "user" | "assistant"; content: string; createdAt: number; draft?: ExpenseDraft; responseMs?: number; ttftMs?: number; attachmentPreparationMs?: number; serverAttachmentMs?: number; model?: string; reasoningEffort?: string; attachmentKind?: string; documentLanguage?: string };
 type Conversation = { id: string; title: string; updatedAt: number; messages: ChatMessage[]; projectId?: string | null };
-type PendingAttachment = { id: string; name: string; mime: string; size: number; dataUrl: string; text?: string };
+type PendingAttachment = { id: string; name: string; mime: string; size: number; dataUrl: string; text?: string; preparationMs?: number };
 type AssistantProject = { id: string; name: string; createdAt: number; updatedAt?: number };
 type Props = {
   accountId: string;
@@ -993,6 +993,8 @@ export default function NovyraAssistantCenter(props: Props) {
     let reasoningEffort: string | undefined;
     let attachmentKind: string | undefined;
     let documentLanguage: string | undefined;
+    const attachmentPreparationMs = sendAttachments.reduce((sum, item) => sum + (Number(item.preparationMs) || 0), 0);
+    let serverAttachmentMs: number | undefined;
     try {
       const inputSource = sendAttachments.some(item => item.mime.startsWith("image/") || item.mime === "application/pdf") ? "photo" : voiceTurnRef.current ? "voice" : "manual";
       if (props.accountType === "personal" && !financialDataConsent && /هزینه|خرج|درآمد|موجودی|حساب|تراکنش|بودجه|پس‌انداز|قسط|بدهی|طلب|expense|spend|income|balance|account|transaction|budget|saving|installment|debt|receivable/i.test(userPrompt)) {
@@ -1022,6 +1024,7 @@ export default function NovyraAssistantCenter(props: Props) {
         reasoningEffort = typeof result.reasoningEffort === "string" ? result.reasoningEffort : undefined;
         attachmentKind = typeof result.attachmentKind === "string" ? result.attachmentKind : undefined;
         documentLanguage = typeof result.documentLanguage === "string" ? result.documentLanguage : undefined;
+        serverAttachmentMs = typeof result.timings?.attachmentProcessingMs === "number" ? result.timings.attachmentProcessingMs : Number((result as any).attachmentMs) || undefined;
       }    } catch (cause) {
       if (manualAbortRef.current) { setTypingVisible(false); setSending(false); setError(""); return; }
       const status = Number((cause as { status?: number } | null)?.status || 0);
@@ -1044,7 +1047,7 @@ export default function NovyraAssistantCenter(props: Props) {
     reply = stripAssistantEmoji(toLatinDigits(String(reply || "").trim()));
     if (!reply || /دوباره تلاش کنید|تلاش مجدد|خطا رخ داد|try again|temporarily unavailable|request failed/i.test(reply)) reply = stripAssistantEmoji(toLatinDigits(buildOfflineAccountingReply(userPrompt, { items: props.items, accounts: props.accounts, currency: props.currency, periodStart: props.periodStart, periodEnd: props.periodEnd })));
     setConnection("ready"); setUsageCount(usage); setAttachments([]); retryAttachmentsRef.current = []; setRetryPrompt(""); setTypingVisible(false); setStreamingReply("");
-    const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: reply, createdAt: Date.now(), responseMs: Math.max(0, Math.round(performance.now() - requestStartedAt)), ...(ttftMs !== undefined ? { ttftMs } : {}), ...(modelName ? { model: modelName } : {}), ...(reasoningEffort ? { reasoningEffort } : {}), ...(attachmentKind ? { attachmentKind } : {}), ...(documentLanguage ? { documentLanguage } : {}), ...(safeDraft ? { draft: safeDraft } : {}) };
+    const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: reply, createdAt: Date.now(), responseMs: Math.max(0, Math.round(performance.now() - requestStartedAt)), ...(ttftMs !== undefined ? { ttftMs } : {}), ...(attachmentPreparationMs ? { attachmentPreparationMs } : {}), ...(serverAttachmentMs !== undefined ? { serverAttachmentMs } : {}), ...(modelName ? { model: modelName } : {}), ...(reasoningEffort ? { reasoningEffort } : {}), ...(attachmentKind ? { attachmentKind } : {}), ...(documentLanguage ? { documentLanguage } : {}), ...(safeDraft ? { draft: safeDraft } : {}) };
     setConversations(current => current.map(item => item.id === conversationId
       ? { ...item, messages: [...item.messages.filter(message => message.id !== assistantMessage.id), assistantMessage].slice(-40), updatedAt: Date.now() } : item));
     if (sendAttachments.length) setAssistantAttachmentSources(current => ({ ...current, [assistantMessage.id]: userMessage.id }));
@@ -1102,6 +1105,7 @@ export default function NovyraAssistantCenter(props: Props) {
     const next: PendingAttachment[] = [];
     const currentImageCount = attachments.filter(item => item.mime.startsWith("image/")).length;
     for (const file of picked) {
+      const filePreparationStartedAt = performance.now();
       let mime = file.type || (file.name.toLowerCase().endsWith(".csv") ? "text/csv" : file.name.toLowerCase().endsWith(".pdf") ? "application/pdf" : "");
       if (mime.startsWith("image/") && currentImageCount + next.filter(item => item.mime.startsWith("image/")).length >= 3) { setError(en ? "Attach up to three images per message." : "در هر پیام حداکثر سه تصویر پیوست کن."); continue; }
       if (!allowed.includes(mime)) { setError(en ? "Choose a JPG, PNG, WebP image, CSV or PDF." : "فقط تصویر JPG، PNG، WebP یا فایل CSV و PDF انتخاب کن."); continue; }
@@ -1110,7 +1114,7 @@ export default function NovyraAssistantCenter(props: Props) {
         if (mime === "text/csv" || mime === "application/vnd.ms-excel") {
           const text = (await file.text()).slice(0, 18000);
           if (!text.trim()) throw new Error("empty_csv");
-          next.push({ id: makeId(), name: file.name.slice(0, 120), mime: "text/plain", size: file.size, dataUrl: "", text });
+          next.push({ id: makeId(), name: file.name.slice(0, 120), mime: "text/plain", size: file.size, dataUrl: "", text, preparationMs: Math.round(performance.now() - filePreparationStartedAt) });
         } else {
           let dataUrl = await readDataUrl(file);
           if (mime.startsWith("image/") && typeof createImageBitmap === "function") {
@@ -1134,7 +1138,7 @@ export default function NovyraAssistantCenter(props: Props) {
               } finally { bitmap.close(); }
             } catch { /* Keep the original image when safe compression is unavailable. */ }
           }
-          next.push({ id: makeId(), name: file.name.slice(0, 120), mime, size: Math.round(dataUrl.length * 0.75), dataUrl });
+          next.push({ id: makeId(), name: file.name.slice(0, 120), mime, size: Math.round(dataUrl.length * 0.75), dataUrl, preparationMs: Math.round(performance.now() - filePreparationStartedAt) });
         }
       } catch (cause) {
         setError(cause instanceof Error && cause.message === "pdf_text_unavailable"
@@ -1846,7 +1850,7 @@ export default function NovyraAssistantCenter(props: Props) {
                     {message.role === "assistant" ? (
                       <><span className="nva-message-mark" aria-hidden="true"><Sparkles size={16}/></span><div className="nva-answer-card">
                         <b className="nva-answer-label">{copy.result}</b>
-                        <div className="nva-message-content">{renderAssistantMarkdown(message.content)}</div>{message.documentLanguage && <small className="nva-document-language">{en ? "Document language: " : "زبان سند: "}{message.documentLanguage}</small>}{(message.responseMs !== undefined || message.model) && <small className="nva-response-meta">{message.model ? `${message.model}${message.reasoningEffort ? ` · ${message.reasoningEffort}` : ""} · ` : ""}{message.responseMs !== undefined ? (en ? `Response time: ${(Math.round(message.responseMs / 100) / 10)}s` : `زمان پاسخ: ${(Math.round(message.responseMs / 100) / 10)} ثانیه`) : ""}</small>}<small className="nva-brand-footer">{en ? "Homa | Financial intelligence" : "هما | هوشمندی در تصمیم مالی"}</small><small className="nva-source-basis">{temporaryMode ? (temporaryPersonalized ? (financeSummary.transactionCount ? (en ? `Based on ${financeSummary.transactionCount} transactions` : `بر اساس ${financeSummary.transactionCount} تراکنش`) : (en ? "Not enough data" : "داده‌ی کافی ندارم")) : (en ? "General answer · no account data used" : "پاسخ عمومی؛ بدون استفاده از اطلاعات حساب")) : (financeSummary.transactionCount ? (en ? `Based on ${financeSummary.transactionCount} transactions` : `بر اساس ${financeSummary.transactionCount} تراکنش`) : (en ? "Not enough data" : "داده‌ی کافی ندارم"))}</small>
+                        <div className="nva-message-content">{renderAssistantMarkdown(message.content)}</div>{message.documentLanguage && <small className="nva-document-language">{en ? "Document language: " : "زبان سند: "}{message.documentLanguage}</small>}{(message.responseMs !== undefined || message.model) && <small className="nva-response-meta">{message.model ? `${message.model}${message.reasoningEffort ? ` · ${message.reasoningEffort}` : ""} · ` : ""}{message.responseMs !== undefined ? (en ? `Total: ${(Math.round(message.responseMs / 100) / 10)}s` : `کل: ${(Math.round(message.responseMs / 100) / 10)} ثانیه`) : ""}{message.ttftMs !== undefined ? (en ? ` · First token: ${(message.ttftMs / 1000).toFixed(2)}s` : ` · اولین توکن: ${(message.ttftMs / 1000).toFixed(2)} ثانیه`) : ""}{message.attachmentPreparationMs !== undefined ? (en ? ` · File prep: ${(message.attachmentPreparationMs / 1000).toFixed(2)}s` : ` · آماده‌سازی فایل: ${(message.attachmentPreparationMs / 1000).toFixed(2)} ثانیه`) : ""}{message.serverAttachmentMs !== undefined ? (en ? ` · Server file processing: ${(message.serverAttachmentMs / 1000).toFixed(2)}s` : ` · پردازش فایل در سرور: ${(message.serverAttachmentMs / 1000).toFixed(2)} ثانیه`) : ""}</small>}<small className="nva-brand-footer">{en ? "Homa | Financial intelligence" : "هما | هوشمندی در تصمیم مالی"}</small><small className="nva-source-basis">{temporaryMode ? (temporaryPersonalized ? (financeSummary.transactionCount ? (en ? `Based on ${financeSummary.transactionCount} transactions` : `بر اساس ${financeSummary.transactionCount} تراکنش`) : (en ? "Not enough data" : "داده‌ی کافی ندارم")) : (en ? "General answer · no account data used" : "پاسخ عمومی؛ بدون استفاده از اطلاعات حساب")) : (financeSummary.transactionCount ? (en ? `Based on ${financeSummary.transactionCount} transactions` : `بر اساس ${financeSummary.transactionCount} تراکنش`) : (en ? "Not enough data" : "داده‌ی کافی ندارم"))}</small>
                         {(() => { const sourceId = assistantAttachmentSources[message.id]; const linkedFiles = sourceId ? (messageAttachments[sourceId] || []) : []; const actions = attachmentActions(message.attachmentKind, en); return actions.length && linkedFiles.length ? <div className="nva-attachment-suggestions">{actions.map(action => <button key={action.label} type="button" disabled={sending || attachmentActionBusy} onClick={() => { setAttachmentActionBusy(true); void sendMessage(action.prompt, false, undefined, linkedFiles).finally(() => setAttachmentActionBusy(false)); }}>{action.label}</button>)}</div> : null; })()}{message.draft && <div className="nva-expense-draft"><div><b>{message.draft.kind === "income" ? (en ? "Income draft" : "پیش‌نویس درآمد") : (en ? "Expense draft" : "پیش‌نویس هزینه")}</b><strong>{message.draft.amount.toLocaleString("en-US")} {props.currency}</strong></div><p>{message.draft.title} · {message.draft.category} · {message.draft.date}</p>{message.draft.account && <small>{en ? "Account: " : "حساب: "}{message.draft.account}</small>}<div className="nva-expense-draft-actions"><button type="button" onClick={() => props.onAddTransaction(message.draft)}>{en ? "Edit" : "ویرایش"}</button><button type="button" onClick={() => props.onAddTransaction(message.draft)}>{en ? "Confirm in entry form" : "تأیید در فرم ثبت"}</button><button type="button" onClick={() => { if (temporaryMode) setTemporaryMessages(current => current.map(item => item.id === message.id ? { ...item, draft: undefined } : item)); else setConversations(current => current.map(item => ({ ...item, messages: item.messages.map(entry => entry.id === message.id ? { ...entry, draft: undefined } : entry) }))); }}>{en ? "Cancel" : "لغو"}</button></div><small>{en ? "Nothing has been saved yet. Confirm in the transaction form to save." : "هنوز هیچ چیزی ثبت نشده است؛ برای ثبت نهایی در فرم تراکنش تأیید کن."}</small></div>}
                        </div>
                     </> ) : <><div className="nva-message-content">{message.content}</div>{(messageAttachments[message.id] || []).length > 0 && <div className="nva-message-attachments">{(messageAttachments[message.id] || []).map(file => file.mime.startsWith("image/") ? <img key={file.id} src={file.dataUrl} alt={en ? "Sent image" : "تصویر ارسال‌شده"}/> : <span className="nva-message-pdf" key={file.id}><FileText size={16}/>{file.mime === "application/pdf" ? (file.name.replace(/\.pdf$/i,"").slice(0,18) || "PDF") : file.name.slice(0,18)}</span>)}</div>}</>}
