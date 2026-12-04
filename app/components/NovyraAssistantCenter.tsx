@@ -214,12 +214,12 @@ type AttachmentProgress = (progress: number | null, label: string) => void;
 function ocrLanguageForScript(script: string, fallback: string): string {
   const language = detectAssistantLanguage("", fallback);
   if (/arabic/i.test(script)) {
-    if (language === "fa") return "fas+eng";
     if (language === "ur") return "urd+eng";
     if (language === "ckb") return "kur+ara+fas+eng";
     if (language === "ku") return "kmr+tur+eng";
-    return "ara+eng";
+    return "ara+fas+eng";
   }
+  if (/latin/i.test(script) && ["fa","ar","ur","ckb","ku"].includes(language)) return "eng";
   if (/cyrillic/i.test(script)) return "rus+eng";
   if (/han|chinese/i.test(script)) return "chi_sim+eng";
   if (/devanagari/i.test(script)) return "hin+eng";
@@ -306,6 +306,10 @@ async function extractReceiptText(file: File, mime: string, onProgress?: Attachm
       try { result = await tesseract.recognize(file, "fas+eng"); }
       catch { result = await recognizeWithOcrFallback(tesseract, file, languages, logger); }
     } else result = await recognizeWithOcrFallback(tesseract, file, languages, logger);
+    const firstPassText = String(result.data?.text || "");
+    const detectedDocumentLanguage = detectAssistantLanguage(firstPassText, fallbackLanguage).code;
+    const refinedLanguages = ocrLanguageForScript("", detectedDocumentLanguage);
+    if (refinedLanguages !== languages) result = await recognizeWithOcrFallback(tesseract, file, refinedLanguages, logger);
     const confidence = Number(result.data?.confidence);
     return { text: toLatinDigits(stripAssistantEmoji(String(result.data?.text || "").trim())).slice(0, 14000), confidence: Number.isFinite(confidence) ? Math.max(0, Math.min(100, confidence)) : null };
   }
@@ -335,7 +339,11 @@ async function extractReceiptText(file: File, mime: string, onProgress?: Attachm
     if (!context) continue;
     await page.render({ canvasContext: context, viewport }).promise;
     const languages = await detectOcrLanguages(tesseract, canvas, embeddedText ? detectAssistantLanguage(embeddedText, fallbackLanguage) : fallbackLanguage);
-    const result = await recognizeWithOcrFallback(tesseract, canvas, languages, logger);
+    let result = await recognizeWithOcrFallback(tesseract, canvas, languages, logger);
+    const firstPassText = String(result.data?.text || "");
+    const detectedDocumentLanguage = detectAssistantLanguage(firstPassText, embeddedText ? detectAssistantLanguage(embeddedText, fallbackLanguage).code : fallbackLanguage).code;
+    const refinedLanguages = ocrLanguageForScript("", detectedDocumentLanguage);
+    if (refinedLanguages !== languages) result = await recognizeWithOcrFallback(tesseract, canvas, refinedLanguages, logger);
     const pageText = String(result.data?.text || "").trim();
     if (pageText) pages.push(pageText);
     const confidence = Number(result.data?.confidence);
