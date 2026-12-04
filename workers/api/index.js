@@ -1995,6 +1995,7 @@ const transactions=body.transactions.map(item=>{
     }
    }
    if(path==="/ai/chat" && request.method==="POST") {
+    if(request.signal) request.signal.addEventListener("abort",()=>console.info("homa-ai-client-canceled",{requestId,route:"/ai/chat"}),{once:true});
     const body=await readBody(request); let incoming=Array.isArray(body?.messages)?body.messages.slice(-12):[];
     const incomingAttachments=Array.isArray(body?.attachments)?body.attachments:[];
     if(incomingAttachments.length>5) return fail("حداکثر پنج فایل یا تصویر در هر درخواست پشتیبانی می‌شود.",413);
@@ -2502,7 +2503,7 @@ const transactions=body.transactions.map(item=>{
           return new Response(bodyStream,{status:200,headers:{...corsHeaders,"Content-Type":"text/event-stream; charset=utf-8","Cache-Control":"no-cache, no-transform","X-Accel-Buffering":"no","Access-Control-Expose-Headers":"X-Homa-Model, X-Homa-Reasoning-Effort, X-Homa-Attachment-Ms, X-Homa-Attachment-Kind, X-Homa-Document-Language, X-Homa-Usage-Count, X-Homa-Document-Usage-Count, X-Homa-Deep-Usage-Count","X-Homa-Model":cloudflareModel,"X-Homa-Reasoning-Effort":deepThinking?"high":"standard","X-Homa-Attachment-Ms":String(attachmentProcessingMs+visionPrepassMs),"X-Homa-Attachment-Kind":attachmentKind,"X-Homa-Document-Language":documentLanguage,"X-Homa-Usage-Count":String(usage.request_count||1),"X-Homa-Document-Usage-Count":String(documentUsageCount),"X-Homa-Deep-Usage-Count":String(deepUsageCount)}});
         }
         let result=await env.AI.run(cloudflareModel,{
-          messages:[{role:"system",content:systemPrompt},...messages],
+          messages:[{role:"system",content:systemPrompt},...streamMessages],
           tools:cloudflareDraftTools,
           tool_choice:"auto",
           ...(deepThinking?{reasoning_effort:"high"}:{}),
