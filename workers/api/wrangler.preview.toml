@@ -1,4 +1,4 @@
-name = "novyra-preview-api"
+name = "homa-ai-preview-api"
 main = "index.js"
 compatibility_date = "2025-02-14"
 compatibility_flags = ["nodejs_compat", "enable_request_signal", "request_signal_passthrough"]
@@ -12,7 +12,7 @@ WEBAUTHN_PREVIEW_ORIGIN = "https://work-homa-ai-independent-sit.homa-ai.pages.de
 TURNSTILE_SITE_KEY = "0x4AAAAAAGT3YeW3V72DTsmj"
 REQUIRE_EMAIL_VERIFICATION = "false"
 EMAIL_FROM = "__PREVIEW_EMAIL_FROM__"
-GOOGLE_REDIRECT_URI = "https://novyra-preview-api.projectx-novyratam.workers.dev/auth/google/callback"
+GOOGLE_REDIRECT_URI = "__PREVIEW_WORKER_URL__/auth/google/callback/auth/google/callback"
 
 [[d1_databases]]
 binding = "DB"
