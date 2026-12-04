@@ -9,6 +9,7 @@ test("pre-sync migration, cross-context tombstones and 60-second no-resurrection
     categories: [] as Array<Record<string, any>>,
     recurring: [] as Array<Record<string, any>>,
     ledgerRevision: 1,
+    deletedAccountIds: [] as string[],
   };
   const makeContext = async (seed = false) => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
@@ -42,8 +43,8 @@ test("pre-sync migration, cross-context tombstones and 60-second no-resurrection
       if (!url.hostname.includes("projectx-novyratam.workers.dev")) return route.continue();
       const path = url.pathname;
       if (path === "/finance/ledger") {
-        if (request.method() === "GET") return route.fulfill({ json: { accounts: server.accounts.map(row => ({ ...row })), transactions: server.transactions.map(row => ({ ...row })), revision: server.ledgerRevision } });
-        if (request.method() === "PUT") { const payload = request.postDataJSON(); if (Number(payload.revision) !== server.ledgerRevision) return route.fulfill({ status: 409, json: { error: "revision_conflict" } }); for (const item of payload.accounts || []) { const existing = server.accounts.find(row => row.id === item.id); if (existing?.deletedAt) continue; if (existing) Object.assign(existing, item); else server.accounts.push({ ...item }); } for (const item of payload.transactions || []) { const existing = server.transactions.find(row => row.id === item.id); if (existing?.deletedAt) continue; if (existing) Object.assign(existing, item); else server.transactions.push({ ...item }); } server.ledgerRevision += 1; return route.fulfill({ json: { ok: true, revision: server.ledgerRevision } }); }
+        if (request.method() === "GET") return route.fulfill({ json: { accounts: server.accounts.map(row => ({ ...row })), transactions: server.transactions.map(row => ({ ...row })), revision: server.ledgerRevision, deletedAccountIds: [...server.deletedAccountIds] } });
+        if (request.method() === "PUT") { const payload = request.postDataJSON(); if (Number(payload.revision) !== server.ledgerRevision) return route.fulfill({ status: 409, json: { error: "revision_conflict" } }); for (const id of payload.deletedAccountIds || []) if (id && !server.deletedAccountIds.includes(id)) server.deletedAccountIds.push(id); for (const item of payload.accounts || []) { const existing = server.accounts.find(row => row.id === item.id); if (existing?.deletedAt || server.deletedAccountIds.includes(item.id)) continue; if (existing) Object.assign(existing, item); else server.accounts.push({ ...item }); } server.accounts = server.accounts.filter(row => !server.deletedAccountIds.includes(row.id)); for (const item of payload.transactions || []) { const existing = server.transactions.find(row => row.id === item.id); if (existing?.deletedAt) continue; if (existing) Object.assign(existing, item); else server.transactions.push({ ...item }); } server.ledgerRevision += 1; return route.fulfill({ json: { ok: true, revision: server.ledgerRevision } }); }
       }
       if (path === "/auth/me") return route.fulfill({ json: { user: { id: "tombstone-user", email: "tombstone@example.test", displayName: "Tombstone User", profile: { accountType: "personal", appLockType: "none" } } } });
       if (path === "/workspaces" && request.method() === "GET") return route.fulfill({ json: { workspaces: [workspace] } });
@@ -148,6 +149,8 @@ test("pre-sync migration, cross-context tombstones and 60-second no-resurrection
   await expect.poll(() => second.evaluate(() => JSON.parse(localStorage.getItem("novyra-preferences-v1") || "{}").categories?.includes("Side hustle"))).toBe(true);
 
   // Delete the transaction, account and custom category on context A.
+  const cashAccountId = server.accounts.find(item => item.name === "Cash")?.id;
+  expect(cashAccountId).toBeTruthy();
   await first.locator("nav.homai-bottom-nav button[aria-label='خانه']").click();
   // The home dashboard renders compact .nv-p-tx cards; open the full transaction list before using the edit control.
   await first.getByRole("button", { name: /مشاهده همه/ }).click();
@@ -178,7 +181,7 @@ test("pre-sync migration, cross-context tombstones and 60-second no-resurrection
   await first.getByRole("button", { name: /^ذخیره$/ }).click();
   await first.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await expect.poll(() => server.transactions.find(item => item.id === "tx-delete-1")?.deletedAt).toBeTruthy();
-  await expect.poll(() => server.accounts.find(item => item.name === "Cash")?.deletedAt).toBeTruthy();
+  await expect.poll(() => server.deletedAccountIds.includes(cashAccountId!)).toBe(true);
   await expect.poll(() => server.categories.find(item => item.name === "Freelance")?.deletedAt).toBeTruthy();
 
   await second.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
