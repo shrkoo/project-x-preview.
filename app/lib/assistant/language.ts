@@ -12,7 +12,10 @@ export function detectAssistantLanguage(value: string, fallback = "en"): Assista
   if (/[îû]/iu.test(text) || /\b(silav|spas|başî|çawa|rojbaş|kurdî|ez|tu)\b/iu.test(text)) return describe("kmr");
   if (/[ؠ-يٮ-ۓپچژگکیەڕڵۆێ]/u.test(text)) {
     if (/(میں|ہے|ہیں|اردو|آپ|کیا)/u.test(text)) return describe("ur");
-    if (/[پچژگکی]/u.test(text)) return describe("fa");
+    if (/[پچژگکی]/u.test(text) || /(ممنون|چطور|می‌|هزینه|درآمد|تومان|ریال|ماهانه|برای|چرا|کجا|آره|باید|هستم|شما|این)/u.test(text)) return describe("fa");
+    if (/(مرحبا|كيف|ماذا|لماذا|شكرا|من فضلك|هذا|هذه|المالية|المصروفات|الدخل|الرصيد|العملة|شهري|أريد|هل)/u.test(text)) return describe("ar");
+    const fallbackCode = describe(fallback).code;
+    if (fallbackCode === "fa" || fallbackCode === "ar" || fallbackCode === "ku" || fallbackCode === "ckb" || fallbackCode === "ur") return describe(fallbackCode);
     return describe("ar");
   }
   if (/[Ѐ-ӿ]/u.test(text)) return describe("ru");
