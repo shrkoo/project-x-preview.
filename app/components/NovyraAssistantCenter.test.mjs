@@ -7,6 +7,7 @@ const component = await readFile(new URL("./NovyraAssistantCenter.tsx", import.m
 const styles = await readFile(new URL("../homai-responsive.css", import.meta.url), "utf8");
 const worker = await readFile(new URL("../../workers/api/index.js", import.meta.url), "utf8");
 const inlineStyles = component.match(/<style>\{`([\s\S]*?)`}<\/style>/)?.[1] || "";
+const financeApp = await readFile(new URL("./NovyraLuxuryApp.tsx", import.meta.url), "utf8");
 
 test("assistant follows the selected language and direction while preserving the requested dark palette", () => {
   assert.match(component, /const en = props\.language !== "fa"/);
@@ -359,4 +360,11 @@ test("failed assistant requests expose a retry action that preserves the origina
   assert.match(component, /className="nva-error-retry"/);
   assert.match(component, /sendMessage\(retryPrompt, true, undefined, retryAttachmentsRef\.current\)/);
   assert.match(component, /setRetryPrompt\(""\)/);
+});
+
+test("personal account deletions are explicit, durable tombstones rather than inferred diffs", () => {
+  assert.match(financeApp, /deletedAccountIdsRef/);
+  assert.match(financeApp, /deletedAccountIds:Array\.from\(explicitlyDeletedAccounts\)/);
+  assert.match(financeApp, /deletedAccountIdsRef\.current\.add\(idFor\(name\)\)/);
+  assert.match(financeApp, /deletedAccountIdsRef\.current\.add\(id\)/);
 });
