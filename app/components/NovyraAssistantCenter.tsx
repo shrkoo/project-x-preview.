@@ -302,7 +302,7 @@ export default function NovyraAssistantCenter(props: Props) {
   const [visibleSuggestions, setVisibleSuggestions] = useState<Action[]>([]);
   const suggestionRotationRef = useRef("");
   const suggestionStorageKey = "homai-assistant-suggestions-v1:" + props.accountId + ":" + props.accountType;
-  const financialDataConsent = financialConsentLoadedAccountId === props.accountId && financialConsentStatus === "allowed";
+  const financialDataConsent = financialConsentLoadedAccountId === props.accountId && financialConsentStatus === "allowed" && !financialConsentSaving;
   const [voiceMode, setVoiceMode] = useState(false);
   const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null);
   const [speechPaused, setSpeechPaused] = useState(false);
@@ -351,7 +351,7 @@ export default function NovyraAssistantCenter(props: Props) {
   const assistantEntryHistoryStateRef = useRef<any>(null);
 
   const preferredSuggestionIds = useMemo(() => {
-    if (props.accountType !== "personal" || !financialDataConsent) return [];
+    if (props.accountType !== "business" && !financialDataConsent) return [];
     const preferred: string[] = [];
     const transactions = props.items || [];
     const commitments = Array.isArray(props.commitments) ? props.commitments as Array<{kind?: string;status?: string}> : [];
