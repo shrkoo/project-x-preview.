@@ -50,7 +50,7 @@ async function suggestions(page) {
 }
 
 async function enterAssistantAgain(page) {
-  await page.locator('.homai-bottom-nav button[aria-label="Home"]').click();
+  await page.locator('.homai-bottom-nav button[aria-label="Home"]').evaluate(button => button.click());
   await page.locator('.homai-bottom-nav button[aria-label="Assistant"]').click();
   await page.locator(".nva-accounting-suggestions button").first().waitFor({ state: "visible", timeout: 30000 });
 }
