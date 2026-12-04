@@ -362,7 +362,6 @@ useEffect(()=>{
  financeRequest<{accounts:PersonalAccount[];transactions:Tx[];revision:number;deletedAccountIds?:string[];deletedTransactionIds?:string[]}>("/finance/ledger?workspaceId="+encodeURIComponent(workspaceId)).then(async remote=>{
   if(!active)return;
   const deletedAccountIds=new Set(Array.isArray(remote.deletedAccountIds)?remote.deletedAccountIds:[]);
-   for(const id of deletedAccountIds)deletedAccountIdsRef.current.add(id);
   for(const id of deletedAccountIds)deletedAccountIdsRef.current.add(id);
   const deletedTransactionIds=new Set(Array.isArray(remote.deletedTransactionIds)?remote.deletedTransactionIds:[]);
   const remoteAccounts=(Array.isArray(remote.accounts)?remote.accounts:[]).filter(item=>!deletedAccountIds.has(item.id));
@@ -405,6 +404,7 @@ useEffect(()=>{
    const remoteRevision=Math.max(1,Number(remote.revision)||1);
    if(remoteRevision<=ledgerRevision.current)return;
    const deletedAccounts=new Set(Array.isArray(remote.deletedAccountIds)?remote.deletedAccountIds:[]);
+   for(const id of deletedAccounts)deletedAccountIdsRef.current.add(id);
    const deletedTransactions=new Set(Array.isArray(remote.deletedTransactionIds)?remote.deletedTransactionIds:[]);
    const localAccounts=readAllPersonalAccountsFromStorage().filter(item=>!deletedAccounts.has(item.id));
    let localItems:Tx[]=[];
