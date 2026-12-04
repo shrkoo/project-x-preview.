@@ -213,19 +213,39 @@ test("voice conversation has a full-screen orb, microphone, text entry and two-m
   assert.match(component, /getByteTimeDomainData/);
 });
 
-test("financial consent is asked once outside the composer, defaults off, and remains editable in settings", () => {
-  assert.match(component, /const \[financialDataConsent, setFinancialDataConsent\] = useState\(false\)/);
-  assert.match(component, /savedConsent === null/);
-  assert.match(component, /setFinancialConsentPromptOpen\(true\)/);
+test("finance consent is loaded from the authenticated account before any prompt can render", () => {
+  assert.match(component, /apiRequest<\{ allowed: boolean \| null \}>\("\/ai\/privacy-consent"/);
+  assert.match(component, /financialConsentStatus, setFinancialConsentStatus/);
+  assert.match(component, /financialConsentLoadedAccountId === props\.accountId/);
+  assert.match(component, /financialConsentStatus === "unanswered"/);
+  assert.match(component, /legacyFinancialConsentKey/);
+  assert.match(component, /method: "PUT"/);
   assert.match(component, /nva-consent-backdrop/);
   assert.match(component, /nva-consent-setting/);
   assert.match(component, /role="switch" aria-checked=\{financialDataConsent\}/);
   assert.match(component, /buildAnonymousModelContext/);
   assert.match(component, /if \(!financialDataConsent\) return ""/);
+  assert.match(component, /financialConsentSaving/);
+  assert.match(component, /financialConsentStatus === "error"/);
+  assert.match(component, /Allow finance-data sharing before sending financial files/);
+  assert.match(worker, /hasFinancialConsent\(db,user\.id\)/);
+  assert.match(worker, /financeConsentAllowed && rawAttachments\.length/);
   const form = component.match(/const composer = \([\s\S]*?\n  \);/);
   assert.ok(form);
   assert.doesNotMatch(form[0], /financialDataConsent|consent/);
   assert.doesNotMatch(component, /nva-finance-consent/);
+});
+
+test("accounting suggestions rotate across fifteen real tasks and invoke their matching action", () => {
+  const ids = [...component.matchAll(/id:"([a-z-]+)",category:/g)].map(match => match[1]);
+  assert.equal(new Set(ids).size, 15);
+  assert.equal(ids.length, 30, "Persian and English catalogs contain the same fifteen actions");
+  assert.match(component, /selectAssistantSuggestions\(actions, previous, preferredSuggestionIds\)/);
+  assert.match(component, /visibleSuggestions\.map\(action/);
+  assert.match(component, /action\.route === "reports" \? props\.onOpenReports\(\)/);
+  assert.match(component, /action\.prompt \|\| action\.title/);
+  assert.match(component, /preferredSuggestionIds/);
+  assert.match(component, /homai-assistant-suggestions-v1:/);
 });
 
 test("continuous voice capture submits final recognition results and keeps manual mute across replies", () => {
