@@ -1,12 +1,11 @@
 import { API_BASE as PRODUCTION_API_BASE } from "../api";
+import { cleanAssistantText } from "./format";
 
 const PREVIEW_API_BASE = process.env.NEXT_PUBLIC_API_BASE || "https://novyra-preview-api.projectx-novyratam.workers.dev";
 function assistantApiBase(): string {
   const hostname = typeof window === "undefined" ? "" : window.location.hostname;
   return hostname.endsWith(".homa-ai.pages.dev") && hostname !== "homa-ai.pages.dev" ? PREVIEW_API_BASE : PRODUCTION_API_BASE;
 }
-import { cleanAssistantText } from "./format";
-
 export type AssistantStreamResult = {
   reply: string;
   remainingToday?: number;
