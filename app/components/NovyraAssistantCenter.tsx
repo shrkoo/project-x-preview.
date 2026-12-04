@@ -11,6 +11,7 @@ import type { AssistantAccount, AssistantTransaction } from "../lib/assistant-co
 import { buildAssistantFinanceContext as buildStructuredFinanceContext } from "../lib/assistant/finance-context";
 import { describe as describeAssistantLanguage, detectAssistantLanguage as detectLanguage } from "../lib/assistant/language";
 import { assistantBrandFooter, cleanAssistantText, isFinancialAssistantContent } from "../lib/assistant/format";
+import { getAssistantCopy } from "../lib/assistant/i18n";
 import { streamAssistantChat } from "../lib/assistant/stream";
 import { buildOfflineAccountingReply, toLatinDigits } from "../lib/assistant-offline";
 import { getAssistantSuggestionText, getAssistantUiText } from "../lib/i18n-strings";
@@ -333,41 +334,8 @@ export default function NovyraAssistantCenter(props: Props) {
     document.addEventListener("visibilitychange", onVisibility);
     return () => { window.removeEventListener("focus", refresh); document.removeEventListener("visibilitychange", onVisibility); };
   }, []);
-  const actions = en ? enActions : faActions;
-  const copy = en ? {
-    title: "Homa AI Assistant", subtitle: "A clearer view of your money, one question at a time.",
-    welcome: "Good to see you", summary: "Today’s smart summary", summaryEmpty: "I don’t have enough recorded information to prepare a reliable summary yet.",
-    actions: "What can I help with?", accounting: "Accounting guide", questions: "Quick questions",
-    recent: "Recent conversations", all: "View all", newChat: "New chat", input: "Ask Homa AI Assistant", send: "Send",
-    retry: "Try again", noHistory: "No conversations yet",
-    history: "Conversation history", search: "Search conversations", today: "Today", yesterday: "Yesterday", week: "This week", older: "Older",
-    rename: "Rename", delete: "Delete", confirmDelete: "Delete this conversation?", cancel: "Cancel", save: "Save",
-    result: "Response", method: "Basis", source: "Data source", next: "Next step",
-    methodText: "Text response based on the supplied workspace context; model calculations are not a verified ledger calculation.",
-    sourceText: "Recorded transactions and account balances supplied by هما.",
-    nextText: "Verify important amounts in the app’s reports before acting.",
-    copy: "Copy", copied: "Copied", regenerate: "Regenerate", offline: "You appear to be offline. Check your connection and retry.",
-    unavailable: "The assistant is temporarily unavailable. Please try again.", timeout: "The request timed out. Please try again.",
-    connectionUnknown: "Connection not checked", connectionReady: "Assistant responded", connectionError: "Connection unavailable",
-    privacy: "History is stored locally and the latest 30 conversations sync to this account. Attachments are not saved in conversation history.",
-    noMessages: "Start a conversation by asking the Homa AI Assistant a question."
-  } : {
-    title: "دستیار هما", subtitle: "درک روشن‌تر از وضعیت مالی، با هر پرسش.",
-    welcome: "خوش آمدی", summary: "خلاصه هوشمند امروز", summaryEmpty: "اطلاعات کافی برای تهیه یک خلاصه قابل‌اعتماد ندارم.",
-    actions: "چه کمکی از من برمی‌آید؟", accounting: "راهنمای حسابداری", questions: "سؤال‌های سریع",
-    recent: "گفتگوهای اخیر", all: "مشاهده همه", newChat: "گفتگوی جدید", input: "از دستیار هما بپرس", send: "ارسال",
-    noHistory: "هنوز گفتگویی ثبت نشده است",
-    history: "تاریخچه گفتگوها", search: "جست‌وجوی گفتگوها", today: "امروز", yesterday: "دیروز", week: "این هفته", older: "قدیمی‌تر",
-    rename: "تغییر نام", delete: "حذف", confirmDelete: "این گفتگو حذف شود؟", cancel: "انصراف", save: "ذخیره",
-    result: "پاسخ", method: "روش و مبنا", source: "منبع داده", next: "قدم بعدی",
-    methodText: "پاسخ متنی بر اساس زمینه اطلاعات ارسالی؛ محاسبات مدل، محاسبه تأییدشده دفتر حسابداری نیست.",
-    sourceText: "تراکنش‌ها و موجودی حساب‌هایی که هما در اختیار دارد.",
-    nextText: "پیش از تصمیم مالی، مبالغ مهم را در گزارش‌های برنامه بررسی کن.",
-    copy: "کپی", copied: "کپی شد", regenerate: "تولید دوباره",
-    connectionUnknown: "اتصال بررسی نشده", connectionReady: "پاسخ از دستیار دریافت شد", connectionError: "اتصال در دسترس نیست",
-    privacy: "تاریخچه روی دستگاه ذخیره می‌شود و ۳۰ گفتگوی اخیر با این حساب همگام می‌شوند؛ فایل‌های پیوست در تاریخچه ذخیره نمی‌شوند.",
-    noMessages: "برای شروع، پرسشت را از دستیار هما بپرس."
-  };
+  const actions = uiLanguage === "fa" ? faActions : enActions;
+  const copy = getAssistantCopy(uiLanguage);
 
   const storageKey = historyKey(props.accountId, props.accountType);
   const feedbackStorageKey = "homai-assistant-feedback-v1:" + props.accountId + ":" + props.accountType;
@@ -1239,7 +1207,7 @@ export default function NovyraAssistantCenter(props: Props) {
       <input ref={fileInputRef} className="nva-file-input" type="file" accept=".csv,.pdf,.xls,.xlsx,text/csv,application/pdf,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple onChange={event => void handleFiles(event.target.files)}/>
       <button type="button" className="nva-attach as-plus" onClick={() => setAttachMenuOpen(open => !open)} disabled={sending} aria-expanded={attachMenuOpen} aria-haspopup="dialog" aria-label={en ? "Add attachment" : "افزودن پیوست"} title={en ? "افزودن پیوست" : "افزودن پیوست"}><Plus size={21}/></button>
       <textarea id="nva-message" ref={textareaRef} value={draft} onChange={event => { setDraft(event.target.value); event.currentTarget.style.setProperty("height", "auto", "important"); event.currentTarget.style.setProperty("height", Math.min(event.currentTarget.scrollHeight, 120) + "px", "important"); }}
-        placeholder={isRecording ? "در حال شنیدن" : (temporaryMode ? (en ? "Temporary chat" : "چت موقت") : (en ? "Ask Homa" : "از هما بپرس"))} rows={1} maxLength={4000} />
+        placeholder={isRecording ? "در حال شنیدن" : (temporaryMode ? (en ? "Temporary chat" : "چت موقت") : (en ? "Ask Homa AI Assistant" : "از دستیار هما بپرس"))} rows={1} maxLength={4000} />
       {isRecording && <span className="nva-inline-wave" role="img" aria-label="موج زنده میکروفون">{waveLevels.slice(0, 18).map((height, index) => <i key={index} style={{ height: height + "px" }}/>)}</span>}
       <button type="button" onClick={() => { if (isRecordingRef.current) stopDictation(); else if (!sending) void startDictation(); }} disabled={sending} aria-label={isRecording ? "توقف میکروفون" : "میکروفون"} title={isRecording ? "توقف میکروفون" : "میکروفون"} className={isRecording ? "nva-mic is-recording" : "nva-mic"}><Mic size={18}/></button>
       {sending ? (
@@ -1729,7 +1697,7 @@ export default function NovyraAssistantCenter(props: Props) {
 
       {temporaryIntroOpen && <div className="nva-temporary-settings-backdrop" role="presentation"><section className="nva-temporary-settings nva-temporary-intro" role="dialog" aria-modal="true"><button type="button" onClick={() => setTemporaryIntroOpen(false)} aria-label="Close"><X size={18}/></button><span className="nva-temporary-intro-icon"><MessageCircleDashed size={30}/></span><h2>{en ? "Temporary chat" : "چت موقت"}</h2><p>{en ? "This chat will not appear in history and will be cleared when you leave." : "این گفتگو در تاریخچه ذخیره نمی‌شود و با خروج از آن پاک خواهد شد."}</p><button type="button" className="nva-temporary-done" onClick={() => setTemporaryIntroOpen(false)}>{en ? "Continue" : "ادامه"}</button></section></div>}
       {proSheetOpen && <div className="nva-temporary-settings-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setProSheetOpen(false); }}><section className="nva-temporary-settings nva-pro-sheet" role="dialog" aria-modal="true"><button type="button" onClick={() => setProSheetOpen(false)} aria-label="Close"><X size={18}/></button><span className="nva-temporary-intro-icon"><Sparkles size={30}/></span><h2>هما Pro</h2><p>{en ? "Advanced financial insights and more detailed assistant responses." : "بینش‌های پیشرفته مالی و پاسخ‌های دقیق‌تر دستیار."}</p><button type="button" className="nva-temporary-done" onClick={() => { setProSheetOpen(false); window.alert(en ? "Pro notifications are not available yet." : "سامانه ثبت درخواست اطلاع‌رسانی هنوز فعال نشده است."); }}>{en ? "Notify me" : "اطلاع بده"}</button><small>{en ? "Payments are not available yet." : "پرداخت هنوز فعال نیست."}</small></section></div>}
-      {temporarySettingsOpen && <div className="nva-temporary-settings-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setTemporarySettingsOpen(false); }}><section className="nva-temporary-settings" role="dialog" aria-modal="true" aria-label={en ? "Temporary chat settings" : "تنظیمات چت موقت"}><div className="nva-temporary-settings-handle"/><h2>{en ? "Temporary chat settings" : "تنظیمات چت موقت"}</h2><label className="nva-temporary-choice"><input type="radio" name="temporary-personalization" checked={temporaryPersonalized} onChange={() => { setTemporaryPersonalized(true); setTemporaryMessages([]); }}/><span><b>{en ? "Personalized" : "شخصی‌سازی‌شده"}</b><small>{en ? "Homa can use your financial information, preferences and memory." : "هما می‌تواند از اطلاعات مالی شما، ترجیحات و حافظه استفاده کند."}</small></span></label><label className="nva-temporary-choice"><input type="radio" name="temporary-personalization" checked={!temporaryPersonalized} onChange={() => { setTemporaryPersonalized(false); setTemporaryMessages([]); }}/><span><b>{en ? "Without personalization" : "بدون شخصی‌سازی"}</b><small>{en ? "Homa ignores your memory and account information and gives general answers only." : "هما حافظه و اطلاعات حساب شما را نادیده می‌گیرد و فقط پاسخ عمومی می‌دهد."}</small></span></label><button type="button" className="nva-temporary-done" onClick={() => setTemporarySettingsOpen(false)}>{en ? "Done" : "انجام شد"}</button></section></div>}
+      {temporarySettingsOpen && <div className="nva-temporary-settings-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setTemporarySettingsOpen(false); }}><section className="nva-temporary-settings" role="dialog" aria-modal="true" aria-label={en ? "Temporary chat settings" : "تنظیمات چت موقت"}><div className="nva-temporary-settings-handle"/><h2>{en ? "Temporary chat settings" : "تنظیمات چت موقت"}</h2><label className="nva-temporary-choice"><input type="radio" name="temporary-personalization" checked={temporaryPersonalized} onChange={() => { setTemporaryPersonalized(true); setTemporaryMessages([]); }}/><span><b>{en ? "Personalized" : "شخصی‌سازی‌شده"}</b><small>{en ? "The Homa AI Assistant can use your financial information, preferences and memory." : "دستیار هما می‌تواند از اطلاعات مالی شما، ترجیحات و حافظه استفاده کند."}</small></span></label><label className="nva-temporary-choice"><input type="radio" name="temporary-personalization" checked={!temporaryPersonalized} onChange={() => { setTemporaryPersonalized(false); setTemporaryMessages([]); }}/><span><b>{en ? "Without personalization" : "بدون شخصی‌سازی"}</b><small>{en ? "Homa ignores your memory and account information and gives general answers only." : "هما حافظه و اطلاعات حساب شما را نادیده می‌گیرد و فقط پاسخ عمومی می‌دهد."}</small></span></label><button type="button" className="nva-temporary-done" onClick={() => setTemporarySettingsOpen(false)}>{en ? "Done" : "انجام شد"}</button></section></div>}
       {attachMenuOpen && <>
         <div className="nva-attach-menu-backdrop as-menu-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setAttachMenuOpen(false); }}/>
         <div className="nva-attach-menu as-attach-menu" role="dialog" aria-modal="true" aria-label={en ? "Add to message" : "افزودن به پیام"} dir="rtl">
