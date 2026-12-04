@@ -52,6 +52,77 @@ jobs:
         run: npm run test:money-usage
       - name: Run responsive Playwright tests
         run: npx playwright test e2e/auth-flows.spec.ts e2e/responsive-locales.spec.ts e2e/transaction-sheet.spec.ts e2e/finance-sync.spec.ts e2e/finance-tombstones.spec.ts e2e/stabilization.spec.ts --grep-invert "Google button requests OAuth start endpoint"
+
+      - name: Configure isolated Preview D1 settings
+        if: github.event_name != 'pull_request'
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PREVIEW_WORKER_URL: https://novyra-preview-api.projectx-novyratam.workers.dev
+        run: |
+          node -e "const fs=require('fs');const pPath='workers/api/wrangler.preview.toml';const p=fs.readFileSync(pPath,'utf8');const prod=fs.readFileSync('workers/api/wrangler.jsonc','utf8');const previewId=(p.match(/database_id\\s*=\\s*\\\"([^\\\"]+)\\\"/)||[])[1];const productionId=(prod.match(/\\\"database_id\\\"\\s*:\\s*\\\"([^\\\"]+)\\\"/)||[])[1];if(!previewId||!productionId||previewId===productionId)throw new Error('Refusing preview deployment: D1 database isolation check failed');let out=p.replaceAll('__PREVIEW_ACCOUNT_ID__',process.env.CLOUDFLARE_ACCOUNT_ID).replaceAll('__PREVIEW_D1_DATABASE_ID__',previewId).replaceAll('__PREVIEW_WORKER_URL__',process.env.PREVIEW_WORKER_URL);out=out.replace(/EMAIL_FROM\\s*=\\s*\\\"__PREVIEW_EMAIL_FROM__\\\"\\n/,'');fs.writeFileSync(pPath,out)"
+
+      - name: Verify isolated Preview Worker before Pages deployment
+        if: github.event_name != 'pull_request'
+        env:
+          PREVIEW_WORKER_URL: https://novyra-preview-api.projectx-novyratam.workers.dev
+        run: |
+          set -euo pipefail
+          response=""
+          for attempt in $(seq 1 12); do
+            response="$(curl --fail --silent --show-error "$PREVIEW_WORKER_URL/api/health" || true)"
+            if [ -n "$response" ] && node -e 'try{const d=JSON.parse(process.argv[1]);process.exit(d.ok===true&&d.database==="connected"&&d.tables?.ai_finance_consents===true&&d.columns?.ai_finance_consents===true?0:1)}catch{process.exit(1)}' "$response"; then break; fi
+            sleep 5
+          done
+          node -e 'const d=JSON.parse(process.argv[1]);if(d.ok!==true||d.tables?.ai_finance_consents!==true||d.columns?.ai_finance_consents!==true)process.exit(1);console.log("Preview Worker and account-consent schema ready.")' "$response"
+
+      - name: Deploy Homa Pages preview only
+        if: github.event_name != 'pull_request'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          npx wrangler pages deploy out --project-name homa-ai --branch "$GITHUB_REF_NAME" 2>&1 | tee /tmp/pages-deploy.log
+          preview_url="$(node -e 'const fs=require("fs");const s=fs.readFileSync("/tmp/pages-deploy.log","utf8");const m=s.match(/Deployment complete! Take a peek over at (https:\\/\\/[^\\s]+)/);if(!m)process.exit(1);process.stdout.write(m[1])')"
+          echo "PREVIEW_PAGES_URL=$preview_url" >> "$GITHUB_ENV"
+          echo "Homa preview deployed: $preview_url"
+
+      - name: Verify Homa Pages preview and version stamp
+        if: github.event_name != 'pull_request'
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error "$PREVIEW_PAGES_URL/" --output /tmp/homa-preview.html
+          test -s /tmp/homa-preview.html
+          curl --fail --silent --show-error "$PREVIEW_PAGES_URL/version.json?verify=$GITHUB_SHA" --output /tmp/homa-preview-version.json
+          node -e 'const d=require("/tmp/homa-preview-version.json");if(d.commit!==process.env.GITHUB_SHA||d.branch!==process.env.GITHUB_REF_NAME)process.exit(1);console.log("Homa Pages preview version verified:",d.shortCommit)'
+
+      - name: Test finance consent across accounts, browser contexts and assistant entries
+        if: github.event_name != 'pull_request'
+        working-directory: workers/api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PREVIEW_API_URL: https://novyra-preview-api.projectx-novyratam.workers.dev
+        run: |
+          set -euo pipefail
+          run_id="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          user_id_a="assistant-privacy-a-${run_id}"
+          user_id_b="assistant-privacy-b-${run_id}"
+          workspace_id_a="assistant-privacy-ws-a-${run_id}"
+          workspace_id_b="assistant-privacy-ws-b-${run_id}"
+          email_a="assistant-privacy-a-${run_id}@example.invalid"
+          email_b="assistant-privacy-b-${run_id}@example.invalid"
+          salt="0123456789abcdef0123456789abcdef"
+          password_hash="$(node -e 'const c=require("node:crypto");const s=process.argv[1];const h=c.pbkdf2Sync("PreviewSmokePass123!",s,100000,32,"sha256").toString("hex");process.stdout.write("pbkdf2$100000$"+s+"$"+h)' "$salt")"
+          cleanup() {
+            npx wrangler d1 execute novyra-preview-db --remote --config wrangler.preview.toml --command "DELETE FROM users WHERE id IN ('$user_id_a','$user_id_b');" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+          sql="INSERT INTO users (id,email,display_name,password_hash,password_salt,role,verified_at,account_type,onboarding_completed,first_name,last_name,country,currency,language,text_direction) VALUES ('$user_id_a','$email_a','Privacy Test A','$password_hash','$salt','user',CURRENT_TIMESTAMP,'personal',1,'Privacy','Test A','US','USD','en','ltr'),('$user_id_b','$email_b','Privacy Test B','$password_hash','$salt','user',CURRENT_TIMESTAMP,'personal',1,'Privacy','Test B','US','USD','en','ltr'); INSERT INTO workspaces (id,owner_id,type,name,currency) VALUES ('$workspace_id_a','$user_id_a','personal','Privacy Test A','USD'),('$workspace_id_b','$user_id_b','personal','Privacy Test B','USD');"
+          npx wrangler d1 execute novyra-preview-db --remote --config wrangler.preview.toml --command "$sql"
+          cd ../..
+          PREVIEW_PAGES_URL="$PREVIEW_PAGES_URL" PREVIEW_API_URL="$PREVIEW_API_URL" TEST_ACCOUNT_EMAIL_A="$email_a" TEST_ACCOUNT_EMAIL_B="$email_b" TEST_PASSWORD_HASH="$password_hash" node scripts/test-preview-assistant-privacy.mjs
+
       - name: Upload screenshots and reports
         if: always()
         uses: actions/upload-artifact@v4
