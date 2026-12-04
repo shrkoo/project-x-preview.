@@ -133,7 +133,7 @@ test("speech transcription auto-detects language and never references chat-only 
   assert.match(stt, /whisper-large-v3-turbo/);
   assert.match(stt, /detectedLanguage=result\?\.language/);
   assert.match(stt, /provider:"groq"/);
-  assert.match(stt, /api\.groq\.com\\/openai\\/v1\\/audio\\/transcriptions/);
+  assert.match(stt, /api\.groq\.com\/openai\/v1\/audio\/transcriptions/);
   assert.doesNotMatch(stt, /workers-ai|api\.x\.ai|grok-voice-transcribe/);
   assert.doesNotMatch(stt, /imageCount/);
 });
