@@ -269,3 +269,41 @@ test("assistant mobile CSS puts the composer in one RTL row and keeps it in norm
   assert.match(styles, /border-inline:0!important/);
   assert.match(styles, /Noto Naskh Arabic/);
 });
+
+
+test("plus menu is a four-row floating card with blur, fixed geometry and no unrelated controls", () => {
+  assert.match(component, /className="nva-attach-menu"/);
+  assert.equal((component.match(/className="nva-attach-menu-row/g)||[]).length, 3);
+  assert.match(component, /nva-deep-toggle/);
+  assert.match(component, /background:#29292B!important/);
+  assert.match(component, /border-radius:28px!important/);
+  assert.match(component, /width:min\(300px,calc\(100vw - 24px\)\)!important/);
+  assert.match(component, /backdrop-filter:blur\(8px\)!important/);
+  assert.match(component, /right:12px!important/);
+  assert.match(component, /setAttachMenuOpen\(false\)/);
+  assert.doesNotMatch(component, /nva-attach-menu-row[^\n]*Phone/);
+});
+
+test("deep thinking is sent to the server, reports its model and is limited server-side", () => {
+  assert.match(component, /deepThinking,/);
+  assert.match(component, /modelName = typeof result\.model/);
+  assert.match(component, /reasoningEffort = typeof result\.reasoningEffort/);
+  assert.match(component, /message\.responseMs/);
+  assert.match(component, /nva-response-meta/);
+  assert.match(worker, /reasoning:\{effort:deepThinking\?"xhigh":"medium"\}/);
+  assert.match(worker, /openai\/gpt-oss-120b/);
+  assert.match(worker, /DAILY_DEEP_THINKING_LIMIT/);
+  assert.match(worker, /usage_count<3/);
+});
+
+test("document attachments support five daily items, safe previews and tailored actions", () => {
+  assert.match(component, /Math\.max\(0, 5 - attachments\.length\)/);
+  assert.match(component, /\.slice\(0, 5\)/);
+  assert.match(component, /createImageBitmap\(file\)/);
+  assert.match(component, /image\/webp/);
+  for (const label of ["ثبت هزینه","خلاصه","بررسی جمع","یادآور سررسید","ترجمه"]) assert.ok(component.includes(label), label);
+  assert.match(worker, /DAILY_DOCUMENT_LIMIT/);
+  assert.match(worker, /usage_count\+excluded\.usage_count<=5/);
+  assert.match(worker, /promissory notes/);
+  assert.match(worker, /never claim authenticity/);
+});
