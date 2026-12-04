@@ -85,7 +85,7 @@ function deepFollowupPrompts(language: string): string[] {
   return ["Explain the main driver in more detail", "Show a more conservative scenario", "Suggest a practical plan for this goal"];
 }
 type ExpenseDraft = { kind: "income" | "expense"; title: string; amount: number; date: string; category: string; account?: string; note?: string; source?: "manual" | "voice" | "photo" };
-type ChatMessage = { id: string; role: "user" | "assistant"; content: string; createdAt: number; draft?: ExpenseDraft; answerLanguage?: string; deep?: boolean; finance?: boolean; chartData?: Array<{ month: string; income: number; expense: number; net: number; transactions: number }> };
+type ChatMessage = { id: string; role: "user" | "assistant"; content: string; createdAt: number; draft?: ExpenseDraft; answerLanguage?: string; deep?: boolean; finance?: boolean; chartData?: Array<{ month: string; income: number; expense: number; net: number; transactions: number }>; sourceBasis?: { from: string; to: string; transactions: number } };
 type Conversation = { id: string; title: string; updatedAt: number; messages: ChatMessage[]; projectId?: string | null };
 type PendingAttachment = { id: string; name: string; mime: string; size: number; dataUrl: string; text?: string; ocrConfidence?: number | null; receipt?: ReturnType<typeof parseReceiptText>; file?: File; progress?: number | null; progressLabel?: string; status?: "reading" | "done" | "needs-review" | "error" };
 type AssistantProject = { id: string; name: string; createdAt: number; updatedAt?: number };
@@ -401,6 +401,7 @@ function summarizeToday(items: AssistantTransaction[], accounts: AssistantAccoun
 
 export default function NovyraAssistantCenter(props: Props) {
   const detectedLanguage = describeAssistantLanguage(props.language).code;
+  const assistantLocale = props.locale || ({ fa: "fa-IR", en: "en-US", ar: "ar", tr: "tr-TR", ru: "ru-RU", zh: "zh-CN", hi: "hi-IN", ur: "ur-PK" } as Record<string, string>)[detectedLanguage] || undefined;
   const language = ["fa", "en", "ar", "tr"].includes(detectedLanguage) ? detectedLanguage : "en";
   const uiLanguage = language;
   const en = uiLanguage !== "fa";
@@ -533,8 +534,8 @@ export default function NovyraAssistantCenter(props: Props) {
   const financeSummary = useMemo(() => summarizeToday(props.items, props.accounts, en, props.currency, props.periodStart, props.periodEnd), [props.items, props.accounts, en, props.currency, props.periodStart, props.periodEnd]);
   const normalFinanceSnapshot = useMemo(() => buildStructuredFinanceContext({
     items: props.items, accounts: props.accounts, commitments: props.commitments, accountType: props.accountType, currency: props.currency,
-    periodStart: props.periodStart, periodEnd: props.periodEnd, asOfDate: props.asOfDate, monthlyBudget: props.monthlyBudget, country: props.country, calendar: props.calendar, locale: props.locale, savingsGoal: props.savingsGoal, deep: false
-  }).modelContext, [props.items, props.accounts, props.commitments, props.accountType, props.currency, props.periodStart, props.periodEnd, props.asOfDate, props.monthlyBudget, props.country, props.calendar, props.locale, props.savingsGoal]);
+    periodStart: props.periodStart, periodEnd: props.periodEnd, asOfDate: props.asOfDate, monthlyBudget: props.monthlyBudget, country: props.country, calendar: props.calendar, locale: assistantLocale, savingsGoal: props.savingsGoal, deep: false
+  }).modelContext, [props.items, props.accounts, props.commitments, props.accountType, props.currency, props.periodStart, props.periodEnd, props.asOfDate, props.monthlyBudget, props.country, props.calendar, assistantLocale, props.savingsGoal, props.language]);
   const deepFinanceSnapshot = useMemo(() => buildStructuredFinanceContext({
     items: props.items, accounts: props.accounts, commitments: props.commitments, accountType: props.accountType, currency: props.currency,
     periodStart: props.periodStart, periodEnd: props.periodEnd, asOfDate: props.asOfDate, monthlyBudget: props.monthlyBudget, country: props.country, calendar: props.calendar, locale: props.locale, savingsGoal: props.savingsGoal, deep: true
@@ -543,6 +544,7 @@ export default function NovyraAssistantCenter(props: Props) {
   const deepFinanceContext = useMemo(() => JSON.stringify(deepFinanceSnapshot), [deepFinanceSnapshot]);
   function getFinancialContext(deep = false) { return deep ? deepFinanceContext : normalFinanceContext; }
   function getTrendChart(deep = false) { return (deep ? deepFinanceSnapshot : normalFinanceSnapshot).monthlyTrend || []; }
+  function getSourceBasis(deep = false) { const context = deep ? deepFinanceSnapshot : normalFinanceSnapshot; const coverage = context.coverage; return { from: coverage.availableFrom || coverage.requestedFrom, to: coverage.availableTo || context.period.to, transactions: coverage.transactions }; }
 
   useEffect(() => {
     try { setFinancialDataConsent(localStorage.getItem("homa-financial-ai-consent:" + props.accountId) === "1"); } catch { setFinancialDataConsent(false); }
@@ -782,7 +784,7 @@ export default function NovyraAssistantCenter(props: Props) {
     const userMessage: ChatMessage = { id: makeId(), role: "user", content: prompt + (sendAttachments.length ? "\n\n" + sendAttachments.map(item => item.name).join("، ") : ""), createdAt: Date.now() };
     if (sendAttachments.length) setSentAttachmentPreviews(current => ({ ...current, [userMessage.id]: sendAttachments.map(item => ({ ...item })) }));
     const next = retry && lastMessage?.role === "user" ? temporaryMessages : [...temporaryMessages, userMessage].slice(-40);
-    const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: "", createdAt: Date.now(), answerLanguage, deep: deepThinking, finance: isFinanceAssistantReply(prompt, extra), chartData: shouldShowTrendChart(prompt) && temporaryPersonalized && financialDataConsent ? getTrendChart(deepThinking) : undefined };
+    const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: "", createdAt: Date.now(), answerLanguage, deep: deepThinking, finance: isFinanceAssistantReply(prompt, extra), chartData: shouldShowTrendChart(prompt) && temporaryPersonalized && financialDataConsent ? getTrendChart(deepThinking) : undefined, sourceBasis: temporaryPersonalized && financialDataConsent && isFinanceAssistantReply(prompt, extra) ? getSourceBasis(deepThinking) : undefined };
     setTemporaryMessages(current => [...current, ...(retry && lastMessage?.role === "user" ? [] : [userMessage]), assistantMessage].slice(-40));
     setDraft(""); setError(""); setRetryPrompt(prompt); setSending(true); setTypingVisible(true);
     setDeepStage(deepThinking ? assistantDeepProgress(answerLanguage) : "");
@@ -875,7 +877,7 @@ export default function NovyraAssistantCenter(props: Props) {
     if (sendAttachments.length) setSentAttachmentPreviews(current => ({ ...current, [userMessage.id]: sendAttachments.map(item => ({ ...item })) }));
     const next = retry && conversationMessages.length && conversationMessages[conversationMessages.length - 1].role === "user"
       ? conversationMessages : [...conversationMessages, userMessage].slice(-40);
-    const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: "", createdAt: now, answerLanguage, deep: deepThinking, finance: isFinanceAssistantReply(userPrompt, extra), chartData: shouldShowTrendChart(userPrompt) && financialDataConsent ? getTrendChart(deepThinking) : undefined };
+    const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: "", createdAt: now, answerLanguage, deep: deepThinking, finance: isFinanceAssistantReply(userPrompt, extra), chartData: shouldShowTrendChart(userPrompt) && financialDataConsent ? getTrendChart(deepThinking) : undefined, sourceBasis: financialDataConsent && isFinanceAssistantReply(userPrompt, extra) ? getSourceBasis(deepThinking) : undefined };
     setConversations(current => current.map(item => item.id === conversationId
       ? { ...item, title: item.title || userPrompt.slice(0, 56), messages: [...next, assistantMessage].slice(-40), updatedAt: now } : item));
     setDraft(""); setError(""); setRetryPrompt(userPrompt); setSending(true); setTypingVisible(true);
