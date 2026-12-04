@@ -1871,6 +1871,7 @@ const transactions=body.transactions.map(item=>{
       if(path==="/ai/stt" && request.method==="POST") {
     const xaiKey=env.XAI_PAID_OPT_IN==="true"&&env.AI_PROVIDER==="xai"&&env.XAI_ENABLED==="true"?env.XAI_API_KEY:"";
     const groqKey=env.GROQ_API_KEY;
+    const useXai=Boolean(xaiKey&&!groqKey);
     if(!xaiKey&&!groqKey&&!(env.AI&&typeof env.AI.run==="function")) return fail("سرویس تبدیل گفتار به متن در دسترس نیست.",503);
     const body=await readBody(request), dataUrl=String(body?.dataUrl||""), mime=String(body?.mime||"audio/webm").split(";")[0].toLowerCase();
     const allowed=["audio/webm","audio/ogg","audio/wav","audio/mpeg","audio/mp4","audio/aac"];
@@ -1886,7 +1887,7 @@ const transactions=body.transactions.map(item=>{
       const languageCandidate=String(body?.language||"").trim().toLowerCase().split("-")[0];
       const language=/^[a-z]{2}$/.test(languageCandidate)?languageCandidate:"";
       let textValue="", detectedLanguage=language||"auto";
-      if(xaiKey) {
+      if(useXai) {
         const form=new FormData();
         form.append("model","grok-voice-transcribe-2.0");
         if(language) form.append("language",language);
@@ -1901,7 +1902,7 @@ const transactions=body.transactions.map(item=>{
         const result=await response.json();
         textValue=String(result?.text||"").trim();
         detectedLanguage=result?.language||detectedLanguage;
-      } else if(groqKey && !(imageCount>0 && env.AI && typeof env.AI.run==="function")) {
+      } else if(groqKey) {
         const form=new FormData();
         form.append("model","whisper-large-v3-turbo");
         if(language) form.append("language",language);
@@ -1922,7 +1923,7 @@ const transactions=body.transactions.map(item=>{
         detectedLanguage=result?.language||detectedLanguage;
       }
       if(!textValue) return fail("گفتار قابل تشخیصی دریافت نشد.",422);
-      return json({text:textValue,language:detectedLanguage,provider:xaiKey?"xai":groqKey&&!(imageCount>0&&env.AI&&typeof env.AI.run==="function")?"groq":"workers-ai",usageCount:Number(usage.request_count||1)});
+      return json({text:textValue,language:detectedLanguage,provider:useXai?"xai":groqKey?"groq":"workers-ai",usageCount:Number(usage.request_count||1)});
     } catch(error) {
       console.error("novyra-groq-stt-failure",String(error?.message||error).slice(0,160));
       return fail("تبدیل گفتار به متن موقتاً ناموفق بود.",502);
