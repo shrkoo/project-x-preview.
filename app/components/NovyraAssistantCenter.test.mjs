@@ -43,6 +43,9 @@ test("sending uses real server-sent events and displays incoming chunks immediat
   assert.match(component, /setStreamingReply\(current => current \+ chunk\)/);
   assert.match(api, /text\/event-stream/);
   assert.match(api, /homa_metrics/);
+  assert.match(api, /x-homa-usage-count/);
+  assert.match(api, /x-homa-document-usage-count/);
+  assert.match(api, /x-homa-deep-usage-count/);
   assert.match(component, /ttftMs/);
   assert.match(component, /attachmentPreparationMs/);
   assert.match(component, /serverModelMs/);
