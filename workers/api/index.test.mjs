@@ -148,7 +148,7 @@ test("Groq is the only assistant provider and the Gemma fallback is absent", () 
 test("deep thinking uses Groq's higher-effort reasoning model", () => {
   assert.match(chat, /const deepThinking=body\?\.deepThinking===true/);
   assert.match(chat, /openai\/gpt-oss-120b/);
-  assert.match(chat, /reasoning_effort:"high"/);
+  assert.match(chat, /deepThinking\?"high":"medium"/);
   assert.match(chat, /model:imageCount>0\?"qwen\/qwen3\.8-27b":deepThinking\?"openai\/gpt-oss-120b":"openai\/gpt-oss-20b"/);
   assert.match(chat, /reasoningEffort:imageCount>0/);
 });
