@@ -126,6 +126,15 @@ test("document language detection handles Persian, Arabic, Kurdish, Turkish, Rus
   assert.equal(detect("बिल की कुल राशि"), "hi");
 });
 
+test("assistant response language is inferred from the latest user turn, not older mixed-language history", () => {
+  assert.match(chat, /if\(!responseLanguage&&latestUserText\.trim\(\)\)responseLanguage=detectAssistantDocumentLanguage\(latestUserText\)/);
+  assert.match(chat, /do not inherit the language from earlier conversation turns/);
+  const helper = worker.match(/function detectAssistantDocumentLanguage\(value\) \{[\s\S]*?\n\}/)?.[0];
+  const detect = runInNewContext(helper + "; detectAssistantDocumentLanguage");
+  assert.equal(detect("Answer in English in one complete sentence: what is 2 plus 2?"), "en");
+  assert.equal(detect("به فارسی و در یک جمله کامل پاسخ بده: دو به‌علاوه دو چند می‌شود؟"), "fa");
+});
+
 test("document-only messages detect document language and classify only financial document types", () => {
   assert.match(worker, /detectAssistantDocumentLanguage/);
   assert.match(worker, /classifyAssistantDocument/);
