@@ -2045,7 +2045,7 @@ body:has(.nv-finance.nv-assistant-active){
   position:relative!important;inset:auto!important;z-index:20!important;flex:0 0 auto!important;align-self:stretch!important;
   display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:flex-end!important;justify-content:flex-start!important;
   direction:rtl!important;gap:8px!important;width:auto!important;max-width:none!important;min-width:0!important;
-  min-height:52px!important;height:auto!important;max-height:none!important;margin:0 12px 8px!important;padding:8px!important;
+  min-height:48px!important;height:auto!important;max-height:none!important;margin:0 12px 8px!important;padding:4px 8px!important;
   box-sizing:border-box!important;border:0!important;border-radius:22px!important;background:#2f2f2f!important;color:#f2f2f7!important;
   box-shadow:none!important;overflow:visible!important;
 }
