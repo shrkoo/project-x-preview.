@@ -2238,6 +2238,8 @@ const transactions=body.transactions.map(item=>{
         if(!reply&&draftCall) reply=transactionDraft?"پیش‌نویس تراکنش آماده بررسی است. برای تکمیل و ثبت نهایی، آن را در فرم برنامه بازبینی کن.":"برای ساخت پیش‌نویس، نوع تراکنش، عنوان، مبلغ، تاریخ و دسته باید مشخص باشند. اطلاعات ناقص را بفرست.";
       } else if(groqKey && xaiFileInputs.length===0) {
         const groqModel=imageCount>0?"qwen/qwen3.8-27b":deepThinking?"openai/gpt-oss-120b":"openai/gpt-oss-20b";
+        const groqReasoningEffort=groqModel.startsWith("qwen/")?(deepThinking?"high":"none"):(deepThinking?"high":"medium");
+        const reasoningOutputOptions=groqModel.startsWith("openai/gpt-oss")?{include_reasoning:false}:{reasoning_format:"hidden"};
         const chatMessages=[{role:"system",content:systemPrompt},...messages];
         const shouldPrepareDraft=/(?:prepare|create|make|draft|record|save)\s+(?:an?\s+)?(?:expense|cost|income)|ثبت\s+(?:هزینه|درآمد)|پیش[‌ ]?نویس\s+(?:هزینه|درآمد)|آماده\s+ثبت/i.test(messages[lastUser].content);
         if(!shouldPrepareDraft) {
@@ -2245,7 +2247,7 @@ const transactions=body.transactions.map(item=>{
           const response=await fetch("https://api.groq.com/openai/v1/chat/completions",{
             method:"POST",
             headers:{Authorization:"Bearer "+groqKey,"Content-Type":"application/json"},
-            body:JSON.stringify({model:groqModel,reasoning_effort:deepThinking?"high":"medium",messages:chatMessages,max_completion_tokens:deepThinking?2600:1800,stream:true})
+            body:JSON.stringify({model:groqModel,reasoning_effort:groqReasoningEffort,...reasoningOutputOptions,messages:chatMessages,max_completion_tokens:deepThinking?2600:1800,stream:true})
           });
           if(!response.ok) {
             const detail=(await response.text()).slice(0,300);
@@ -2258,7 +2260,7 @@ const transactions=body.transactions.map(item=>{
             transform(chunk,controller){if(!firstChunkAt){firstChunkAt=performance.now();console.info("homa-ai-stream-ttft",{ms:Math.round(firstChunkAt-streamStartedAt),model:groqModel});}controller.enqueue(chunk);},
             flush(controller){const modelResponseMs=Math.max(0,Math.round(performance.now()-modelStartedAt));console.info("homa-ai-stream-complete",{durationMs:Math.round(performance.now()-streamStartedAt),modelResponseMs,model:groqModel});controller.enqueue(new TextEncoder().encode("data: "+JSON.stringify({homa_metrics:{modelResponseMs}})+"\n\n"));}
           }));
-          return new Response(timedBody,{status:200,headers:{...corsHeaders,"Content-Type":"text/event-stream; charset=utf-8","Cache-Control":"no-cache, no-transform","X-Accel-Buffering":"no","Access-Control-Expose-Headers":"X-Homa-Model, X-Homa-Reasoning-Effort, X-Homa-Attachment-Kind, X-Homa-Document-Language","X-Homa-Model":groqModel,"X-Homa-Reasoning-Effort":deepThinking?"high":"medium","X-Homa-Attachment-Ms":String(attachmentProcessingMs),"X-Homa-Attachment-Kind":attachmentKind,"X-Homa-Document-Language":documentLanguage}});
+          return new Response(timedBody,{status:200,headers:{...corsHeaders,"Content-Type":"text/event-stream; charset=utf-8","Cache-Control":"no-cache, no-transform","X-Accel-Buffering":"no","Access-Control-Expose-Headers":"X-Homa-Model, X-Homa-Reasoning-Effort, X-Homa-Attachment-Kind, X-Homa-Document-Language","X-Homa-Model":groqModel,"X-Homa-Reasoning-Effort":groqReasoningEffort,"X-Homa-Attachment-Ms":String(attachmentProcessingMs),"X-Homa-Attachment-Kind":attachmentKind,"X-Homa-Document-Language":documentLanguage}});
         }
         const draftTools=[{type:"function",function:{
           name:"prepare_transaction_draft",
@@ -2281,7 +2283,7 @@ const transactions=body.transactions.map(item=>{
         const response=await fetch("https://api.groq.com/openai/v1/chat/completions",{
           method:"POST",
           headers:{Authorization:"Bearer "+groqKey,"Content-Type":"application/json"},
-          body:JSON.stringify({model:groqModel,reasoning_effort:deepThinking?"high":"medium",messages:chatMessages,tools:draftTools,tool_choice:"auto",parallel_tool_calls:false,reasoning_format:"hidden",max_completion_tokens:deepThinking?2600:1800})
+          body:JSON.stringify({model:groqModel,reasoning_effort:groqReasoningEffort,...reasoningOutputOptions,messages:chatMessages,tools:draftTools,tool_choice:"auto",parallel_tool_calls:false,max_completion_tokens:deepThinking?2600:1800})
         });
         if(!response.ok) {
           const detail=(await response.text()).slice(0,300);
@@ -2310,7 +2312,7 @@ const transactions=body.transactions.map(item=>{
           const followup=await fetch("https://api.groq.com/openai/v1/chat/completions",{
             method:"POST",
             headers:{Authorization:"Bearer "+groqKey,"Content-Type":"application/json"},
-            body:JSON.stringify({model:groqModel,reasoning_effort:deepThinking?"high":"medium",messages:[...chatMessages,assistantMessage,{role:"tool",tool_call_id:draftCall.id,content:JSON.stringify(toolOutput)}],tools:draftTools,tool_choice:"none",reasoning_format:"hidden",max_completion_tokens:deepThinking?1800:1200})
+            body:JSON.stringify({model:groqModel,reasoning_effort:groqReasoningEffort,...reasoningOutputOptions,messages:[...chatMessages,assistantMessage,{role:"tool",tool_call_id:draftCall.id,content:JSON.stringify(toolOutput)}],tools:draftTools,tool_choice:"none",max_completion_tokens:deepThinking?1800:1200})
           });
           if(followup.ok) result=await followup.json();
           else {
@@ -2429,7 +2431,7 @@ const transactions=body.transactions.map(item=>{
         return fail("کلید xAI/Groq یا سرویس جایگزین هوش مصنوعی روی Worker تنظیم نشده است.",503);
       }
       if(!reply) throw new Error("empty_ai_response");
-      return json({reply,usageCount:Number(usage.request_count||1),provider:useXai?"xai":groqKey?"groq":"workers-ai",model:useXai?"grok-4.7":groqKey?(imageCount>0?"qwen/qwen3.8-27b":deepThinking?"openai/gpt-oss-120b":"openai/gpt-oss-20b"):(cloudflareModelUsed||"workers-ai"),reasoningEffort:deepThinking?(useXai?"xhigh":"high"):"medium",documentUsageCount,deepUsageCount,draft:transactionDraft,attachmentKind,documentLanguage,timings:{attachmentProcessingMs,modelResponseMs:Math.max(0,Math.round(performance.now()-modelStartedAt))}});
+      return json({reply,usageCount:Number(usage.request_count||1),provider:useXai?"xai":groqKey?"groq":"workers-ai",model:useXai?"grok-4.7":groqKey?(imageCount>0?"qwen/qwen3.8-27b":deepThinking?"openai/gpt-oss-120b":"openai/gpt-oss-20b"):(cloudflareModelUsed||"workers-ai"),reasoningEffort:useXai?(deepThinking?"xhigh":"medium"):groqKey? (imageCount>0?groqReasoningEffort:(deepThinking?"high":"medium")):"medium",documentUsageCount,deepUsageCount,draft:transactionDraft,attachmentKind,documentLanguage,timings:{attachmentProcessingMs,modelResponseMs:Math.max(0,Math.round(performance.now()-modelStartedAt))}});
     } catch(error) {
       console.error("novyra-ai-inference-error",String(error?.message||error).slice(0,160));
       return fail("پاسخ‌گویی هوش مصنوعی موقتاً ناموفق بود. دوباره تلاش کن.",502);
