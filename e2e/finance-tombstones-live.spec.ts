@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-test("LIVE Preview Worker/D1 tombstones survive cross-device sync for 61 seconds", async ({ browser }) => {
+test("LIVE Preview Worker/D1 tombstones survive cross-device sync for 61 seconds", async ({ browser }, testInfo) => {
   test.setTimeout(180_000);
   const apiBase = process.env.PREVIEW_API_URL;
   const token = process.env.LIVE_TEST_TOKEN;
@@ -9,10 +9,12 @@ test("LIVE Preview Worker/D1 tombstones survive cross-device sync for 61 seconds
   const runId = process.env.LIVE_TEST_RUN_ID;
   if (!apiBase || !token || !userId || !workspaceId || !runId) throw new Error("Live Preview test environment is incomplete.");
 
+  // A Playwright retry must use fresh records: D1 tombstones are intentionally permanent.
+  const attemptId = runId + "-attempt-" + testInfo.retry;
   const ids = {
-    transaction: "live-tx-" + runId,
-    category: "LiveCategory-" + runId,
-    account: "LiveCash-" + runId,
+    transaction: "live-tx-" + attemptId,
+    category: "LiveCategory-" + attemptId,
+    account: "LiveCash-" + attemptId,
   };
   const authHeaders = { Authorization: "Bearer " + token };
   const ledger = async () => {
@@ -126,6 +128,10 @@ test("LIVE Preview Worker/D1 tombstones survive cross-device sync for 61 seconds
   await txRow.getByRole("button", { name: /ویرایش تراکنش/ }).click();
   await first.locator(".nv-tx-delete").click();
   await first.locator(".nv-tx-confirm").getByRole("button", { name: /حذف/ }).click();
+  // Wait for the local ledger state to observe the transaction deletion before attempting
+  // to remove its now-empty account; otherwise the account UI correctly blocks deletion.
+  await expect(txRow).toHaveCount(0, { timeout: 15_000 });
+  await expect.poll(async () => (await api("/finance/transactions?workspaceId=" + encodeURIComponent(workspaceId) + "&includeDeleted=1")).items.find(x => x.id === ids.transaction)?.deletedAt, { timeout: 45_000 }).toBeTruthy();
 
   // Delete the migrated account through the real transaction sheet.
   await first.locator(".homai-bottom-nav button[aria-label='خانه']").click();
