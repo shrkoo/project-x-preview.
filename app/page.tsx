@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import NovyraSignupFlow from "./components/NovyraSignupFlow";
+import HomaSignupFlow from "./components/HomaSignupFlow";
 import Onboarding from "./components/Onboarding";
-import NovyraLuxuryApp from "./components/NovyraLuxuryApp";
+import HomaFinanceApp from "./components/HomaFinanceApp";
 import AppLockScreen from "./components/AppLockScreen";
 import { apiRequest, clearSession, ApiRequestError } from "./lib/api";
 import { languages, languageByCode } from "./data/languages";
@@ -208,9 +208,9 @@ export default function Home() {
 
   if (!account && googleOnboarding) return <Onboarding onComplete={completeOnboarding} initialNotice={notice} />;
 
-  if (!account) return <NovyraSignupFlow onComplete={completeOnboarding} initialNotice={notice} />;
+  if (!account) return <HomaSignupFlow onComplete={completeOnboarding} initialNotice={notice} />;
 
-  return <NovyraLuxuryApp
+  return <HomaFinanceApp
     account={account}
     language={language}
     notice={notice}

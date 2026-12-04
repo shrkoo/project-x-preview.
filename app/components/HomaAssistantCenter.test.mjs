@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { chromium } from "@playwright/test";
 
-const component = await readFile(new URL("./NovyraAssistantCenter.tsx", import.meta.url), "utf8");
+const component = await readFile(new URL("./HomaAssistantCenter.tsx", import.meta.url), "utf8");
 const styles = await readFile(new URL("../homai-responsive.css", import.meta.url), "utf8");
 
 test("assistant is Persian-only, RTL and uses the requested dark palette", () => {

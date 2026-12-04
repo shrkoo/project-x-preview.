@@ -8,7 +8,7 @@ import {ArrowDownLeft,ArrowUpRight,Download,FileText,Wallet} from "lucide-react"
 
 type Row={id?:string;kind?:"income"|"expense";amount?:number;date?:string;category?:string;title?:string;customer?:string;status?:string;paid?:number};
 type Props={workspaceId:string;currency:string;language:string;region:RegionalPreferences};
-export default function NovyraBusinessReports({workspaceId,currency,language,region}:Props){
+export default function HomaBusinessReports({workspaceId,currency,language,region}:Props){
  const fa=language==="fa";const [period,setPeriod]=useState("month");const [rows,setRows]=useState<Row[]>([]);const [invoices,setInvoices]=useState<Row[]>([]);const [loaded,setLoaded]=useState(false);
  useEffect(()=>{let active=true;(async()=>{try{const r=await apiRequest<any>("/business/records?workspaceId="+encodeURIComponent(workspaceId));if(active){setRows(Array.isArray(r.records?.transactions)?r.records.transactions:[]);setInvoices(Array.isArray(r.records?.invoices)?r.records.invoices:[])}}catch{if(active){setRows([]);setInvoices([])}}finally{if(active)setLoaded(true)}})();return()=>{active=false}},[workspaceId]);
  const todayKey=localDateKey(),currentMonth=monthRange(todayKey,region),previousMonth=monthRange(localDateOffset(-1,new Date(currentMonth.start+"T12:00:00")),region),currentYear=calendarYear(todayKey,region);

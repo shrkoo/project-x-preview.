@@ -10,14 +10,14 @@ import {saveDeviceLock} from "../lib/device-lock";
 import {countries} from "../data/countries";
 import {currencies} from "../data/currencies";
 import {currencyDisplayLabel} from "../lib/money";
-import {Button} from "./novyra/Button";
-import {Input} from "./novyra/Input";
-import {Card} from "./novyra/Card";
-import {StepProgress} from "./novyra/StepProgress";
-import {CountrySelect} from "./novyra/CountrySelect";
-import {PinPad} from "./novyra/PinPad";
-import {PatternLock} from "./novyra/PatternLock";
-import {detectLocale,localeMeta,translate,type Locale} from "./novyra/i18n";
+import {Button} from "./homa/Button";
+import {Input} from "./homa/Input";
+import {Card} from "./homa/Card";
+import {StepProgress} from "./homa/StepProgress";
+import {CountrySelect} from "./homa/CountrySelect";
+import {PinPad} from "./homa/PinPad";
+import {PatternLock} from "./homa/PatternLock";
+import {detectLocale,localeMeta,translate,type Locale} from "./homa/i18n";
 import {normalizeEmail,isValidEmail} from "../../workers/api/auth-email.mjs";
 import {authErrorKey} from "../lib/auth-errors";
 import {profilePreferences,saveRegionalPreferences} from "../lib/regional-preferences";
@@ -31,7 +31,7 @@ type Props={onComplete:(user:User|null,language:any)=>void;initialNotice?:string
 const schema=z.object({firstName:z.string().trim().min(1),lastName:z.string().trim().min(1),email:z.string().trim().refine(isValidEmail,{message:"emailInvalid"}),country:z.string().min(2),password:z.string().min(10),confirmPassword:z.string().min(1)}).refine(v=>!v.confirmPassword || !v.password || v.password===v.confirmPassword,{path:["confirmPassword"],message:"passwordMismatch"});
 const currenciesFallback=["USD","EUR","GBP","IRR","TRY","AED","SAR","CAD","AUD","CHF","JPY","CNY","NOK","SEK","DKK"];
 const localeForCountry=(language:string):Locale=>language==="fa"?"fa":language==="ar"?"ar":language==="tr"?"tr":language==="de"?"de":"en";
-export default function NovyraSignupFlow({onComplete,initialNotice=""}:Props){
+export default function HomaSignupFlow({onComplete,initialNotice=""}:Props){
  const [locale,setLocale]=useState<Locale>("en"),[step,setStep]=useState(0),[mode,setMode]=useState<Mode>("personal"),[lock,setLock]=useState<Lock>("none"),[pin,setPin]=useState(""),[pinConfirm,setPinConfirm]=useState(""),[pattern,setPattern]=useState(""),[patternConfirm,setPatternConfirm]=useState(""),[lockPhase,setLockPhase]=useState<"create"|"confirm">("create"),[lockNotice,setLockNotice]=useState(""),[currency,setCurrency]=useState(""),[company,setCompany]=useState(""),[busy,setBusy]=useState(false),[notice,setNotice]=useState(initialNotice),[noticeRequestId,setNoticeRequestId]=useState(""),[showPassword,setShowPassword]=useState(false),[showConfirm,setShowConfirm]=useState(false),[strength,setStrength]=useState(0),[complete,setComplete]=useState(false),[loginMode,setLoginMode]=useState(false),[forgotMode,setForgotMode]=useState(false),[forgotEmail,setForgotEmail]=useState(""),[forgotSuccess,setForgotSuccess]=useState(false),[forgotError,setForgotError]=useState(""),[forgotRequestId,setForgotRequestId]=useState(""),[verificationCode,setVerificationCode]=useState(""),[verificationPending,setVerificationPending]=useState(false),[resetToken,setResetToken]=useState(""),[resetPassword,setResetPassword]=useState(""),[resetConfirm,setResetConfirm]=useState(""),[captchaToken,setCaptchaToken]=useState(""),[captchaWidget,setCaptchaWidget]=useState<string|null>(null),[captchaReady,setCaptchaReady]=useState(false),[captchaLoadError,setCaptchaLoadError]=useState(false),[emailAccountType,setEmailAccountType]=useState<"password"|"google"|null>(null),[emailContinueChecked,setEmailContinueChecked]=useState(false),[resendSeconds,setResendSeconds]=useState(0),[loginErrorKind,setLoginErrorKind]=useState<"credentials"|"reset"|"unverified"|"rate"|"network"|"server"|null>(null),[loginRequestId,setLoginRequestId]=useState("");
  const t=(key:string)=>translate(locale,key),rtl=localeMeta[locale].dir==="rtl"; const NextIcon=rtl?ArrowLeft:ArrowRight;
  function persistRegionalSelection(){const base=profilePreferences(values.country||"US");saveRegionalPreferences({...base,country:values.country||base.country,language:locale,direction:localeMeta[locale].dir,currency:currency||country?.defaultCurrency||base.currency,calendar:country?.defaultCalendar||base.calendar,numberSystem:country?.defaultNumberSystem||base.numberSystem,digits:country?.defaultNumberSystem==="arabext"?"fa":country?.defaultNumberSystem==="arab"?"ar":"en",firstDay:(country?.weekStart||base.firstDay) as any,locale:`${country?.defaultLanguage||locale}-${values.country||"US"}`});}

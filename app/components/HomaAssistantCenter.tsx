@@ -180,7 +180,7 @@ function summarizeToday(items: AssistantTransaction[], accounts: AssistantAccoun
   return { hasData, insights: insights.slice(0, 3), income, expense, transactionCount: valid.length, balanceCount, month };
 }
 
-export default function NovyraAssistantCenter(props: Props) {
+export default function HomaAssistantCenter(props: Props) {
   const en = false;
   const actions = en ? enActions : faActions;
   const copy = en ? {

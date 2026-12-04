@@ -1,10 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import "./novyra-signup.css";
+import "./homa-signup.css";
 import "./auth-refresh.css";
-import "./novyra-luxury.css";
-import "./novyra-completion.css";
-import "./novyra-reference-final.css";
+import "./homa-finance.css";
+import "./homa-completion.css";
+import "./homa-glass.css";
 import "./transaction-sheet.css";
 import "./homai-responsive.css";
 
