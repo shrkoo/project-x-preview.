@@ -2090,7 +2090,7 @@ const transactions=body.transactions.map(item=>{
       const match=String(item?.dataUrl||"").match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
       if(!match||match[1]!==mime||match[2].length>14_000_000) return fail("فقط عکس JPEG، PNG و WebP پشتیبانی می‌شود.",415);
       imageAttachmentCount++;
-      if(imageAttachmentCount>5) return fail("حداکثر پنج تصویر در هر پیام پشتیبانی می‌شود.",413);
+      if(imageAttachmentCount>(useXai?5:3)) return fail(useXai?"حداکثر پنج تصویر در هر پیام پشتیبانی می‌شود.":"مدل بینایی Groq حداکثر سه تصویر را در هر درخواست می‌پذیرد.",413);
       let extractedImageText="";
       if(env.AI&&typeof env.AI.toMarkdown==="function") {
         try {
