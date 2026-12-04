@@ -69,6 +69,9 @@ test("assistant renders Markdown safely and keeps the brand footer outside copie
   assert.match(component, /function renderAssistantMarkdown/);
   assert.match(component, /nva-markdown-table-wrap/);
   assert.match(component, /documentLanguageLabel/);
+  assert.match(component, /detectAssistantTextLanguage\(text\)/);
+  assert.match(component, /assistantSpeechLocale\(speechLanguage\)/);
+  assert.match(component, /playServerSpeech\(text, messageId, speechLanguage\)/);
   assert.match(component, /<strong key=\{index\}>/);
   assert.match(component, /<em key=\{index\}>/);
   assert.match(component, /<ListTag key=/);
