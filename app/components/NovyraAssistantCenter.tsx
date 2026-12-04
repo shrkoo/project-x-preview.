@@ -694,8 +694,8 @@ export default function NovyraAssistantCenter(props: Props) {
     const extra = sendAttachments.map(item => item.text || "").filter(Boolean).join("\n");
     const previousUser = [...temporaryMessages].reverse().find(item => item.role === "user")?.content || "";
     const answerLanguage = content.length >= 4 ? detectAssistantLanguage(content, detectedLanguage) : previousUser ? detectAssistantLanguage(previousUser, detectedLanguage) : extra ? detectAssistantLanguage(extra, detectedLanguage) : detectedLanguage;
-    const documentLanguage = extra ? detectAssistantLanguage(extra, language) : answerLanguage;
-    const modelPrompt = deepThinking ? prompt + "\n\nتحلیل عمیق فعال است: یافته‌ها، علت‌ها، ریسک‌ها، مقایسه با دوره مشابه، فرض‌ها و ۲ تا ۳ اقدام اولویت‌دار را توضیح بده؛ زنجیره تفکر پنهان را افشا نکن." : prompt + "\n\nپاسخ را کوتاه و مستقیم بده.";
+    const documentLanguage = extra ? detectAssistantLanguage(extra, detectedLanguage) : answerLanguage;
+    const modelPrompt = prompt;
     const lastMessage = temporaryMessages[temporaryMessages.length - 1];
     const userMessage: ChatMessage = { id: makeId(), role: "user", content: prompt + (sendAttachments.length ? "\n\n" + sendAttachments.map(item => item.name).join("، ") : ""), createdAt: Date.now() };
     if (sendAttachments.length) setSentAttachmentPreviews(current => ({ ...current, [userMessage.id]: sendAttachments.map(item => ({ ...item })) }));
@@ -703,7 +703,7 @@ export default function NovyraAssistantCenter(props: Props) {
     const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: "", createdAt: Date.now(), answerLanguage, deep: deepThinking, finance: isFinanceAssistantReply(prompt, extra) };
     setTemporaryMessages([...next, assistantMessage].slice(-40));
     setDraft(""); setError(""); setRetryPrompt(prompt); setSending(true); setTypingVisible(true);
-    setDeepStage(deepThinking ? (answerLanguage === "en" ? "Deep analysis in progress · reviewing figures · comparing periods…" : answerLanguage === "ar" ? "جارٍ التحليل العميق · مراجعة الأرقام · مقارنة الفترات…" : "در حال تحلیل عمیق · در حال بررسی اعداد · در حال مقایسه درآمد و هزینه…") : "");
+    setDeepStage(deepThinking ? (answerLanguage === "en" ? "Deep analysis in progress · reviewing figures · comparing periods…" : answerLanguage === "ar" ? "جارٍ التحليل العميق · مراجعة الأرقام · مقارنة الفترات…" : answerLanguage === "tr" ? "Derin analiz sürüyor · veriler inceleniyor · dönemler karşılaştırılıyor…" : "در حال تحلیل عمیق · در حال بررسی اعداد · در حال مقایسه درآمد و هزینه…") : "");
     manualAbortRef.current = false;
     requestAbortRef.current?.abort();
     const requestController = new AbortController();
@@ -771,10 +771,10 @@ export default function NovyraAssistantCenter(props: Props) {
     const extra = sendAttachments.map(item => item.text || "").filter(Boolean).join("\n");
     const conversationMessages = baseOverride || messages;
     const previousUser = [...conversationMessages].reverse().find(item => item.role === "user")?.content || "";
-    const answerLanguage = content.length >= 4 ? detectAssistantLanguage(content, language) : previousUser ? detectAssistantLanguage(previousUser, language) : extra ? detectAssistantLanguage(extra, language) : language;
+    const answerLanguage = content.length >= 4 ? detectAssistantLanguage(content, detectedLanguage) : previousUser ? detectAssistantLanguage(previousUser, detectedLanguage) : extra ? detectAssistantLanguage(extra, language) : detectedLanguage;
     const documentLanguage = extra ? detectAssistantLanguage(extra, language) : answerLanguage;
     const prompt = userPrompt;
-    const modelPrompt = deepThinking ? prompt + "\n\nتحلیل عمیق فعال است: یافته‌ها، علت‌ها، ریسک‌ها، مقایسه با دوره مشابه، فرض‌ها و ۲ تا ۳ اقدام اولویت‌دار را توضیح بده؛ زنجیره تفکر پنهان را افشا نکن." : prompt + "\n\nپاسخ را کوتاه و مستقیم بده.";
+    const modelPrompt = prompt;
     const displayContent = userPrompt + (sendAttachments.length ? "\n\n" + sendAttachments.map(item => item.name).join("، ") : "");
     const now = Date.now();
     let conversationId = activeId;
@@ -1672,7 +1672,7 @@ export default function NovyraAssistantCenter(props: Props) {
                   <div className="nva-message-body">
                     {message.role === "assistant" ? (
                       <><span className="nva-message-mark" aria-hidden="true"><Sparkles size={16}/></span><div className="nva-answer-card">
-                        <b className="nva-answer-label">{copy.result}</b>{message.deep && <span className="nva-deep-result-badge">{message.answerLanguage === "en" ? "Deep analysis" : message.answerLanguage === "ar" ? "تحليل عميق" : "تحلیل عمیق"}</span>}
+                        <b className="nva-answer-label">{copy.result}</b>{message.deep && <span className="nva-deep-result-badge">{message.answerLanguage === "en" ? "Deep analysis" : message.answerLanguage === "ar" ? "تحليل عميق" : message.answerLanguage === "tr" ? "Derin analiz" : "تحلیل عمیق"}</span>}
                         <div className="nva-message-content" dir={assistantTextDirection(message.content, language)}>{message.content}</div>{isFinanceAssistantReply(visibleMessages.slice(0, messageIndex).reverse().find(item => item.role === "user")?.content || "", message.content) && <small className="nva-brand-footer">{assistantBrandFooter(language)}</small>}<small className="nva-source-basis">{temporaryMode ? (temporaryPersonalized ? (financeSummary.transactionCount ? (en ? `Based on ${financeSummary.transactionCount} transactions` : `بر اساس ${financeSummary.transactionCount} تراکنش`) : (en ? "Not enough data" : "داده‌ی کافی ندارم")) : (en ? "General answer · no account data used" : "پاسخ عمومی؛ بدون استفاده از اطلاعات حساب")) : (financeSummary.transactionCount ? (en ? `Based on ${financeSummary.transactionCount} transactions` : `بر اساس ${financeSummary.transactionCount} تراکنش`) : (en ? "Not enough data" : "داده‌ی کافی ندارم"))}</small>
                         {message.deep && <div className="nva-deep-followups" role="group" aria-label={message.answerLanguage === "en" ? "Suggested follow-ups" : "پیشنهادهای ادامه تحلیل"}>{deepFollowupPrompts(message.answerLanguage || detectedLanguage).map((prompt, index) => <button type="button" key={index} onClick={() => { setDraft(prompt); textareaRef.current?.focus(); }}>{prompt}</button>)}</div>}
                         {message.draft && <div className="nva-expense-draft"><div><b>{en ? "Expense draft" : "پیش‌نویس هزینه"}</b><strong>{message.draft.amount.toLocaleString("en-US")} {props.currency}</strong></div><p>{message.draft.title} · {message.draft.category} · {message.draft.date}</p>{message.draft.account && <small>{en ? "Account: " : "حساب: "}{message.draft.account}</small>}<div className="nva-expense-draft-actions"><button type="button" onClick={() => props.onAddTransaction(message.draft)}>{en ? "Edit" : "ویرایش"}</button><button type="button" onClick={() => props.onAddTransaction(message.draft)}>{en ? "Confirm in entry form" : "تأیید در فرم ثبت"}</button><button type="button" onClick={() => { if (temporaryMode) setTemporaryMessages(current => current.map(item => item.id === message.id ? { ...item, draft: undefined } : item)); else setConversations(current => current.map(item => ({ ...item, messages: item.messages.map(entry => entry.id === message.id ? { ...entry, draft: undefined } : entry) }))); }}>{en ? "Cancel" : "لغو"}</button></div><small>{en ? "Nothing has been saved yet. Confirm in the transaction form to save." : "هنوز هیچ چیزی ثبت نشده است؛ برای ثبت نهایی در فرم تراکنش تأیید کن."}</small></div>}
