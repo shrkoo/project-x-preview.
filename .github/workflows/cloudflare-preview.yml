@@ -274,7 +274,7 @@ jobs:
           token_b="$(node -e 'process.stdout.write(require("/tmp/login-response-b.json").token)')"
           PREVIEW_API_TOKEN="$token" PREVIEW_API_TOKEN_B="$token_b" node tests/finance-transfer-smoke.mjs
 
-      - name: Build static frontend for preview API
+      - name: Build static frontend for the isolated preview API
         run: npm run build
         env:
           DEPLOY_TARGET: cloudflare-pages
