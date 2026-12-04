@@ -118,7 +118,7 @@ function raceWithFastFallback<T>(promise: Promise<T>, delayMs = 650): Promise<T 
   });
 }
 
-type TesseractApi = { recognize: (image: File | HTMLCanvasElement, languages: string, options?: { logger?: (message: { status?: string; progress?: number }) => void }) => Promise<{ data?: { text?: string; confidence?: number } }> };
+type TesseractApi = { recognize: (image: File | HTMLCanvasElement, languages: string, options?: { logger?: (message: { status?: string; progress?: number }) => void }) => Promise<{ data?: { text?: string; confidence?: number; script?: string } }> };
 type PdfJsApi = { GlobalWorkerOptions: { workerSrc: string }; getDocument: (options: any) => { promise: Promise<any> } };
 
 async function loadScriptOnce(src: string, marker: string): Promise<void> {
@@ -141,7 +141,43 @@ async function loadScriptOnce(src: string, marker: string): Promise<void> {
 
 type AttachmentProgress = (progress: number | null, label: string) => void;
 
-async function extractReceiptText(file: File, mime: string, onProgress?: AttachmentProgress): Promise<{ text: string; confidence: number | null }> {
+function ocrLanguageForScript(script: string, fallback: string): string {
+  const language = detectAssistantLanguage("", fallback);
+  if (/arabic/i.test(script)) {
+    if (language === "fa") return "fas+eng";
+    if (language === "ur") return "urd+eng";
+    if (language === "ckb" || language === "ku") return "kur+ara+eng";
+    return "ara+eng";
+  }
+  if (/cyrillic/i.test(script)) return "rus+eng";
+  if (/han|chinese/i.test(script)) return "chi_sim+eng";
+  if (/devanagari/i.test(script)) return "hin+eng";
+  if (/hangul|korean/i.test(script)) return "kor+eng";
+  if (/japanese/i.test(script)) return "jpn+eng";
+  if (language === "tr") return "tur+eng";
+  if (language === "es") return "spa+eng";
+  if (language === "fr") return "fra+eng";
+  if (language === "de") return "deu+eng";
+  if (language === "hi") return "hin+eng";
+  if (language === "ur") return "urd+eng";
+  if (language === "ru") return "rus+eng";
+  if (language === "zh") return "chi_sim+eng";
+  if (language === "fa") return "fas+eng";
+  if (language === "ar") return "ara+eng";
+  if (language === "ckb" || language === "ku") return "kur+ara+eng";
+  return "eng";
+}
+
+async function detectOcrLanguages(tesseract: TesseractApi, image: File | HTMLCanvasElement, fallback: string): Promise<string> {
+  try {
+    const orientation = await tesseract.recognize(image, "osd");
+    const script = String(orientation.data?.script || "");
+    if (script) return ocrLanguageForScript(script, fallback);
+  } catch { /* OSD data is optional; app language is the fallback. */ }
+  return ocrLanguageForScript("", fallback);
+}
+
+async function extractReceiptText(file: File, mime: string, onProgress?: AttachmentProgress, fallbackLanguage = "fa"): Promise<{ text: string; confidence: number | null }> {
   const w = window as Window & { Tesseract?: TesseractApi; pdfjsLib?: PdfJsApi };
   if (!w.Tesseract) await loadScriptOnce("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js", "Tesseract");
   const tesseract = w.Tesseract || (window as any).Tesseract as TesseractApi | undefined;
@@ -152,7 +188,8 @@ async function extractReceiptText(file: File, mime: string, onProgress?: Attachm
     onProgress?.(Number.isFinite(value) ? Math.max(0, Math.min(100, Math.round(value * 100))) : null, activePdfPageLabel || String(message.status || "recognizing"));
   };
   if (mime !== "application/pdf") {
-    const result = onProgress ? await tesseract.recognize(file, "fas+eng", { logger }) : await tesseract.recognize(file, "fas+eng");
+    const languages = await detectOcrLanguages(tesseract, file, fallbackLanguage);
+    const result = await tesseract.recognize(file, languages, { logger });
     const confidence = Number(result.data?.confidence);
     return { text: toLatinDigits(stripAssistantEmoji(String(result.data?.text || "").trim())).slice(0, 14000), confidence: Number.isFinite(confidence) ? Math.max(0, Math.min(100, confidence)) : null };
   }
@@ -168,13 +205,21 @@ async function extractReceiptText(file: File, mime: string, onProgress?: Attachm
     activePdfPageLabel = "صفحه " + pageNumber + " از " + totalPages;
     onProgress?.(Math.round(((pageNumber - 1) / totalPages) * 100), activePdfPageLabel);
     const page = await pdf.getPage(pageNumber);
+    const textContent = await page.getTextContent?.();
+    const embeddedText = Array.isArray(textContent?.items) ? textContent.items.map((item: any) => String(item?.str || "")).join(" ").trim() : "";
+    if (embeddedText.length > 80) {
+      pages.push(embeddedText);
+      onProgress?.(Math.round((pageNumber / totalPages) * 100), "PDF text");
+      continue;
+    }
     const viewport = page.getViewport({ scale: 1.6 });
     const canvas = document.createElement("canvas");
     canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height);
     const context = canvas.getContext("2d");
     if (!context) continue;
     await page.render({ canvasContext: context, viewport }).promise;
-    const result = onProgress ? await tesseract.recognize(canvas, "fas+eng", { logger }) : await tesseract.recognize(canvas, "fas+eng");
+    const languages = await detectOcrLanguages(tesseract, canvas, embeddedText ? detectAssistantLanguage(embeddedText, fallbackLanguage) : fallbackLanguage);
+    const result = await tesseract.recognize(canvas, languages, { logger });
     const pageText = String(result.data?.text || "").trim();
     if (pageText) pages.push(pageText);
     const confidence = Number(result.data?.confidence);
@@ -183,7 +228,6 @@ async function extractReceiptText(file: File, mime: string, onProgress?: Attachm
   }
   return { text: toLatinDigits(stripAssistantEmoji(pages.join("\n"))).slice(0, 14000), confidence: confidences.length ? confidences.reduce((sum, value) => sum + value, 0) / confidences.length : null };
 }
-
 
 
 function normalizeExpenseDraft(value: any): ExpenseDraft | undefined {
@@ -972,7 +1016,7 @@ export default function NovyraAssistantCenter(props: Props) {
           const progressCallback: AttachmentProgress = (progress, label) => {
             updateAttachment(item.id, { progress, progressLabel: label.startsWith("صفحه ") ? label : getAssistantUiText(language, "reading"), status: "reading" });
           };
-          const extraction = await (progressCallback ? extractReceiptText(file, mime, progressCallback) : extractReceiptText(file, mime));
+          const extraction = await (progressCallback ? extractReceiptText(file, mime, progressCallback, language) : extractReceiptText(file, mime));
           extractedText = extraction.text;
           ocrConfidence = extraction.confidence;
           if (extractedText.trim()) receipt = parseReceiptText(extractedText);
