@@ -988,7 +988,7 @@ export default function NovyraAssistantCenter(props: Props) {
       const result = await financeStreamRequest<{ reply?: string; usageCount?: number; attachmentKind?: string; documentLanguage?: string; model?: string; reasoningEffort?: string }>("/ai/chat", {
         method: "POST",
         body: JSON.stringify({
-          messages: next.slice(-12).map(message => ({ role: message.role, content: message.content })),
+          messages: next.slice(-12).map(message => ({ role: message.role, content: message.content || (message.role === "user" && sendAttachments.length ? "\u200b" : "") })),
           ...(temporaryPersonalized ? { financialContext: getFinancialContext(), assistantStyle } : {}),
           ...(sendAttachments.length ? { attachments: sendAttachments.map(({ name, mime, dataUrl, text }) => ({ name, mime, dataUrl, text })) } : {}),
           temporary: true,
@@ -1067,7 +1067,7 @@ export default function NovyraAssistantCenter(props: Props) {
       {
         const safeMessages = !financialDataConsent
           ? [{ role: "user", content: userPrompt }]
-          : next.slice(-12).map(message => ({ role: message.role, content: message.content }));
+          : next.slice(-12).map(message => ({ role: message.role, content: message.content || (message.role === "user" && sendAttachments.length ? "\u200b" : "") }));
         const result = await financeStreamRequest<{ reply?: string; usageCount?: number; draft?: ExpenseDraft | null; model?: string; reasoningEffort?: string; documentUsageCount?: number; deepUsageCount?: number; attachmentKind?: string; documentLanguage?: string; timings?: { attachmentProcessingMs?: number; modelResponseMs?: number } }>("/ai/chat", {
           method: "POST",
           body: JSON.stringify({
