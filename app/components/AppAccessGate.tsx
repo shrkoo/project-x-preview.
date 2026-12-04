@@ -66,7 +66,7 @@ export default function AppAccessGate({ children }: { children: ReactNode }) {
     <main className="px-onboarding" dir="rtl" lang="fa">
       <section className="px-onboarding-stage">
         <div className="px-glass-panel px-auth-panel">
-          <div className="px-auth-emblem">N</div>
+          <div className="px-auth-emblem">H</div>
           <h1>برنامه قفل است</h1>
           <p className="px-stage-subtitle">برای ادامه، {config.type === "pin" ? "PIN" : "الگوی"} خود را وارد کن.</p>
           {config.type === "pin" ? <label className="px-field"><span>PIN</span>
