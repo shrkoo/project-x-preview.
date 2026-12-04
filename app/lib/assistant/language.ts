@@ -37,7 +37,6 @@ export function detectAssistantLanguage(value: string, fallback = "en"): Assista
   if (/[Ⴀ-ჿ]/u.test(text)) return describe("ka");
   if (/[ሀ-፿]/u.test(text)) return describe("am");
   const lower = text.toLocaleLowerCase();
-  if (/[îû]/iu.test(text) || /\b(silav|spas|başî|çawa|rojbaş|kurdî|ez|tu)\b/iu.test(lower)) return describe("ku");
   if (/[ıİğüşöç]/u.test(text) || /\b(merhaba|fatura|gider|gelir|nasıl|lütfen|toplam|tarih|vergi|kdv|satıcı|alıcı|ödeme|tutar|miktar|birim)\b/u.test(lower)) return describe("tr");
   if (/[ăđơư]/iu.test(text) || /(xin chào|cảm ơn|không|được)/u.test(lower)) return describe("vi");
   if (/\b(hola|gastos|ingresos|factura|gracias|por favor|fecha|total|impuestos|subtotal)\b/u.test(lower)) return describe("es");
