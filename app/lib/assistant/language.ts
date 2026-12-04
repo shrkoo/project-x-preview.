@@ -9,7 +9,7 @@ export function detectAssistantLanguage(value: string, fallback = "en"): Assista
   const text = String(value || "").trim();
   if (!text) return describe(fallback);
   if (/[ڕڵۆێە]/u.test(text)) return describe("ckb");
-  if (/[îû]/iu.test(text) || /\b(silav|spas|başî|çawa|rojbaş|kurdî|ez|tu)\b/iu.test(text)) return describe("ku");
+  if (/[îû]/iu.test(text) || /\b(silav|spas|başî|çawa|rojbaş|kurdî|ez|tu)\b/iu.test(text)) return describe("kmr");
   if (/[؀-ۿ]/u.test(text)) {
     if (/(میں|ہے|ہیں|اردو|آپ|کیا)/u.test(text)) return describe("ur");
     if (/[پچژگکی]/u.test(text)) return describe("fa");
@@ -51,7 +51,7 @@ export function detectAssistantLanguage(value: string, fallback = "en"): Assista
 export function describe(code: string): AssistantLanguage {
   const normalized = String(code || "en").toLowerCase().split(/[-_]/u)[0];
   const known: Record<string, [string,"rtl"|"ltr",string]> = {
-    fa:["Persian","rtl","Arabic"], ckb:["Kurdish Sorani","rtl","Arabic"], ku:["Kurdish Kurmanji","ltr","Latin"],
+    fa:["Persian","rtl","Arabic"], ckb:["Kurdish Sorani","rtl","Arabic"], ku:["Kurdish Sorani","rtl","Arabic"], kmr:["Kurdish Kurmanji","ltr","Latin"],
     ar:["Arabic","rtl","Arabic"], ur:["Urdu","rtl","Arabic"], he:["Hebrew","rtl","Hebrew"], en:["English","ltr","Latin"],
     tr:["Turkish","ltr","Latin"], ru:["Russian","ltr","Cyrillic"], zh:["Chinese","ltr","Han"],
     ja:["Japanese","ltr","Japanese"], ko:["Korean","ltr","Hangul"], es:["Spanish","ltr","Latin"],
