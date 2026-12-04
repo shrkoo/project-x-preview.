@@ -162,6 +162,31 @@ function renderAssistantMarkdown(value: string) {
   return <div className="nva-markdown">{blocks}</div>;
 }
 
+
+function detectAssistantTextLanguage(value: string) {
+  const text=String(value||"").slice(0,4000);
+  if(/[ڕڵێۆە]/u.test(text)) return "ckb";
+  if(/[\u3040-\u30ff]/u.test(text)) return "ja";
+  if(/[\u4e00-\u9fff]/u.test(text)) return "zh";
+  if(/[\uac00-\ud7af]/u.test(text)) return "ko";
+  if(/[\u0900-\u097f]/u.test(text)) return "hi";
+  const arabic=(text.match(/[\u0600-\u06FF]/g)||[]).length;
+  const latin=(text.match(/[A-Za-z]/g)||[]).length;
+  if(arabic>latin) return /[پچژگکی]/u.test(text)?"fa":"ar";
+  if(/[ğüşöçıİĞÜŞÖÇ]/u.test(text)) return "tr";
+  if(/[А-Яа-яЁё]/u.test(text)) return "ru";
+  if(/[äöüß]/iu.test(text)) return "de";
+  if(/[ñ¿¡]/iu.test(text)) return "es";
+  if(/[àâçéèêëîïôûùüÿœ]/iu.test(text)) return "fr";
+  if(/[ãõ]/iu.test(text)) return "pt";
+  if(/[àèìíòù]/iu.test(text)) return "it";
+  return latin?"en":"";
+}
+function assistantSpeechLocale(code: string) {
+  const locales: Record<string,string> = {fa:"fa-IR",en:"en-US",ar:"ar-SA",ckb:"ckb-IQ",tr:"tr-TR",ru:"ru-RU",de:"de-DE",fr:"fr-FR",es:"es-ES",pt:"pt-PT",it:"it-IT",zh:"zh-CN",ja:"ja-JP",ko:"ko-KR",hi:"hi-IN"};
+  return locales[code] || code || "fa-IR";
+}
+
 function documentLanguageLabel(code: string, en: boolean) {
   const labels: Record<string, [string, string]> = {
     fa: ["فارسی", "Persian"], en: ["انگلیسی", "English"], ar: ["عربی", "Arabic"], ckb: ["کردی سورانی", "Sorani Kurdish"],
@@ -1488,13 +1513,13 @@ export default function NovyraAssistantCenter(props: Props) {
     return chunks.filter(Boolean);
   }
 
-  async function playServerSpeech(text: string, messageId: string) {
+  async function playServerSpeech(text: string, messageId: string, language = props.language) {
     const session = speechSessionRef.current + 1;
     speechSessionRef.current = session;
     try {
       const result = await financeRequest<{ audio?: string; contentType?: string }>("/ai/tts", {
         method: "POST",
-        body: JSON.stringify({ text, language: props.language })
+        body: JSON.stringify({ text, language })
       });
       if (speechSessionRef.current !== session) return;
       if (!result.audio) throw new Error("speech_audio_missing");
@@ -1528,7 +1553,7 @@ export default function NovyraAssistantCenter(props: Props) {
         speechSessionRef.current = fallbackSession;
         speech.cancel();
         const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = speechLocale;
+        utterance.lang = speechLocaleForReply;
         utterance.rate = 1;
         utterance.pitch = 1;
         setSpeakingMessageId(messageId);
@@ -1553,11 +1578,13 @@ export default function NovyraAssistantCenter(props: Props) {
   function speakText(value: string, messageId = "voice-turn") {
     const text = stripAssistantEmoji(toLatinDigits(value.trim())).slice(0, 12000);
     if (!text) return;
+    const speechLanguage = detectAssistantTextLanguage(text) || props.language || "fa";
+    const speechLocaleForReply = assistantSpeechLocale(speechLanguage);
     if (speakingMessageId === messageId) { stopSpeaking(); return; }
     stopSpeaking();
     const speech = typeof window !== "undefined" && "speechSynthesis" in window ? window.speechSynthesis : null;
     if (!speech || typeof SpeechSynthesisUtterance === "undefined") {
-      void playServerSpeech(text, messageId);
+      void playServerSpeech(text, messageId, speechLanguage);
       return;
     }
     const session = speechSessionRef.current + 1;
@@ -1574,11 +1601,10 @@ export default function NovyraAssistantCenter(props: Props) {
     void (async () => {
       const voices = await loadSpeechVoices(speech);
       if (speechSessionRef.current !== session) return;
-      const languageBase = speechLocale.toLowerCase().split("-")[0];
-      const voice = voices.find(item => item.lang?.toLowerCase() === speechLocale.toLowerCase())
-        || voices.find(item => item.lang?.toLowerCase().split("-")[0] === languageBase)
-        || voices.find(item => item.default)
-        || voices[0];
+      const languageBase = speechLocaleForReply.toLowerCase().split("-")[0];
+      const voice = voices.find(item => item.lang?.toLowerCase() === speechLocaleForReply.toLowerCase())
+        || voices.find(item => item.lang?.toLowerCase().split("-")[0] === languageBase);
+      if (!voice) { setSpeakingMessageId(null); void playServerSpeech(text, messageId, speechLanguage); return; }
       const chunks = splitSpeechText(text);
       if (!chunks.length) { setSpeakingMessageId(null); return; }
 
@@ -1609,7 +1635,7 @@ export default function NovyraAssistantCenter(props: Props) {
           speechSessionRef.current += 1;
           speech.cancel();
           setSpeakingMessageId(null);
-          void playServerSpeech(text, messageId);
+          void playServerSpeech(text, messageId, speechLanguage);
         };
         speech.speak(utterance);
       };
