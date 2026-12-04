@@ -183,6 +183,15 @@ async function detectOcrLanguages(tesseract: TesseractApi, image: File | HTMLCan
   return ocrLanguageForScript("", fallback);
 }
 
+async function recognizeWithOcrFallback(tesseract: TesseractApi, image: File | HTMLCanvasElement, languages: string, logger: (message: { status?: string; progress?: number }) => void) {
+  try { return await tesseract.recognize(image, languages, { logger }); }
+  catch {
+    const fallback = languages.includes("kmr") ? "tur+eng" : languages.includes("kur") ? "ara+fas+eng" : "eng";
+    if (fallback === languages) throw new Error("ocr_language_pack_unavailable");
+    return tesseract.recognize(image, fallback, { logger });
+  }
+}
+
 async function extractReceiptText(file: File, mime: string, onProgress?: AttachmentProgress, fallbackLanguage = "fa"): Promise<{ text: string; confidence: number | null }> {
   const w = window as Window & { Tesseract?: TesseractApi; pdfjsLib?: PdfJsApi };
   if (!w.Tesseract) await loadScriptOnce("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js", "Tesseract");
