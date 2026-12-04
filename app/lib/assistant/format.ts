@@ -7,6 +7,8 @@ export function cleanAssistantText(value: string): string {
     .replace(/^\s{0,3}#{1,6}\s*/gmu, "")
     .replace(/^\s*[-+]\s+/gmu, "• ")
     .replace(/^\s*\d+[.)]\s+/gmu, match => match.trim() + " ")
+    .replace(/^\s*>\s?/gmu, "")
+    .replace(/\s*\|\s*/gu, " · ")
     .replace(markdownNoise, "")
     .replace(/\n{3,}/gu, "\n\n")
     .trim();
