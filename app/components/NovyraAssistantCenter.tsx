@@ -369,7 +369,7 @@ export default function NovyraAssistantCenter(props: Props) {
 
   useEffect(() => {
     const entryKey = props.accountId + ":" + props.accountType + ":" + props.language;
-    if (!props.accountId || suggestionRotationRef.current === entryKey) return;
+    if (!props.accountId || (props.accountType === "personal" && financialConsentLoadedAccountId !== props.accountId) || suggestionRotationRef.current === entryKey) return;
     suggestionRotationRef.current = entryKey;
     let previous: string[] = [];
     try {
@@ -379,7 +379,7 @@ export default function NovyraAssistantCenter(props: Props) {
     const selected = selectAssistantSuggestions(actions, previous, preferredSuggestionIds);
     setVisibleSuggestions(selected);
     try { localStorage.setItem(suggestionStorageKey, JSON.stringify(selected.map(item => item.id))); } catch {}
-  }, [props.accountId, props.accountType, props.language, suggestionStorageKey, actions, preferredSuggestionIds]);
+  }, [props.accountId, props.accountType, props.language, suggestionStorageKey, actions, preferredSuggestionIds, financialConsentLoadedAccountId]);
 
   const activeConversation = conversations.find(item => item.id === activeId) || null;
   const messages = activeConversation?.messages || [];
