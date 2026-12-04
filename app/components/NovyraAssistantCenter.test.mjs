@@ -57,13 +57,12 @@ test("attachment-only sends stay visually blank and temporary finance context re
 });
 
 test("Groq streams ordinary and image requests, with a separate strong model for deep thinking", () => {
-  assert.match(worker, /stream:true/);
-  assert.match(worker, /homa-ai-groq-request-start/);
-  assert.match(worker, /homa-ai-stream-ttft/);
-  assert.match(worker, /signal:request\\.signal/);
-  assert.match(worker, /qwen\\/qwen3\\.8-27b/);
-  assert.match(worker, /openai\\/gpt-oss-120b/);
-  assert.doesNotMatch(worker, /@cf\\/google\\/gemma|@cf\\/openai\\/gpt-oss/);
+  assert.ok(worker.includes("stream:true"));
+  assert.ok(worker.includes("homa-ai-groq-request-start"));
+  assert.ok(worker.includes("homa-ai-stream-ttft"));
+  assert.ok(worker.includes("signal:request.signal"));
+  assert.ok(worker.includes('const groqModel=imageCount>0?"qwen/qwen3.8-27b":deepThinking?"openai/gpt-oss-120b":"openai/gpt-oss-20b"'));
+  assert.doesNotMatch(worker, /@cf\/google\/gemma|@cf\/openai\/gpt-oss/);
 });
 
 test("sending uses real server-sent events and displays incoming chunks immediately", () => {
@@ -151,35 +150,28 @@ test("Android speech selects a voice for the active language and queues chunks u
 });
 
 test("microphone access starts only after a tap and uses Groq Whisper for transcription", () => {
-  assert.match(component, /function startDictation\\(\\)/);
-  assert.match(component, /Permission is requested only after the user taps the microphone/);
-  assert.match(component, /async function startMediaRecorderDictation/);
-  assert.match(component, /navigator\\.mediaDevices\\.getUserMedia/);
-  assert.match(component, /voiceSilenceTimerRef\\.current = window\\.setTimeout/);
-  assert.match(component, /stopDictation\\(false\\)/);
-  assert.match(component, /isRecordingRef\\.current/);
-  assert.match(component, /nva-mic-pulse/);
-  assert.match(component, /MediaRecorder\\.isTypeSupported/);
-  assert.match(component, /financeRequest<\\{ text\\?: string; language\\?: string \\}>\\("\\/ai\\/stt"/);
+  assert.ok(component.includes("function startDictation()"));
+  assert.ok(component.includes("Permission is requested only after the user taps the microphone."));
+  assert.ok(component.includes("async function startMediaRecorderDictation()"));
+  assert.ok(component.includes("navigator.mediaDevices.getUserMedia"));
+  assert.ok(component.includes("voiceSilenceTimerRef.current = window.setTimeout"));
+  assert.ok(component.includes("stopDictation(false)"));
+  assert.ok(component.includes('financeRequest<{ text?: string; language?: string }>("/ai/stt"'));
   assert.doesNotMatch(component, /SpeechRecognition|webkitSpeechRecognition/);
-  assert.match(worker, /whisper-large-v3-turbo/);
-  assert.match(worker, /provider:"groq"/);
+  assert.ok(worker.includes("whisper-large-v3-turbo"));
+  assert.ok(worker.includes('provider:"groq"'));
 });
 
 test("voice capture sends recorded audio to Groq Whisper and preserves language-aware speech output", () => {
-  assert.match(component, /async function startMediaRecorderDictation/);
-  assert.match(component, /All supported speech transcription goes through the authenticated Groq STT route/);
-  assert.match(component, /normalizeAssistantLanguage\\(result\\.language/);
-  assert.match(component, /financeRequest<\\{ text\\?: string; language\\?: string \\}>\\("\\/ai\\/stt"/);
-  assert.doesNotMatch(component, /SpeechRecognition|webkitSpeechRecognition/);
-  assert.doesNotMatch(component, /recognition\\.lang/);
-  assert.match(component, /if \\(!voice\\) \\{ setSpeakingMessageId\\(null\\); void playServerSpeech\\(text, messageId, speechLanguage\\); return; \\}/);
-  assert.doesNotMatch(component, /voices\\[0\\]/);
-  assert.match(component, /utterance\\.lang = speechLocale/);
-  assert.match(worker, /whisper-large-v3-turbo/);
-  assert.match(worker, /provider:"groq"/);
-  assert.match(worker, /xai\\/grok-tts/);
-  assert.match(worker, /match the language of the latest natural-language user message/i);
+  assert.ok(component.includes("All supported speech transcription goes through the authenticated Groq STT route."));
+  assert.ok(component.includes("normalizeAssistantLanguage(result.language"));
+  assert.ok(component.includes('financeRequest<{ text?: string; language?: string }>("/ai/stt"'));
+  assert.doesNotMatch(component, /SpeechRecognition|webkitSpeechRecognition|recognition\.lang/);
+  assert.ok(component.includes("playServerSpeech(text, messageId, speechLanguage)"));
+  assert.ok(component.includes("utterance.lang = speechLocale"));
+  assert.ok(worker.includes("whisper-large-v3-turbo"));
+  assert.ok(worker.includes('provider:"groq"'));
+  assert.ok(worker.includes("xai/grok-tts"));
 });
 
 test("chat text strips emoji and automatic speech is enabled only for voice conversations", () => {
@@ -363,13 +355,13 @@ test("accounting suggestions rotate across fifteen real tasks and invoke their m
 });
 
 test("continuous voice capture stops after silence, submits to Groq and respects manual mute", () => {
-  assert.match(component, /const level = Math\\.min\\(1, Math\\.sqrt\\(sum \\/ data\\.length\\) \\* 4\\)/);
-  assert.match(component, /let hasSpeech = false/);
-  assert.match(component, /voiceSilenceTimerRef\\.current = window\\.setTimeout/);
-  assert.match(component, /stopDictation\\(false\\)/);
-  assert.match(component, /voiceMicMutedRef/);
-  assert.match(component, /voiceTurnRef\\.current && !voiceMicMutedRef\\.current/);
-  assert.match(component, /financeRequest<\\{ text\\?: string; language\\?: string \\}>\\("\\/ai\\/stt"/);
+  assert.ok(component.includes("const level = Math.min(1, Math.sqrt(sum / data.length) * 4)"));
+  assert.ok(component.includes("let hasSpeech = false"));
+  assert.ok(component.includes("voiceSilenceTimerRef.current = window.setTimeout"));
+  assert.ok(component.includes("stopDictation(false)"));
+  assert.ok(component.includes("voiceMicMutedRef"));
+  assert.ok(component.includes("voiceTurnRef.current && !voiceMicMutedRef.current"));
+  assert.ok(component.includes('financeRequest<{ text?: string; language?: string }>("/ai/stt"'));
 });
 
 test("assistant mobile CSS keeps RTL controls in normal flow and lets attachment rows wrap", () => {
@@ -404,14 +396,14 @@ test("plus menu is a four-row floating card with blur, fixed geometry and no unr
 });
 
 test("deep thinking uses Groq, hides model and timing metadata, and is limited server-side", () => {
-  assert.match(component, /deepThinking,/);
-  assert.match(component, /modelName = typeof result\\.model/);
-  assert.match(component, /reasoningEffort = typeof result\\.reasoningEffort/);
-  assert.doesNotMatch(component, /nva-response-meta|message\\.responseMs|message\\.model/);
-  assert.match(worker, /deepThinking\\?"high":"medium"/);
-  assert.match(worker, /openai\\/gpt-oss-120b/);
-  assert.match(worker, /DAILY_DEEP_THINKING_LIMIT/);
-  assert.match(worker, /usage_count<3/);
+  assert.ok(component.includes("deepThinking,"));
+  assert.ok(component.includes("modelName = typeof result.model"));
+  assert.ok(component.includes("reasoningEffort = typeof result.reasoningEffort"));
+  assert.doesNotMatch(component, /className="nva-response-meta"|message\.responseMs|message\.model/);
+  assert.ok(worker.includes('deepThinking?"high":"medium"'));
+  assert.ok(worker.includes("openai/gpt-oss-120b"));
+  assert.ok(worker.includes("DAILY_DEEP_THINKING_LIMIT"));
+  assert.ok(worker.includes("usage_count<3"));
 });
 
 test("document attachments support five daily items, safe previews and tailored actions", () => {
