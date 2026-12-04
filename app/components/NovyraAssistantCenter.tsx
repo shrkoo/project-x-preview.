@@ -729,6 +729,10 @@ export default function NovyraAssistantCenter(props: Props) {
   async function sendMessage(raw: string, retry = false, baseOverride?: ChatMessage[], sendAttachments: PendingAttachment[] = [], inputSource: "manual" | "voice" | "photo" = "manual") {
     const content = stripAssistantEmoji(toLatinDigits(raw.trim())).slice(0, 4000);
     if ((!content && !sendAttachments.length) || sending) return;
+    if (deepThinking && !retry && deepQuotaUsed >= 2) {
+      setError(en ? "The daily deeper-thinking limit is 2 uses." : "سهمیه روزانه تفکر عمیق‌تر تکمیل شده است.");
+      return;
+    }
     if (deepThinking && !retry) setDeepQuotaUsed(current => Math.min(2, current + 1));
     if (temporaryMode) { await sendTemporaryMessage(content, retry, sendAttachments); return; }
     const userPrompt = content || "لطفاً فایل‌های پیوست‌شده را بررسی کن و اطلاعات قابل استخراج را توضیح بده.";
