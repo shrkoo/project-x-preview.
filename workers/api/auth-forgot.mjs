@@ -107,8 +107,8 @@ export async function handleForgotPassword({ body, request, db, env, requestId, 
     } catch (error) {
       await db.prepare("UPDATE email_tokens SET used_at=CURRENT_TIMESTAMP WHERE user_id=? AND kind='reset' AND used_at IS NULL").bind(target.id).run();
       logError({ requestId, route: "/auth/forgot-password", code: "EMAIL_SEND_FAILED", errorName: String(error?.name || "Error"), message: String(error?.message || "Email provider failure").slice(0, 160) });
-      // Do not report success when the provider rejected delivery.
-      return json({ code: "EMAIL_SEND_FAILED", message: "ارسال ایمیل بازیابی ناموفق بود. تنظیمات سرویس ایمیل را بررسی کن و دوباره تلاش کن.", requestId }, 502);
+      // Keep the public response identical for known and unknown accounts.
+      // Invalidate the unsent token so it cannot strand the account.
     }
   }
 
