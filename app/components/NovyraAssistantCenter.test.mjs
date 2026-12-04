@@ -494,8 +494,13 @@ test("personal account deletions are explicit, durable tombstones rather than in
   assert.match(financeApp, /deletedAccountIdsRef\.current\.add\(id\)/);
 });
 
-test("temporary-chat introduction opens personalization choices and the quota sheet is explicit", () => {
-  assert.match(component, /setTemporaryIntroOpen\(false\); setTemporarySettingsOpen\(true\)/);
+test("temporary-chat introduction continues to the chat and close cancels activation", () => {
+  assert.match(component, /onClick=\{\(\) => setTemporaryIntroOpen\(false\)\}>\{en \? "Continue" : "ادامه"\}/);
+  assert.match(component, /onClick=\{\(\) => \{ setTemporaryIntroOpen\(false\); toggleTemporaryChat\(\); \}\}/);
+  assert.match(component, /شخصی‌سازی‌شده/);
+  assert.match(component, /بدون شخصی‌سازی/);
+});
+test("the temporary chat settings and quota sheet remain explicit", () => {
   assert.match(component, /شخصی‌سازی‌شده/);
   assert.match(component, /بدون شخصی‌سازی/);
   assert.match(component, /حساب‌وکتابت را متوقف نکن/);
