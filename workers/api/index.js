@@ -2028,6 +2028,7 @@ const transactions=body.transactions.map(item=>{
     const usage=await db.prepare("INSERT INTO ai_daily_usage (user_id,usage_day,request_count,updated_at) VALUES (?,?,1,CURRENT_TIMESTAMP) ON CONFLICT(user_id,usage_day) DO UPDATE SET request_count=request_count+1,updated_at=CURRENT_TIMESTAMP RETURNING request_count").bind(user.id,day).first();
     if(!usage) return fail("ثبت میزان استفادهٔ دستیار ناموفق بود؛ دوباره تلاش کن.",503);
     const xaiFileInputs=[];
+    const attachmentProcessingStartedAt=performance.now();
     let extractedDocumentText="";
     let imageCount=0;
     let imageAttachmentCount=0;
@@ -2117,6 +2118,8 @@ const transactions=body.transactions.map(item=>{
       if(typeof content==="string") messages[lastUser].content=[{type:"text",text:content}];
       messages[lastUser].content.push({type:"image_url",image_url:{url:item.dataUrl}});
     }
+    const attachmentProcessingMs=Math.max(0,Math.round(performance.now()-attachmentProcessingStartedAt));
+    const modelStartedAt=performance.now();
     const documentLanguage=detectAssistantDocumentLanguage(extractedDocumentText);
     const attachmentKind=rawAttachments.some(item=>String(item?.mime||"").startsWith("image/")||String(item?.mime||"")==="application/pdf") ? classifyAssistantDocument(extractedDocumentText) : "";
     if(body?.attachmentOnly===true && documentLanguage) responseLanguage=documentLanguage;
@@ -2246,7 +2249,7 @@ const transactions=body.transactions.map(item=>{
             transform(chunk,controller){if(!firstChunkAt){firstChunkAt=performance.now();console.info("homa-ai-stream-ttft",{ms:Math.round(firstChunkAt-streamStartedAt),model:groqModel});}controller.enqueue(chunk);},
             flush(){console.info("homa-ai-stream-complete",{durationMs:Math.round(performance.now()-streamStartedAt),model:groqModel});}
           }));
-          return new Response(timedBody,{status:200,headers:{...corsHeaders,"Content-Type":"text/event-stream; charset=utf-8","Cache-Control":"no-cache, no-transform","X-Accel-Buffering":"no","Access-Control-Expose-Headers":"X-Homa-Model, X-Homa-Reasoning-Effort, X-Homa-Attachment-Kind, X-Homa-Document-Language","X-Homa-Model":groqModel,"X-Homa-Reasoning-Effort":deepThinking?"high":"medium","X-Homa-Attachment-Kind":attachmentKind,"X-Homa-Document-Language":documentLanguage}});
+          return new Response(timedBody,{status:200,headers:{...corsHeaders,"Content-Type":"text/event-stream; charset=utf-8","Cache-Control":"no-cache, no-transform","X-Accel-Buffering":"no","Access-Control-Expose-Headers":"X-Homa-Model, X-Homa-Reasoning-Effort, X-Homa-Attachment-Kind, X-Homa-Document-Language","X-Homa-Model":groqModel,"X-Homa-Reasoning-Effort":deepThinking?"high":"medium","X-Homa-Attachment-Ms":String(attachmentProcessingMs),"X-Homa-Attachment-Kind":attachmentKind,"X-Homa-Document-Language":documentLanguage}});
         }
         const draftTools=[{type:"function",function:{
           name:"prepare_transaction_draft",
@@ -2417,7 +2420,7 @@ const transactions=body.transactions.map(item=>{
         return fail("کلید xAI/Groq یا سرویس جایگزین هوش مصنوعی روی Worker تنظیم نشده است.",503);
       }
       if(!reply) throw new Error("empty_ai_response");
-      return json({reply,usageCount:Number(usage.request_count||1),provider:useXai?"xai":groqKey?"groq":"workers-ai",model:useXai?"grok-4.7":groqKey?(imageCount>0?"qwen/qwen3.8-27b":deepThinking?"openai/gpt-oss-120b":"openai/gpt-oss-20b"):(cloudflareModelUsed||"workers-ai"),reasoningEffort:deepThinking?(xaiKey?"xhigh":"high"):"medium",documentUsageCount,deepUsageCount,draft:transactionDraft,attachmentKind,documentLanguage});
+      return json({reply,usageCount:Number(usage.request_count||1),provider:useXai?"xai":groqKey?"groq":"workers-ai",model:useXai?"grok-4.7":groqKey?(imageCount>0?"qwen/qwen3.8-27b":deepThinking?"openai/gpt-oss-120b":"openai/gpt-oss-20b"):(cloudflareModelUsed||"workers-ai"),reasoningEffort:deepThinking?(useXai?"xhigh":"high"):"high",documentUsageCount,deepUsageCount,draft:transactionDraft,attachmentKind,documentLanguage,timings:{attachmentProcessingMs,modelResponseMs:Math.max(0,Math.round(performance.now()-modelStartedAt))}});
     } catch(error) {
       console.error("novyra-ai-inference-error",String(error?.message||error).slice(0,160));
       return fail("پاسخ‌گویی هوش مصنوعی موقتاً ناموفق بود. دوباره تلاش کن.",502);
