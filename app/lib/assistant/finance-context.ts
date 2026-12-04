@@ -89,8 +89,9 @@ export function buildAssistantFinanceContext(input: FinanceContextInput) {
   const remainingMonth=Math.max(0,daysInMonth-elapsedMonth);
   const dailyExpense=round(monthExpenses/elapsedMonth);
   const forecastBase=round(monthExpenses+dailyExpense*remainingMonth);
-  const commitments=(input.commitments||[]).filter(item=>item&&item.status==="open"&&validDate(item.dueDate)&&item.dueDate>=asOf);
-  const dueSoon=commitments.filter(item=>dayDiff(asOf,item.dueDate)<=30);
+  const commitments=(input.commitments||[]).filter(item=>item&&item.status==="open"&&validDate(item.dueDate));
+  const dueSoon=commitments.filter(item=>item.dueDate>=asOf&&dayDiff(asOf,item.dueDate)<=30);
+  const overdueCommitments=commitments.filter(item=>item.dueDate<asOf);
   const dueDateMap=new Map<string,{count:number;amount:number}>();
   for(const item of commitments){const row=dueDateMap.get(item.dueDate)||{count:0,amount:0};row.count+=1;row.amount+=finite(item.amount);dueDateMap.set(item.dueDate,row);}
   const dueDateBuckets=[...dueDateMap.entries()].sort(([a],[b])=>a.localeCompare(b)).slice(0,8).map(([dueDate,row])=>({dueDate,count:row.count,amount:round(row.amount)}));
@@ -129,7 +130,7 @@ export function buildAssistantFinanceContext(input: FinanceContextInput) {
     expenseCategories:categoryTotals.map(item=>({category:item.category,amount:formatAmount(item.amount),share:formatPercent(item.share)})),
     budget:budget>0?{monthlyBudget:formatAmount(budget),monthExpenses:formatAmount(monthExpenses),remaining:formatAmount(round(budget-monthExpenses)),daysRemaining:remainingMonth}:null,
     savingsGoal:goal?{target:formatAmount(goal.target),saved:formatAmount(goal.saved),progress:formatPercent(goal.progressPct),deadline:formatDate(goal.deadline)}:null,
-    commitments:{dueDateBuckets:dueDateBuckets.map(item=>({dueDate:formatDate(item.dueDate),count:item.count,amount:formatAmount(item.amount)})),byKind:commitmentKinds.map(item=>({kind:item.kind,count:item.count,amount:formatAmount(item.amount)}))},
+    commitments:{overdueCount:overdueCommitments.length,overdueAmount:formatAmount(round(overdueCommitments.reduce((total,item)=>total+finite(item.amount),0))),dueDateBuckets:dueDateBuckets.map(item=>({dueDate:formatDate(item.dueDate),count:item.count,amount:formatAmount(item.amount)})),byKind:commitmentKinds.map(item=>({kind:item.kind,count:item.count,amount:formatAmount(item.amount)}))},
     recurringPayments:recurring.map(item=>({kind:item.kind,category:item.category,typicalAmount:formatAmount(item.typicalAmount),frequency:item.frequency,source:item.source,observations:item.observations})),
     forecast:{recordedMonthExpenses:formatAmount(monthExpenses),dailyAverage:formatAmount(dailyExpense),projectedExpenses:formatAmount(forecastBase),min:formatAmount(round(forecastBase*.8)),max:formatAmount(round(forecastBase*1.2))},
     coverage:{from:formatDate(availableFrom||from),to:formatDate(availableTo||asOf),transactions:active.length,transfersExcluded}
@@ -152,7 +153,7 @@ export function buildAssistantFinanceContext(input: FinanceContextInput) {
     monthlyTrend,
     budget:budget>0?{monthlyBudget:budget,monthExpenses,remaining:round(budget-monthExpenses),daysRemaining:remainingMonth}:null,
     savingsGoal:goal,
-    commitments:{openCount:commitments.length,dueWithin30Days:dueSoon.length,dueAmountWithin30Days:round(dueSoon.reduce((total,item)=>total+finite(item.amount),0)),dueDateBuckets,byKind:commitmentKinds},
+    commitments:{openCount:commitments.length,overdueCount:overdueCommitments.length,overdueAmount:round(overdueCommitments.reduce((total,item)=>total+finite(item.amount),0)),dueWithin30Days:dueSoon.length,dueAmountWithin30Days:round(dueSoon.reduce((total,item)=>total+finite(item.amount),0)),dueDateBuckets,byKind:commitmentKinds},
     recurringPayments:recurring,
     anomalies,
     forecast:{period:"current calendar month",recordedMonthExpenses:monthExpenses,dailyAverage:dailyExpense,remainingDays:remainingMonth,projectedExpenses:forecastBase,min:round(forecastBase*.8),max:round(forecastBase*1.2),assumption:"Observed daily average continues; min/max are illustrative ±20% ranges, not guaranteed outcomes."},
