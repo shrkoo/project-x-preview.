@@ -950,6 +950,13 @@ export default {
     const detailedAnalysis=body?.deepThinking===true || assistantStyle==="detailed";
     const answerLanguage=String(body?.answerLanguage||"en").toLowerCase().replace(/[^a-z-]/g,"").slice(0,16)||"en";
     const documentLanguage=String(body?.documentLanguage||"").toLowerCase().replace(/[^a-z-]/g,"").slice(0,16);
+    const locale=answerLanguage.split("-")[0];
+    const quotaMessages={
+      requests:{fa:"سهمیه روزانه دستیار هوشمند به پایان رسیده است.",en:"The daily assistant request limit has been reached.",ar:"تم الوصول إلى الحد اليومي لطلبات المساعد.",tr:"Günlük asistan istek sınırına ulaşıldı."},
+      deep:{fa:"سهمیه روزانه تحلیل عمیق تکمیل شده است.",en:"The daily deep-analysis limit has been reached.",ar:"تم استنفاد الحد اليومي للتحليل العميق.",tr:"Günlük derin analiz sınırına ulaşıldı."},
+      images:{fa:"سهمیه روزانه تحلیل تصویر به پایان رسیده است.",en:"The daily image-analysis limit has been reached.",ar:"تم الوصول إلى الحد اليومي لتحليل الصور.",tr:"Günlük görsel analiz sınırına ulaşıldı."}
+    };
+    const quotaMessage=kind=>quotaMessages[kind]?.[locale]||quotaMessages[kind]?.en||quotaMessages.requests.en;
     const personalizationInstruction=assistantStyle==="personalized"
       ?" Personalization mode: adapt explanations only to preferences and facts explicitly supplied in this request. Do not claim access to external profile data."
       :" Do not infer personal facts beyond the current conversation and supplied structured context.";
@@ -966,7 +973,7 @@ export default {
       WHERE request_count<30
       RETURNING request_count
     `).bind(user.id,day).first();
-    if(!usage) return fail("سهمیه روزانه دستیار هوشمند به پایان رسیده است.",429);
+    if(!usage) return fail(quotaMessage("requests"),429);
     let deepUsage=null, imageUsage=null;
     if(detailedAnalysis) {
       deepUsage=await db.prepare(`
@@ -977,7 +984,7 @@ export default {
       `).bind(user.id,day+":deep").first();
       if(!deepUsage) {
         await db.prepare("UPDATE ai_daily_usage SET request_count=MAX(0,request_count-1),updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND usage_day=?").bind(user.id,day).run();
-        return fail("سهمیه روزانه تحلیل عمیق تکمیل شده است.",429);
+        return fail(quotaMessage("deep"),429);
       }
     }
     if(imageCount>0) {
@@ -990,7 +997,7 @@ export default {
       if(!imageUsage) {
         if(deepUsage) await db.prepare("UPDATE ai_daily_usage SET request_count=MAX(0,request_count-1),updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND usage_day=?").bind(user.id,day+":deep").run();
         await db.prepare("UPDATE ai_daily_usage SET request_count=MAX(0,request_count-1),updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND usage_day=?").bind(user.id,day).run();
-        return fail("سهمیه روزانه تحلیل تصویر به پایان رسیده است.",429);
+        return fail(quotaMessage("images"),429);
       }
     }
     const identityByLanguage={
