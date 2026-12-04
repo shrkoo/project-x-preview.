@@ -10,7 +10,7 @@ import {
 import { apiRequest, financeRequest, financeStreamRequest } from "../lib/api";
 import { buildAssistantFinanceContext, type AssistantAccount, type AssistantTransaction } from "../lib/assistant-context";
 import { analyzePersonalFinance, buildAnonymousModelContext, type PersonalAccountRecord, type PersonalTransactionRecord, type PersonalTransferRecord, type PersonalCommitmentRecord } from "../lib/personal-finance-engine";
-import { buildOfflineAccountingReply, toLatinDigits } from "../lib/assistant-offline";
+import { toLatinDigits } from "../lib/assistant-offline";
 import { profilePreferences, readRegionalPreferences } from "../lib/regional-preferences";
 import { selectAssistantSuggestions } from "../lib/assistant-suggestions";
 
@@ -963,16 +963,16 @@ export default function NovyraAssistantCenter(props: Props) {
       setError(en ? "Allow anonymized finance data sharing before sending financial files." : "برای ارسال رسید یا فایل مالی، ابتدا اجازه اشتراک خلاصه ناشناس مالی را فعال کن.");
       return;
     }
-    const prompt = content || "لطفاً فایل حسابداری پیوست‌شده را بررسی کن.";
+    const prompt = content;
     const lastMessage = temporaryMessages[temporaryMessages.length - 1];
     const userMessage: ChatMessage = { id: makeId(), role: "user", content: prompt, createdAt: Date.now() };
     const effectiveUserMessage = retry && lastMessage?.role === "user" ? lastMessage : userMessage;
     if (sendAttachments.length) setMessageAttachments(current => ({ ...current, [effectiveUserMessage.id]: sendAttachments }));
     const next = retry && lastMessage?.role === "user" ? temporaryMessages : [...temporaryMessages, userMessage].slice(-40);
-    setTemporaryMessages(next); setDraft(""); setError(""); setRetryPrompt(prompt); setSending(true); setTypingVisible(true);
+    setTemporaryMessages(next); setDraft(""); setAttachments([]); setError(""); setRetryPrompt(prompt); retryAttachmentsRef.current = sendAttachments; setSending(true); setTypingVisible(true);
     manualAbortRef.current = false;
     const requestController = new AbortController(); abortRef.current = requestController;
-    const timeout = window.setTimeout(() => requestController.abort(), 30000);
+    const timeout = window.setTimeout(() => requestController.abort(), 60000);
     let reply = "";
     let usage: number | null = null;
     let resultMeta: { attachmentKind?: string; documentLanguage?: string; model?: string; reasoningEffort?: string } = {};
@@ -994,13 +994,14 @@ export default function NovyraAssistantCenter(props: Props) {
       resultMeta = result;
     } catch {
       if (manualAbortRef.current) { setTypingVisible(false); setSending(false); voiceTurnRef.current = false; return; }
-      const extra = sendAttachments.map(item => item.text || "").filter(Boolean).join("\n");
-      reply = buildOfflineAccountingReply(prompt + (extra ? "\n" + extra : ""), temporaryPersonalized ? { items: props.items, accounts: props.accounts, currency: props.currency, periodStart: props.periodStart, periodEnd: props.periodEnd } : {});
+      setTypingVisible(false); setSending(false); setStreamingReply("");
+      setError(requestController.signal.aborted ? (en ? "The request timed out. Please retry." : "زمان پاسخ‌گویی به پایان رسید. دوباره تلاش کن.") : (en ? "Homa could not complete the request. Please retry." : "هما نتوانست پاسخ را دریافت کند. دوباره تلاش کن."));
+      return;
     } finally {
       window.clearTimeout(timeout);
       if (abortRef.current === requestController) abortRef.current = null;
     }
-    if (!reply || /دوباره تلاش کنید|تلاش مجدد|خطا رخ داد|try again|temporarily unavailable|request failed/i.test(reply)) reply = buildOfflineAccountingReply(prompt, temporaryPersonalized ? { items: props.items, accounts: props.accounts, currency: props.currency } : {});
+    if (!reply) { setSending(false); setTypingVisible(false); setStreamingReply(""); setError(en ? "No response was received. Please retry." : "پاسخی از هما دریافت نشد. دوباره تلاش کن."); return; }
     setConnection("ready"); setUsageCount(usage); setTypingVisible(false); setStreamingReply("");
     const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: reply, createdAt: Date.now(), ...(resultMeta.attachmentKind ? { attachmentKind: resultMeta.attachmentKind } : {}), ...(resultMeta.documentLanguage ? { documentLanguage: resultMeta.documentLanguage } : {}), ...(resultMeta.model ? { model: resultMeta.model } : {}), ...(resultMeta.reasoningEffort ? { reasoningEffort: resultMeta.reasoningEffort } : {}) };
     setTemporaryMessages(current => [...current, assistantMessage].slice(-40));
@@ -1017,14 +1018,14 @@ export default function NovyraAssistantCenter(props: Props) {
       return;
     }
     if ((!content && !sendAttachments.length) || sending) return;
-    const userPrompt = content || "لطفاً فایل‌های پیوست‌شده را بررسی کن و اطلاعات قابل استخراج را توضیح بده.";
+    const userPrompt = content;
     const displayContent = userPrompt;
     const now = Date.now();
     let conversationId = activeId;
     const conversationMessages = baseOverride || messages;
     if (!conversationId) {
       conversationId = makeId();
-      const created: Conversation = { id: conversationId, title: userPrompt.slice(0, 56), updatedAt: now, messages: [], projectId: projectFilter };
+      const created: Conversation = { id: conversationId, title: (userPrompt || sendAttachments[0]?.name || (en ? "Attachment" : "پیوست" )).slice(0, 56), updatedAt: now, messages: [], projectId: projectFilter };
       setConversations(current => [created, ...current].slice(0, 100));
       setActiveId(conversationId);
     }
@@ -1035,15 +1036,15 @@ export default function NovyraAssistantCenter(props: Props) {
       ? conversationMessages : [...conversationMessages, userMessage].slice(-40);
     if (sendAttachments.length) setMessageAttachments(current => ({ ...current, [userMessage.id]: sendAttachments }));
     setConversations(current => current.map(item => item.id === conversationId
-      ? { ...item, title: item.title || userPrompt.slice(0, 56), messages: next, updatedAt: now } : item));
-    setDraft(""); setError(""); setRetryPrompt(userPrompt); setSending(true); setTypingVisible(true);
+      ? { ...item, title: item.title || (userPrompt || sendAttachments[0]?.name || (en ? "Attachment" : "پیوست")).slice(0, 56), messages: next, updatedAt: now } : item));
+    setDraft(""); setAttachments([]); setError(""); setRetryPrompt(userPrompt); setSending(true); setTypingVisible(true);
     retryAttachmentsRef.current = sendAttachments;
     manualAbortRef.current = false;
     const requestController = new AbortController();
     abortRef.current = requestController;
     const requestStartedAt = performance.now();
     let ttftMs: number | undefined;
-    const timeout = window.setTimeout(() => requestController.abort(), deepThinking ? 120000 : 30000);
+    const timeout = window.setTimeout(() => requestController.abort(), deepThinking ? 180000 : 60000);
     let reply = "";
     let safeDraft: ExpenseDraft | undefined;
     let usage: number | null = null;
@@ -1055,9 +1056,7 @@ export default function NovyraAssistantCenter(props: Props) {
     let serverAttachmentMs: number | undefined;
     try {
       const inputSource = sendAttachments.some(item => item.mime.startsWith("image/") || item.mime === "application/pdf") ? "photo" : voiceTurnRef.current ? "voice" : "manual";
-      if (props.accountType === "personal" && !financialDataConsent && /هزینه|خرج|درآمد|موجودی|حساب|تراکنش|بودجه|پس‌انداز|قسط|بدهی|طلب|expense|spend|income|balance|account|transaction|budget|saving|installment|debt|receivable/i.test(userPrompt)) {
-        reply = buildOfflineAccountingReply(userPrompt, { items: props.items, accounts: props.accounts, currency: props.currency, periodStart: props.periodStart, periodEnd: props.periodEnd });
-      } else {
+      {
         const safeMessages = !financialDataConsent
           ? [{ role: "user", content: userPrompt }]
           : next.slice(-12).map(message => ({ role: message.role, content: message.content }));
@@ -1084,7 +1083,8 @@ export default function NovyraAssistantCenter(props: Props) {
         documentLanguage = typeof result.documentLanguage === "string" ? result.documentLanguage : undefined;
         serverAttachmentMs = typeof result.timings?.attachmentProcessingMs === "number" ? result.timings.attachmentProcessingMs : Number((result as any).attachmentMs) || undefined;
         var serverModelMs = typeof result.timings?.modelResponseMs === "number" ? result.timings.modelResponseMs : undefined;
-      }    } catch (cause) {
+      }
+    } catch (cause) {
       if (manualAbortRef.current) { setTypingVisible(false); setSending(false); setError(""); return; }
       const status = Number((cause as { status?: number } | null)?.status || 0);
       if (status === 429 || status === 403) {
@@ -1097,14 +1097,15 @@ export default function NovyraAssistantCenter(props: Props) {
         setError(en ? "The advanced reasoning model did not respond. No deep-analysis answer was generated; please retry." : "مدل استدلالی پیشرفته پاسخ نداد؛ پاسخ تفکر عمیق تولید نشد. دوباره تلاش کن.");
         return;
       }
-      const extra = sendAttachments.map(item => item.text || "").filter(Boolean).join("\n");
-      reply = buildOfflineAccountingReply(userPrompt + (extra ? "\n" + extra : ""), { items: props.items, accounts: props.accounts, currency: props.currency, periodStart: props.periodStart, periodEnd: props.periodEnd });
+      setTypingVisible(false); setSending(false); setStreamingReply("");
+      setError(requestController.signal.aborted ? (en ? "The request timed out. Please retry." : "زمان پاسخ‌گویی به پایان رسید. دوباره تلاش کن.") : (en ? "Homa could not complete the request. Please retry." : "هما نتوانست پاسخ را دریافت کند. دوباره تلاش کن."));
+      return;
     } finally {
       window.clearTimeout(timeout);
       if (abortRef.current === requestController) abortRef.current = null;
     }
     reply = stripAssistantEmoji(toLatinDigits(String(reply || "").trim()));
-    if (!reply || /دوباره تلاش کنید|تلاش مجدد|خطا رخ داد|try again|temporarily unavailable|request failed/i.test(reply)) reply = stripAssistantEmoji(toLatinDigits(buildOfflineAccountingReply(userPrompt, { items: props.items, accounts: props.accounts, currency: props.currency, periodStart: props.periodStart, periodEnd: props.periodEnd })));
+    if (!reply) { setSending(false); setTypingVisible(false); setStreamingReply(""); setError(en ? "No response was received. Please retry." : "پاسخی از هما دریافت نشد. دوباره تلاش کن."); return; }
     setConnection("ready"); setUsageCount(usage); setAttachments([]); retryAttachmentsRef.current = []; setRetryPrompt(""); setTypingVisible(false); setStreamingReply("");
     const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: reply, createdAt: Date.now(), responseMs: Math.max(0, Math.round(performance.now() - requestStartedAt)), ...(ttftMs !== undefined ? { ttftMs } : {}), ...(attachmentPreparationMs ? { attachmentPreparationMs } : {}), ...(serverAttachmentMs !== undefined ? { serverAttachmentMs } : {}), ...(serverModelMs !== undefined ? { serverModelMs } : {}), ...(modelName ? { model: modelName } : {}), ...(reasoningEffort ? { reasoningEffort } : {}), ...(attachmentKind ? { attachmentKind } : {}), ...(documentLanguage ? { documentLanguage } : {}), ...(safeDraft ? { draft: safeDraft } : {}) };
     setConversations(current => current.map(item => item.id === conversationId
@@ -1930,7 +1931,7 @@ export default function NovyraAssistantCenter(props: Props) {
               <div className="nva-scroll-anchor"/>
             </div>
           </section>
-          {error && <div className="nva-error" role="status"><span>{error}</span>{retryPrompt && !temporaryMode && <button type="button" className="nva-error-retry" onClick={() => void sendMessage(retryPrompt, true, undefined, retryAttachmentsRef.current)} disabled={sending}>{en ? "Retry" : "تلاش دوباره"}</button>}</div>}
+          {error && <div className="nva-error" role="status"><span>{error}</span>{retryPrompt && <button type="button" className="nva-error-retry" onClick={() => temporaryMode ? void sendTemporaryMessage(retryPrompt, true, retryAttachmentsRef.current) : void sendMessage(retryPrompt, true, undefined, retryAttachmentsRef.current)} disabled={sending}>{en ? "Retry" : "تلاش دوباره"}</button>}</div>}
          </>
       )}
 
