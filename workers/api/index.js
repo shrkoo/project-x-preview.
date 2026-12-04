@@ -2024,6 +2024,10 @@ const transactions=body.transactions.map(item=>{
           pdfBytes=new Uint8Array(binary.length);
           for(let index=0;index<binary.length;index++) pdfBytes[index]=binary.charCodeAt(index);
         }
+        if(!pdfBytes) return fail("فایل PDF معتبر نیست یا بیش از حد بزرگ است.",413);
+        const pageCount=detectPdfPageCount(pdfBytes);
+        if(pageCount===null) return fail("تعداد صفحه‌های این PDF قابل بررسی نیست؛ فایل را به PDF استاندارد یا حداکثر پنج تصویر صفحه تبدیل کن.",415);
+        if(pageCount>5) return fail("نسخه رایگان فقط PDF تا پنج صفحه را می‌پذیرد.",413);
         let extracted=typeof item?.text==="string"?item.text.trim().slice(0,18000):"";
         if(!extracted&&pdfBytes&&env.AI&&typeof env.AI.toMarkdown==="function") {
           try {
@@ -2035,11 +2039,6 @@ const transactions=body.transactions.map(item=>{
             console.error("novyra-workers-ai-pdf-conversion-error",String(error?.message||error).slice(0,160));
             return fail("خواندن PDF اسکن‌شده با سرویس تبدیل سند ناموفق بود. لطفاً تصویر واضح صفحه‌ها را بفرست.",502);
           }
-        }
-        if(pdfBytes) {
-          const pageCount=detectPdfPageCount(pdfBytes);
-          if(pageCount===null) return fail("تعداد صفحه‌های این PDF قابل بررسی نیست؛ فایل را به PDF استاندارد یا حداکثر پنج تصویر صفحه تبدیل کن.",415);
-          if(pageCount>5) return fail("نسخه رایگان فقط PDF تا پنج صفحه را می‌پذیرد.",413);
         }
         if(!extracted) return fail("این PDF متن قابل‌خواندن ندارد و سرویس تبدیل سند در دسترس نیست.",415);
         extractedDocumentText += "\\n" + extracted;
