@@ -85,7 +85,7 @@ test("finance consent is account-scoped and required before personal context rea
   assert.ok(worker.includes("ON CONFLICT(user_id) DO UPDATE SET allowed=excluded.allowed"));
   assert.ok(chat.includes("hasFinancialConsent(db,user.id)"));
   assert.ok(chat.includes("if(!financeConsentAllowed && rawAttachments.length)"));
-  assert.ok(chat.includes('if(!financeConsentAllowed) { financialContext=""; incoming=incoming.slice(-1); }'));
+  assert.ok(chat.includes('if(!financeConsentAllowed) { financialContext=""; if(!temporaryChat) incoming=incoming.slice(-1); }'));
   assert.ok(consentMigration.includes("REFERENCES users(id) ON DELETE CASCADE"));
 });
 
@@ -197,7 +197,7 @@ test("assistant normalizes supported response-language hints for generated actio
 
 test("without consent, server drops account history and blocks every financial attachment", () => {
   assert.match(chat, /if\(!financeConsentAllowed && rawAttachments\.length\)/);
-  assert.match(chat, /if\(!financeConsentAllowed\) \{ financialContext=""; incoming=incoming\.slice\(-1\); \}/);
+  assert.match(chat, /if\(!financeConsentAllowed\) \{ financialContext=""; if\(!temporaryChat\) incoming=incoming\.slice\(-1\); \}/);
   assert.match(chat, /incomingAttachments\.length>5/);
 });
 
