@@ -915,14 +915,14 @@ export default function NovyraAssistantCenter(props: Props) {
 
   function startNewChat() {
     abortRef.current?.abort();
-    setTemporaryMode(false); setTemporaryMessages([]); setTemporarySettingsOpen(false);
+    setTemporaryMode(false); setTemporaryMessages([]); setTemporarySettingsOpen(false); setMessageAttachments({}); setAssistantAttachmentSources({}); setStreamingReply("");
     setActiveId(null); setDraft(""); setError(""); setRetryPrompt(""); setSending(false); setHistoryOpen(false); setDrawerOpen(false); setSettingsOpen(false); setAttachMenuOpen(false); setAttachments([]);
   }
 
   function toggleTemporaryChat() {
     abortRef.current?.abort();
     if (temporaryMode) {
-      setTemporaryMode(false); setTemporaryMessages([]); setTemporarySettingsOpen(false);
+      setTemporaryMode(false); setTemporaryMessages([]); setTemporarySettingsOpen(false); setMessageAttachments({}); setAssistantAttachmentSources({}); setStreamingReply("");
       setDraft(""); setError(""); setSending(false); setAttachments([]); setActiveId(null);
       return;
     }
@@ -941,7 +941,8 @@ export default function NovyraAssistantCenter(props: Props) {
     const prompt = content || "لطفاً فایل حسابداری پیوست‌شده را بررسی کن.";
     const lastMessage = temporaryMessages[temporaryMessages.length - 1];
     const userMessage: ChatMessage = { id: makeId(), role: "user", content: prompt, createdAt: Date.now() };
-    if (sendAttachments.length) setMessageAttachments(current => ({ ...current, [userMessage.id]: sendAttachments }));
+    const effectiveUserMessage = retry && lastMessage?.role === "user" ? lastMessage : userMessage;
+    if (sendAttachments.length) setMessageAttachments(current => ({ ...current, [effectiveUserMessage.id]: sendAttachments }));
     const next = retry && lastMessage?.role === "user" ? temporaryMessages : [...temporaryMessages, userMessage].slice(-40);
     setTemporaryMessages(next); setDraft(""); setError(""); setRetryPrompt(prompt); setSending(true); setTypingVisible(true);
     manualAbortRef.current = false;
@@ -978,7 +979,7 @@ export default function NovyraAssistantCenter(props: Props) {
     setConnection("ready"); setUsageCount(usage); setTypingVisible(false); setStreamingReply("");
     const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: reply, createdAt: Date.now(), ...(resultMeta.attachmentKind ? { attachmentKind: resultMeta.attachmentKind } : {}), ...(resultMeta.documentLanguage ? { documentLanguage: resultMeta.documentLanguage } : {}), ...(resultMeta.model ? { model: resultMeta.model } : {}), ...(resultMeta.reasoningEffort ? { reasoningEffort: resultMeta.reasoningEffort } : {}) };
     setTemporaryMessages(current => [...current, assistantMessage].slice(-40));
-    const sourceId = sendAttachments.length ? userMessage.id : "";
+    const sourceId = sendAttachments.length ? effectiveUserMessage.id : "";
     if (sourceId) setAssistantAttachmentSources(current => ({ ...current, [assistantMessage.id]: sourceId }));
     if (voiceTurnRef.current) speakText(reply, assistantMessage.id);
     manualAbortRef.current = false; voiceDetectedLanguageRef.current = ""; setSending(false); setTypingVisible(false); setStreamingReply("");
