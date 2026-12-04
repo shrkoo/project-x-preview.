@@ -42,6 +42,10 @@ test("sending uses real server-sent events and displays incoming chunks immediat
   assert.match(component, /financeStreamRequest/);
   assert.match(component, /setStreamingReply\(current => current \+ chunk\)/);
   assert.match(api, /text\/event-stream/);
+  assert.match(api, /homa_metrics/);
+  assert.match(component, /ttftMs/);
+  assert.match(component, /attachmentPreparationMs/);
+  assert.match(component, /serverModelMs/);
   assert.match(component, /streamingReply &&/);
   assert.doesNotMatch(component, /await typeAssistantText\(/);
   assert.match(component, /setSending\(true\)/);
@@ -63,10 +67,13 @@ test("attachments render inside the chat and composer without filename confirmat
 
 test("assistant renders Markdown safely and keeps the brand footer outside copied answer text", () => {
   assert.match(component, /function renderAssistantMarkdown/);
+  assert.match(component, /nva-markdown-table-wrap/);
+  assert.match(component, /documentLanguageLabel/);
   assert.match(component, /<strong key=\{index\}>/);
   assert.match(component, /<em key=\{index\}>/);
   assert.match(component, /<ListTag key=/);
   assert.match(component, /nva-brand-footer/);
+  assert.ok(component.indexOf("nva-brand-footer") > component.indexOf("nva-source-basis"));
   assert.match(component, /copyText\(message\.content\)/);
   assert.doesNotMatch(component, /copyText\(message\.content\s*\+.*nva-brand-footer/);
 });
