@@ -2167,8 +2167,6 @@ const transactions=body.transactions.map(item=>{
               amount:{type:"number",description:"Positive amount in the workspace currency"},
               date:{type:"string",description:"Transaction date in YYYY-MM-DD format"},
               category:{type:"string",description:"Transaction category"},
-              account:{type:["string","null"],description:"Account name if the user specified one; null when not specified"},
-              note:{type:["string","null"],description:"Optional note; null when not specified"}
             },
             required:["kind","title","amount","date","category"],
             additionalProperties:false
