@@ -47,3 +47,11 @@ test("personal receipt images use the vision fallback rather than the text-only 
   assert.match(chat, /env\.AI&&typeof env\.AI\.toMarkdown==="function"/);
   assert.match(chat, /IMAGE OCR \/ VISION EXTRACTION/);
 });
+
+test("finance consent is account-scoped and required before personal context reaches AI", () => {
+  assert.match(worker, /path===\"\\/ai\\/privacy-consent\" && request\.method===\"GET\"/);
+  assert.match(worker, /path===\"\\/ai\\/privacy-consent\" && request\.method===\"PUT\"/);
+  assert.match(worker, /ON CONFLICT\(user_id\) DO UPDATE SET allowed=excluded\.allowed/);
+  assert.match(chat, /filterFinancialContextByConsent\(db,user\.id,financialContext\)/);
+  assert.match(worker, /REFERENCES users\(id\) ON DELETE CASCADE/);
+});
