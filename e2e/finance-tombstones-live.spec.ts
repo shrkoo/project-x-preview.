@@ -1,7 +1,9 @@
 import { test, expect } from "@playwright/test";
 
 test("LIVE Preview Worker/D1 tombstones survive cross-device sync for 61 seconds", async ({ browser }, testInfo) => {
-  test.setTimeout(180_000);
+  // This live cross-device test includes several bounded 45s sync polls and a 61s
+  // no-resurrection window; allow the complete scenario to finish before retrying.
+  test.setTimeout(480_000);
   const apiBase = process.env.PREVIEW_API_URL;
   const token = process.env.LIVE_TEST_TOKEN;
   const userId = process.env.LIVE_TEST_USER_ID;
