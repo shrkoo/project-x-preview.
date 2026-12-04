@@ -34,6 +34,44 @@ const round = (value: number) => Math.round(value * 100) / 100;
 const dayMs = 86400000;
 const dayDiff = (a: string, b: string) => Math.max(0, Math.floor((Date.parse(b+"T12:00:00Z") - Date.parse(a+"T12:00:00Z")) / dayMs));
 const addDays = (value: string, count: number) => new Date(Date.parse(value+"T12:00:00Z") + count*dayMs).toISOString().slice(0,10);
+function jalaliToGregorian(jy: number, jm: number, jd: number): string {
+  let year = jy + 1595;
+  let days = -355668 + 365 * year + Math.floor(year / 33) * 8 + Math.floor(((year % 33) + 3) / 4) + jd
+    + (jm < 7 ? (jm - 1) * 31 : (jm - 7) * 30 + 186);
+  let gy = 400 * Math.floor(days / 146097);
+  days %= 146097;
+  if (days > 36524) { gy += 100 * Math.floor(--days / 36524); days %= 36524; if (days >= 365) days++; }
+  gy += 4 * Math.floor(days / 1461);
+  days %= 1461;
+  if (days > 365) { gy += Math.floor((days - 1) / 365); days = (days - 1) % 365; }
+  let gd = days + 1;
+  const monthDays = [0, 31, ((gy % 4 === 0 && gy % 100 !== 0) || gy % 400 === 0) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  let gm = 1;
+  while (gm <= 12 && gd > monthDays[gm]) { gd -= monthDays[gm]; gm++; }
+  return String(gy).padStart(4, "0") + "-" + String(gm).padStart(2, "0") + "-" + String(gd).padStart(2, "0");
+}
+function calendarMonthRange(value: string, calendar?: string): { start: string; end: string; key: string } {
+  const date = new Date(value + "T12:00:00Z");
+  if (calendar === "persian" && !Number.isNaN(date.getTime())) {
+    try {
+      const parts = new Intl.DateTimeFormat("en-US-u-ca-persian", { year: "numeric", month: "numeric", timeZone: "UTC" }).formatToParts(date);
+      const year = Number(parts.find(part => part.type === "year")?.value);
+      const month = Number(parts.find(part => part.type === "month")?.value);
+      if (Number.isFinite(year) && Number.isFinite(month) && month >= 1 && month <= 12) {
+        const nextYear = month === 12 ? year + 1 : year;
+        const nextMonth = month === 12 ? 1 : month + 1;
+        const start = jalaliToGregorian(year, month, 1);
+        const nextStart = jalaliToGregorian(nextYear, nextMonth, 1);
+        return { start, end: addDays(nextStart, -1), key: String(year) + "-" + String(month).padStart(2, "0") };
+      }
+    } catch { /* Fall back to the Gregorian calendar if Intl lacks Persian support. */ }
+  }
+  const start = value.slice(0, 7) + "-01";
+  const nextDate = new Date(start + "T12:00:00Z");
+  nextDate.setUTCMonth(nextDate.getUTCMonth() + 1);
+  const nextStart = nextDate.toISOString().slice(0, 10);
+  return { start, end: addDays(nextStart, -1), key: value.slice(0, 7) };
+}
 
 export function buildAssistantFinanceContext(input: FinanceContextInput) {
   const asOf = validDate(input.asOfDate) ? input.asOfDate : new Date().toISOString().slice(0,10);
