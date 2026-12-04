@@ -1934,6 +1934,7 @@ const transactions=body.transactions.map(item=>{
     const day=tehranUsageDay();
     const usage=await db.prepare("INSERT INTO ai_daily_usage (user_id,usage_day,request_count,updated_at) VALUES (?,?,1,CURRENT_TIMESTAMP) ON CONFLICT(user_id,usage_day) DO UPDATE SET request_count=request_count+1,updated_at=CURRENT_TIMESTAMP RETURNING request_count").bind(user.id,day).first();
     if(!usage) return fail("ثبت میزان استفادهٔ دستیار ناموفق بود؛ دوباره تلاش کن.",503);
+    let upstreamStatus=0,upstreamMessage="";
     try {
       const arabic=language==="ar";
       const response=await fetch("https://api.groq.com/openai/v1/audio/speech",{
@@ -1942,8 +1943,9 @@ const transactions=body.transactions.map(item=>{
         body:JSON.stringify({model:arabic?"canopylabs/orpheus-arabic-saudi":"canopylabs/orpheus-v1-english",voice:arabic?"noura":"hannah",input:textValue,response_format:"wav"})
       });
       if(!response.ok) {
-        const detail=(await response.text()).slice(0,240);
-        console.error("homa-groq-tts-error",response.status,detail);
+        upstreamStatus=response.status;
+        upstreamMessage=(await response.text()).slice(0,240).replace(/gsk_[A-Za-z0-9_-]+/g,"[redacted]");
+        console.error("homa-groq-tts-error",response.status,upstreamMessage);
         throw new Error("groq_tts_http_"+response.status);
       }
       const audioBytes=new Uint8Array(await response.arrayBuffer());
@@ -1952,8 +1954,9 @@ const transactions=body.transactions.map(item=>{
       for(let i=0;i<audioBytes.length;i+=0x8000) binary+=String.fromCharCode(...audioBytes.subarray(i,i+0x8000));
       return json({audio:btoa(binary),contentType:response.headers.get("content-type")||"audio/wav",provider:"groq",usageCount:Number(usage.request_count||1)});
     } catch(error) {
-      console.error("homa-groq-tts-failure",String(error?.message||error).slice(0,160));
-      return fail("تولید صدای پاسخ با Groq موقتاً ناموفق بود.",502);
+      const diagnostic=String(error?.message||error).slice(0,120);
+      console.error("homa-groq-tts-failure",diagnostic);
+      return json({error:"تولید صدای پاسخ با Groq موقتاً ناموفق بود.",provider:"groq",upstreamStatus,upstreamMessage,diagnostic},502);
     }
    }
    if(path==="/ai/chat" && request.method==="POST") {
