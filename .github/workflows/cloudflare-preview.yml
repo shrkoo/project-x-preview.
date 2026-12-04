@@ -235,11 +235,11 @@ jobs:
             }
           }
           const image=zlib.deflateSync(pixels);
-          const content=Buffer.from("q 64 0 0 64 0 0 cm /Im0 Do Q\nBT /F1 6 Tf 2 2 Td (Invoice 2026-12-04 USD Item A quantity 2 unit price 50 Subtotal 100 Discount 0 Tax 5 Total 105) Tj ET\n");
+          const content=Buffer.from("q 64 0 0 64 0 0 cm /Im0 Do Q\nBT /F1 14 Tf 40 740 Td (Invoice 2026-12-04 USD) Tj 0 -24 Td (Item A quantity 2 unit price 50 line total 100) Tj 0 -24 Td (Subtotal 100) Tj 0 -24 Td (Discount 0) Tj 0 -24 Td (Tax 5) Tj 0 -24 Td (Total 105) Tj ET\n");
           const objects=[
             Buffer.from("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n"),
             Buffer.from("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n"),
-            Buffer.from("3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 64 64] /Resources << /XObject << /Im0 4 0 R >> /Font << /F1 6 0 R >> >> /Contents 5 0 R >>\nendobj\n"),
+            Buffer.from("3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /XObject << /Im0 4 0 R >> /Font << /F1 6 0 R >> >> /Contents 5 0 R >>\nendobj\n"),
             Buffer.concat([Buffer.from("4 0 obj\n<< /Type /XObject /Subtype /Image /Width "+width+" /Height "+height+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /Length "+image.length+" >>\nstream\n"),image,Buffer.from("\nendstream\nendobj\n")]),
             Buffer.concat([Buffer.from("5 0 obj\n<< /Length "+content.length+" >>\nstream\n"),content,Buffer.from("endstream\nendobj\n")]),
             Buffer.from("6 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n")
