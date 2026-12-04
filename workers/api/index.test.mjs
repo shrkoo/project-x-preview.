@@ -46,7 +46,8 @@ test("personal ledger API requires every income and expense to reference a real 
 
 test("Groq streams text, deep reasoning and vision and preserves real cancellation", () => {
   assert.match(chat, /homa-ai-groq-request-start/);
-  assert.match(chat, /reasoning_effort:"high"/);
+  assert.match(chat, /const groqReasoningEffort=.*deepThinking\?"high"/);
+  assert.match(chat, /reasoning_effort:groqReasoningEffort/);
   assert.match(chat, /stream:true/);
   assert.match(chat, /request\.signal/);
   assert.match(chat, /homa-ai-client-canceled/);
@@ -132,7 +133,8 @@ test("speech transcription auto-detects language and never references chat-only 
   assert.match(stt, /whisper-large-v3-turbo/);
   assert.match(stt, /detectedLanguage=result\?\.language/);
   assert.match(stt, /provider:"groq"/);
-  assert.doesNotMatch(stt, /workers-ai|api\.x\.ai/);
+  assert.match(stt, /api\.groq\.com\\/openai\\/v1\\/audio\\/transcriptions/);
+  assert.doesNotMatch(stt, /workers-ai|api\.x\.ai|grok-voice-transcribe/);
   assert.doesNotMatch(stt, /imageCount/);
 });
 
