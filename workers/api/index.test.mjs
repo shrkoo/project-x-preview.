@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 const worker = readFileSync(new URL("./index.js", import.meta.url), "utf8");
 const assistant = readFileSync(new URL("../../app/components/NovyraAssistantCenter.tsx", import.meta.url), "utf8");
 const consentMigration = readFileSync(new URL("./migrations-preview/0010_ai_finance_consents.sql", import.meta.url), "utf8");
+const featureQuotaMigration = readFileSync(new URL("./migrations-preview/0011_ai_feature_usage.sql", import.meta.url), "utf8");
 const chatStart = worker.indexOf('if(path==="/ai/chat" && request.method==="POST")');
 const nextRoute = worker.indexOf("\n   if(path===", chatStart + 1);
 const chatEnd = nextRoute > chatStart ? nextRoute : worker.length;
@@ -60,7 +61,7 @@ test("finance consent is account-scoped and required before personal context rea
 });
 
 test("assistant feature quotas are atomic and scoped by user, day and feature", () => {
-  assert.match(worker, /CREATE TABLE IF NOT EXISTS ai_feature_usage/);
+  assert.match(featureQuotaMigration, /CREATE TABLE IF NOT EXISTS ai_feature_usage/);
   assert.match(worker, /ai_feature_usage\.usage_count\+excluded\.usage_count<=5/);
   assert.match(worker, /ai_feature_usage\.usage_count<3/);
   assert.match(worker, /DAILY_DOCUMENT_LIMIT/);
@@ -74,4 +75,10 @@ test("deep thinking uses a real higher-effort model route and returns the actual
   assert.match(chat, /openai\/gpt-oss-120b/);
   assert.match(chat, /model:xaiKey\?"grok-4\.7"/);
   assert.match(chat, /reasoningEffort:deepThinking/);
+});
+
+test("without consent, server drops account history and blocks every financial attachment", () => {
+  assert.match(chat, /if\(!financeConsentAllowed && rawAttachments\.length\)/);
+  assert.match(chat, /if\(!financeConsentAllowed\) \{ financialContext=""; incoming=incoming\.slice\(-1\); \}/);
+  assert.match(chat, /incomingAttachments\.length>5/);
 });
