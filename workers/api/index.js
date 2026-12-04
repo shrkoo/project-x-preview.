@@ -1180,7 +1180,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
     }
     if(path==="/finance/ledger" && request.method==="PUT") {
      const body=await readBody(request)||{};
-     if(!Array.isArray(body.accounts)||!Array.isArray(body.transactions)||body.accounts.length>500||body.transactions.length>5000||(Array.isArray(body.deletedAccountIds)&&body.deletedAccountIds.length>500)) return fail("اطلاعات دفتر مالی معتبر نیست.",400);
+     if(!Array.isArray(body.accounts)||!Array.isArray(body.transactions)||body.accounts.length>500||body.transactions.length>5000||(Array.isArray(body.deletedAccountIds)&&body.deletedAccountIds.length>5000)) return fail("اطلاعات دفتر مالی معتبر نیست.",400);
      const requestedWorkspaceId=String(body.workspaceId||"");
      const workspace=requestedWorkspaceId?await db.prepare("SELECT id,currency FROM workspaces WHERE id=? AND owner_id=? AND type='personal'").bind(requestedWorkspaceId,user.id).first():await db.prepare("SELECT id,currency FROM workspaces WHERE owner_id=? AND type='personal' ORDER BY created_at DESC LIMIT 1").bind(user.id).first();
      if(!workspace) return fail("فضای مالی شخصی پیدا نشد.",404);
