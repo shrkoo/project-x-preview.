@@ -3,7 +3,7 @@ import {useEffect,useState} from "react";
 import {LockKeyhole,Delete,ShieldCheck,LogOut} from "lucide-react";
 import {clearSession} from "../lib/api";
 import {verifyDeviceLock} from "../lib/device-lock";
-import {PatternLock} from "./novyra/PatternLock";
+import {PatternLock} from "./homa/PatternLock";
 type Props={email:string;name:string;language:string;onUnlock:()=>void;onLogout:()=>void};
 const words:any={
 en:{welcome:"Welcome back",tag:"Every moment, accounted for.",pin:"Enter your PIN",pattern:"Draw your pattern",hint:"Your finances stay private and protected.",unlock:"Unlock",bio:"Use fingerprint / Face ID",forgot:"Forgot PIN? Log in with your account password",logout:"Log out",wrong:"That PIN or pattern isn't correct.",wait:"Try again in",sec:"seconds"},

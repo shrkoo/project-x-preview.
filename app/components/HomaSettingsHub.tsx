@@ -5,7 +5,7 @@ import {Activity,ArrowLeft,ArrowRight,Bell,BriefcaseBusiness,Building2,ChartNoAx
 import {verifyDeviceLock} from "../lib/device-lock";
 import {localDateKey} from "../lib/personal-finance";
 import {apiRequest,clearSession} from "../lib/api";
-import {PatternLock} from "./novyra/PatternLock";
+import {PatternLock} from "./homa/PatternLock";
 import {countries} from "../data/countries";
 import {currencies} from "../data/currencies";
 import {profilePreferences,localeForPreferences,formatDate as formatRegionalDate,formatNumber,formatMoney as formatRegionalMoney,weekdayName,monthRange} from "../lib/regional-preferences";
