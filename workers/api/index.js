@@ -2015,6 +2015,7 @@ const transactions=body.transactions.map(item=>{
       if(parsedContext?.accountType==="business" && user.account_type==="business") financeAccountType="business";
     } catch { /* Missing or malformed context defaults to the personal assistant scope. */ }
     const financeConsentAllowed=await hasFinancialConsent(db,user.id);
+    if(temporaryChat&&!temporaryPersonalized) financialContext="";
     if(!financeConsentAllowed && rawAttachments.length) return fail("برای ارسال فایل مالی به سرویس هوش مصنوعی، ابتدا رضایت را در تنظیمات فعال کن.",403);
     if(!financeConsentAllowed) { financialContext=""; incoming=incoming.slice(-1); }
     const personalFinanceMode=financeAccountType==="personal";
