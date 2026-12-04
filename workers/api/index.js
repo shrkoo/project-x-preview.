@@ -967,6 +967,7 @@ export default {
     if(!safeMessages.length || safeMessages[safeMessages.length-1].role!=="user") return fail("پیام معتبر وارد کن.");
     const day=new Date().toISOString().slice(0,10);
     const imageCount=Math.max(0,Math.min(8,Math.floor(Number(body?.imageCount)||0)));
+    if(imageCount>5) return fail(quotaMessage("images"),429);
     const usage=await db.prepare(`
       INSERT INTO ai_daily_usage (user_id,usage_day,request_count,updated_at) VALUES (?,?,1,CURRENT_TIMESTAMP)
       ON CONFLICT(user_id,usage_day) DO UPDATE SET request_count=request_count+1,updated_at=CURRENT_TIMESTAMP
