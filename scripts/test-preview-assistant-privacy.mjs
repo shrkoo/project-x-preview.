@@ -150,7 +150,7 @@ try {
   }, { api: apiUrl, bearer: tokenAfterLogin });
   assert.equal(reloginState.authStatus, 200, "new login session must be accepted after reload");
   assert.equal(reloginState.consentStatus, 200, "consent must remain readable after reload");
-  assert.equal(reloginState.accountId, "assistant-privacy-a-" + runId, "relogin must restore the same account");
+  assert.equal(reloginState.accountId, emailA.split("@")[0], "relogin must restore the same account");
   assert.equal(reloginState.allowed, false, "logout and login must preserve the server choice");
 
   console.log(JSON.stringify({
