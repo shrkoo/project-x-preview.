@@ -846,7 +846,7 @@ export default function NovyraAssistantCenter(props: Props) {
   async function sendTemporaryMessage(raw: string, retry = false, sendAttachments: PendingAttachment[] = []) {
     const content = stripAssistantEmoji(toLatinDigits(raw.trim())).slice(0, 4000);
     if ((!content && !sendAttachments.length) || sending) return;
-    if (props.accountType === "personal" && sendAttachments.length && !financialDataConsent) {
+    if (sendAttachments.length && !financialDataConsent) {
       setError(en ? "Allow anonymized finance data sharing before sending financial files." : "برای ارسال رسید یا فایل مالی، ابتدا اجازه اشتراک خلاصه ناشناس مالی را فعال کن.");
       return;
     }
@@ -894,7 +894,7 @@ export default function NovyraAssistantCenter(props: Props) {
   async function sendMessage(raw: string, retry = false, baseOverride?: ChatMessage[], sendAttachments: PendingAttachment[] = []) {
     const content = stripAssistantEmoji(toLatinDigits(raw.trim())).slice(0, 4000);
     if (temporaryMode) { if (content || sendAttachments.length) await sendTemporaryMessage(content, retry, sendAttachments); return; }
-    if (props.accountType === "personal" && sendAttachments.length && !financialDataConsent) {
+    if (sendAttachments.length && !financialDataConsent) {
       setError(en ? "Allow finance-data sharing before sending financial files. Text chat remains available." : "برای ارسال رسید یا فایل مالی، ابتدا اجازه اشتراک اطلاعات مالی را فعال کن؛ چت متنی همچنان فعال است.");
       return;
     }
@@ -934,7 +934,7 @@ export default function NovyraAssistantCenter(props: Props) {
       if (props.accountType === "personal" && !financialDataConsent && /هزینه|خرج|درآمد|موجودی|حساب|تراکنش|بودجه|پس‌انداز|قسط|بدهی|طلب|expense|spend|income|balance|account|transaction|budget|saving|installment|debt|receivable/i.test(userPrompt)) {
         reply = buildOfflineAccountingReply(userPrompt, { items: props.items, accounts: props.accounts, currency: props.currency, periodStart: props.periodStart, periodEnd: props.periodEnd });
       } else {
-        const safeMessages = props.accountType === "personal" && !financialDataConsent
+        const safeMessages = !financialDataConsent
           ? [{ role: "user", content: userPrompt }]
           : next.slice(-12).map(message => ({ role: message.role, content: message.content }));
         const result = await financeRequest<{ reply?: string; usageCount?: number; draft?: ExpenseDraft | null; model?: string; reasoningEffort?: string; documentUsageCount?: number; deepUsageCount?: number }>("/ai/chat", {
@@ -942,7 +942,7 @@ export default function NovyraAssistantCenter(props: Props) {
           body: JSON.stringify({
             ...(sendAttachments.length ? { attachments: sendAttachments.map(({ name, mime, dataUrl, text }) => ({ name, mime, dataUrl, text })) } : {}),
             messages: safeMessages,
-            financialContext: props.accountType === "personal" && !financialDataConsent ? "" : getFinancialContext(),
+            financialContext: !financialDataConsent ? "" : getFinancialContext(),
             inputSource,
             assistantStyle,
             deepThinking,
@@ -1839,7 +1839,7 @@ export default function NovyraAssistantCenter(props: Props) {
         </div>
       </>}
       {composer}
-      {financialConsentLoadedAccountId === props.accountId && financialConsentStatus === "unanswered" && props.accountType === "personal" && !temporaryMode && <div className="nva-consent-backdrop" role="presentation"><section className="nva-consent-sheet" role="dialog" aria-modal="true" aria-labelledby="nva-consent-title"><div className="nva-consent-handle"/><h2 id="nva-consent-title">{en ? "Your financial privacy" : "حریم خصوصی اطلاعات مالی"}</h2><p>{en ? "Allow Homa to send an anonymized summary of your personal finances to the AI for analysis? This is optional and off by default." : "اجازه می‌دهی هما برای جواب دقیق‌تر، خلاصه دخل‌وخرجت را بدون نام تو به سرویس هوش مصنوعی بفرستد؟ هر وقت بخواهی از تنظیمات خاموشش می‌کنی."}</p><div className="nva-consent-actions"><button type="button" className="nva-consent-decline" disabled={financialConsentSaving} onClick={() => void updateFinancialDataConsent(false)}>{en ? "Not now" : "فعلاً نه"}</button><button type="button" className="nva-consent-accept" disabled={financialConsentSaving} onClick={() => void updateFinancialDataConsent(true)}>{en ? "Allow" : "اجازه می‌دهم"}</button></div></section></div>}
+      {financialConsentLoadedAccountId === props.accountId && financialConsentStatus === "unanswered" && !temporaryMode && <div className="nva-consent-backdrop" role="presentation"><section className="nva-consent-sheet" role="dialog" aria-modal="true" aria-labelledby="nva-consent-title"><div className="nva-consent-handle"/><h2 id="nva-consent-title">{en ? "Your financial privacy" : "حریم خصوصی اطلاعات مالی"}</h2><p>{en ? "Allow Homa to send an anonymized summary of this account’s financial data to the AI for analysis? This is optional and off by default." : "اجازه می‌دهی هما برای تحلیل، خلاصه ناشناس اطلاعات مالی همین حساب را به سرویس هوش مصنوعی بفرستد؟ این انتخاب اختیاری است و هر زمان از تنظیمات قابل تغییر است."}</p><div className="nva-consent-actions"><button type="button" className="nva-consent-decline" disabled={financialConsentSaving} onClick={() => void updateFinancialDataConsent(false)}>{en ? "Not now" : "فعلاً نه"}</button><button type="button" className="nva-consent-accept" disabled={financialConsentSaving} onClick={() => void updateFinancialDataConsent(true)}>{en ? "Allow" : "اجازه می‌دهم"}</button></div></section></div>}
       {drawerOpen && <div className="nva-drawer-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setDrawerOpen(false); }}>
         <aside className="nva-drawer nva-drawer-v2" role="dialog" aria-modal="true" aria-label={en ? "Homa AI menu" : "منوی هما AI"}>
           <div className="nva-drawer-head"><strong>Homa AI</strong><div><button type="button" className="nva-round-action" onClick={() => { setDrawerOpen(false); setHistoryOpen(true); setHistorySearch(""); }} aria-label={en ? "Search conversations" : "جست‌وجو در گفتگوها"}><Search size={18}/></button><button type="button" className="nva-round-action" onClick={() => setDrawerOpen(false)} aria-label={en ? "Close menu" : "بستن منو"}><X size={19}/></button></div></div>
@@ -1886,7 +1886,7 @@ export default function NovyraAssistantCenter(props: Props) {
             </section>
             <section className="nva-settings-group nva-settings-list">
               <h3>{en ? "General" : "عمومی"}</h3>
-              {props.accountType === "personal" && <div className="nva-settings-row nva-consent-setting"><div><b>{en ? "Share anonymized finance summary" : "ارسال خلاصه ناشناس مالی"}</b><small>{financialConsentStatus === "error" ? (en ? "Consent status could not be loaded. Sharing stays off until the server is reached." : "وضعیت رضایت از سرور دریافت نشد؛ ارسال اطلاعات مالی خاموش می‌ماند.") : (en ? "Allow Homa to use an anonymized summary for financial analysis. Off by default." : "اجازه استفاده از خلاصه ناشناس برای تحلیل مالی؛ به‌صورت پیش‌فرض خاموش است.")}</small></div>{financialConsentStatus === "error" ? <button type="button" onClick={() => setConsentReloadKey(value => value + 1)}>{en ? "Retry" : "تلاش دوباره"}</button> : <button type="button" role="switch" aria-checked={financialDataConsent} disabled={financialConsentLoadedAccountId !== props.accountId || financialConsentStatus === "loading" || financialConsentSaving} className={"nva-consent-switch" + (financialDataConsent ? " is-on" : "")} onClick={() => void updateFinancialDataConsent(!financialDataConsent)}><span/></button>}</div>}
+              <div className="nva-settings-row nva-consent-setting"><div><b>{en ? "Share anonymized finance summary" : "ارسال خلاصه ناشناس مالی"}</b><small>{financialConsentStatus === "error" ? (en ? "Consent status could not be loaded. Sharing stays off until the server is reached." : "وضعیت رضایت از سرور دریافت نشد؛ ارسال اطلاعات مالی خاموش می‌ماند.") : (en ? "Allow Homa to use an anonymized summary for financial analysis. Off by default." : "اجازه استفاده از خلاصه ناشناس برای تحلیل مالی؛ به‌صورت پیش‌فرض خاموش است.")}</small></div>{financialConsentStatus === "error" ? <button type="button" onClick={() => setConsentReloadKey(value => value + 1)}>{en ? "Retry" : "تلاش دوباره"}</button> : <button type="button" role="switch" aria-checked={financialDataConsent} disabled={financialConsentLoadedAccountId !== props.accountId || financialConsentStatus === "loading" || financialConsentSaving} className={"nva-consent-switch" + (financialDataConsent ? " is-on" : "")} onClick={() => void updateFinancialDataConsent(!financialDataConsent)}><span/></button>}</div>
                <label className="nva-setting-theme"><span><b>{en ? "Theme" : "تم دستیار"}</b><small>{en ? "Applies only to Homa AI assistant" : "فقط روی دستیار هما AI اعمال می‌شود"}</small></span><select value={assistantTheme} onChange={event => setAssistantTheme(event.target.value as "dark" | "light" | "system")}><option value="dark">{en ? "Dark (default)" : "تیره (پیش‌فرض)"}</option><option value="light">{en ? "Light" : "روشن"}</option><option value="system">{en ? "Automatic (system)" : "خودکار (مطابق سیستم)"}</option></select></label>
               {[
                 [en ? "Usage and limits" : "میزان استفاده و محدودیت‌ها", usageCount === null ? (en ? "Usage data unavailable" : "داده استفاده در دسترس نیست") : String(usageCount)],
