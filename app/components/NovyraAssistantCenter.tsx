@@ -433,12 +433,12 @@ export default function NovyraAssistantCenter(props: Props) {
         last4: item.last4
       }));
       const accountIds = new Set(accounts.map(item => item.id));
-      const transactions: PersonalTransactionRecord[] = props.items.flatMap(item => {
+      const transactions: PersonalTransactionRecord[] = props.items.flatMap((item, index) => {
         if ((item.kind !== "income" && item.kind !== "expense") || !item.accountId || !accountIds.has(item.accountId)) return [];
         const account = accounts.find(value => value.id === item.accountId);
         const source = ["manual","sms","voice","photo"].includes(String(item.source)) ? item.source as PersonalTransactionRecord["source"] : "manual";
         return [{
-          id: String(item.id),
+          id: "transaction-" + index,
           accountId: item.accountId,
           type: item.kind,
           amount: Number(item.amount),
@@ -449,10 +449,10 @@ export default function NovyraAssistantCenter(props: Props) {
           currency: String(item.currency || account?.currency || props.currency)
         }];
       });
-      const transfers: PersonalTransferRecord[] = props.items.flatMap(item => {
+      const transfers: PersonalTransferRecord[] = props.items.flatMap((item, index) => {
         if (item.kind !== "transfer" || !item.fromAccountId || !item.toAccountId || !accountIds.has(item.fromAccountId) || !accountIds.has(item.toAccountId)) return [];
         const from = accounts.find(value => value.id === item.fromAccountId);
-        return [{ id:String(item.id), kind:"transfer", amount:Number(item.amount), date:String(item.date).slice(0,10), fromAccountId:item.fromAccountId, toAccountId:item.toAccountId, currency:String(item.currency || from?.currency || props.currency) }];
+        return [{ id:"transfer-" + index, kind:"transfer", amount:Number(item.amount), date:String(item.date).slice(0,10), fromAccountId:item.fromAccountId, toAccountId:item.toAccountId, currency:String(item.currency || from?.currency || props.currency) }];
       });
       const commitments: PersonalCommitmentRecord[] = (Array.isArray(props.commitments) ? props.commitments : []).flatMap((item:any) => {
         if (!item || !item.id || !item.dueDate || !Number.isFinite(Number(item.amount))) return [];
