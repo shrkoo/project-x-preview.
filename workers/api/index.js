@@ -2198,7 +2198,33 @@ const transactions=body.transactions.map(item=>{
             transform(chunk,controller){if(!firstChunkAt){firstChunkAt=performance.now();console.info("homa-ai-stream-ttft",{ms:Math.round(firstChunkAt-streamStartedAt),model:groqModel});}controller.enqueue(chunk);},
             flush(controller){const modelResponseMs=Math.max(0,Math.round(performance.now()-modelStartedAt));console.info("homa-ai-stream-complete",{durationMs:Math.round(performance.now()-streamStartedAt),modelResponseMs,model:groqModel});controller.enqueue(new TextEncoder().encode("data: "+JSON.stringify({homa_metrics:{modelResponseMs}})+"\n\n"));}
           }));
-          return new Response(timedBody,{status:200,headers:{...corsHeaders,"Content-Type":"text/event-stream; charset=utf-8","Cache-Control":"no-cache, no-transform","X-Accel-Buffering":"no","Access-Control-Expose-Headers":"X-Homa-Provider, X-Homa-Model, X-Homa-Reasoning-Effort, X-Homa-Attachment-Ms, X-Homa-Attachment-Kind, X-Homa-Document-Language, X-Homa-Usage-Count, X-Homa-Document-Usage-Count, X-Homa-Deep-Usage-Count","X-Homa-Provider":"groq","X-Homa-Model":groqModel,"X-Homa-Reasoning-Effort":groqReasoningEffort,"X-Homa-Attachment-Ms":String(attachmentProcessingMs),"X-Homa-Attachment-Kind":attachmentKind,"X-Homa-Document-Language":documentLanguage,"X-Homa-Usage-Count":String(usage.request_count||1),"X-Homa-Document-Usage-Count":String(documentUsageCount),"X-Homa-Deep-Usage-Count":String(deepUsageCount)}});
+          const streamReader=timedBody.getReader();
+          let streamFinished=false;
+          const quotaAwareBody=new ReadableStream({
+            async pull(controller) {
+              try {
+                const part=await streamReader.read();
+                if(part.done) { streamFinished=true; controller.close(); return; }
+                controller.enqueue(part.value);
+              } catch(error) {
+                if(!streamFinished) {
+                  streamFinished=true;
+                  await releaseReservedQuota().catch(refundError=>console.error("homa-ai-stream-quota-refund-failed",String(refundError?.message||refundError).slice(0,120)));
+                }
+                controller.error(error);
+              }
+            },
+            async cancel(reason) {
+              try { await streamReader.cancel(reason); }
+              finally {
+                if(!streamFinished) {
+                  streamFinished=true;
+                  await releaseReservedQuota().catch(refundError=>console.error("homa-ai-cancel-quota-refund-failed",String(refundError?.message||refundError).slice(0,120)));
+                }
+              }
+            }
+          });
+          return new Response(quotaAwareBody,{status:200,headers:{...corsHeaders,"Content-Type":"text/event-stream; charset=utf-8","Cache-Control":"no-cache, no-transform","X-Accel-Buffering":"no","Access-Control-Expose-Headers":"X-Homa-Provider, X-Homa-Model, X-Homa-Reasoning-Effort, X-Homa-Attachment-Ms, X-Homa-Attachment-Kind, X-Homa-Document-Language, X-Homa-Usage-Count, X-Homa-Document-Usage-Count, X-Homa-Deep-Usage-Count","X-Homa-Provider":"groq","X-Homa-Model":groqModel,"X-Homa-Reasoning-Effort":groqReasoningEffort,"X-Homa-Attachment-Ms":String(attachmentProcessingMs),"X-Homa-Attachment-Kind":attachmentKind,"X-Homa-Document-Language":documentLanguage,"X-Homa-Usage-Count":String(usage.request_count||1),"X-Homa-Document-Usage-Count":String(documentUsageCount),"X-Homa-Deep-Usage-Count":String(deepUsageCount)}});
         }
         const draftTools=[{type:"function",function:{
           name:"prepare_transaction_draft",
