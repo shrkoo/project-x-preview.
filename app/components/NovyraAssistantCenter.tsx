@@ -751,7 +751,7 @@ export default function NovyraAssistantCenter(props: Props) {
     const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: "", createdAt: Date.now(), answerLanguage, deep: deepThinking, finance: isFinanceAssistantReply(prompt, extra) };
     setTemporaryMessages([...next, assistantMessage].slice(-40));
     setDraft(""); setError(""); setRetryPrompt(prompt); setSending(true); setTypingVisible(true);
-    setDeepStage(deepThinking ? (answerLanguage === "en" ? "Deep analysis in progress…" : answerLanguage === "ar" ? "جارٍ التحليل العميق…" : "در حال تحلیل عمیق…") : "");
+    setDeepStage(deepThinking ? (answerLanguage === "en" ? "Deep analysis in progress · reviewing figures · comparing periods…" : answerLanguage === "ar" ? "جارٍ التحليل العميق · مراجعة الأرقام · مقارنة الفترات…" : "در حال تحلیل عمیق · در حال بررسی اعداد · در حال مقایسه درآمد و هزینه…") : "");
     manualAbortRef.current = false;
     requestAbortRef.current?.abort();
     const requestController = new AbortController();
@@ -842,7 +842,7 @@ export default function NovyraAssistantCenter(props: Props) {
     setConversations(current => current.map(item => item.id === conversationId
       ? { ...item, title: item.title || userPrompt.slice(0, 56), messages: [...next, assistantMessage].slice(-40), updatedAt: now } : item));
     setDraft(""); setError(""); setRetryPrompt(userPrompt); setSending(true); setTypingVisible(true);
-    setDeepStage(deepThinking ? (answerLanguage === "en" ? "Deep analysis in progress…" : answerLanguage === "ar" ? "جارٍ التحليل العميق…" : "در حال تحلیل عمیق…") : "");
+    setDeepStage(deepThinking ? (answerLanguage === "en" ? "Deep analysis in progress · reviewing figures · comparing periods…" : answerLanguage === "ar" ? "جارٍ التحليل العميق · مراجعة الأرقام · مقارنة الفترات…" : "در حال تحلیل عمیق · در حال بررسی اعداد · در حال مقایسه درآمد و هزینه…") : "");
     retryAttachmentsRef.current = sendAttachments;
     manualAbortRef.current = false;
     requestAbortRef.current?.abort();
