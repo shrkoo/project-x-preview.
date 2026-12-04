@@ -866,7 +866,8 @@ export default function NovyraAssistantCenter(props: Props) {
           messages: next.slice(-12).map(message => ({ role: message.role, content: message.content })),
           ...(temporaryPersonalized ? { financialContext: getFinancialContext(), assistantStyle } : {}),
           ...(sendAttachments.length ? { attachments: sendAttachments.map(({ name, mime, dataUrl, text }) => ({ name, mime, dataUrl, text })) } : {}),
-          temporary: true
+          temporary: true,
+          responseLanguage: props.language
         }),
         signal: requestController.signal
       } as RequestInit) as { reply?: string; usageCount?: number };
@@ -945,6 +946,7 @@ export default function NovyraAssistantCenter(props: Props) {
             inputSource,
             assistantStyle,
             deepThinking,
+            responseLanguage: props.language,
           }),
           signal: requestController.signal
         } as RequestInit) as { reply?: string; usageCount?: number; draft?: ExpenseDraft | null; model?: string; reasoningEffort?: string; documentUsageCount?: number; deepUsageCount?: number };
