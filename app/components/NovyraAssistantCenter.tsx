@@ -479,7 +479,7 @@ function summarizeToday(items: AssistantTransaction[], accounts: AssistantAccoun
 
 export default function NovyraAssistantCenter(props: Props) {
   const detectedLanguage = describeAssistantLanguage(props.language).code;
-  const [regionPreferences, setRegionPreferences] = useState<{ calendar: string; digits: string }>({ calendar: "gregorian", digits: "en" });
+  const [regionPreferences, setRegionPreferences] = useState<{ calendar: string; digits: string; country?: string }>({ calendar: "gregorian", digits: "en" });
   const [storedSavingsGoal, setStoredSavingsGoal] = useState<{ target?: number; saved?: number; deadline?: string } | null>(null);
   const [storedRecurringItems, setStoredRecurringItems] = useState<Array<{ kind: "income" | "expense"; amount: number; category?: string; frequency?: "weekly" | "monthly"; date?: string; lastGenerated?: string }>>([]);
   const baseLocale = ({ fa: "fa-IR", en: "en-US", ar: "ar", tr: "tr-TR", ku: "ckb-IQ", ckb: "ckb-IQ", kmr: "ku-TR", ru: "ru-RU", zh: "zh-CN", hi: "hi-IN", ur: "ur-PK" } as Record<string, string>)[detectedLanguage] || "en-US";
@@ -487,7 +487,7 @@ export default function NovyraAssistantCenter(props: Props) {
   const calendarPreference = props.calendar || regionPreferences.calendar;
   const assistantCalendar = calendarPreference === "jalali" ? "persian" : calendarPreference === "gregorian" ? "gregory" : calendarPreference;
   const assistantSavingsGoal = props.savingsGoal ?? storedSavingsGoal;
-  const assistantCountry = props.country || null;
+  const assistantCountry = props.country || regionPreferences.country || null;
   const language = ["fa", "en", "ar", "tr", "ku"].includes(detectedLanguage) ? detectedLanguage : "en";
   const uiLanguage = language;
   const en = uiLanguage !== "fa";
@@ -655,7 +655,8 @@ export default function NovyraAssistantCenter(props: Props) {
       if (savedPreferences && typeof savedPreferences === "object") {
         setRegionPreferences({
           calendar: savedPreferences.calendar === "jalali" ? "persian" : "gregory",
-          digits: savedPreferences.digits === "fa" ? "fa" : "en"
+          digits: savedPreferences.digits === "fa" ? "fa" : "en",
+          country: typeof savedPreferences.country === "string" ? savedPreferences.country : undefined
         });
       }
     } catch { /* Use the safe Gregorian/Latin-digit defaults. */ }
