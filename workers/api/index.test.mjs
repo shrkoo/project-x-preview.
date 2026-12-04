@@ -136,6 +136,9 @@ test("Groq speech output selects Arabic or English Orpheus and rejects unsupport
   assert.equal(tts.includes("api.x.ai"), false);
   assert.equal(tts.includes("env.AI.run"), false);
   assert.equal(tts.includes("XAI_API_KEY"), false);
+  assert.match(tts, /upstreamStatus/);
+  assert.match(tts, /upstreamMessage/);
+  assert.match(tts, /gsk_\[A-Za-z0-9_\-\]\+/);
 });
 
 test("speech transcription auto-detects language and never references chat-only image state", () => {
