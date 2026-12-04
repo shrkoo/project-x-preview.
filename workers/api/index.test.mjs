@@ -52,9 +52,9 @@ test("personal receipt images use the vision fallback rather than the text-only 
 test("finance consent is account-scoped and required before personal context reaches AI", () => {
   assert.ok(worker.includes('path==="/ai/privacy-consent" && request.method==="GET"'));
   assert.ok(worker.includes('path==="/ai/privacy-consent" && request.method==="PUT"'));
-  assert.match(worker, /ON CONFLICT\\(user_id\\) DO UPDATE SET allowed=excluded\\.allowed/);
-  assert.match(chat, /hasFinancialConsent\\(db,user\\.id\\)/);
-  assert.match(chat, /if\\(!financeConsentAllowed && rawAttachments\\.length\\)/);
-  assert.match(chat, /if\\(!financeConsentAllowed\\) financialContext=""/);
-  assert.match(consentMigration, /REFERENCES users\\(id\\) ON DELETE CASCADE/);
+  assert.ok(worker.includes("ON CONFLICT(user_id) DO UPDATE SET allowed=excluded.allowed"));
+  assert.ok(chat.includes("hasFinancialConsent(db,user.id)"));
+  assert.ok(chat.includes("if(!financeConsentAllowed && rawAttachments.length)"));
+  assert.ok(chat.includes('if(!financeConsentAllowed) financialContext=""'));
+  assert.ok(consentMigration.includes("REFERENCES users(id) ON DELETE CASCADE"));
 });
