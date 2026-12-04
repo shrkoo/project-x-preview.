@@ -2363,18 +2363,19 @@ const transactions=body.transactions.map(item=>{
           const subtotalDifference=subtotal!==null&&rowsComplete&&statedSubtotal!==null?round(computedLineSubtotal-statedSubtotal):null;
           const totalDifference=calculatedTotal!==null&&statedTotal!==null?round(calculatedTotal-statedTotal):null;
           const sufficient=calculatedTotal!==null&&statedTotal!==null;
+          const hasDiscrepancy=(subtotalDifference!==null&&Math.abs(subtotalDifference)>0.01)||(totalDifference!==null&&Math.abs(totalDifference)>0.01);
           const formatAmount=value=>value===null?"—":new Intl.NumberFormat(responseLanguage||"en",{maximumFractionDigits:4}).format(value);
           if(sufficient) {
             calculationFallback=responseLanguage==="fa"||responseLanguage==="ckb"
-              ? "محاسبه با کد انجام شد. مبلغ نهایی محاسبه‌شده: "+formatAmount(calculatedTotal)+(args.currency?" "+String(args.currency):"")+"؛ مبلغ درج‌شده: "+formatAmount(statedTotal)+(Math.abs(totalDifference)>0.01?"؛ مغایرت: "+formatAmount(totalDifference):"؛ جمع با محاسبه سازگار است.")+" هیچ تبدیلی بین ارزها انجام نشده است."
-              : "Server-side calculation completed. Calculated total: "+formatAmount(calculatedTotal)+(args.currency?" "+String(args.currency):"")+"; stated total: "+formatAmount(statedTotal)+(Math.abs(totalDifference)>0.01?"; discrepancy: "+formatAmount(totalDifference):"; totals match.")+" No currency conversion was applied.";
+              ? "محاسبه با کد انجام شد. مبلغ نهایی محاسبه‌شده: "+formatAmount(calculatedTotal)+(args.currency?" "+String(args.currency):"")+"؛ مبلغ درج‌شده: "+formatAmount(statedTotal)+(hasDiscrepancy?"؛ اختلاف در جمع جزء یا مبلغ نهایی شناسایی شد.":"؛ جمع‌ها با محاسبه سازگارند.")+" هیچ تبدیلی بین ارزها انجام نشده است."
+              : "Server-side calculation completed. Calculated total: "+formatAmount(calculatedTotal)+(args.currency?" "+String(args.currency):"")+"; stated total: "+formatAmount(statedTotal)+(hasDiscrepancy?"; a subtotal or final-total discrepancy was detected.":"; totals match.")+" No currency conversion was applied.";
           } else {
             calculationFallback=responseLanguage==="fa"||responseLanguage==="ckb"
               ? "برای محاسبه قطعی، تصویر واضح‌تر یا مقدار خوانای جمع، تخفیف و مالیات لازم است. هیچ مبلغی حدس زده نشد."
               : "A reliable total cannot be calculated yet. Please provide a clearer image or readable subtotal, discount and tax fields; no missing amount was guessed.";
           }
           const toolOutput={
-            status:sufficient?(Math.abs(totalDifference)<=0.01?"verified":"discrepancy"):"insufficient_visible_data",
+            status:sufficient?(hasDiscrepancy?"discrepancy":"verified"):"insufficient_visible_data",
             method:"Server-side arithmetic over extracted visible invoice fields; no currency conversion.",
             currency:String(args.currency||"").slice(0,12),
             itemCount:rows.length,
