@@ -1891,7 +1891,7 @@ const transactions=body.transactions.map(item=>{
         const form=new FormData();
         form.append("model","whisper-large-v3-turbo");
         if(language) form.append("language",language);
-        form.append("response_format","json");
+        form.append("response_format","verbose_json");
         form.append("file",new Blob([bytes],{type:mime}),"homa-voice."+ext);
         console.info("homa-ai-groq-stt-request-start",{model:"whisper-large-v3-turbo",language:language||"auto",audioBytes:bytes.length,userId:user.id});
       const response=await fetch("https://api.groq.com/openai/v1/audio/transcriptions",{method:"POST",headers:{Authorization:"Bearer "+groqKey},body:form});
@@ -1902,7 +1902,7 @@ const transactions=body.transactions.map(item=>{
         }
         const result=await response.json();
         textValue=String(result?.text||"").trim();
-        detectedLanguage=result?.language||detectedLanguage;
+        detectedLanguage=String(result?.language||"").trim()||detectAssistantDocumentLanguage(textValue)||detectedLanguage;
       }
       if(!textValue) return fail("گفتار قابل تشخیصی دریافت نشد.",422);
       return json({text:textValue,language:detectedLanguage,provider:"groq",usageCount:Number(usage.request_count||1)});
