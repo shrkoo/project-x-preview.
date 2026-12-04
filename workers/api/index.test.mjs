@@ -32,7 +32,7 @@ test("Grok can prepare personal income and expense drafts without saving them", 
 });
 
 test("client waits for cloud AI and reads the returned usage count", () => {
-  assert.match(assistant, /abort\(\), 30000/);
+  assert.match(assistant, /abort\(\), deepThinking \? 180000 : 60000/);
   assert.match(chat, /usageCount:Number\(usage\.request_count/);
 });
 
