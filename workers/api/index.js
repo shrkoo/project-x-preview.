@@ -1117,7 +1117,10 @@ export default {
         if(detailedAnalysis) {
           const deepFallback=String(env.AI_MODEL||selectedModel).slice(0,160);
           try { modelResult=await env.AI.run(deepFallback,{...modelInput,reasoning_effort:"medium",stream:true}); }
-          catch { modelResult=await env.AI.run(deepFallback,{...modelInput,reasoning_effort:"medium",stream:false}); }
+          catch {
+            try { modelResult=await env.AI.run(deepFallback,{...modelInput,reasoning_effort:"medium",stream:false}); }
+            catch { modelResult=await env.AI.run(deepFallback,{messages:modelInput.messages,max_tokens:900,stream:false}); }
+          }
         } else {
           modelResult=await env.AI.run(selectedModel,{...modelInput,stream:false});
         }
