@@ -16,8 +16,8 @@ GOOGLE_REDIRECT_URI = "__PREVIEW_WORKER_URL__/auth/google/callback"
 
 [[d1_databases]]
 binding = "DB"
-database_name = "novyra-preview-db"
-database_id = "51e14038-5b81-49f8-83a1-4c5ba1f05bd8"
+database_name = "homa-ai-branch-preview-db"
+database_id = "bcd4f9f3-18d0-463e-8c1a-87f13ef8aeea"
 migrations_dir = "migrations-preview"
 
 [[kv_namespaces]]
