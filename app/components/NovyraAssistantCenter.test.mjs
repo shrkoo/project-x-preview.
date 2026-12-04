@@ -136,12 +136,24 @@ test("assistant mobile layout keeps a 48px composer and suggestions clear at 360
       for (const keyboardInset of [0, 280]) {
         await page.evaluate(value => document.querySelector(".nva-page").style.setProperty("--nva-keyboard-inset", value + "px"), keyboardInset);
         const metrics = await page.evaluate(() => {
-          const composer = document.querySelector(".nva-composer-section").getBoundingClientRect();
+          const composerElement = document.querySelector(".nva-composer-section");
+          const composer = composerElement.getBoundingClientRect();
+          const textarea = document.querySelector(".nva-composer-section textarea").getBoundingClientRect();
+          const attach = document.querySelector(".nva-composer-section .nva-attach").getBoundingClientRect();
+          const mic = document.querySelector(".nva-composer-section .nva-mic").getBoundingClientRect();
+          const computed = getComputedStyle(composerElement);
           const prompts = [...document.querySelectorAll(".nva-home-prompts button")].map(el => el.getBoundingClientRect());
-          return { pageWidth: document.documentElement.scrollWidth, left: composer.left, right: composer.right, height: composer.height, top: composer.top, prompts };
+          return { pageWidth: document.documentElement.scrollWidth, left: composer.left, right: composer.right, height: composer.height, top: composer.top, prompts, display: computed.display, flexDirection: computed.flexDirection, direction: computed.direction, position: computed.position, textarea, attach, mic };
         });
         assert.ok(metrics.pageWidth <= width, "no horizontal overflow at " + width);
         assert.ok(metrics.left >= 0 && metrics.right <= width, "composer inside viewport at " + width);
+        assert.equal(metrics.display, "flex", "composer uses flex layout");
+        assert.equal(metrics.flexDirection, "row", "composer stays on one row");
+        assert.equal(metrics.direction, "rtl", "composer is right-to-left");
+        assert.notEqual(metrics.position, "fixed", "composer stays in normal page flow");
+        assert.ok(metrics.attach.left > metrics.textarea.left, "plus button is to the right of textarea");
+        assert.ok(metrics.mic.right < metrics.textarea.right, "microphone is to the left of textarea");
+        assert.ok(metrics.textarea.width > 0, "textarea keeps a usable flexible width");
         if (!keyboardInset) assert.equal(Math.round(metrics.height), 48, "empty composer is 48px high");
         for (const prompt of metrics.prompts) {
           assert.ok(prompt.left >= 0 && prompt.right <= width, "prompt inside viewport at " + width);
