@@ -131,7 +131,8 @@ test("Groq speech output selects Arabic or English Orpheus and rejects unsupport
 test("speech transcription auto-detects language and never references chat-only image state", () => {
   const stt = worker.slice(worker.indexOf('if(path==="/ai/stt"'), worker.indexOf('if(path==="/ai/tts"'));
   assert.match(stt, /whisper-large-v3-turbo/);
-  assert.match(stt, /detectedLanguage=result\?\.language/);
+  assert.match(stt, /response_format","verbose_json"/);
+  assert.match(stt, /detectedLanguage=String\(result\?\.language\|\|""\)\.trim\(\)\|\|detectAssistantDocumentLanguage\(textValue\)/);
   assert.match(stt, /provider:"groq"/);
   assert.match(stt, /api\.groq\.com\/openai\/v1\/audio\/transcriptions/);
   assert.doesNotMatch(stt, /workers-ai|api\.x\.ai|grok-voice-transcribe/);
