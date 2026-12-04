@@ -128,7 +128,7 @@ test("document language detection handles Persian, Arabic, Kurdish, Turkish, Rus
 });
 
 test("assistant response language is inferred from the latest user turn, not older mixed-language history", () => {
-  assert.match(chat, /if\(!responseLanguage&&latestUserText\.trim\(\)\)responseLanguage=detectAssistantDocumentLanguage\(latestUserText\)/);
+  assert.match(chat, /if\(!responseLanguage&&latestUserText\.trim\(\)\)\s*responseLanguage=detectAssistantDocumentLanguage\(latestUserText\)/);
   assert.match(chat, /do not inherit the language from earlier conversation turns/);
   const helper = worker.match(/function detectAssistantDocumentLanguage\(value\) \{[\s\S]*?\n\}/)?.[0];
   const detect = runInNewContext(helper + "; detectAssistantDocumentLanguage");
