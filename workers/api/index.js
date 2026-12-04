@@ -952,9 +952,9 @@ export default {
     const documentLanguage=String(body?.documentLanguage||"").toLowerCase().replace(/[^a-z-]/g,"").slice(0,16);
     const locale=answerLanguage.split("-")[0];
     const quotaMessages={
-      requests:{fa:"سهمیه روزانه دستیار هوشمند به پایان رسیده است.",en:"The daily assistant request limit has been reached.",ar:"تم الوصول إلى الحد اليومي لطلبات المساعد.",tr:"Günlük asistan istek sınırına ulaşıldı."},
-      deep:{fa:"سهمیه روزانه تحلیل عمیق تکمیل شده است.",en:"The daily deep-analysis limit has been reached.",ar:"تم استنفاد الحد اليومي للتحليل العميق.",tr:"Günlük derin analiz sınırına ulaşıldı."},
-      images:{fa:"سهمیه روزانه تحلیل تصویر به پایان رسیده است.",en:"The daily image-analysis limit has been reached.",ar:"تم الوصول إلى الحد اليومي لتحليل الصور.",tr:"Günlük görsel analiz sınırına ulaşıldı."}
+      requests:{fa:"سهمیه روزانه دستیار هوشمند به پایان رسیده است.",en:"The daily assistant request limit has been reached.",ar:"تم الوصول إلى الحد اليومي لطلبات المساعد.",tr:"Günlük asistan istek sınırına ulaşıldı.",ku:"سنووری ڕۆژانەی داواکارییەکانی یاریدەدەر تەواو بوو.",ckb:"سنووری ڕۆژانەی داواکارییەکانی یاریدەدەر تەواو بوو."},
+      deep:{fa:"سهمیه روزانه تحلیل عمیق تکمیل شده است.",en:"The daily deep-analysis limit has been reached.",ar:"تم استنفاد الحد اليومي للتحليل العميق.",tr:"Günlük derin analiz sınırına ulaşıldı.",ku:"سنووری ڕۆژانەی شیکاریی قووڵ تەواو بوو.",ckb:"سنووری ڕۆژانەی شیکاریی قووڵ تەواو بوو."},
+      images:{fa:"سهمیه روزانه تحلیل تصویر به پایان رسیده است.",en:"The daily image-analysis limit has been reached.",ar:"تم الوصول إلى الحد اليومي لتحليل الصور.",tr:"Günlük görsel analiz sınırına ulaşıldı.",ku:"سنووری ڕۆژانەی شیکاریی وێنە تەواو بوو.",ckb:"سنووری ڕۆژانەی شیکاریی وێنە تەواو بوو."}
     };
     const quotaMessage=kind=>quotaMessages[kind]?.[locale]||quotaMessages[kind]?.en||quotaMessages.requests.en;
     const personalizationInstruction=assistantStyle==="personalized"
@@ -1087,6 +1087,7 @@ export default {
                 }
               };
               while(true) {
+                if(request.signal.aborted) break;
                 const part=await reader.read();
                 if(part.done) break;
                 buffer+=decoder.decode(part.value,{stream:true});
@@ -1104,7 +1105,7 @@ export default {
             send({done:true,remainingToday:Math.max(0,30-Number(usage.request_count||1)),remainingDeepToday:Math.max(0,2-Number(quotaSnapshot?.deepCount||0)),remainingImagesToday:Math.max(0,5-Number(quotaSnapshot?.imageCount||0))});
           } catch(error) {
             console.error("novyra-ai-stream-error",String(error?.message||error).slice(0,120));
-            send({error:"پاسخ جریانی ناتمام ماند؛ لطفاً دوباره تلاش کن."});
+            send({error:locale==="fa"?"پاسخ جریانی ناتمام ماند؛ لطفاً دوباره تلاش کن.":locale==="ar"?"انقطع الرد المتدفق بشكل غير متوقع. يرجى إعادة المحاولة.":locale==="tr"?"Akış yanıtı beklenmedik şekilde kesildi. Lütfen yeniden deneyin.":locale==="ku"||locale==="ckb"?"وەڵامی بەردەوام بە چاوەڕوانی کۆتایی هات؛ تکایە دووبارە هەوڵ بدە.":"The streamed response ended unexpectedly. Please retry."});
           } finally { controller.close(); }
         }
       });
@@ -1116,6 +1117,7 @@ export default {
         const xaiResponse=await fetch("https://api.x.ai/v1/chat/completions",{
           method:"POST",
           headers:{"Content-Type":"application/json","Authorization":"Bearer "+env.XAI_API_KEY,"Accept":"text/event-stream"},
+          signal:request.signal,
           body:JSON.stringify({
             model:detailedAnalysis?"grok-4.7":"grok-4.6",
             messages:modelInput.messages,
