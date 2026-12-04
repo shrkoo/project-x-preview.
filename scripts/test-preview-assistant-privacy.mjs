@@ -22,7 +22,8 @@ async function login(email) {
 }
 
 async function openAssistant(browser, token, label) {
-  const context = await browser.newContext({ viewport: { width: 1365, height: 900 } });
+  // Exercise the current mobile Homa navigation; the bottom bar is intentionally hidden on desktop.
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
   await page.addInitScript(({ tokenValue }) => {
     localStorage.setItem("projectx-token", tokenValue);
