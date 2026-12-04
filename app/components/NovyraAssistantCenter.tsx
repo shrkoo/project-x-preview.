@@ -692,6 +692,7 @@ export default function NovyraAssistantCenter(props: Props) {
     const previousUser = [...temporaryMessages].reverse().find(item => item.role === "user")?.content || "";
     const answerLanguage = content.length >= 4 ? detectAssistantLanguage(content, language) : previousUser ? detectAssistantLanguage(previousUser, language) : extra ? detectAssistantLanguage(extra, language) : language;
     const documentLanguage = extra ? detectAssistantLanguage(extra, language) : answerLanguage;
+    const modelPrompt = deepThinking ? prompt + "\n\nتحلیل عمیق فعال است: یافته‌ها، علت‌ها، ریسک‌ها، مقایسه با دوره مشابه، فرض‌ها و ۲ تا ۳ اقدام اولویت‌دار را توضیح بده؛ زنجیره تفکر پنهان را افشا نکن." : prompt + "\n\nپاسخ را کوتاه و مستقیم بده.";
     const lastMessage = temporaryMessages[temporaryMessages.length - 1];
     const userMessage: ChatMessage = { id: makeId(), role: "user", content: prompt + (sendAttachments.length ? "\n\n" + sendAttachments.map(item => item.name).join("، ") : ""), createdAt: Date.now() };
     if (sendAttachments.length) setSentAttachmentPreviews(current => ({ ...current, [userMessage.id]: sendAttachments.map(item => ({ ...item })) }));
@@ -711,7 +712,7 @@ export default function NovyraAssistantCenter(props: Props) {
       const payload: Record<string, unknown> = {
         messages: next.slice(-12).map((message, index, list) => ({
           role: message.role,
-          content: index === list.length - 1 ? prompt + (extra ? "\n\nمتن استخراج‌شده از پیوست:\n" + extra : "") : message.content
+          content: index === list.length - 1 ? modelPrompt + (extra ? "\n\nمتن استخراج‌شده از پیوست:\n" + extra : "") : message.content
         })),
         financialDataConsent: temporaryPersonalized && financialDataConsent,
         answerLanguage,
@@ -769,6 +770,8 @@ export default function NovyraAssistantCenter(props: Props) {
     const previousUser = [...conversationMessages].reverse().find(item => item.role === "user")?.content || "";
     const answerLanguage = content.length >= 4 ? detectAssistantLanguage(content, language) : previousUser ? detectAssistantLanguage(previousUser, language) : extra ? detectAssistantLanguage(extra, language) : language;
     const documentLanguage = extra ? detectAssistantLanguage(extra, language) : answerLanguage;
+    const prompt = userPrompt;
+    const modelPrompt = deepThinking ? prompt + "\n\nتحلیل عمیق فعال است: یافته‌ها، علت‌ها، ریسک‌ها، مقایسه با دوره مشابه، فرض‌ها و ۲ تا ۳ اقدام اولویت‌دار را توضیح بده؛ زنجیره تفکر پنهان را افشا نکن." : prompt + "\n\nپاسخ را کوتاه و مستقیم بده.";
     const displayContent = userPrompt + (sendAttachments.length ? "\n\n" + sendAttachments.map(item => item.name).join("، ") : "");
     const now = Date.now();
     let conversationId = activeId;
@@ -802,7 +805,7 @@ export default function NovyraAssistantCenter(props: Props) {
       const payload: Record<string, unknown> = {
         messages: next.slice(-12).map((message, index, list) => ({
           role: message.role,
-          content: index === list.length - 1 ? userPrompt + (extra ? "\n\nمتن استخراج‌شده از پیوست:\n" + extra : "") : message.content
+          content: index === list.length - 1 ? modelPrompt + (extra ? "\n\nمتن استخراج‌شده از پیوست:\n" + extra : "") : message.content
         })),
         financialDataConsent,
         answerLanguage,
