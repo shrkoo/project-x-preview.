@@ -42,8 +42,11 @@ test("personal ledger API requires every income and expense to reference a real 
   assert.match(worker, /accountCurrencyById\.get\(fromAccountId\)!==accountCurrencyById\.get\(toAccountId\)/);
 });
 
-test("personal receipt images use the vision fallback rather than the text-only Groq model", () => {
-  assert.match(chat, /imageCount===0 && xaiFileInputs\.length===0/);
+test("Groq routes text, images and deep reasoning through the documented model families", () => {
+  assert.match(chat, /const groqModel=imageCount>0\?"qwen\/qwen3\.8-27b":deepThinking\?"openai\/gpt-oss-120b":"openai\/gpt-oss-20b"/);
+  assert.match(chat, /stream:true/);
+  assert.match(chat, /text\/event-stream/);
+  assert.match(chat, /imageAttachmentCount>\(useXai\?5:3\)/);
   assert.match(chat, /extract the merchant or description, total amount, date, currency/);
   assert.match(chat, /transactionSource/);
   assert.match(chat, /env\.AI&&typeof env\.AI\.toMarkdown==="function"/);
@@ -67,6 +70,22 @@ test("assistant feature quotas are atomic and scoped by user, day and feature", 
   assert.match(worker, /DAILY_DOCUMENT_LIMIT/);
   assert.match(worker, /DAILY_DEEP_THINKING_LIMIT/);
   assert.match(worker, /ai_feature_usage: \["user_id","usage_day","feature","usage_count","updated_at"\]/);
+});
+
+
+test("document-only messages detect document language and classify only financial document types", () => {
+  assert.match(worker, /detectAssistantDocumentLanguage/);
+  assert.match(worker, /classifyAssistantDocument/);
+  assert.match(chat, /body\?\.attachmentOnly===true && documentLanguage/);
+  assert.match(chat, /attachmentKind,documentLanguage/);
+  assert.match(chat, /document-only/);
+  assert.match(worker, /whisper-large-v3-turbo/);
+});
+
+test("Groq remains the selected chat provider when both Groq and xAI keys exist", () => {
+  assert.match(chat, /const useXai=Boolean\(xaiKey&&!groqKey\)/);
+  assert.match(chat, /if\(useXai\)/);
+  assert.match(chat, /qwen\/qwen3\.8-27b/);
 });
 
 test("deep thinking uses a real higher-effort model route and returns the actual model", () => {
