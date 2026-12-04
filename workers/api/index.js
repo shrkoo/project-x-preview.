@@ -2267,7 +2267,7 @@ const transactions=body.transactions.map(item=>{
           tools:cloudflareDraftTools,
           tool_choice:"auto",
           ...(deepThinking?{reasoning_effort:"high"}:{}),
-          max_completion_tokens:deepThinking?2600:1800
+          max_tokens:deepThinking?2600:1800
         });
         const toolCalls=Array.isArray(result?.tool_calls)?result.tool_calls:Array.isArray(result?.choices?.[0]?.message?.tool_calls)?result.choices[0].message.tool_calls:[];
         const draftCall=toolCalls.find(item=>item?.name==="prepare_transaction_draft"||item?.function?.name==="prepare_transaction_draft")||null;
@@ -2296,7 +2296,7 @@ const transactions=body.transactions.map(item=>{
             tools:cloudflareDraftTools,
             tool_choice:"none",
             ...(deepThinking?{reasoning_effort:"high"}:{}),
-            max_completion_tokens:deepThinking?1800:1200
+            max_tokens:deepThinking?1800:1200
           });
           if(followup) result=followup;
         }
