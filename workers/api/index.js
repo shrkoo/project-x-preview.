@@ -2298,7 +2298,7 @@ const transactions=body.transactions.map(item=>{
             required:["currency","lineItems","statedSubtotal","discount","tax","statedTotal"],
             additionalProperties:false
           }
-        }}}];
+        }}];
         const response=await fetch("https://api.groq.com/openai/v1/chat/completions",{
           method:"POST",
           headers:{Authorization:"Bearer "+groqKey,"Content-Type":"application/json"},
