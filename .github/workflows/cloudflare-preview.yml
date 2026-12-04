@@ -300,7 +300,7 @@ jobs:
       - name: Deploy Pages preview only
         run: |
           set -euo pipefail
-          npx wrangler pages deploy out --project-name novyra --branch "$GITHUB_REF_NAME" 2>&1 | tee /tmp/pages-deploy.log
+          npx wrangler pages deploy out --project-name homa-ai --branch "$GITHUB_REF_NAME" 2>&1 | tee /tmp/pages-deploy.log
           preview_url="$(node -e 'const fs=require("fs");const s=fs.readFileSync("/tmp/pages-deploy.log","utf8");const m=s.match(/Deployment complete! Take a peek over at (https:\/\/[^\s]+)/);if(!m)process.exit(1);process.stdout.write(m[1])')"
           echo "PREVIEW_PAGES_URL=$preview_url" >> "$GITHUB_ENV"
           echo "Verified deployment URL: $preview_url"
