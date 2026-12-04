@@ -104,9 +104,9 @@ export function buildAssistantFinanceContext(input: FinanceContextInput) {
     if(sd>0&&item.amount>mean+2.5*sd) anomalyCounts.set(item.category,(anomalyCounts.get(item.category)||0)+1);
   }
   const anomalies=[...anomalyCounts.entries()].slice(0,5).map(([category,flaggedCount])=>({category,flaggedCount,reason:"Some recorded values are more than 2.5 standard deviations above this category’s observed mean. Review the source records."}));
-  const accountBalances=(input.accounts||[]).filter(a=>a&&a.name&&Number.isFinite(Number(a.balance))).slice(0,30).map((a,i)=>({account:"Account "+(i+1),balance:round(finite(a.balance))}));
+  const accountBalances=(input.accounts||[]).filter(a=>a&&a.name&&a.balance!==undefined&&a.balance!==null&&Number.isFinite(finite(a.balance))).slice(0,30).map((a,i)=>({account:"Account "+(i+1),balance:round(finite(a.balance))}));
   const goal=input.savingsGoal&&finite(input.savingsGoal.target)>0?{target:round(finite(input.savingsGoal.target)),saved:round(finite(input.savingsGoal.saved)),progressPct:round(Math.min(100,finite(input.savingsGoal.saved)/finite(input.savingsGoal.target)*100)),deadline:validDate(input.savingsGoal.deadline)?input.savingsGoal.deadline:null}:null;
-  const topTransactions=[...transactions].sort((a,b)=>b.amount-a.amount).slice(0,5).map(item=>({date:item.date,kind:item.kind,amount:item.amount,category:item.category}));
+  const topTransactions=[...active].sort((a,b)=>b.amount-a.amount).slice(0,5).map(item=>({date:item.date,kind:item.kind,amount:item.amount,category:item.category}));
   const modelContext={
     scope:"Aggregated financial context only. No raw transaction titles, bank tokens, account identifiers or merchant details.",
     accountType:input.accountType||"unknown",
@@ -129,7 +129,7 @@ export function buildAssistantFinanceContext(input: FinanceContextInput) {
     recurringPayments:recurring,
     anomalies,
     forecast:{period:"current calendar month",recordedMonthExpenses:monthExpenses,dailyAverage:dailyExpense,remainingDays:remainingMonth,projectedExpenses:forecastBase,min:round(forecastBase*.8),max:round(forecastBase*1.2),assumption:"Observed daily average continues; min/max are illustrative ±20% ranges, not guaranteed outcomes."},
-    coverage:{requestedFrom:from,availableFrom:transactions.length?transactions.map(item=>item.date).sort()[0]:null,availableTo:transactions.length?transactions.map(item=>item.date).sort().slice(-1)[0]:null,transactions:active.length,transfersExcluded:transactions.length-active.length}
+    coverage:{requestedFrom:from,availableFrom:active.length?active.map(item=>item.date).sort()[0]:null,availableTo:active.length?active.map(item=>item.date).sort().slice(-1)[0]:null,transactions:active.length,transfersExcluded:transactions.length-active.length}
   };
   return {modelContext,topTransactions,transactionsCount:active.length,windowDays};
 }
