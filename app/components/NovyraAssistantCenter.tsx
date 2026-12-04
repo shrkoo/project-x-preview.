@@ -47,6 +47,10 @@ type Props = {
   direction: "rtl" | "ltr";
   currency: string;
   monthlyBudget?: string;
+  country?: string;
+  calendar?: string;
+  locale?: string;
+  savingsGoal?: { target?: number; saved?: number; deadline?: string } | null;
   items: AssistantTransaction[];
   accounts: AssistantAccount[];
   periodStart: string;
@@ -450,14 +454,14 @@ export default function NovyraAssistantCenter(props: Props) {
     } catch { setMessageFeedback({}); }
   }, [feedbackStorageKey]);
   const financeSummary = useMemo(() => summarizeToday(props.items, props.accounts, en, props.currency, props.periodStart, props.periodEnd), [props.items, props.accounts, en, props.currency, props.periodStart, props.periodEnd]);
-  const financeContextDependencies = [props.items, props.accounts, props.commitments, props.currency, props.periodStart, props.periodEnd, props.asOfDate, props.monthlyBudget];
+  const financeContextDependencies = [props.items, props.accounts, props.commitments, props.currency, props.periodStart, props.periodEnd, props.asOfDate, props.monthlyBudget, props.country, props.calendar, props.locale, props.savingsGoal];
   const normalFinanceContext = useMemo(() => JSON.stringify(buildStructuredFinanceContext({
     items: props.items, accounts: props.accounts, commitments: props.commitments, accountType: props.accountType, currency: props.currency,
-    periodStart: props.periodStart, periodEnd: props.periodEnd, asOfDate: props.asOfDate, monthlyBudget: props.monthlyBudget, deep: false
+    periodStart: props.periodStart, periodEnd: props.periodEnd, asOfDate: props.asOfDate, monthlyBudget: props.monthlyBudget, country: props.country, calendar: props.calendar, locale: props.locale, savingsGoal: props.savingsGoal, deep: false
   }).modelContext), financeContextDependencies);
   const deepFinanceContext = useMemo(() => JSON.stringify(buildStructuredFinanceContext({
     items: props.items, accounts: props.accounts, commitments: props.commitments, currency: props.currency,
-    periodStart: props.periodStart, periodEnd: props.periodEnd, asOfDate: props.asOfDate, monthlyBudget: props.monthlyBudget, deep: true
+    periodStart: props.periodStart, periodEnd: props.periodEnd, asOfDate: props.asOfDate, monthlyBudget: props.monthlyBudget, country: props.country, calendar: props.calendar, locale: props.locale, savingsGoal: props.savingsGoal, deep: true
   }).modelContext), financeContextDependencies);
   function getFinancialContext(deep = false) { return deep ? deepFinanceContext : normalFinanceContext; }
 
