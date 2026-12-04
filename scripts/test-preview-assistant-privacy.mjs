@@ -62,11 +62,6 @@ async function openAssistant(browser, token, label) {
     }
   }
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.locator(".nva-attach").click();
-  await page.locator(".nva-attach-menu").waitFor({ state: "visible", timeout: 5000 });
-  const attachmentOptions = await page.locator(".nva-attach-menu-row").allTextContents();
-  assert.equal(attachmentOptions.length, 4, "attachment menu must contain camera, photos, files and deeper thinking only");
-  await page.locator(".nva-attach-menu-backdrop").click({ position: { x: 4, y: 4 } });
   return { context, page, label };
 }
 
@@ -99,6 +94,11 @@ try {
   await a1.page.locator(".nva-consent-backdrop").waitFor({ state: "visible", timeout: 30000 });
   await a1.page.locator(".nva-consent-decline").click();
   await a1.page.locator(".nva-consent-backdrop").waitFor({ state: "detached", timeout: 30000 });
+  await a1.page.locator(".nva-attach").click();
+  await a1.page.locator(".nva-attach-menu").waitFor({ state: "visible", timeout: 5000 });
+  const attachmentOptions = await a1.page.locator(".nva-attach-menu-row").allTextContents();
+  assert.equal(attachmentOptions.length, 4, "attachment menu must contain camera, photos, files and deeper thinking only");
+  await a1.page.locator(".nva-attach-menu-backdrop").click({ position: { x: 4, y: 4 } });
   await a1.page.locator(".nva-accounting-suggestions button").first().waitFor({ state: "visible", timeout: 30000 });
   assert.deepEqual(await consent(a1.page, tokenA1).then(value => value.allowed), false, "decline must be saved to account A");
   const blockedAttachment = await a1.page.evaluate(async ({ api, bearer }) => {
