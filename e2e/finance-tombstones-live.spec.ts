@@ -131,6 +131,8 @@ test("LIVE Preview Worker/D1 tombstones survive cross-device sync for 61 seconds
   await expect(txRow).toHaveCount(0, { timeout: 15_000 });
   await expect.poll(async () => (await api("/finance/transactions?workspaceId=" + encodeURIComponent(workspaceId) + "&includeDeleted=1")).items.find(x => x.id === ids.transaction)?.deletedAt, { timeout: 45_000 }).toBeTruthy();
 
+  const accountId = (await ledger()).accounts.find(x => x.name === ids.account)?.id;
+  if (!accountId) throw new Error("Personal ledger account did not sync before account deletion.");
   // Delete the migrated account through the real transaction sheet.
   await first.locator(".homai-bottom-nav button[aria-label='خانه']").click();
   await first.locator(".nv-p-quick button").first().click();
@@ -151,7 +153,7 @@ test("LIVE Preview Worker/D1 tombstones survive cross-device sync for 61 seconds
   // The real Worker must return server tombstones for all three resource types.
   await expect.poll(async () => (await api("/finance/transactions?workspaceId=" + encodeURIComponent(workspaceId) + "&includeDeleted=1")).items.find(x => x.id === ids.transaction)?.deletedAt, { timeout: 45_000 }).toBeTruthy();
   try {
-    await expect.poll(async () => (await api("/finance/accounts?workspaceId=" + encodeURIComponent(workspaceId) + "&includeDeleted=1")).items.find(x => x.name === ids.account)?.deletedAt, { timeout: 45_000 }).toBeTruthy();
+    await expect.poll(async () => (await ledger()).deletedAccountIds.includes(accountId), { timeout: 45_000 }).toBe(true);
   } catch (error) {
     const accountState = await first.evaluate(() => ({ currency: localStorage.getItem("novyra-finance-currency"), accounts: Object.keys(localStorage).filter(key => key.startsWith("nv-personal-accounts:")).map(key => [key, localStorage.getItem(key)]) }));
     const remoteLedger = await ledger();
@@ -167,7 +169,7 @@ test("LIVE Preview Worker/D1 tombstones survive cross-device sync for 61 seconds
   await second.waitForTimeout(61_000);
   await second.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await expect.poll(async () => (await api("/finance/transactions?workspaceId=" + encodeURIComponent(workspaceId) + "&includeDeleted=1")).items.find(x => x.id === ids.transaction)?.deletedAt).toBeTruthy();
-  await expect.poll(async () => (await api("/finance/accounts?workspaceId=" + encodeURIComponent(workspaceId) + "&includeDeleted=1")).items.find(x => x.name === ids.account)?.deletedAt).toBeTruthy();
+  await expect.poll(async () => (await ledger()).deletedAccountIds.includes(accountId)).toBe(true);
   await expect.poll(async () => (await api("/finance/categories?workspaceId=" + encodeURIComponent(workspaceId) + "&includeDeleted=1")).items.find(x => x.name === ids.category)?.deletedAt).toBeTruthy();
   await expect.poll(() => second.evaluate(({ ids }) => JSON.parse(localStorage.getItem("nv-personal-accounts:" + (JSON.parse(localStorage.getItem("novyra-preferences-v1") || "{}").currency || "USD")) || "[]").includes(ids.account), { ids })).toBe(false);
   await expect.poll(() => second.evaluate(({ ids }) => JSON.parse(localStorage.getItem("novyra-preferences-v1") || "{}").categories?.includes(ids.category), { ids })).toBe(false);
