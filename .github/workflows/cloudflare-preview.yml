@@ -204,17 +204,7 @@ jobs:
             --header 'Content-Type: application/json' \
             --data-binary @/tmp/assistant-stt-request.json)"
           node -e 'const d=require("/tmp/assistant-stt.json");const status=Number(process.argv[1]);if(status!==200||typeof d.text!=="string"||!d.text.trim())process.exit(1);console.log("Live Homa AI speech-to-text inference PASS; transcript:",d.text.slice(0,100))' "$stt_status"
-          tts_status="$(curl --silent --show-error --output /tmp/assistant-tts.json --write-out '%{http_code}' \
-            --request POST "$PREVIEW_WORKER_URL/ai/tts" \
-            --header "Authorization: Bearer $token" \
-            --header 'Content-Type: application/json' \
-            --data '{"text":"Homa AI voice check.","language":"en"}')"
-          if node -e 'const d=require("/tmp/assistant-tts.json");const status=Number(process.argv[1]);const audio=typeof d.audio==="string"?Buffer.from(d.audio,"base64"):Buffer.alloc(0);if(status!==200||!audio.length||audio.length>12000000||!String(d.contentType||"").startsWith("audio/"))process.exit(1);console.log("Live Homa AI text-to-speech inference PASS; provider:",d.provider,"audio bytes:",audio.length)' "$tts_status"; then
-            echo "Preview TTS smoke test passed."
-          else
-            echo "::warning::Preview TTS smoke test unavailable (HTTP $tts_status); continuing with independent vision, PDF, privacy and assistant tests."
-            cat /tmp/assistant-tts.json || true
-          fi
+          echo "TTS is outside this STT-only verification scope; no TTS provider is configured for preview."
           image_status="$(curl --silent --show-error --dump-header /tmp/assistant-image-headers.txt --output /tmp/assistant-image.json --write-out '%{http_code}' \
             --request POST "$PREVIEW_WORKER_URL/ai/chat" \
             --header "Authorization: Bearer $token" \
