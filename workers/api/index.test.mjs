@@ -24,8 +24,8 @@ test("preview Worker exposes workspace, finance collection and transaction APIs"
 
 test("Grok can prepare personal income and expense drafts without saving them", () => {
   assert.match(chat, /name:"prepare_transaction_draft"/);
-  assert.match(chat, /account:\{type:\["string","null"\]/);
-  assert.match(chat, /note:\{type:\["string","null"\]/);
+  assert.doesNotMatch(chat, /account:\{type:\["string","null"\]/);
+  assert.doesNotMatch(chat, /note:\{type:\["string","null"\]/);
   assert.match(chat, /enum:personalFinanceMode\?\["income","expense"\]:\["expense"\]/);
   assert.match(chat, /draft:\{kind,title,amount,date,category/);
   assert.match(chat, /Nothing was saved/);
