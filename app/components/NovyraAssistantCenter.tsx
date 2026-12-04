@@ -42,7 +42,7 @@ function resolveAssistantAnswerLanguage(prompt: string, previous: string, docume
 
 function assistantDeepProgress(language: string): string {
   const code = describeAssistantLanguage(language).code;
-  if (code === "fa") return "در حال تحلیل عمیق · بررسی اعداد · مقایسه دوره‌ها…";
+  if (code === "fa") return "در حال تحلیل عمیق · در حال بررسی اعداد · در حال مقایسه درآمد و هزینه…";
   if (code === "ar") return "جارٍ التحليل العميق · مراجعة الأرقام · مقارنة الفترات…";
   if (code === "tr") return "Derin analiz sürüyor · veriler inceleniyor · dönemler karşılaştırılıyor…";
   return "Deep analysis in progress · reviewing figures · comparing periods…";
