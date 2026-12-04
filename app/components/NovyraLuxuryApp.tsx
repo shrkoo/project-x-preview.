@@ -276,6 +276,7 @@ async function saveLedgerWithConflictRetry(initialAccounts:PersonalAccount[],ini
    const conflict=(error as any)?.code==="LEDGER_CONFLICT"||(error as any)?.status===409;
    if(!conflict||attempt===2)throw error;
    const remote=await financeRequest<{accounts:PersonalAccount[];transactions:Tx[];revision:number;deletedAccountIds?:string[];deletedTransactionIds?:string[]}>("/finance/ledger?workspaceId="+encodeURIComponent(workspaceId));
+   for(const id of remote.deletedAccountIds||[])deletedAccountIdsRef.current.add(id);
    const deletedAccounts=new Set([...(remote.deletedAccountIds||[]),...explicitlyDeletedAccounts]);
    const deletedTransactions=new Set([...(remote.deletedTransactionIds||[]),...explicitlyDeletedTransactions]);
    const mergedAccounts=(Array.isArray(remote.accounts)?remote.accounts:[]).filter(item=>!deletedAccounts.has(item.id));
@@ -361,6 +362,7 @@ useEffect(()=>{
  financeRequest<{accounts:PersonalAccount[];transactions:Tx[];revision:number;deletedAccountIds?:string[];deletedTransactionIds?:string[]}>("/finance/ledger?workspaceId="+encodeURIComponent(workspaceId)).then(async remote=>{
   if(!active)return;
   const deletedAccountIds=new Set(Array.isArray(remote.deletedAccountIds)?remote.deletedAccountIds:[]);
+   for(const id of deletedAccountIds)deletedAccountIdsRef.current.add(id);
   for(const id of deletedAccountIds)deletedAccountIdsRef.current.add(id);
   const deletedTransactionIds=new Set(Array.isArray(remote.deletedTransactionIds)?remote.deletedTransactionIds:[]);
   const remoteAccounts=(Array.isArray(remote.accounts)?remote.accounts:[]).filter(item=>!deletedAccountIds.has(item.id));
