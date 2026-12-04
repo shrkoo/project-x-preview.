@@ -41,7 +41,7 @@ type Props = {
 };
 type Action = { title: string; description: string; prompt: string; icon: typeof Sparkles; onSelect?: () => void };
 type SuggestionId = "balances" | "expense" | "income" | "invoice" | "week" | "topCategory" | "budget" | "today" | "commitments" | "savings" | "monthCompare" | "reduce";
-let previousAssistantSuggestionIds: SuggestionId[] = [];
+let previousAssistantSuggestionSets: SuggestionId[][] = [];
 function chooseAssistantSuggestions(props: Props & { monthlyBudget?: number | string }): SuggestionId[] {
   const relevant: SuggestionId[] = [];
   if (props.accounts.length) relevant.push("balances");
@@ -58,10 +58,11 @@ function chooseAssistantSuggestions(props: Props & { monthlyBudget?: number | st
     for (let i=result.length-1;i>0;i-=1) { const j=Math.floor(Math.random()*(i+1)); [result[i],result[j]]=[result[j],result[i]]; }
     return result;
   };
-  const priority = [...new Set(relevant)].filter(id => !previousAssistantSuggestionIds.includes(id));
-  let chosen = [...priority, ...shuffle(eligible.filter(id => !priority.includes(id) && !previousAssistantSuggestionIds.includes(id)))].slice(0,3);
+  const recentIds = new Set(previousAssistantSuggestionSets.flat());
+  const priority = [...new Set(relevant)].filter(id => !recentIds.has(id));
+  let chosen = [...priority, ...shuffle(eligible.filter(id => !priority.includes(id) && !recentIds.has(id)))].slice(0,3);
   if (chosen.length < 3) chosen = [...chosen, ...shuffle(eligible.filter(id => !chosen.includes(id)))].slice(0,3);
-  previousAssistantSuggestionIds = chosen;
+  previousAssistantSuggestionSets = [...previousAssistantSuggestionSets, chosen].slice(-3);
   return chosen;
 }
 
@@ -1514,7 +1515,7 @@ export default function NovyraAssistantCenter(props: Props) {
 /* Checkpoint 1: assistant attachment tray and compact add menu. */
 .nv-finance.nv-assistant-active .nva-page.as-assistant-screen .as-menu-backdrop{background:rgba(0,0,0,.24)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 .nv-finance.nv-assistant-active .nva-page.as-assistant-screen .as-attach-menu{position:fixed!important;z-index:10050!important;left:16px!important;right:auto!important;bottom:calc(86px + env(safe-area-inset-bottom) + var(--nva-keyboard-inset,0px))!important;width:min(330px,calc(100vw - 32px))!important;padding:12px!important;border:0!important;border-radius:32px!important;background:#2F2F2F!important;box-shadow:0 16px 42px rgba(0,0,0,.35)!important;display:flex!important;flex-direction:column!important;gap:4px!important;direction:rtl!important}
-.nv-finance.nv-assistant-active .nva-page.as-assistant-screen .as-menu-row{min-height:64px!important;height:auto!important;padding:6px 10px!important;border:0!important;border-radius:18px!important;background:transparent!important;color:#f8fafc!important;display:flex!important;align-items:center!important;gap:12px!important;text-align:right!important;font-size:17px!important}
+.nv-finance.nv-assistant-active .nva-page.as-assistant-screen .as-menu-row{min-height:56px!important;height:56px!important;padding:0 10px!important;border:0!important;border-radius:18px!important;background:transparent!important;color:#f8fafc!important;display:flex!important;align-items:center!important;gap:12px!important;text-align:right!important;font-size:17px!important}
 .nv-finance.nv-assistant-active .nva-page.as-assistant-screen .as-menu-row .nva-attach-menu-icon{width:56px!important;height:56px!important;min-width:56px!important;flex:0 0 56px!important;border-radius:50%!important;background:#3A3F47!important;color:#fff!important;display:grid!important;place-items:center!important}
 .nv-finance.nv-assistant-active .nva-page.as-assistant-screen .as-menu-row .nva-attach-menu-copy{font-size:17px!important;color:#f8fafc!important}
 .nv-finance.nv-assistant-active .nva-page.as-assistant-screen .as-menu-row .nva-attach-menu-copy small{display:none!important}
