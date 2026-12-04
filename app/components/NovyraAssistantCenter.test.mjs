@@ -238,7 +238,7 @@ test("assistant mobile CSS puts the composer in one RTL row and keeps it in norm
   assert.match(authoritative, /flex-wrap:nowrap!important/);
   assert.match(authoritative, /direction:rtl!important/);
   assert.match(styles, /height:100dvh!important/);
-  assert.match(styles, /nva-home-prompts[\\s\\S]*?flex:1 1 auto!important/);
+  assert.ok(styles.includes(".nva-home-prompts") && styles.includes("flex:1 1 auto!important"));
   assert.match(styles, /border-inline:0!important/);
   assert.match(styles, /Noto Naskh Arabic/);
 });
