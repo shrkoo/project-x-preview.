@@ -2037,18 +2037,7 @@ const transactions=body.transactions.map(item=>{
     const lastUser=messages.length-1;
     const day=tehranUsageDay();
     let documentUsageCount=0,deepUsageCount=0;
-    if(rawAttachments.length) {
-      const claimed=await db.prepare("INSERT INTO ai_feature_usage (user_id,usage_day,feature,usage_count,updated_at) VALUES (?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(user_id,usage_day,feature) DO UPDATE SET usage_count=usage_count+excluded.usage_count,updated_at=CURRENT_TIMESTAMP WHERE ai_feature_usage.usage_count+excluded.usage_count<=5 RETURNING usage_count").bind(user.id,day,"documents",rawAttachments.length).first();
-      if(!claimed) return json({code:"DAILY_DOCUMENT_LIMIT",message:"سهمیه روزانه پنج فایل یا تصویر به پایان رسیده است."},429);
-      documentUsageCount=Number(claimed.usage_count||0);
-    }
-    if(deepThinking) {
-      const claimed=await db.prepare("INSERT INTO ai_feature_usage (user_id,usage_day,feature,usage_count,updated_at) VALUES (?,?,?,1,CURRENT_TIMESTAMP) ON CONFLICT(user_id,usage_day,feature) DO UPDATE SET usage_count=usage_count+1,updated_at=CURRENT_TIMESTAMP WHERE ai_feature_usage.usage_count<3 RETURNING usage_count").bind(user.id,day,"deep-thinking").first();
-      if(!claimed) return json({code:"DAILY_DEEP_THINKING_LIMIT",message:"سهمیه روزانه سه بار تفکر عمیق‌تر به پایان رسیده است."},429);
-      deepUsageCount=Number(claimed.usage_count||0);
-    }
-    const usage=await db.prepare("INSERT INTO ai_daily_usage (user_id,usage_day,request_count,updated_at) VALUES (?,?,1,CURRENT_TIMESTAMP) ON CONFLICT(user_id,usage_day) DO UPDATE SET request_count=request_count+1,updated_at=CURRENT_TIMESTAMP RETURNING request_count").bind(user.id,day).first();
-    if(!usage) return fail("ثبت میزان استفادهٔ دستیار ناموفق بود؛ دوباره تلاش کن.",503);
+    let reservedDocumentUnits=0,reservedDeepUnits=0;
     const attachmentProcessingStartedAt=performance.now();
     let extractedDocumentText="";
     let imageCount=0;
@@ -2151,6 +2140,36 @@ const transactions=body.transactions.map(item=>{
           : "Match the latest natural-language user message.",
       financialContext?"FINANCIAL CONTEXT (partial data for the selected workspace):\n"+financialContext:""
     ].filter(Boolean).join("\n\n");
+    let usage=null;
+    let quotaReleased=false;
+    const releaseReservedQuota=async()=>{
+      if(quotaReleased) return;
+      quotaReleased=true;
+      const updates=[];
+      if(reservedDocumentUnits) updates.push(db.prepare("UPDATE ai_feature_usage SET usage_count=MAX(0,usage_count-?),updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND usage_day=? AND feature='documents'").bind(reservedDocumentUnits,user.id,day).run());
+      if(reservedDeepUnits) updates.push(db.prepare("UPDATE ai_feature_usage SET usage_count=MAX(0,usage_count-?),updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND usage_day=? AND feature='deep-thinking'").bind(reservedDeepUnits,user.id,day).run());
+      if(updates.length) await Promise.all(updates);
+    };
+    if(rawAttachments.length) {
+      const claimed=await db.prepare("INSERT INTO ai_feature_usage (user_id,usage_day,feature,usage_count,updated_at) VALUES (?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(user_id,usage_day,feature) DO UPDATE SET usage_count=usage_count+excluded.usage_count,updated_at=CURRENT_TIMESTAMP WHERE ai_feature_usage.usage_count+excluded.usage_count<=5 RETURNING usage_count").bind(user.id,day,"documents",rawAttachments.length).first();
+      if(!claimed) return json({code:"DAILY_DOCUMENT_LIMIT",message:"سهمیه روزانه پنج فایل یا تصویر به پایان رسیده است."},429);
+      reservedDocumentUnits=rawAttachments.length;
+      documentUsageCount=Number(claimed.usage_count||0);
+    }
+    if(deepThinking) {
+      const claimed=await db.prepare("INSERT INTO ai_feature_usage (user_id,usage_day,feature,usage_count,updated_at) VALUES (?,?,?,1,CURRENT_TIMESTAMP) ON CONFLICT(user_id,usage_day,feature) DO UPDATE SET usage_count=usage_count+1,updated_at=CURRENT_TIMESTAMP WHERE ai_feature_usage.usage_count<3 RETURNING usage_count").bind(user.id,day,"deep-thinking").first();
+      if(!claimed) {
+        await releaseReservedQuota();
+        return json({code:"DAILY_DEEP_THINKING_LIMIT",message:"سهمیه روزانه سه بار تفکر عمیق‌تر به پایان رسیده است."},429);
+      }
+      reservedDeepUnits=1;
+      deepUsageCount=Number(claimed.usage_count||0);
+    }
+    usage=await db.prepare("INSERT INTO ai_daily_usage (user_id,usage_day,request_count,updated_at) VALUES (?,?,1,CURRENT_TIMESTAMP) ON CONFLICT(user_id,usage_day) DO UPDATE SET request_count=request_count+1,updated_at=CURRENT_TIMESTAMP RETURNING request_count").bind(user.id,day).first();
+    if(!usage) {
+      await releaseReservedQuota();
+      return fail("ثبت میزان استفادهٔ دستیار ناموفق بود؛ دوباره تلاش کن.",503);
+    }
     try {
       let reply="";
       let transactionDraft=null;
@@ -2311,6 +2330,7 @@ const transactions=body.transactions.map(item=>{
       if(!reply) throw new Error("empty_ai_response");
       return json({reply,usageCount:Number(usage.request_count||1),provider:"groq",model:imageCount>0?"qwen/qwen3.8-27b":deepThinking?"openai/gpt-oss-120b":"openai/gpt-oss-20b",reasoningEffort:imageCount>0?(deepThinking?"high":"none"):(deepThinking?"high":"medium"),documentUsageCount,deepUsageCount,draft:transactionDraft,attachmentKind,documentLanguage,timings:{attachmentProcessingMs,modelResponseMs:Math.max(0,Math.round(performance.now()-modelStartedAt))}});
     } catch(error) {
+      await releaseReservedQuota().catch(releaseError=>console.error("homa-ai-quota-refund-failed",String(releaseError?.message||releaseError).slice(0,120)));
       console.error("novyra-ai-inference-error",String(error?.message||error).slice(0,160));
       return fail("پاسخ‌گویی هوش مصنوعی موقتاً ناموفق بود. دوباره تلاش کن.",502);
     }
