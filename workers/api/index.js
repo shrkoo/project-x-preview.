@@ -1947,8 +1947,10 @@ const transactions=body.transactions.map(item=>{
     }
    }
    if(path==="/ai/chat" && request.method==="POST") {
-    const body=await readBody(request), incoming=Array.isArray(body?.messages)?body.messages.slice(-12):[];
-    const rawAttachments=Array.isArray(body?.attachments)?body.attachments.slice(0,5):[];
+    const body=await readBody(request); let incoming=Array.isArray(body?.messages)?body.messages.slice(-12):[];
+    const incomingAttachments=Array.isArray(body?.attachments)?body.attachments:[];
+    if(incomingAttachments.length>5) return fail("حداکثر پنج فایل یا تصویر در هر درخواست پشتیبانی می‌شود.",413);
+    const rawAttachments=incomingAttachments;
     const requestedSource=["manual","voice","photo","sms"].includes(body?.inputSource)?body.inputSource:"manual";
     const transactionSource=rawAttachments.some(item=>String(item?.mime||"").startsWith("image/")||String(item?.mime||"")==="application/pdf")?"photo":requestedSource;
     let financialContext=typeof body?.financialContext==="string"?body.financialContext.trim():"";
@@ -1963,7 +1965,7 @@ const transactions=body.transactions.map(item=>{
     } catch { /* Missing or malformed context defaults to the personal assistant scope. */ }
     const financeConsentAllowed=await hasFinancialConsent(db,user.id);
     if(!financeConsentAllowed && rawAttachments.length) return fail("برای ارسال فایل مالی به سرویس هوش مصنوعی، ابتدا رضایت را در تنظیمات فعال کن.",403);
-    if(!financeConsentAllowed) financialContext="";
+    if(!financeConsentAllowed) { financialContext=""; incoming=incoming.slice(-1); }
     const personalFinanceMode=financeAccountType==="personal";
     const safeMessages=incoming.map(item=>({role:item?.role==="assistant"?"assistant":"user",content:String(item?.content||"").trim().slice(0,8000)})).filter(item=>item.content);
     if(!safeMessages.length||safeMessages[safeMessages.length-1].role!=="user") return fail("پیام معتبر وارد کن.");
