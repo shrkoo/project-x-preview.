@@ -67,21 +67,30 @@ try {
   await a1.page.locator(".nva-consent-backdrop").waitFor({ state: "detached", timeout: 30000 });
   await a1.page.locator(".nva-accounting-suggestions button").first().waitFor({ state: "visible", timeout: 30000 });
   assert.deepEqual(await consent(a1.page, tokenA1).then(value => value.allowed), false, "decline must be saved to account A");
-  const blockedAttachment = await a1.page.evaluate(async ({ api, bearer }) => { const response = await fetch(api + "/ai/chat", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: "Bearer " + bearer },
-    body: JSON.stringify({
-      messages: [{ role: "user", content: "Read this financial document." }],
-      attachments: [{ name: "private-statement.pdf", mime: "application/pdf", dataUrl: "data:application/pdf;base64,AA==" }]
-    }); return response.status; }, { api: apiUrl, bearer: tokenA1 });
+  const blockedAttachment = await a1.page.evaluate(async ({ api, bearer }) => {
+    const response = await fetch(api + "/ai/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + bearer },
+      body: JSON.stringify({
+        messages: [{ role: "user", content: "Read this financial document." }],
+        attachments: [{ name: "private-statement.pdf", mime: "application/pdf", dataUrl: "data:application/pdf;base64,AA==" }]
+      })
+    });
+    return response.status;
+  }, { api: apiUrl, bearer: tokenA1 });
   assert.equal(blockedAttachment, 403, "declined consent must block financial attachments at the API boundary");
-  const textChat = await a1.page.evaluate(async ({ api, bearer }) => { const response = await fetch(api + "/ai/chat", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: "Bearer " + bearer },
-    body: JSON.stringify({
-      messages: [{ role: "user", content: "Reply with a short greeting." }],
-      financialContext: JSON.stringify({ accountType: "personal", privateMarker: "must-not-reach-ai" })
-    }); return response.status; }, { api: apiUrl, bearer: tokenA1 });
+
+  const textChat = await a1.page.evaluate(async ({ api, bearer }) => {
+    const response = await fetch(api + "/ai/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + bearer },
+      body: JSON.stringify({
+        messages: [{ role: "user", content: "Reply with a short greeting." }],
+        financialContext: JSON.stringify({ accountType: "personal", privateMarker: "must-not-reach-ai" })
+      })
+    });
+    return response.status;
+  }, { api: apiUrl, bearer: tokenA1 });
   assert.equal(textChat, 200, "ordinary text chat must continue when consent is declined");
 
   const a2 = await openAssistant(browser, tokenA2, "account A / browser 2");
