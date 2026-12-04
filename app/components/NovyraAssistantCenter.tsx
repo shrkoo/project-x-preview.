@@ -927,6 +927,8 @@ export default function NovyraAssistantCenter(props: Props) {
     let reply = "";
     let safeDraft: ExpenseDraft | undefined;
     let usage: number | null = null;
+    let modelName: string | undefined;
+    let reasoningEffort: string | undefined;
     try {
       const inputSource = sendAttachments.some(item => item.mime.startsWith("image/") || item.mime === "application/pdf") ? "photo" : voiceTurnRef.current ? "voice" : "manual";
       if (props.accountType === "personal" && !financialDataConsent && /هزینه|خرج|درآمد|موجودی|حساب|تراکنش|بودجه|پس‌انداز|قسط|بدهی|طلب|expense|spend|income|balance|account|transaction|budget|saving|installment|debt|receivable/i.test(userPrompt)) {
@@ -950,6 +952,8 @@ export default function NovyraAssistantCenter(props: Props) {
         reply = stripAssistantEmoji(toLatinDigits(String(result.reply || "").trim()));
         safeDraft = normalizeTransactionDraft(result.draft);
         usage = typeof result.usageCount === "number" ? result.usageCount : null;
+        modelName = typeof result.model === "string" ? result.model : undefined;
+        reasoningEffort = typeof result.reasoningEffort === "string" ? result.reasoningEffort : undefined;
       }    } catch (cause) {
       if (manualAbortRef.current) { setTypingVisible(false); setSending(false); setError(""); return; }
       const status = Number((cause as { status?: number } | null)?.status || 0);
@@ -967,7 +971,7 @@ export default function NovyraAssistantCenter(props: Props) {
     reply = stripAssistantEmoji(toLatinDigits(String(reply || "").trim()));
     if (!reply || /دوباره تلاش کنید|تلاش مجدد|خطا رخ داد|try again|temporarily unavailable|request failed/i.test(reply)) reply = stripAssistantEmoji(toLatinDigits(buildOfflineAccountingReply(userPrompt, { items: props.items, accounts: props.accounts, currency: props.currency, periodStart: props.periodStart, periodEnd: props.periodEnd })));
     setConnection("ready"); setUsageCount(usage); setAttachments([]); retryAttachmentsRef.current = []; setTypingVisible(false);
-    const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: "", createdAt: Date.now(), responseMs: Math.max(0, Math.round(performance.now() - requestStartedAt)), ...(safeDraft ? { draft: safeDraft } : {}) };
+    const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: "", createdAt: Date.now(), responseMs: Math.max(0, Math.round(performance.now() - requestStartedAt)), ...(modelName ? { model: modelName } : {}), ...(reasoningEffort ? { reasoningEffort } : {}), ...(safeDraft ? { draft: safeDraft } : {}) };
     setConversations(current => current.map(item => item.id === conversationId
       ? { ...item, messages: [...item.messages.filter(message => message.id !== assistantMessage.id), assistantMessage].slice(-40), updatedAt: Date.now() } : item));
     const streamController = new AbortController(); abortRef.current = streamController;
@@ -1027,7 +1031,7 @@ export default function NovyraAssistantCenter(props: Props) {
     const picked = Array.from(fileList).slice(0, Math.max(0, 5 - attachments.length));
     const next: PendingAttachment[] = [];
     for (const file of picked) {
-      const mime = file.type || (file.name.toLowerCase().endsWith(".csv") ? "text/csv" : file.name.toLowerCase().endsWith(".pdf") ? "application/pdf" : "");
+      let mime = file.type || (file.name.toLowerCase().endsWith(".csv") ? "text/csv" : file.name.toLowerCase().endsWith(".pdf") ? "application/pdf" : "");
       if (!allowed.includes(mime)) { setError(en ? "Choose a JPG, PNG, WebP image, CSV or PDF." : "فقط تصویر JPG، PNG، WebP یا فایل CSV و PDF انتخاب کن."); continue; }
       if (file.size > 8 * 1024 * 1024) { setError(en ? "Each attachment must be 8 MB or smaller." : "حجم هر پیوست باید حداکثر ۸ مگابایت باشد."); continue; }
       try {
@@ -1036,8 +1040,24 @@ export default function NovyraAssistantCenter(props: Props) {
           if (!text.trim()) throw new Error("empty_csv");
           next.push({ id: makeId(), name: file.name.slice(0, 120), mime: "text/plain", size: file.size, dataUrl: "", text });
         } else {
-          const dataUrl = await readDataUrl(file);
-          next.push({ id: makeId(), name: file.name.slice(0, 120), mime, size: file.size, dataUrl });
+          let dataUrl = await readDataUrl(file);
+          if (mime.startsWith("image/") && file.size > 2_500_000 && typeof createImageBitmap === "function") {
+            try {
+              const bitmap = await createImageBitmap(file);
+              const scale = Math.min(1, 2800 / Math.max(bitmap.width, bitmap.height));
+              const canvas = document.createElement("canvas");
+              canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+              canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+              const context = canvas.getContext("2d", { alpha: false });
+              if (context) {
+                context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+                const compressed = canvas.toDataURL("image/webp", 0.96);
+                if (compressed.length < dataUrl.length) { dataUrl = compressed; mime = "image/webp"; }
+              }
+              bitmap.close();
+            } catch { /* Keep the original image when safe compression is unavailable. */ }
+          }
+          next.push({ id: makeId(), name: file.name.slice(0, 120), mime, size: Math.round(dataUrl.length * 0.75), dataUrl });
         }
       } catch (cause) {
         setError(cause instanceof Error && cause.message === "pdf_text_unavailable"
@@ -1758,7 +1778,7 @@ export default function NovyraAssistantCenter(props: Props) {
                     {message.role === "assistant" ? (
                       <><span className="nva-message-mark" aria-hidden="true"><Sparkles size={16}/></span><div className="nva-answer-card">
                         <b className="nva-answer-label">{copy.result}</b>
-                        <div className="nva-message-content">{message.content}</div>{message.responseMs !== undefined && <small className="nva-response-meta">{en ? `Response time: ${(message.responseMs / 1000).toFixed(1)}s` : `زمان پاسخ: ${(message.responseMs / 1000).toFixed(1)} ثانیه`}</small>}<small className="nva-source-basis">{temporaryMode ? (temporaryPersonalized ? (financeSummary.transactionCount ? (en ? `Based on ${financeSummary.transactionCount} transactions` : `بر اساس ${financeSummary.transactionCount} تراکنش`) : (en ? "Not enough data" : "داده‌ی کافی ندارم")) : (en ? "General answer · no account data used" : "پاسخ عمومی؛ بدون استفاده از اطلاعات حساب")) : (financeSummary.transactionCount ? (en ? `Based on ${financeSummary.transactionCount} transactions` : `بر اساس ${financeSummary.transactionCount} تراکنش`) : (en ? "Not enough data" : "داده‌ی کافی ندارم"))}</small>
+                        <div className="nva-message-content">{message.content}</div>{(message.responseMs !== undefined || message.model) && <small className="nva-response-meta">{message.model ? `${message.model}${message.reasoningEffort ? ` · ${message.reasoningEffort}` : ""} · ` : ""}{message.responseMs !== undefined ? (en ? `Response time: ${(message.responseMs / 1000).toFixed(1)}s` : `زمان پاسخ: ${(message.responseMs / 1000).toFixed(1)} ثانیه`) : ""}</small>}<small className="nva-source-basis">{temporaryMode ? (temporaryPersonalized ? (financeSummary.transactionCount ? (en ? `Based on ${financeSummary.transactionCount} transactions` : `بر اساس ${financeSummary.transactionCount} تراکنش`) : (en ? "Not enough data" : "داده‌ی کافی ندارم")) : (en ? "General answer · no account data used" : "پاسخ عمومی؛ بدون استفاده از اطلاعات حساب")) : (financeSummary.transactionCount ? (en ? `Based on ${financeSummary.transactionCount} transactions` : `بر اساس ${financeSummary.transactionCount} تراکنش`) : (en ? "Not enough data" : "داده‌ی کافی ندارم"))}</small>
                         {message.draft && <div className="nva-expense-draft"><div><b>{message.draft.kind === "income" ? (en ? "Income draft" : "پیش‌نویس درآمد") : (en ? "Expense draft" : "پیش‌نویس هزینه")}</b><strong>{message.draft.amount.toLocaleString("en-US")} {props.currency}</strong></div><p>{message.draft.title} · {message.draft.category} · {message.draft.date}</p>{message.draft.account && <small>{en ? "Account: " : "حساب: "}{message.draft.account}</small>}<div className="nva-expense-draft-actions"><button type="button" onClick={() => props.onAddTransaction(message.draft)}>{en ? "Edit" : "ویرایش"}</button><button type="button" onClick={() => props.onAddTransaction(message.draft)}>{en ? "Confirm in entry form" : "تأیید در فرم ثبت"}</button><button type="button" onClick={() => { if (temporaryMode) setTemporaryMessages(current => current.map(item => item.id === message.id ? { ...item, draft: undefined } : item)); else setConversations(current => current.map(item => ({ ...item, messages: item.messages.map(entry => entry.id === message.id ? { ...entry, draft: undefined } : entry) }))); }}>{en ? "Cancel" : "لغو"}</button></div><small>{en ? "Nothing has been saved yet. Confirm in the transaction form to save." : "هنوز هیچ چیزی ثبت نشده است؛ برای ثبت نهایی در فرم تراکنش تأیید کن."}</small></div>}
                        </div>
                     </> ) : <div className="nva-message-content">{message.content}</div>}
