@@ -1994,12 +1994,15 @@ const transactions=body.transactions.map(item=>{
     const deepThinking=body?.deepThinking===true;
     const responseLanguageRaw=String(body?.responseLanguage||"").trim().toLowerCase().slice(0,16);
     let responseLanguage=/^fa(?:-|$)/.test(responseLanguageRaw)?"fa":/^en(?:-|$)/.test(responseLanguageRaw)?"en":/^(?:ckb|ku)(?:-|$)/.test(responseLanguageRaw)?"ckb":/^ar(?:-|$)/.test(responseLanguageRaw)?"ar":/^tr(?:-|$)/.test(responseLanguageRaw)?"tr":/^ru(?:-|$)/.test(responseLanguageRaw)?"ru":/^de(?:-|$)/.test(responseLanguageRaw)?"de":/^fr(?:-|$)/.test(responseLanguageRaw)?"fr":/^es(?:-|$)/.test(responseLanguageRaw)?"es":/^pt(?:-|$)/.test(responseLanguageRaw)?"pt":/^it(?:-|$)/.test(responseLanguageRaw)?"it":/^zh(?:-|$)/.test(responseLanguageRaw)?"zh":/^ja(?:-|$)/.test(responseLanguageRaw)?"ja":/^ko(?:-|$)/.test(responseLanguageRaw)?"ko":/^hi(?:-|$)/.test(responseLanguageRaw)?"hi":"";
-    let financeAccountType="personal";
+    let financeAccountType=user.account_type==="business"?"business":"personal";
     try {
       const parsedContext=JSON.parse(financialContext||"{}");
       if(parsedContext?.accountType==="business" && user.account_type==="business") financeAccountType="business";
-    } catch { /* Missing or malformed context defaults to the personal assistant scope. */ }
+    } catch { /* Missing or malformed context defaults to the authenticated workspace scope. */ }
     const financeConsentAllowed=await hasFinancialConsent(db,user.id);
+    const latestUserText=String(incoming[incoming.length-1]?.content||"");
+    const financeIntent=/(?:finance|financial|money|income|expense|spending|budget|saving|savings|debt|balance|account|cash|payment|loan|installment|credit|check|cheque|promissory|receipt|bill|invoice|ledger|transaction|chart|graph|report|cashflow|مالی|پول|دخل|خرج|درآمد|هزینه|بودجه|پس.?انداز|بدهی|طلب|مانده|موجودی|حساب|قسط|وام|چک|سفته|فاکتور|رسید|تراکنش|نمودار|گزارش|دارایی|پارە|قەرز|خەرجی|شيك|فاتورة|رصيد|ميزانية|ديون|مخطط)/i.test(latestUserText);
+    if(!financeIntent) financialContext="";
     if(temporaryChat&&!temporaryPersonalized) financialContext="";
     if(!financeConsentAllowed && rawAttachments.length) return fail("برای ارسال فایل مالی به سرویس هوش مصنوعی، ابتدا رضایت را در تنظیمات فعال کن.",403);
     if(!financeConsentAllowed) { financialContext=""; incoming=incoming.slice(-1); }
