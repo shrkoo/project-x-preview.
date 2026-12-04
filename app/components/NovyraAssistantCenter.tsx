@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
-  ArrowLeft, ArrowRight, BookOpen, ChartNoAxesCombined, ClipboardList, Copy, Check, FileText,
+  ArrowLeft, ArrowRight, ArrowDownLeft, ArrowUpRight, BookOpen, ChartNoAxesCombined, ClipboardList, Copy, Check, FileText,
   History, MessageCircle, MessageCircleDashed, Plus, ReceiptText, Search, Send, ShieldCheck, Sparkles, Camera, Image as ImageIcon, ThumbsUp, ThumbsDown, Share2,
   TrendingDown, Wallet, X, Pencil, Trash2, Paperclip, Mic, Volume2,
   Menu, Settings, FolderPlus, Folder, SlidersHorizontal, Download, Radio, Gauge, Square, Home, Pause, Play, MoreHorizontal
@@ -213,7 +213,11 @@ function summarizeToday(items: AssistantTransaction[], accounts: AssistantAccoun
 export default function NovyraAssistantCenter(props: Props) {
   const en = props.language !== "fa";
   const speechLocale = getAssistantSpeechLocale(props.language);
-  const actions = en ? enActions : faActions;
+  const actions = (en ? enActions : faActions).map(action =>
+    props.accountType === "business" && action.id === "register-income"
+      ? { ...action, title: en ? "Review recorded income" : "بررسی درآمدهای ثبت‌شده", description: en ? "Analyze existing income records" : "درآمدهای ثبت‌شده را تحلیل کن", prompt: en ? "Analyze the recorded income for the available period. Do not create an income draft in this business workspace." : "درآمدهای ثبت‌شده در دوره موجود را تحلیل کن. در این فضای کاری تجاری پیش‌نویس درآمد نساز." }
+      : action
+  );
   const copy = en ? {
     title: "Homa AI assistant", subtitle: "A clearer view of your money, one question at a time.",
     welcome: "Good to see you", summary: "Today’s smart summary", summaryEmpty: "I don’t have enough recorded information to prepare a reliable summary yet.",
@@ -290,9 +294,15 @@ export default function NovyraAssistantCenter(props: Props) {
   const [temporarySettingsOpen, setTemporarySettingsOpen] = useState(false);
   const [temporaryIntroOpen, setTemporaryIntroOpen] = useState(false);
   const [proSheetOpen, setProSheetOpen] = useState(false);
-  const financialConsentKey = "homai-finance-ai-consent-v1:" + props.accountId;
-  const [financialDataConsent, setFinancialDataConsent] = useState(false);
-  const [financialConsentPromptOpen, setFinancialConsentPromptOpen] = useState(false);
+  const legacyFinancialConsentKey = "homai-finance-ai-consent-v1:" + props.accountId;
+  const [financialConsentStatus, setFinancialConsentStatus] = useState<"loading" | "allowed" | "declined" | "unanswered" | "error">("loading");
+  const [financialConsentLoadedAccountId, setFinancialConsentLoadedAccountId] = useState("");
+  const [financialConsentSaving, setFinancialConsentSaving] = useState(false);
+  const [consentReloadKey, setConsentReloadKey] = useState(0);
+  const [visibleSuggestions, setVisibleSuggestions] = useState<Action[]>([]);
+  const suggestionRotationRef = useRef("");
+  const suggestionStorageKey = "homai-assistant-suggestions-v1:" + props.accountId + ":" + props.accountType;
+  const financialDataConsent = financialConsentLoadedAccountId === props.accountId && financialConsentStatus === "allowed";
   const [voiceMode, setVoiceMode] = useState(false);
   const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null);
   const [speechPaused, setSpeechPaused] = useState(false);
@@ -340,6 +350,37 @@ export default function NovyraAssistantCenter(props: Props) {
   const assistantBaseHistoryStateRef = useRef<any>(null);
   const assistantEntryHistoryStateRef = useRef<any>(null);
 
+  const preferredSuggestionIds = useMemo(() => {
+    if (props.accountType !== "personal" || !financialDataConsent) return [];
+    const preferred: string[] = [];
+    const transactions = props.items || [];
+    const commitments = Array.isArray(props.commitments) ? props.commitments as Array<{kind?: string;status?: string}> : [];
+    if (transactions.length) preferred.push("net-result", "compare-months", "largest-expense");
+    if (props.monthlyBudget || Object.keys(props.categoryBudgets || {}).length) preferred.push("budget-review");
+    const open = commitments.filter(item => item.status !== "paid");
+    if (open.length) preferred.push("due-payments");
+    if (open.some(item => item.kind === "installment")) preferred.push("installments");
+    if (open.some(item => item.kind === "receivable")) preferred.push("receivables");
+    if (open.some(item => item.kind === "debt")) preferred.push("debts");
+    if (props.savingsGoalTarget && props.savingsGoalTarget > 0) preferred.push("savings-goal");
+    if (!transactions.length) preferred.push("register-expense", "register-income", "read-receipt");
+    return preferred;
+  }, [props.accountType, props.items, props.commitments, props.monthlyBudget, props.categoryBudgets, props.savingsGoalTarget, financialDataConsent]);
+
+  useEffect(() => {
+    const entryKey = props.accountId + ":" + props.accountType + ":" + props.language;
+    if (!props.accountId || suggestionRotationRef.current === entryKey) return;
+    suggestionRotationRef.current = entryKey;
+    let previous: string[] = [];
+    try {
+      const parsed = JSON.parse(localStorage.getItem(suggestionStorageKey) || "[]");
+      if (Array.isArray(parsed)) previous = parsed.filter((item): item is string => typeof item === "string").slice(0, 3);
+    } catch {}
+    const selected = selectAssistantSuggestions(actions, previous, preferredSuggestionIds);
+    setVisibleSuggestions(selected);
+    try { localStorage.setItem(suggestionStorageKey, JSON.stringify(selected.map(item => item.id))); } catch {}
+  }, [props.accountId, props.accountType, props.language, suggestionStorageKey, actions, preferredSuggestionIds]);
+
   const activeConversation = conversations.find(item => item.id === activeId) || null;
   const messages = activeConversation?.messages || [];
   const visibleMessages = temporaryMode ? temporaryMessages : messages;
@@ -356,20 +397,57 @@ export default function NovyraAssistantCenter(props: Props) {
   }, [voiceMode]);
 
   useEffect(() => {
-    try {
-      const savedConsent = localStorage.getItem(financialConsentKey);
-      setFinancialDataConsent(savedConsent === "1");
-      setFinancialConsentPromptOpen(savedConsent === null);
-    } catch {
-      setFinancialDataConsent(false);
-      setFinancialConsentPromptOpen(true);
-    }
-  }, [financialConsentKey]);
+    let active = true;
+    const controller = new AbortController();
+    setFinancialConsentLoadedAccountId("");
+    setFinancialConsentStatus("loading");
+    void apiRequest<{ allowed: boolean | null }>("/ai/privacy-consent", { signal: controller.signal })
+      .then(async result => {
+        if (!active) return;
+        if (result.allowed === null) {
+          let legacy: string | null = null;
+          try { legacy = localStorage.getItem(legacyFinancialConsentKey); } catch {}
+          if (legacy === "0" || legacy === "1") {
+            const migrated = await apiRequest<{ allowed: boolean }>("/ai/privacy-consent", {
+              method: "PUT",
+              body: JSON.stringify({ allowed: legacy === "1" }),
+              signal: controller.signal
+            });
+            if (!active) return;
+            try { localStorage.removeItem(legacyFinancialConsentKey); } catch {}
+            setFinancialConsentStatus(migrated.allowed ? "allowed" : "declined");
+          } else {
+            setFinancialConsentStatus("unanswered");
+          }
+        } else {
+          setFinancialConsentStatus(result.allowed ? "allowed" : "declined");
+        }
+        setFinancialConsentLoadedAccountId(props.accountId);
+      })
+      .catch(() => {
+        if (!active) return;
+        setFinancialConsentStatus("error");
+        setFinancialConsentLoadedAccountId(props.accountId);
+      });
+    return () => { active = false; controller.abort(); };
+  }, [props.accountId, legacyFinancialConsentKey, consentReloadKey]);
 
-  function updateFinancialDataConsent(allowed: boolean) {
-    setFinancialDataConsent(allowed);
-    setFinancialConsentPromptOpen(false);
-    try { localStorage.setItem(financialConsentKey, allowed ? "1" : "0"); } catch {}
+  async function updateFinancialDataConsent(allowed: boolean) {
+    if (financialConsentLoadedAccountId !== props.accountId || financialConsentSaving) return;
+    setFinancialConsentSaving(true);
+    try {
+      const saved = await apiRequest<{ allowed: boolean }>("/ai/privacy-consent", {
+        method: "PUT",
+        body: JSON.stringify({ allowed })
+      });
+      setFinancialConsentStatus(saved.allowed ? "allowed" : "declined");
+      setFinancialConsentLoadedAccountId(props.accountId);
+      setError("");
+    } catch {
+      setError(en ? "Privacy choice could not be saved. Please retry." : "ذخیره انتخاب حریم خصوصی ناموفق بود؛ دوباره تلاش کن.");
+    } finally {
+      setFinancialConsentSaving(false);
+    }
   }
 
   useEffect(() => {
