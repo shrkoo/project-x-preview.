@@ -209,3 +209,34 @@ test("personal ledger accepts explicit account tombstones across stale-snapshot 
   assert.match(worker, /deletedAccountIds\.add\(id\)/);
   assert.match(worker, /deletedAccountIds:Array\.from\(deletedAccountIds\)/);
 });
+
+test("AI feature usage day is calculated in Asia/Tehran, including midnight rollover", () => {
+  const helper = worker.match(/function tehranUsageDay\(now = new Date\(\)\) \{[\s\S]*?\n\}/)?.[0];
+  assert.ok(helper, "Tehran usage-day helper exists");
+  const getDay = runInNewContext(helper + "; tehranUsageDay", { Intl, Date });
+  assert.equal(getDay(new Date("2026-12-04T20:29:00.000Z")), "2026-12-04");
+  assert.equal(getDay(new Date("2026-12-04T20:31:00.000Z")), "2026-12-05");
+  assert.equal((worker.match(/tehranUsageDay\(\)/g) || []).length, 3);
+});
+
+test("PDF uploads are capped at five pages and fail closed when page count cannot be verified", () => {
+  const helper = worker.match(/function detectPdfPageCount\(bytes\) \{[\s\S]*?\n\}/)?.[0];
+  assert.ok(helper, "PDF page counter exists");
+  const countPages = runInNewContext(helper + "; detectPdfPageCount", { TextDecoder });
+  const pdf = value => new TextEncoder().encode("%PDF-1.7\n1 0 obj << /Type /Pages /Count " + value + " >> endobj\n");
+  assert.equal(countPages(pdf(5)), 5);
+  assert.equal(countPages(pdf(6)), 6);
+  assert.equal(countPages(new TextEncoder().encode("%PDF-1.7\nno page tree")), null);
+  assert.match(worker, /نسخه رایگان فقط PDF تا پنج صفحه را می‌پذیرد/);
+});
+
+test("server text-to-speech uses only Groq Orpheus and never routes through XAI or Workers AI", () => {
+  const start = worker.indexOf('if(path==="/ai/tts" && request.method==="POST")');
+  const end = worker.indexOf('if(path==="/ai/chat" && request.method==="POST")', start);
+  const route = worker.slice(start, end);
+  assert.match(route, /api\.groq\.com\/openai\/v1\/audio\/speech/);
+  assert.match(route, /canopylabs\/orpheus-v1-english/);
+  assert.match(route, /canopylabs\/orpheus-arabic-saudi/);
+  assert.doesNotMatch(route, /xai\.com|env\.AI\.run|xai\/grok-tts|XAI_API_KEY/);
+  assert.match(route, /tehranUsageDay\(\)/);
+});
