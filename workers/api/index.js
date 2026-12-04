@@ -2284,19 +2284,8 @@ const transactions=body.transactions.map(item=>{
             totalDifference,
             rowsComplete
           };
-          const followup=await fetch("https://api.groq.com/openai/v1/chat/completions",{
-            method:"POST",
-            headers:{Authorization:"Bearer "+groqKey,"Content-Type":"application/json"},
-            signal:request.signal,
-            body:JSON.stringify({model:groqModel,reasoning_effort:groqReasoningEffort,...reasoningOutputOptions,messages:[...chatMessages,assistantMessage,{role:"tool",tool_call_id:invoiceCalcCall.id,content:JSON.stringify(toolOutput)}],tools:draftTools,tool_choice:"none",max_completion_tokens:deepThinking?2200:1400})
-          });
-          if(followup.ok) result=await followup.json();
-          else {
-            const detail=(await followup.text()).slice(0,240);
-            console.error("novyra-groq-invoice-followup-error",followup.status,detail);
-          }
         }
-        reply=String(result?.choices?.[0]?.message?.content||"").trim();
+        reply=calculationFallback || String(result?.choices?.[0]?.message?.content||"").trim();
         if(!reply&&calculationFallback) reply=calculationFallback;
         if(!reply&&draftCall) reply=transactionDraft?"پیش‌نویس تراکنش آماده بررسی است. برای تکمیل و ثبت نهایی، آن را در فرم برنامه بازبینی کن.":"برای ساخت پیش‌نویس، نوع تراکنش، عنوان، مبلغ، تاریخ و دسته باید مشخص باشند. اطلاعات ناقص را بفرست.";
       }
