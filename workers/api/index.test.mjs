@@ -91,13 +91,22 @@ test("finance consent is account-scoped and required before personal context rea
   assert.ok(consentMigration.includes("REFERENCES users(id) ON DELETE CASCADE"));
 });
 
-test("assistant feature quotas are atomic and scoped by user, day and feature", () => {
+test("assistant feature quotas are atomic, reserved after validation and refunded on failed or canceled work", () => {
   assert.match(featureQuotaMigration, /CREATE TABLE IF NOT EXISTS ai_feature_usage/);
   assert.match(worker, /ai_feature_usage\.usage_count\+excluded\.usage_count<=5/);
   assert.match(worker, /ai_feature_usage\.usage_count<3/);
   assert.match(worker, /DAILY_DOCUMENT_LIMIT/);
   assert.match(worker, /DAILY_DEEP_THINKING_LIMIT/);
   assert.match(worker, /ai_feature_usage: \["user_id","usage_day","feature","usage_count","updated_at"\]/);
+  const attachmentValidation = chat.indexOf("const attachmentProcessingStartedAt=");
+  const documentReservation = chat.indexOf('bind(user.id,day,"documents",rawAttachments.length).first()');
+  const deepReservation = chat.indexOf('bind(user.id,day,"deep-thinking").first()');
+  assert.ok(attachmentValidation >= 0 && documentReservation > attachmentValidation, "document quota is reserved only after attachment validation and preparation");
+  assert.ok(deepReservation > attachmentValidation, "deep-thinking quota is reserved after attachment validation");
+  assert.match(chat, /UPDATE ai_feature_usage SET usage_count=MAX\(0,usage_count-\?\)/);
+  assert.match(chat, /releaseReservedQuota\(\)\.catch/);
+  assert.match(chat, /new ReadableStream\([\s\S]*?async cancel\(reason\)/);
+  assert.match(chat, /homa-ai-stream-quota-refund-failed/);
 });
 
 
