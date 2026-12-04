@@ -2005,7 +2005,7 @@ const transactions=body.transactions.map(item=>{
     if(!financeIntent) financialContext="";
     if(temporaryChat&&!temporaryPersonalized) financialContext="";
     if(!financeConsentAllowed && rawAttachments.length) return fail("برای ارسال فایل مالی به سرویس هوش مصنوعی، ابتدا رضایت را در تنظیمات فعال کن.",403);
-    if(!financeConsentAllowed) { financialContext=""; incoming=incoming.slice(-1); }
+    if(!financeConsentAllowed) { financialContext=""; if(!temporaryChat) incoming=incoming.slice(-1); }
     const neutralTemporaryMode=temporaryChat&&!temporaryPersonalized;
     const personalFinanceMode=!neutralTemporaryMode&&financeAccountType==="personal";
     const safeMessages=incoming.map(item=>({role:item?.role==="assistant"?"assistant":"user",content:String(item?.content||"").trim().slice(0,6000)})).filter(item=>item.content || (rawAttachments.length>0 && item.role==="user"));
