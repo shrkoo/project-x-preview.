@@ -1961,11 +1961,9 @@ const transactions=body.transactions.map(item=>{
       const parsedContext=JSON.parse(financialContext||"{}");
       if(parsedContext?.accountType==="business" && user.account_type==="business") financeAccountType="business";
     } catch { /* Missing or malformed context defaults to the personal assistant scope. */ }
-    if(financeAccountType==="personal") {
-      const financeConsentAllowed=await hasFinancialConsent(db,user.id);
-      if(!financeConsentAllowed && rawAttachments.length) return fail("برای ارسال فایل مالی به سرویس هوش مصنوعی، ابتدا رضایت را در تنظیمات فعال کن.",403);
-      if(!financeConsentAllowed) financialContext="";
-    }
+    const financeConsentAllowed=await hasFinancialConsent(db,user.id);
+    if(!financeConsentAllowed && rawAttachments.length) return fail("برای ارسال فایل مالی به سرویس هوش مصنوعی، ابتدا رضایت را در تنظیمات فعال کن.",403);
+    if(!financeConsentAllowed) financialContext="";
     const personalFinanceMode=financeAccountType==="personal";
     const safeMessages=incoming.map(item=>({role:item?.role==="assistant"?"assistant":"user",content:String(item?.content||"").trim().slice(0,8000)})).filter(item=>item.content);
     if(!safeMessages.length||safeMessages[safeMessages.length-1].role!=="user") return fail("پیام معتبر وارد کن.");
