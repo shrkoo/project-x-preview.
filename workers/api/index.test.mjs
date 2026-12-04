@@ -231,6 +231,8 @@ test("PDF uploads are capped at five pages and fail closed when page count canno
   assert.equal(countPages(pdf(6)), 6);
   assert.equal(countPages(new TextEncoder().encode("%PDF-1.7\nno page tree")), null);
   assert.match(worker, /نسخه رایگان فقط PDF تا پنج صفحه را می‌پذیرد/);
+  const pdfRoute = chat.slice(chat.indexOf('if(mime==="application/pdf")'), chat.indexOf('if(mime==="text/plain")'));
+  assert.ok(pdfRoute.indexOf("detectPdfPageCount(pdfBytes)") < pdfRoute.indexOf("env.AI.toMarkdown"), "reject oversized PDFs before document conversion");
 });
 
 test("server text-to-speech uses only Groq Orpheus and never routes through XAI or Workers AI", () => {
