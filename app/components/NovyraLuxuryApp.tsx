@@ -374,7 +374,7 @@ useEffect(()=>{
   localStorage.setItem("novyra-personal-transactions-v2:"+account.id,JSON.stringify(resolved.items));
   const remoteSnapshot=JSON.stringify({accounts:remoteAccounts,transactions:remoteItems});
   const resolvedSnapshot=JSON.stringify({accounts:resolved.accounts,transactions:resolved.items});
-  let syncedAccounts=resolved.accounts,syncedTransactions=resolved.items;
+  let syncedAccounts:PersonalAccount[]=resolved.accounts,syncedTransactions:Tx[]=resolved.items;
   if(resolvedSnapshot!==remoteSnapshot){
    const saved=await saveLedgerWithConflictRetry(resolved.accounts,resolved.items);
    syncedAccounts=saved.accounts;syncedTransactions=saved.transactions;
