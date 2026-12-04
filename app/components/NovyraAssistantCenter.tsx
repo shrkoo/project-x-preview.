@@ -612,7 +612,7 @@ export default function NovyraAssistantCenter(props: Props) {
   }).modelContext, [props.items, props.accounts, props.commitments, props.accountType, props.currency, props.periodStart, props.periodEnd, props.asOfDate, props.monthlyBudget, assistantCountry, assistantCalendar, assistantLocale, assistantSavingsGoal, props.language]);
   const deepFinanceSnapshot = useMemo(() => buildStructuredFinanceContext({
     items: props.items, accounts: props.accounts, commitments: props.commitments, accountType: props.accountType, currency: props.currency,
-    periodStart: props.periodStart, periodEnd: props.periodEnd, asOfDate: props.asOfDate, monthlyBudget: props.monthlyBudget, country: assistantCountry, calendar: assistantCalendar, locale: assistantLocale, savingsGoal: assistantSavingsGoal, deep: true
+    periodStart: props.periodStart, periodEnd: props.periodEnd, asOfDate: props.asOfDate, monthlyBudget: props.monthlyBudget, country: assistantCountry || undefined, calendar: assistantCalendar || undefined, locale: assistantLocale || undefined, savingsGoal: assistantSavingsGoal, deep: true
   }).modelContext, [props.items, props.accounts, props.commitments, props.accountType, props.currency, props.periodStart, props.periodEnd, props.asOfDate, props.monthlyBudget, assistantCountry, assistantCalendar, assistantLocale, assistantSavingsGoal, props.language]);
   const normalFinanceContext = useMemo(() => JSON.stringify(normalFinanceSnapshot), [normalFinanceSnapshot]);
   const deepFinanceContext = useMemo(() => JSON.stringify(deepFinanceSnapshot), [deepFinanceSnapshot]);
