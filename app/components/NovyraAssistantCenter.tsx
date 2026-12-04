@@ -47,6 +47,15 @@ function assistantDeepProgress(language: string): string {
   if (code === "tr") return "Derin analiz sürüyor · veriler inceleniyor · dönemler karşılaştırılıyor…";
   return "Deep analysis in progress · reviewing figures · comparing periods…";
 }
+function assistantMemoryPrompt(language: string, memory: string, persona: string): string {
+  const code = describeAssistantLanguage(language).code;
+  const header = code === "fa" ? "دستورهای شخصی‌سازی کاربر: " : code === "ar" ? "تفضيلات المستخدم: " : code === "tr" ? "Kullanıcı tercihleri: " : "User-provided assistant preferences: ";
+  const tone = persona === "friendly"
+    ? (code === "fa" ? "لحن پاسخ دوستانه و حرفه‌ای باشد." : code === "ar" ? "استخدم نبرة ودودة ومهنية." : code === "tr" ? "Samimi ve profesyonel bir ton kullan." : "Use a friendly and professional tone.")
+    : (code === "fa" ? "لحن پاسخ رسمی و حرفه‌ای باشد." : code === "ar" ? "استخدم نبرة رسمية ومهنية." : code === "tr" ? "Resmî ve profesyonel bir ton kullan." : "Use a formal and professional tone.");
+  return "\n\n" + header + memory.trim() + "\n" + tone;
+}
+
 function assistantTimeoutText(language: string): string {
   const code = describeAssistantLanguage(language).code;
   if (code === "fa") return "زمان پاسخ‌گویی تمام شد؛ دوباره تلاش کن.";
@@ -767,7 +776,7 @@ export default function NovyraAssistantCenter(props: Props) {
     const documentLanguage = extra ? detectAssistantLanguage(extra, detectedLanguage) : answerLanguage;
     const deepPrompt = answerLanguage === "fa" ? "تحلیل عمیق فعال است: یافته‌ها، علت‌ها، ریسک‌ها، مقایسه با دوره مشابه، فرض‌ها و ۲ تا ۳ اقدام اولویت‌دار را توضیح بده؛ زنجیره تفکر پنهان را افشا نکن." : answerLanguage === "ar" ? "التحليل العميق مفعل: وضّح النتائج والأسباب والمخاطر والمقارنة والافتراضات والإجراءات ذات الأولوية دون كشف التفكير الداخلي." : answerLanguage === "tr" ? "Derin analiz etkin: bulguları, nedenleri, riskleri, dönem karşılaştırmasını, varsayımları ve öncelikli adımları açıkla." : "Deep analysis mode: explain findings, causes, risks, period comparison, assumptions and 2–3 prioritized actions without revealing hidden reasoning.";
     const concisePrompt = answerLanguage === "fa" ? "پاسخ را کوتاه و مستقیم بده." : answerLanguage === "ar" ? "أجب بإيجاز وبشكل مباشر." : answerLanguage === "tr" ? "Kısa ve doğrudan yanıt ver." : "Answer briefly and directly.";
-    const personalizationPrompt = temporaryPersonalized && assistantMemory.trim() && financialDataConsent ? "\n\nدستورهای شخصی‌سازی کاربر: " + assistantMemory.trim() + (assistantPersona === "friendly" ? "\nلحن پاسخ دوستانه و حرفه‌ای باشد." : "\nلحن پاسخ حرفه‌ای و رسمی باشد.") : "";
+    const personalizationPrompt = temporaryPersonalized && assistantMemory.trim() && financialDataConsent ? assistantMemoryPrompt(answerLanguage, assistantMemory, assistantPersona) : "";
     const modelPrompt = (deepThinking ? prompt + "\n\n" + deepPrompt : prompt + "\n\n" + concisePrompt) + personalizationPrompt;
     const lastMessage = temporaryMessages[temporaryMessages.length - 1];
     const userMessage: ChatMessage = { id: makeId(), role: "user", content: prompt + (sendAttachments.length ? "\n\n" + sendAttachments.map(item => item.name).join("، ") : ""), createdAt: Date.now() };
@@ -849,7 +858,7 @@ export default function NovyraAssistantCenter(props: Props) {
     const prompt = userPrompt;
     const deepPrompt = answerLanguage === "fa" ? "تحلیل عمیق فعال است: یافته‌ها، علت‌ها، ریسک‌ها، مقایسه با دوره مشابه، فرض‌ها و ۲ تا ۳ اقدام اولویت‌دار را توضیح بده؛ زنجیره تفکر پنهان را افشا نکن." : answerLanguage === "ar" ? "التحليل العميق مفعل: وضّح النتائج والأسباب والمخاطر والمقارنة والافتراضات والإجراءات ذات الأولوية دون كشف التفكير الداخلي." : answerLanguage === "tr" ? "Derin analiz etkin: bulguları, nedenleri, riskleri, dönem karşılaştırmasını, varsayımları ve öncelikli adımları açıkla." : "Deep analysis mode: explain findings, causes, risks, period comparison, assumptions and 2–3 prioritized actions without revealing hidden reasoning.";
     const concisePrompt = answerLanguage === "fa" ? "پاسخ را کوتاه و مستقیم بده." : answerLanguage === "ar" ? "أجب بإيجاز وبشكل مباشر." : answerLanguage === "tr" ? "Kısa ve doğrudan yanıt ver." : "Answer briefly and directly.";
-    const personalizationPrompt = financialDataConsent && assistantMemory.trim() ? "\n\nUser-provided assistant memory: " + assistantMemory.trim() : "";
+    const personalizationPrompt = financialDataConsent && assistantMemory.trim() ? assistantMemoryPrompt(answerLanguage, assistantMemory, assistantPersona) : "";
     const modelPrompt = (deepThinking ? prompt + "\n\n" + deepPrompt : prompt + "\n\n" + concisePrompt) + personalizationPrompt;
     const displayContent = userPrompt + (sendAttachments.length ? "\n\n" + sendAttachments.map(item => item.name).join("، ") : "");
     const now = Date.now();
@@ -870,7 +879,7 @@ export default function NovyraAssistantCenter(props: Props) {
     setConversations(current => current.map(item => item.id === conversationId
       ? { ...item, title: item.title || userPrompt.slice(0, 56), messages: [...next, assistantMessage].slice(-40), updatedAt: now } : item));
     setDraft(""); setError(""); setRetryPrompt(userPrompt); setSending(true); setTypingVisible(true);
-    setDeepStage(deepThinking ? (answerLanguage === "en" ? "Deep analysis in progress · reviewing figures · comparing periods…" : answerLanguage === "ar" ? "جارٍ التحليل العميق · مراجعة الأرقام · مقارنة الفترات…" : "در حال تحلیل عمیق · در حال بررسی اعداد · در حال مقایسه درآمد و هزینه…") : "");
+    setDeepStage(deepThinking ? assistantDeepProgress(answerLanguage) : "");
     retryAttachmentsRef.current = sendAttachments;
     manualAbortRef.current = false;
     requestAbortRef.current?.abort();
@@ -884,7 +893,7 @@ export default function NovyraAssistantCenter(props: Props) {
       const payload: Record<string, unknown> = {
         messages: next.slice(-12).map((message, index, list) => ({
           role: message.role,
-          content: index === list.length - 1 ? modelPrompt + (extra ? "\n\nمتن استخراج‌شده از پیوست:\n" + extra : "") : message.content
+          content: index === list.length - 1 ? modelPrompt + (extra ? attachmentTextPrefix(answerLanguage) + extra : "") : message.content
         })),
         financialDataConsent,
         answerLanguage,
@@ -1755,7 +1764,7 @@ export default function NovyraAssistantCenter(props: Props) {
                           {message.chartData.slice(-6).map(row => { const maximum = Math.max(1, ...message.chartData!.map(item => Math.max(item.income, item.expense))); return <div key={row.month} style={{ display: "grid", gridTemplateColumns: "56px 1fr auto", gap: 8, alignItems: "center", marginTop: 8 }}>
                             <small style={{ fontSize: 10, opacity: .75 }}>{row.month}</small>
                             <div style={{ display: "grid", gap: 3 }}><span style={{ display: "block", height: 6, borderRadius: 4, width: String(Math.max(2, row.income / maximum * 100)) + "%", background: "#16A34A" }}/><span style={{ display: "block", height: 6, borderRadius: 4, width: String(Math.max(2, row.expense / maximum * 100)) + "%", background: "#D97706" }}/></div>
-                            <small dir="ltr" style={{ fontSize: 10, whiteSpace: "nowrap" }}>{row.net.toLocaleString()} {props.currency}</small>
+                            <small dir="ltr" style={{ fontSize: 10, whiteSpace: "nowrap" }}>{formatAssistantAmount(row.net, props.currency, props.locale)}</small>
                           </div>; })}
                           <div style={{ display: "flex", gap: 12, marginTop: 10, fontSize: 10, opacity: .75 }}><span>● {message.answerLanguage === "fa" ? "درآمد" : message.answerLanguage === "ar" ? "الدخل" : message.answerLanguage === "tr" ? "Gelir" : "Income"}</span><span>● {message.answerLanguage === "fa" ? "هزینه" : message.answerLanguage === "ar" ? "المصروفات" : message.answerLanguage === "tr" ? "Gider" : "Expense"}</span></div>
                         </div>}
