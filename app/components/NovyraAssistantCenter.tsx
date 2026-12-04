@@ -145,17 +145,6 @@ function attachmentActions(kind: string | undefined, en: boolean) {
 
 const makeId = () => Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 9);
 
-async function typeAssistantText(value: string, update: (partial: string) => void, signal: AbortSignal) {
-  const text = stripAssistantEmoji(toLatinDigits(value || "پاسخ آماده است."));
-  let index = 0;
-  while (index < text.length && !signal.aborted) {
-    index = Math.min(text.length, index + (index < 36 ? 3 : 7));
-    update(text.slice(0, index));
-    await new Promise(resolve => window.setTimeout(resolve, 12));
-  }
-}
-
-
 function normalizeTransactionDraft(value: any): ExpenseDraft | undefined {
   if (!value || !["income", "expense"].includes(value.kind)) return undefined;
   const title = typeof value.title === "string" ? value.title.trim().slice(0, 100) : "";
