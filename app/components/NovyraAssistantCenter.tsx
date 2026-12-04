@@ -1647,7 +1647,7 @@ export default function NovyraAssistantCenter(props: Props) {
         speechSessionRef.current += 1;
         speech.cancel();
         setSpeakingMessageId(null);
-        void playServerSpeech(text, messageId);
+        void playServerSpeech(text, messageId, speechLanguage);
       }
     });
   }
