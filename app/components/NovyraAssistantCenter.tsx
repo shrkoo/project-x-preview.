@@ -1835,7 +1835,7 @@ export default function NovyraAssistantCenter(props: Props) {
             <div className="nva-history-search"><Search size={16}/><input value={historySearch} onChange={event => setHistorySearch(event.target.value)} placeholder={copy.search}/></div>
             <div className="nva-history-list">
               {grouped.map(([group, items]) => items.length > 0 && <section key={group} className="nva-history-group">
-                <h3>{copy[group]}</h3>
+                <h3>{group === "today" ? (en ? "Today" : "امروز") : group === "yesterday" ? (en ? "Yesterday" : "دیروز") : group === "week" ? (en ? "This week" : "این هفته") : (en ? "Older" : "قدیمی‌تر")}</h3>
                 {items.map(item => <article className="nva-history-item" key={item.id}>
                   {renameId === item.id ? <form onSubmit={event => { event.preventDefault(); renameConversation(item.id); }}><input autoFocus value={renameValue} onChange={event => setRenameValue(event.target.value)}/><button type="submit">{copy.save}</button><button type="button" onClick={() => setRenameId(null)}>{copy.cancel}</button></form> : <>
                     <button type="button" className="nva-history-select" onClick={() => selectConversation(item.id)}><b>{item.title}</b><small>{item.messages.length} {en ? "messages" : "پیام"}</small></button>
