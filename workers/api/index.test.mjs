@@ -73,6 +73,8 @@ test("deep thinking uses a real higher-effort model route and returns the actual
   assert.match(chat, /const deepThinking=body\?\.deepThinking===true/);
   assert.match(chat, /reasoning:\{effort:deepThinking\?"xhigh":"medium"\}/);
   assert.match(chat, /openai\/gpt-oss-120b/);
+  assert.match(chat, /cloudflareModel=deepThinking\?"@cf\/openai\/gpt-oss-120b"/);
+  assert.match(chat, /reasoning_effort:"high"/);
   assert.match(chat, /model:xaiKey\?"grok-4\.7"/);
   assert.match(chat, /reasoningEffort:deepThinking/);
 });
