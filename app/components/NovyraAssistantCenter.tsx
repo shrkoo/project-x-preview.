@@ -183,6 +183,18 @@ function detectAssistantTextLanguage(value: string) {
   if(/[àèìíòù]/iu.test(text)) return "it";
   return latin?"en":"";
 }
+
+function normalizeAssistantLanguage(value: string) {
+  const raw = String(value || "").trim().toLowerCase().replace(/_/g, "-").split("-")[0];
+  const aliases: Record<string, string> = {
+    english: "en", persian: "fa", farsi: "fa", arabic: "ar",
+    kurdish: "ckb", sorani: "ckb", turkish: "tr", russian: "ru",
+    german: "de", french: "fr", spanish: "es", portuguese: "pt",
+    italian: "it", chinese: "zh", japanese: "ja", korean: "ko", hindi: "hi"
+  };
+  if (aliases[raw]) return aliases[raw];
+  return /^(fa|en|ckb|ku|ar|tr|ru|de|fr|es|pt|it|zh|ja|ko|hi)$/.test(raw) ? (raw === "ku" ? "ckb" : raw) : "";
+}
 function assistantSpeechLocale(code: string) {
   const locales: Record<string,string> = {fa:"fa-IR",en:"en-US",ar:"ar-SA",ckb:"ckb-IQ",tr:"tr-TR",ru:"ru-RU",de:"de-DE",fr:"fr-FR",es:"es-ES",pt:"pt-PT",it:"it-IT",zh:"zh-CN",ja:"ja-JP",ko:"ko-KR",hi:"hi-IN"};
   return locales[code] || code || "fa-IR";
@@ -1274,7 +1286,7 @@ export default function NovyraAssistantCenter(props: Props) {
             });
             const transcript = String(result.text || "").trim();
             if (!transcript) throw new Error("empty_transcript");
-            voiceDetectedLanguageRef.current = String(result.language || "").trim();
+            voiceDetectedLanguageRef.current = normalizeAssistantLanguage(result.language || "") || detectAssistantTextLanguage(transcript);
             voiceTranscriptRef.current = transcript;
             setDraft(toLatinDigits(transcript));
             if (voiceTurnRef.current) {
@@ -1363,7 +1375,7 @@ export default function NovyraAssistantCenter(props: Props) {
         const finalTranscript = finalParts.join(" ").trim();
         const liveTranscript = [...finalParts, ...interimParts].join(" ").trim();
         if (finalTranscript) {
-          voiceDetectedLanguageRef.current = detectAssistantTextLanguage(finalTranscript) || speechLocale.split("-")[0] || "";
+          voiceDetectedLanguageRef.current = detectAssistantTextLanguage(finalTranscript) || normalizeAssistantLanguage(speechLocale);
         }
         if (liveTranscript) {
           voiceTranscriptRef.current = finalTranscript;
