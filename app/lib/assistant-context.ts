@@ -143,6 +143,8 @@ export function buildAssistantFinanceContext(input: AssistantContextInput): stri
       category: String(raw?.category || "Other").trim().slice(0, 48),
       note: String(raw?.note || "").trim().slice(0, 120),
       status: raw?.status === "paid" ? "paid" : "open",
+      kind: ["bill","installment","debt","receivable"].includes(raw?.kind) ? raw.kind : "bill",
+      currency: String(raw?.currency || input.currency || "").slice(0, 12),
       installmentNumber: Number.isInteger(raw?.installmentNumber) ? raw.installmentNumber : null,
       installmentCount: Number.isInteger(raw?.installmentCount) ? raw.installmentCount : null
     }];
