@@ -594,47 +594,14 @@ export default function NovyraAssistantCenter(props: Props) {
   }, [speakingMessageId, speechPaused, playbackDuration]);
 
   useEffect(() => {
-    if (!voiceMode) {
-      if (analyserFrameRef.current !== null) cancelAnimationFrame(analyserFrameRef.current);
-      analyserFrameRef.current = null;
-      analyserStreamRef.current?.getTracks().forEach(track => track.stop());
-      analyserStreamRef.current = null;
-      void analyserContextRef.current?.close();
-      analyserContextRef.current = null;
-      setAudioLevel(0);
-      return;
-    }
-    let active = true;
-    void navigator.mediaDevices?.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then(stream => {
-      if (!active) { stream.getTracks().forEach(track => track.stop()); return; }
-      const AudioContextConstructor = window.AudioContext || (window as any).webkitAudioContext;
-      if (!AudioContextConstructor) { stream.getTracks().forEach(track => track.stop()); return; }
-      const context: AudioContext = new AudioContextConstructor();
-      void context.resume().catch(() => undefined);
-      const analyser = context.createAnalyser();
-      analyser.fftSize = 256;
-      context.createMediaStreamSource(stream).connect(analyser);
-      analyserStreamRef.current = stream;
-      analyserContextRef.current = context;
-      const data = new Uint8Array(analyser.frequencyBinCount);
-      const tick = () => {
-        if (!active) return;
-        analyser.getByteTimeDomainData(data);
-        let sum = 0;
-        for (const value of data) { const sample = (value - 128) / 128; sum += sample * sample; }
-        setAudioLevel(Math.min(1, Math.sqrt(sum / data.length) * 4));
-        analyserFrameRef.current = requestAnimationFrame(tick);
-      };
-      tick();
-    }).catch(() => setAudioLevel(0));
-    return () => {
-      active = false;
-      if (analyserFrameRef.current !== null) cancelAnimationFrame(analyserFrameRef.current);
-      analyserStreamRef.current?.getTracks().forEach(track => track.stop());
-      analyserStreamRef.current = null;
-      void analyserContextRef.current?.close();
-      analyserContextRef.current = null;
-    };
+    if (voiceMode) return;
+    if (analyserFrameRef.current !== null) cancelAnimationFrame(analyserFrameRef.current);
+    analyserFrameRef.current = null;
+    analyserStreamRef.current?.getTracks().forEach(track => track.stop());
+    analyserStreamRef.current = null;
+    void analyserContextRef.current?.close();
+    analyserContextRef.current = null;
+    setAudioLevel(0);
   }, [voiceMode]);
 
   useEffect(() => {
@@ -976,7 +943,7 @@ export default function NovyraAssistantCenter(props: Props) {
       return;
     }
     setActiveId(null); setTemporaryMessages([]); setTemporaryPersonalized(true); setTemporaryMode(true);
-    try { if (localStorage.getItem("homai-temporary-intro-seen") !== "1") setTemporaryIntroOpen(true); } catch { setTemporaryIntroOpen(true); }
+    setTemporaryIntroOpen(true);
     setDraft(""); setError(""); setRetryPrompt(""); setSending(false); setAttachments([]); setHistoryOpen(false); setDrawerOpen(false); setSettingsOpen(false); setAttachMenuOpen(false);
   }
 
@@ -2012,7 +1979,7 @@ export default function NovyraAssistantCenter(props: Props) {
           <form className="nva-voice-text" onSubmit={event => { event.preventDefault(); const text = draft.trim(); if (text && !sending) { stopDictation(false); void sendMessage(text); setDraft(""); } }}><input value={draft} onChange={event => setDraft(event.target.value)} placeholder={en ? "Type a message" : "پیام بنویس"} aria-label={en ? "Type a message" : "پیام بنویس"}/><button type="submit" disabled={!draft.trim() || sending}><Send size={18}/></button></form>
         </div>
       </div>}
-      {temporaryIntroOpen && <div className="nva-temporary-settings-backdrop" role="presentation"><section className="nva-temporary-settings nva-temporary-intro" role="dialog" aria-modal="true"><button type="button" onClick={() => setTemporaryIntroOpen(false)} aria-label="Close"><X size={18}/></button><span className="nva-temporary-intro-icon"><MessageCircleDashed size={30}/></span><h2>{en ? "Temporary chat" : "چت موقت"}</h2><p>{en ? "This chat will not appear in history and will be cleared when you leave." : "این گفتگو در تاریخچه ذخیره نمی‌شود و با خروج از آن پاک خواهد شد."}</p><button type="button" className="nva-temporary-done" onClick={() => { try { localStorage.setItem("homai-temporary-intro-seen", "1"); } catch {} setTemporaryIntroOpen(false); }}>{en ? "Continue" : "ادامه"}</button></section></div>}
+      {temporaryIntroOpen && <div className="nva-temporary-settings-backdrop" role="presentation"><section className="nva-temporary-settings nva-temporary-intro" role="dialog" aria-modal="true"><button type="button" onClick={() => setTemporaryIntroOpen(false)} aria-label="Close"><X size={18}/></button><span className="nva-temporary-intro-icon"><MessageCircleDashed size={30}/></span><h2>{en ? "Temporary chat" : "چت موقت"}</h2><p>{en ? "This chat will not appear in history and will be cleared when you leave." : "این گفتگو در تاریخچه ذخیره نمی‌شود و با خروج از آن پاک خواهد شد."}</p><button type="button" className="nva-temporary-done" onClick={() => setTemporaryIntroOpen(false)}>{en ? "Continue" : "ادامه"}</button></section></div>}
       {proSheetOpen && <div className="nva-temporary-settings-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setProSheetOpen(false); }}><section className="nva-temporary-settings nva-pro-sheet" role="dialog" aria-modal="true"><button type="button" onClick={() => setProSheetOpen(false)} aria-label="Close"><X size={18}/></button><span className="nva-temporary-intro-icon"><Sparkles size={30}/></span><h2>HomaAi Pro</h2><p>{en ? "Advanced financial insights and more detailed assistant responses." : "بینش‌های پیشرفته مالی و پاسخ‌های دقیق‌تر دستیار."}</p><button type="button" className="nva-temporary-done" onClick={() => { setProSheetOpen(false); window.alert(en ? "Pro notifications are not available yet." : "سامانه ثبت درخواست اطلاع‌رسانی هنوز فعال نشده است."); }}>{en ? "Notify me" : "اطلاع بده"}</button><small>{en ? "Payments are not available yet." : "پرداخت هنوز فعال نیست."}</small></section></div>}
       {temporarySettingsOpen && <div className="nva-temporary-settings-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setTemporarySettingsOpen(false); }}><section className="nva-temporary-settings" role="dialog" aria-modal="true" aria-label={en ? "Temporary chat settings" : "تنظیمات چت موقت"}><div className="nva-temporary-settings-handle"/><h2>{en ? "Temporary chat settings" : "تنظیمات چت موقت"}</h2><label className="nva-temporary-choice"><input type="radio" name="temporary-personalization" checked={temporaryPersonalized} onChange={() => setTemporaryPersonalized(true)}/><span><b>{en ? "Personalized" : "شخصی‌سازی‌شده"}</b><small>{en ? "Homa can use your financial information, preferences and memory." : "هما می‌تواند از اطلاعات مالی شما، ترجیحات و حافظه استفاده کند."}</small></span></label><label className="nva-temporary-choice"><input type="radio" name="temporary-personalization" checked={!temporaryPersonalized} onChange={() => setTemporaryPersonalized(false)}/><span><b>{en ? "Without personalization" : "بدون شخصی‌سازی"}</b><small>{en ? "Homa ignores your memory and account information and gives general answers only." : "هما حافظه و اطلاعات حساب شما را نادیده می‌گیرد و فقط پاسخ عمومی می‌دهد."}</small></span></label><button type="button" className="nva-temporary-done" onClick={() => setTemporarySettingsOpen(false)}>{en ? "Done" : "انجام شد"}</button></section></div>}
       {fullscreenImage && <div className="nva-image-lightbox" role="dialog" aria-modal="true" aria-label={en ? "Image preview" : "نمایش تصویر"} onMouseDown={event => { if (event.target === event.currentTarget) setFullscreenImage(null); }}><button type="button" className="nva-image-lightbox-close" onClick={() => setFullscreenImage(null)} aria-label={en ? "Close image" : "بستن تصویر"}><X size={22}/></button><div className="nva-image-lightbox-tools"><button type="button" onClick={() => setFullscreenImageScale(value => Math.max(1, value - 0.25))} aria-label={en ? "Zoom out" : "کوچک‌نمایی"}>−</button><span>{Math.round(fullscreenImageScale * 100)}%</span><button type="button" onClick={() => setFullscreenImageScale(value => Math.min(4, value + 0.25))} aria-label={en ? "Zoom in" : "بزرگ‌نمایی"}>+</button></div><div className="nva-image-lightbox-stage"><img src={fullscreenImage} alt={en ? "Full-screen attachment" : "تصویر پیوست تمام‌صفحه"} style={{ transform: `scale(${fullscreenImageScale})` }} onDoubleClick={() => setFullscreenImageScale(value => value === 1 ? 2 : 1)}/></div></div>}
