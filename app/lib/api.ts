@@ -102,3 +102,55 @@ export async function apiUpload<T = any>(path: string, formData: FormData, onPro
     xhr.send(formData);
   });
 }
+
+export async function financeStreamRequest<T extends { reply?: string } = { reply: string }>(
+  path: string,
+  options: RequestInit = {},
+  onChunk?: (chunk: string) => void
+): Promise<T & { model?: string; reasoningEffort?: string; attachmentKind?: string; documentLanguage?: string }> {
+  const token = localStorage.getItem("projectx-token");
+  const headers = new Headers(options.headers || {});
+  if (!(options.body instanceof FormData)) headers.set("Content-Type", "application/json");
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  const response = await fetch(`${FINANCE_API_BASE}${path}`, { ...options, headers, cache: "no-store" });
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new ApiRequestError(data?.message || data?.error || "همگام‌سازی دفتر مالی انجام نشد.", response.status, data?.code, data?.requestId, Number(data?.retryAfterSeconds) || undefined);
+  }
+  const contentType = response.headers.get("content-type") || "";
+  if (!contentType.includes("text/event-stream")) return await response.json() as T;
+  if (!response.body) throw new Error("stream_body_unavailable");
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let reply = "";
+  let done = false;
+  const consume = (line: string) => {
+    if (!line.startsWith("data:")) return;
+    const payload = line.slice(5).trim();
+    if (!payload || payload === "[DONE]") { if (payload === "[DONE]") done = true; return; }
+    try {
+      const event = JSON.parse(payload);
+      const delta = event?.choices?.[0]?.delta?.content;
+      const chunk = typeof delta === "string" ? delta : Array.isArray(delta) ? delta.map((part: any) => part?.text || "").join("") : "";
+      if (chunk) { reply += chunk; onChunk?.(chunk); }
+    } catch { /* Ignore non-JSON keep-alive frames. */ }
+  };
+  while (!done) {
+    const { value, done: ended } = await reader.read();
+    buffer += decoder.decode(value || new Uint8Array(), { stream: !ended });
+    const lines = buffer.split(/\r?\n/);
+    buffer = lines.pop() || "";
+    for (const line of lines) consume(line);
+    if (ended) break;
+  }
+  if (buffer) consume(buffer);
+  if (!reply.trim()) throw new Error("empty_stream_response");
+  return {
+    reply,
+    model: response.headers.get("x-homa-model") || undefined,
+    reasoningEffort: response.headers.get("x-homa-reasoning-effort") || undefined,
+    attachmentKind: response.headers.get("x-homa-attachment-kind") || undefined,
+    documentLanguage: response.headers.get("x-homa-document-language") || undefined
+  } as T & { model?: string; reasoningEffort?: string; attachmentKind?: string; documentLanguage?: string };
+}
