@@ -213,7 +213,7 @@ jobs:
             --header 'Content-Type: application/json' \
             --data-binary @/tmp/assistant-stt-request.json)"
           node -e 'const d=require("/tmp/assistant-stt.json");const status=Number(process.argv[1]);if(status!==200||typeof d.text!=="string"||!d.text.trim())process.exit(1);console.log("Live Homa AI speech-to-text inference PASS; transcript:",d.text.slice(0,100))' "$stt_status"
-          echo "TTS is outside this STT-only verification scope; no TTS provider is configured for preview."
+          echo "Groq TTS is checked by the live assistant smoke test; organization-admin model terms may be required."
           image_status="$(curl --silent --show-error --dump-header /tmp/assistant-image-headers.txt --output /tmp/assistant-image.json --write-out '%{http_code}' \
             --request POST "$PREVIEW_WORKER_URL/ai/chat" \
             --header "Authorization: Bearer $token" \
