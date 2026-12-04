@@ -948,7 +948,7 @@ export default function NovyraAssistantCenter(props: Props) {
             deepThinking,
           }),
           signal: requestController.signal
-        } as RequestInit) as { reply?: string; usageCount?: number; draft?: ExpenseDraft | null };
+        } as RequestInit) as { reply?: string; usageCount?: number; draft?: ExpenseDraft | null; model?: string; reasoningEffort?: string; documentUsageCount?: number; deepUsageCount?: number };
         reply = stripAssistantEmoji(toLatinDigits(String(result.reply || "").trim()));
         safeDraft = normalizeTransactionDraft(result.draft);
         usage = typeof result.usageCount === "number" ? result.usageCount : null;
