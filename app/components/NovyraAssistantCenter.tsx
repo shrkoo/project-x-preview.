@@ -1040,6 +1040,8 @@ export default function NovyraAssistantCenter(props: Props) {
     }
     if ((!content && !sendAttachments.length) || sending) return;
     const userPrompt = content;
+    const responseLanguage = voiceDetectedLanguageRef.current || "";
+    voiceDetectedLanguageRef.current = "";
     const displayContent = userPrompt;
     const now = Date.now();
     let conversationId = activeId;
@@ -1090,7 +1092,7 @@ export default function NovyraAssistantCenter(props: Props) {
             inputSource,
             assistantStyle,
             deepThinking,
-            responseLanguage: voiceDetectedLanguageRef.current || "",
+            responseLanguage,
             attachmentOnly: !content && sendAttachments.length > 0
           }),
           signal: requestController.signal
