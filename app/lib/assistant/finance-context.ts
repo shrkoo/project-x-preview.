@@ -94,11 +94,11 @@ export function buildAssistantFinanceContext(input: FinanceContextInput) {
   const categoryTotals = [...categoryMap.entries()].map(([category,amount])=>({category,amount:round(amount),share:expenses.length?round(amount/sum(expenses)*100):0})).sort((a,b)=>b.amount-a.amount).slice(0,8);
   const monthlyMap = new Map<string,{income:number;expense:number;net:number;count:number}>();
   for (const item of active) {
-    const key=item.date.slice(0,7), row=monthlyMap.get(key)||{income:0,expense:0,net:0,count:0};
+    const key=calendarMonthRange(item.date,input.calendar).key, row=monthlyMap.get(key)||{income:0,expense:0,net:0,count:0};
     if(item.kind==="income"){row.income+=item.amount;row.net+=item.amount;} else {row.expense+=item.amount;row.net-=item.amount;}
     row.count+=1; monthlyMap.set(key,row);
   }
-  const monthlyTrend=[...monthlyMap.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([month,row])=>({month,income:round(row.income),expense:round(row.expense),net:round(row.net),transactions:row.count}));
+  const monthlyTrend=[...monthlyMap.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([month,row])=>({month,monthStart:input.calendar==="persian"?jalaliToGregorian(Number(month.slice(0,4)),Number(month.slice(5,7)),1):month+"-01",income:round(row.income),expense:round(row.expense),net:round(row.net),transactions:row.count}));
   const dailyMap = new Map<string,{income:number;expense:number;net:number;count:number}>();
   const weeklyMap = new Map<string,{income:number;expense:number;net:number;count:number}>();
   for (const item of active) {
@@ -121,8 +121,8 @@ export function buildAssistantFinanceContext(input: FinanceContextInput) {
   const totalsFor=(rows:typeof active)=>({income:sum(rows.filter(item=>item.kind==="income")),expense:sum(rows.filter(item=>item.kind==="expense")),net:round(sum(rows.filter(item=>item.kind==="income"))-sum(rows.filter(item=>item.kind==="expense"))),count:rows.length});
   const current=totalsFor(currentPeriod), previous=totalsFor(previousPeriod);
   const budget=finite(input.monthlyBudget);
-  const daysInMonth=new Date(Date.parse(asOf+"T12:00:00Z")).getUTCDate();
-  const monthStart=asOf.slice(0,7)+"-01";
+  const monthStart=calendarRange.start;
+  const daysInMonth=dayDiff(monthStart,addDays(calendarRange.end,1));
   const monthExpenses=sum(expenses.filter(item=>item.date>=monthStart&&item.date<=asOf));
   const elapsedMonth=Math.max(1,dayDiff(monthStart,asOf)+1);
   const remainingMonth=Math.max(0,daysInMonth-elapsedMonth);
