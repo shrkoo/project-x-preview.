@@ -40,6 +40,11 @@ function resolveAssistantAnswerLanguage(prompt: string, previous: string, docume
   return detectAssistantLanguage(current, fallback);
 }
 
+function voiceLocaleForLanguage(language: string): string {
+  const code = describeAssistantLanguage(language).code;
+  const locales: Record<string,string> = { fa:"fa-IR", en:"en-US", ar:"ar-SA", tr:"tr-TR", ckb:"ckb-IQ", ku:"ku-TR", ru:"ru-RU", zh:"zh-CN", es:"es-ES", fr:"fr-FR", de:"de-DE", hi:"hi-IN", ur:"ur-PK" };
+  return locales[code] || "en-US";
+}
 function assistantDeepProgress(language: string): string {
   const code = describeAssistantLanguage(language).code;
   if (code === "fa") return "در حال تحلیل عمیق · در حال بررسی اعداد · در حال مقایسه درآمد و هزینه…";
@@ -486,6 +491,7 @@ export default function NovyraAssistantCenter(props: Props) {
 
   const [isRecording, setIsRecording] = useState(false);
   const [finalTranscript, setFinalTranscript] = useState("");
+  const [voiceLanguage, setVoiceLanguage] = useState(() => voiceLocaleForLanguage(props.language));
   const [interimTranscript, setInterimTranscript] = useState("");
   const [recordingSeconds, setRecordingSeconds] = useState(0);
   const [waveLevels, setWaveLevels] = useState<number[]>(Array(30).fill(4));
@@ -1155,7 +1161,7 @@ export default function NovyraAssistantCenter(props: Props) {
       const createRecognition=()=>{
         if(!isRecordingRef.current||recognitionSessionRef.current!==session)return;
         const recognition=new Recognition(); recognitionRef.current=recognition;
-        recognition.lang = "fa-IR"; recognition.interimResults = true; recognition.continuous = true; recognition.maxAlternatives = 1;
+        recognition.lang = voiceLanguage; recognition.interimResults = true; recognition.continuous = true; recognition.maxAlternatives = 1;
         recognition.onresult=(event:any)=>{
           if(recognitionSessionRef.current!==session)return;
           let interim="";
@@ -1312,6 +1318,7 @@ export default function NovyraAssistantCenter(props: Props) {
       <textarea id="nva-message" ref={textareaRef} value={draft} onChange={event => { setDraft(event.target.value); event.currentTarget.style.setProperty("height", "auto", "important"); event.currentTarget.style.setProperty("height", Math.min(event.currentTarget.scrollHeight, 120) + "px", "important"); }}
         placeholder={isRecording ? "در حال شنیدن" : (temporaryMode ? (en ? "Temporary chat" : "چت موقت") : (en ? "Ask Homa AI Assistant" : "از دستیار هما بپرس"))} rows={1} maxLength={4000} />
       {isRecording && <span className="nva-inline-wave" role="img" aria-label="موج زنده میکروفون">{waveLevels.slice(0, 18).map((height, index) => <i key={index} style={{ height: height + "px" }}/>)}</span>}
+      <select aria-label={en ? "Speech recognition language" : "زبان تشخیص گفتار"} title={en ? "Speech recognition language" : "زبان تشخیص گفتار"} value={voiceLanguage} onChange={event => setVoiceLanguage(event.target.value)} disabled={isRecording || sending} style={{maxWidth:78,minWidth:0,height:32,padding:"0 4px",fontSize:10,borderRadius:8,background:"transparent",color:"inherit",border:"1px solid rgba(128,128,128,.35)"}}><option value="fa-IR">فارسی</option><option value="en-US">English</option><option value="ar-SA">العربية</option><option value="tr-TR">Türkçe</option><option value="ckb-IQ">کوردی</option><option value="ku-TR">Kurdî</option><option value="ru-RU">Русский</option><option value="zh-CN">中文</option><option value="es-ES">Español</option><option value="fr-FR">Français</option><option value="de-DE">Deutsch</option><option value="hi-IN">हिन्दी</option><option value="ur-PK">اردو</option></select>
       <button type="button" onClick={() => { if (isRecordingRef.current) stopDictation(); else if (!sending) void startDictation(); }} disabled={sending} aria-label={isRecording ? "توقف میکروفون" : "میکروفون"} title={isRecording ? "توقف میکروفون" : "میکروفون"} className={isRecording ? "nva-mic is-recording" : "nva-mic"}><Mic size={18}/></button>
       {sending ? (
         <button type="button" className="nva-stop" onClick={stopResponse} aria-label={en ? "Stop response" : "توقف پاسخ"} title={en ? "Stop response" : "توقف پاسخ"}><Square size={16} fill="currentColor"/></button>
