@@ -1585,7 +1585,7 @@ export default function NovyraAssistantCenter(props: Props) {
 .nv-finance.nv-assistant-active .nva-page.as-assistant-screen .as-sent-file-card,.nv-finance.nv-assistant-active .nva-page.as-assistant-screen .as-sent-text-card{display:flex!important;align-items:center!important;gap:7px!important;padding:8px 10px!important;border-radius:12px!important;background:#2B2B2B!important;color:#E5E7EB!important;font-size:12px!important;max-width:210px!important;overflow:hidden!important}
 .nv-finance.nv-assistant-active .nva-page.as-assistant-screen .as-sent-file-card span,.nv-finance.nv-assistant-active .nva-page.as-assistant-screen .as-sent-text-card span{overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
 .nv-finance.nv-assistant-active .nva-page.as-assistant-screen .as-attachment-tray+.nva-attachment-confirm{display:none!important}
- /* Checkpoint 1 reference surface: pure black first screen, compact 64px composer; microphone remains the only voice control. */
+ /* Checkpoint 1 reference surface: pure black first screen and compact 64px composer. */
  .nv-finance.nv-assistant-active .nva-page.as-assistant-screen{background:#000!important}
  .nv-finance.nv-assistant-active .nva-page.as-assistant-screen .nva-mobile-topbar{background:#000!important}
  .nv-finance.nv-assistant-active .nva-page.as-assistant-screen .nva-composer-section:not(:has(.as-attachment-tray)){min-height:64px!important;height:64px!important;padding:8px 10px!important;border-radius:34px!important;background:#2B2B2B!important;border:0!important}
