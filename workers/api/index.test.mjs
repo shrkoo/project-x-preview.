@@ -56,7 +56,7 @@ test("finance consent is account-scoped and required before personal context rea
   assert.ok(worker.includes("ON CONFLICT(user_id) DO UPDATE SET allowed=excluded.allowed"));
   assert.ok(chat.includes("hasFinancialConsent(db,user.id)"));
   assert.ok(chat.includes("if(!financeConsentAllowed && rawAttachments.length)"));
-  assert.ok(chat.includes('if(!financeConsentAllowed) financialContext=""'));
+  assert.ok(chat.includes('if(!financeConsentAllowed) { financialContext=""; incoming=incoming.slice(-1); }'));
   assert.ok(consentMigration.includes("REFERENCES users(id) ON DELETE CASCADE"));
 });
 
