@@ -10,7 +10,7 @@ export function detectAssistantLanguage(value: string, fallback = "en"): Assista
   if (!text) return describe(fallback);
   if (/[ڕڵۆێە]/u.test(text)) return describe("ckb");
   if (/[îû]/iu.test(text) || /\b(silav|spas|başî|çawa|rojbaş|kurdî|ez|tu)\b/iu.test(text)) return describe("kmr");
-  if (/[؀-ۿ]/u.test(text)) {
+  if (/[ؠ-يٮ-ۓپچژگکیەڕڵۆێ]/u.test(text)) {
     if (/(میں|ہے|ہیں|اردو|آپ|کیا)/u.test(text)) return describe("ur");
     if (/[پچژگکی]/u.test(text)) return describe("fa");
     return describe("ar");
