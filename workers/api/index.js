@@ -16,6 +16,28 @@ const corsHeaders = {
 };
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { ...corsHeaders, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
 const fail = (message, status = 400) => json({ error: message }, status);
+
+function detectAssistantDocumentLanguage(value) {
+ const text=String(value||"").slice(0,12000);
+ if(!text.trim()) return "";
+ if(/[ڕڵێۆە]/u.test(text)) return "ckb";
+ const arabic=(text.match(/[\u0600-\u06FF]/g)||[]).length;
+ const latin=(text.match(/[A-Za-z]/g)||[]).length;
+ if(arabic>latin) return /[پچژگکی]/u.test(text) ? "fa" : "ar";
+ if(/[ğüşöçıİĞÜŞÖÇ]/u.test(text)) return "tr";
+ if(/[А-Яа-яЁё]/u.test(text)) return "ru";
+ if(/[äöüß]/iu.test(text)) return "de";
+ if(/[ñ¿¡]/iu.test(text)) return "es";
+ return latin ? "en" : "";
+}
+function classifyAssistantDocument(value) {
+ const text=String(value||"").toLowerCase();
+ if(!text.trim()) return "nonfinancial";
+ if(/\b(cheque|check|promissory note|bill of exchange)\b|چک|سفته|برات|تاریخ سررسید/u.test(text)) return "cheque";
+ if(/\b(invoice|receipt|total due|subtotal|tax invoice|payment receipt)\b|فاکتور|رسید|جمع کل|مبلغ کل|مالیات|صورتحساب|قبض/u.test(text)) return "invoice";
+ return "nonfinancial";
+}
+
 const randomToken = (bytes = 32) => {
   const data = crypto.getRandomValues(new Uint8Array(bytes));
   return btoa(String.fromCharCode(...data)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
@@ -1973,7 +1995,7 @@ const transactions=body.transactions.map(item=>{
     const assistantStyle=["concise","balanced","detailed"].includes(body?.assistantStyle)?body.assistantStyle:"balanced";
     const deepThinking=body?.deepThinking===true;
     const responseLanguageRaw=String(body?.responseLanguage||"").trim().toLowerCase().slice(0,16);
-    const responseLanguage=/^fa(?:-|$)/.test(responseLanguageRaw)?"fa":/^en(?:-|$)/.test(responseLanguageRaw)?"en":/^(?:ckb|ku)(?:-|$)/.test(responseLanguageRaw)?"ckb":/^ar(?:-|$)/.test(responseLanguageRaw)?"ar":"";
+    let responseLanguage=/^fa(?:-|$)/.test(responseLanguageRaw)?"fa":/^en(?:-|$)/.test(responseLanguageRaw)?"en":/^(?:ckb|ku)(?:-|$)/.test(responseLanguageRaw)?"ckb":/^ar(?:-|$)/.test(responseLanguageRaw)?"ar":/^tr(?:-|$)/.test(responseLanguageRaw)?"tr":/^ru(?:-|$)/.test(responseLanguageRaw)?"ru":/^de(?:-|$)/.test(responseLanguageRaw)?"de":/^fr(?:-|$)/.test(responseLanguageRaw)?"fr":/^es(?:-|$)/.test(responseLanguageRaw)?"es":"";
     let financeAccountType="personal";
     try {
       const parsedContext=JSON.parse(financialContext||"{}");
@@ -2005,6 +2027,7 @@ const transactions=body.transactions.map(item=>{
     const usage=await db.prepare("INSERT INTO ai_daily_usage (user_id,usage_day,request_count,updated_at) VALUES (?,?,1,CURRENT_TIMESTAMP) ON CONFLICT(user_id,usage_day) DO UPDATE SET request_count=request_count+1,updated_at=CURRENT_TIMESTAMP RETURNING request_count").bind(user.id,day).first();
     if(!usage) return fail("ثبت میزان استفادهٔ دستیار ناموفق بود؛ دوباره تلاش کن.",503);
     const xaiFileInputs=[];
+    let extractedDocumentText="";
     let imageCount=0;
     let imageAttachmentCount=0;
     for(const item of rawAttachments) {
@@ -2048,6 +2071,7 @@ const transactions=body.transactions.map(item=>{
           }
         }
         if(!extracted) return fail("این PDF متن قابل‌خواندن ندارد و سرویس تبدیل سند در دسترس نیست.",415);
+        extractedDocumentText += "\\n" + extracted;
         const addition="\n\nPDF TEXT ("+String(item?.name||"document").slice(0,100)+"):\n"+extracted;
         const content=messages[lastUser].content;
         messages[lastUser].content=typeof content==="string"?content+addition:[...content,{type:"text",text:addition}];
@@ -2055,7 +2079,7 @@ const transactions=body.transactions.map(item=>{
       }
       if(mime==="text/plain") {
         const extracted=typeof item?.text==="string"?item.text.trim().slice(0,18000):"";
-        if(extracted) {
+        if(extracted) { extractedDocumentText += "\\n" + extracted;
           const content=messages[lastUser].content;
           const addition="\\n\\nATTACHED TEXT ("+String(item?.name||"document").slice(0,100)+"):\\n"+extracted;
           messages[lastUser].content=typeof content==="string"?content+addition:[...content,{type:"text",text:addition}];
@@ -2081,17 +2105,20 @@ const transactions=body.transactions.map(item=>{
         }
       }
       if(extractedImageText) {
+        extractedDocumentText += "\\n" + extractedImageText;
         const addition="\n\nIMAGE OCR / VISION EXTRACTION ("+String(item?.name||"receipt").slice(0,100)+"):\n"+extractedImageText;
         const content=messages[lastUser].content;
         messages[lastUser].content=typeof content==="string"?content+addition:[...content,{type:"text",text:addition}];
       }
-      if(!xaiKey&&extractedImageText) continue;
       imageCount++;
       if(!xaiKey&&!groqKey&&!(env.AI&&typeof env.AI.run==="function")) return fail("سرویس تحلیل تصویر پیکربندی نشده است.",503);
       const content=messages[lastUser].content;
       if(typeof content==="string") messages[lastUser].content=[{type:"text",text:content}];
       messages[lastUser].content.push({type:"image_url",image_url:{url:item.dataUrl}});
     }
+    const documentLanguage=detectAssistantDocumentLanguage(extractedDocumentText);
+    const attachmentKind=rawAttachments.some(item=>String(item?.mime||"").startsWith("image/")||String(item?.mime||"")==="application/pdf") ? classifyAssistantDocument(extractedDocumentText) : "";
+    if(body?.attachmentOnly===true && documentLanguage) responseLanguage=documentLanguage;
     const systemPrompt=[
       personalFinanceMode
         ? "You are Homa AI, a premium personal-finance assistant. This workspace is strictly for the user's own personal finances. Never mix in business accounting, companies, customers, suppliers, payroll, inventory, invoices issued to customers, business taxes or business cash flow. Reply in the language of the latest user message. For Persian, use clear natural Persian; for Kurdish, respond in Sorani when appropriate."
@@ -2196,7 +2223,30 @@ const transactions=body.transactions.map(item=>{
         reply=String(result?.output_text||"").trim();
         if(!reply&&Array.isArray(result?.output)) reply=result.output.filter(item=>item?.type==="message").flatMap(item=>Array.isArray(item.content)?item.content:[]).filter(item=>item?.type==="output_text"||item?.type==="text").map(item=>String(item.text||"")).join("\\n").trim();
         if(!reply&&draftCall) reply=transactionDraft?"پیش‌نویس تراکنش آماده بررسی است. برای تکمیل و ثبت نهایی، آن را در فرم برنامه بازبینی کن.":"برای ساخت پیش‌نویس، نوع تراکنش، عنوان، مبلغ، تاریخ و دسته باید مشخص باشند. اطلاعات ناقص را بفرست.";
-      } else if(groqKey && imageCount===0 && xaiFileInputs.length===0) {
+      } else if(groqKey && xaiFileInputs.length===0) {
+        const groqModel=imageCount>0?"qwen/qwen3.8-27b":deepThinking?"openai/gpt-oss-120b":"openai/gpt-oss-20b";
+        const chatMessages=[{role:"system",content:systemPrompt},...messages];
+        const shouldPrepareDraft=/(?:prepare|create|make|draft|record|save)\\s+(?:an?\\s+)?(?:expense|cost|income)|ثبت\\s+(?:هزینه|درآمد)|پیش[‌ ]?نویس\\s+(?:هزینه|درآمد)|آماده\\s+ثبت/i.test(messages[lastUser].content);
+        if(!shouldPrepareDraft) {
+          const streamStartedAt=performance.now();
+          const response=await fetch("https://api.groq.com/openai/v1/chat/completions",{
+            method:"POST",
+            headers:{Authorization:"Bearer "+groqKey,"Content-Type":"application/json"},
+            body:JSON.stringify({model:groqModel,reasoning_effort:deepThinking?"high":"medium",messages:chatMessages,max_completion_tokens:deepThinking?2600:1800,stream:true})
+          });
+          if(!response.ok) {
+            const detail=(await response.text()).slice(0,300);
+            console.error("novyra-groq-stream-error",response.status,detail);
+            throw new Error("groq_stream_http_"+response.status);
+          }
+          if(!response.body) throw new Error("groq_stream_body_missing");
+          let firstChunkAt=0;
+          const timedBody=response.body.pipeThrough(new TransformStream({
+            transform(chunk,controller){if(!firstChunkAt){firstChunkAt=performance.now();console.info("homa-ai-stream-ttft",{ms:Math.round(firstChunkAt-streamStartedAt),model:groqModel});}controller.enqueue(chunk);},
+            flush(){console.info("homa-ai-stream-complete",{durationMs:Math.round(performance.now()-streamStartedAt),model:groqModel});}
+          }));
+          return new Response(timedBody,{status:200,headers:{...corsHeaders,"Content-Type":"text/event-stream; charset=utf-8","Cache-Control":"no-cache, no-transform","X-Accel-Buffering":"no","Access-Control-Expose-Headers":"X-Homa-Model, X-Homa-Reasoning-Effort, X-Homa-Attachment-Kind, X-Homa-Document-Language","X-Homa-Model":groqModel,"X-Homa-Reasoning-Effort":deepThinking?"high":"medium","X-Homa-Attachment-Kind":attachmentKind,"X-Homa-Document-Language":documentLanguage}});
+        }
         const draftTools=[{type:"function",function:{
           name:"prepare_transaction_draft",
           description:"Prepare a personal income or expense transaction draft for the user to review in Homa AI. Never save or execute it.",
@@ -2215,11 +2265,10 @@ const transactions=body.transactions.map(item=>{
             additionalProperties:false
           }
         }}];
-        const chatMessages=[{role:"system",content:systemPrompt},...messages];
         const response=await fetch("https://api.groq.com/openai/v1/chat/completions",{
           method:"POST",
           headers:{Authorization:"Bearer "+groqKey,"Content-Type":"application/json"},
-          body:JSON.stringify({model:deepThinking?"openai/gpt-oss-120b":"openai/gpt-oss-20b",reasoning_effort:deepThinking?"high":"medium",messages:chatMessages,tools:draftTools,tool_choice:"auto",parallel_tool_calls:false,reasoning_format:"hidden",max_completion_tokens:deepThinking?2600:1800})
+          body:JSON.stringify({model:groqModel,reasoning_effort:deepThinking?"high":"medium",messages:chatMessages,tools:draftTools,tool_choice:"auto",parallel_tool_calls:false,reasoning_format:"hidden",max_completion_tokens:deepThinking?2600:1800})
         });
         if(!response.ok) {
           const detail=(await response.text()).slice(0,300);
@@ -2248,7 +2297,7 @@ const transactions=body.transactions.map(item=>{
           const followup=await fetch("https://api.groq.com/openai/v1/chat/completions",{
             method:"POST",
             headers:{Authorization:"Bearer "+groqKey,"Content-Type":"application/json"},
-            body:JSON.stringify({model:deepThinking?"openai/gpt-oss-120b":"openai/gpt-oss-20b",reasoning_effort:deepThinking?"high":"medium",messages:[...chatMessages,assistantMessage,{role:"tool",tool_call_id:draftCall.id,content:JSON.stringify(toolOutput)}],tools:draftTools,tool_choice:"none",reasoning_format:"hidden",max_completion_tokens:deepThinking?1800:1200})
+            body:JSON.stringify({model:groqModel,reasoning_effort:deepThinking?"high":"medium",messages:[...chatMessages,assistantMessage,{role:"tool",tool_call_id:draftCall.id,content:JSON.stringify(toolOutput)}],tools:draftTools,tool_choice:"none",reasoning_format:"hidden",max_completion_tokens:deepThinking?1800:1200})
           });
           if(followup.ok) result=await followup.json();
           else {
@@ -2367,7 +2416,7 @@ const transactions=body.transactions.map(item=>{
         return fail("کلید xAI/Groq یا سرویس جایگزین هوش مصنوعی روی Worker تنظیم نشده است.",503);
       }
       if(!reply) throw new Error("empty_ai_response");
-      return json({reply,usageCount:Number(usage.request_count||1),provider:xaiKey?"xai":groqKey?"groq":"workers-ai",model:xaiKey?"grok-4.7":groqKey?(deepThinking?"openai/gpt-oss-120b":"openai/gpt-oss-20b"):(cloudflareModelUsed||"workers-ai"),reasoningEffort:deepThinking?(xaiKey?"xhigh":"high"):"medium",documentUsageCount,deepUsageCount,draft:transactionDraft});
+      return json({reply,usageCount:Number(usage.request_count||1),provider:xaiKey?"xai":groqKey?"groq":"workers-ai",model:xaiKey?"grok-4.7":groqKey?(imageCount>0?"qwen/qwen3.8-27b":deepThinking?"openai/gpt-oss-120b":"openai/gpt-oss-20b"):(cloudflareModelUsed||"workers-ai"),reasoningEffort:deepThinking?(xaiKey?"xhigh":"high"):"medium",documentUsageCount,deepUsageCount,draft:transactionDraft,attachmentKind,documentLanguage});
     } catch(error) {
       console.error("novyra-ai-inference-error",String(error?.message||error).slice(0,160));
       return fail("پاسخ‌گویی هوش مصنوعی موقتاً ناموفق بود. دوباره تلاش کن.",502);
