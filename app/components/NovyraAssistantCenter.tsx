@@ -451,17 +451,16 @@ export default function NovyraAssistantCenter(props: Props) {
     } catch { setMessageFeedback({}); }
   }, [feedbackStorageKey]);
   const financeSummary = useMemo(() => summarizeToday(props.items, props.accounts, en, props.currency, props.periodStart, props.periodEnd), [props.items, props.accounts, en, props.currency, props.periodStart, props.periodEnd]);
-  async function animateDeepStages() {
-    const stages = ["در حال تفکر", "در حال بررسی اعداد", "در حال مقایسه درآمد و هزینه", "در حال تدوین پیشنهاد"];
-    for (const stage of stages) { setDeepStage(stage); await new Promise(resolve => window.setTimeout(resolve, 190)); }
-  }
-  function getFinancialContext() {
-    return buildAssistantFinanceContext({
-      accountType: props.accountType, currency: props.currency, items: props.items, accounts: props.accounts, now: new Date(),
-      periodStart: props.periodStart, periodEnd: props.periodEnd, asOfDate: props.asOfDate,
-      calendar: "gregorian", dateFormat: "YYYY-MM-DD"
-    });
-  }
+  const financeContextDependencies = [props.items, props.accounts, props.commitments, props.currency, props.periodStart, props.periodEnd, props.asOfDate, props.monthlyBudget];
+  const normalFinanceContext = useMemo(() => JSON.stringify(buildStructuredFinanceContext({
+    items: props.items, accounts: props.accounts, commitments: props.commitments, currency: props.currency,
+    periodStart: props.periodStart, periodEnd: props.periodEnd, asOfDate: props.asOfDate, monthlyBudget: props.monthlyBudget, deep: false
+  }).modelContext), financeContextDependencies);
+  const deepFinanceContext = useMemo(() => JSON.stringify(buildStructuredFinanceContext({
+    items: props.items, accounts: props.accounts, commitments: props.commitments, currency: props.currency,
+    periodStart: props.periodStart, periodEnd: props.periodEnd, asOfDate: props.asOfDate, monthlyBudget: props.monthlyBudget, deep: true
+  }).modelContext), financeContextDependencies);
+  function getFinancialContext(deep = false) { return deep ? deepFinanceContext : normalFinanceContext; }
 
   useEffect(() => {
     try { setFinancialDataConsent(localStorage.getItem("homa-financial-ai-consent:" + props.accountId) === "1"); } catch { setFinancialDataConsent(false); }
