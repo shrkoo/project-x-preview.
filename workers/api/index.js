@@ -1934,13 +1934,15 @@ const transactions=body.transactions.map(item=>{
     const day=tehranUsageDay();
     const usage=await db.prepare("INSERT INTO ai_daily_usage (user_id,usage_day,request_count,updated_at) VALUES (?,?,1,CURRENT_TIMESTAMP) ON CONFLICT(user_id,usage_day) DO UPDATE SET request_count=request_count+1,updated_at=CURRENT_TIMESTAMP RETURNING request_count").bind(user.id,day).first();
     if(!usage) return fail("ثبت میزان استفادهٔ دستیار ناموفق بود؛ دوباره تلاش کن.",503);
+    const arabic=language==="ar";
+    const ttsModel=arabic?"canopylabs/orpheus-arabic-saudi":"canopylabs/orpheus-v1-english";
+    const setupUrl="https://console.groq.com/playground?model="+encodeURIComponent(ttsModel);
     let upstreamStatus=0,upstreamMessage="";
     try {
-      const arabic=language==="ar";
       const response=await fetch("https://api.groq.com/openai/v1/audio/speech",{
         method:"POST",
         headers:{Authorization:"Bearer "+groqKey,"Content-Type":"application/json"},
-        body:JSON.stringify({model:arabic?"canopylabs/orpheus-arabic-saudi":"canopylabs/orpheus-v1-english",voice:arabic?"noura":"hannah",input:textValue,response_format:"wav"})
+        body:JSON.stringify({model:ttsModel,voice:arabic?"noura":"hannah",input:textValue,response_format:"wav"})
       });
       if(!response.ok) {
         upstreamStatus=response.status;
@@ -1956,7 +1958,8 @@ const transactions=body.transactions.map(item=>{
     } catch(error) {
       const diagnostic=String(error?.message||error).slice(0,120);
       console.error("homa-groq-tts-failure",diagnostic);
-      return json({error:"تولید صدای پاسخ با Groq موقتاً ناموفق بود.",provider:"groq",upstreamStatus,upstreamMessage,diagnostic},502);
+      if(upstreamMessage.includes("requires terms acceptance")) return json({code:"GROQ_TTS_TERMS_REQUIRED",error:"مدیر سازمان Groq باید شرایط مدل تولید صدا را بپذیرد.",setupUrl,provider:"groq"},403);
+      return fail("تولید صدای پاسخ با Groq موقتاً ناموفق بود.",502);
     }
    }
    if(path==="/ai/chat" && request.method==="POST") {
