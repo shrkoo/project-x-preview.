@@ -528,7 +528,8 @@ export default {
     const cookie=request.headers.get("Cookie")||"";
     const stateCookie=cookie.match(/(?:^|;\s*)px_google_state=([^;]+)/)?.[1]||"";
     const [cookieState,cookieOriginOrReturn,cookieReturn]=stateCookie.split("|");
-    const allowedOrigins=[env.APP_URL,env.WEBAUTHN_ORIGIN,env.WEBAUTHN_PREVIEW_ORIGIN].filter(Boolean).map(value=>{try{return new URL(value).origin;}catch{return "";}});\n    if(cookieReturn) { try { const candidate=decodeURIComponent(cookieOriginOrReturn||""); if(allowedOrigins.includes(candidate)) appBase=candidate; } catch {} }
+    const allowedOrigins=[env.APP_URL,env.WEBAUTHN_ORIGIN,env.WEBAUTHN_PREVIEW_ORIGIN].filter(Boolean).map(value=>{try{return new URL(value).origin;}catch{return "";}});
+    if(cookieReturn) { try { const candidate=decodeURIComponent(cookieOriginOrReturn||""); if(allowedOrigins.includes(candidate)) appBase=candidate; } catch {} }
     let returnPath="/";
     try { const candidate=decodeURIComponent(cookieReturn || cookieOriginOrReturn || ""); if(candidate.startsWith("/")&&!candidate.startsWith("//")) returnPath=candidate; } catch {}
     const failRedirect=(reason)=>Response.redirect(`${appBase}${returnPath}#google_error=${encodeURIComponent(reason)}`,302);
