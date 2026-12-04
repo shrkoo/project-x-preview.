@@ -8,6 +8,7 @@ const previewConfig = readFileSync(new URL("./wrangler.preview.toml", import.met
 const assistant = readFileSync(new URL("../../app/components/NovyraAssistantCenter.tsx", import.meta.url), "utf8");
 const consentMigration = readFileSync(new URL("./migrations-preview/0010_ai_finance_consents.sql", import.meta.url), "utf8");
 const featureQuotaMigration = readFileSync(new URL("./migrations-preview/0011_ai_feature_usage.sql", import.meta.url), "utf8");
+const assistantSchemaMigration = readFileSync(new URL("./migrations-preview/0012_ai_assistant_history_and_usage.sql", import.meta.url), "utf8");
 const chatStart = worker.indexOf('if(path==="/ai/chat" && request.method==="POST")');
 const nextRoute = worker.indexOf("\n   if(path===", chatStart + 1);
 const chatEnd = nextRoute > chatStart ? nextRoute : worker.length;
@@ -148,6 +149,26 @@ test("deep thinking uses Groq's higher-effort reasoning model", () => {
   assert.match(chat, /reasoning_effort:"high"/);
   assert.match(chat, /model:imageCount>0\?"qwen\/qwen3\.8-27b":deepThinking\?"openai\/gpt-oss-120b":"openai\/gpt-oss-20b"/);
   assert.match(chat, /reasoningEffort:imageCount>0/);
+});
+
+
+test("Preview schema includes daily AI usage and private assistant history tables", () => {
+  assert.match(assistantSchemaMigration, /CREATE TABLE IF NOT EXISTS ai_daily_usage/);
+  assert.match(assistantSchemaMigration, /CREATE TABLE IF NOT EXISTS ai_conversations/);
+  assert.match(assistantSchemaMigration, /CREATE TABLE IF NOT EXISTS ai_projects/);
+  assert.match(worker, /"ai_daily_usage","ai_conversations","ai_projects"/);
+});
+
+test("unpersonalized temporary chat is isolated from saved memory and account finance context", () => {
+  assert.match(chat, /temporaryChat=body\\?\\.temporary===true/);
+  assert.match(chat, /temporaryPersonalized=temporaryChat&&body\\?\\.temporaryPersonalized===true/);
+  assert.match(chat, /if\\(temporaryChat&&!temporaryPersonalized\\) financialContext=""/);
+  assert.match(chat, /assistantMemory=temporaryPersonalized\\?String\\(body\\?\\.assistantMemory/);
+  assert.match(assistant, /temporaryPersonalized,\\s*responseLanguage/);
+  assert.match(assistant, /assistantPersona, assistantMemory/);
+  assert.match(assistant, /onClick=\\{toggleTemporaryChat\\}/);
+  assert.doesNotMatch(assistant, /className="nva-response-meta"/);
+  assert.match(assistant, /هما \\| هوشمندی در تصمیم مالی/);
 });
 
 test("assistant normalizes supported response-language hints for generated actions", () => {
