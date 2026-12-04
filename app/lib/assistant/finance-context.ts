@@ -1,0 +1,105 @@
+export type FinanceTransaction = {
+  amount: number;
+  kind: "income" | "expense" | "transfer";
+  date: string;
+  category?: string;
+  account?: string;
+  fromAccount?: string;
+  toAccount?: string;
+};
+export type FinanceAccount = { name: string; balance: number };
+export type FinanceCommitment = { amount: number; dueDate: string; status: "open" | "paid"; kind?: string };
+export type FinanceContextInput = {
+  items: FinanceTransaction[];
+  accounts: FinanceAccount[];
+  commitments?: FinanceCommitment[];
+  currency: string;
+  periodStart: string;
+  periodEnd: string;
+  asOfDate: string;
+  monthlyBudget?: number | string;
+  savingsGoal?: { target?: number; saved?: number; deadline?: string } | null;
+  country?: string;
+  calendar?: string;
+  deep?: boolean;
+};
+
+const validDate = (value: unknown): value is string => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/u.test(value) && !Number.isNaN(Date.parse(value + "T12:00:00Z"));
+const finite = (value: unknown) => Number.isFinite(Number(value)) ? Number(value) : 0;
+const round = (value: number) => Math.round(value * 100) / 100;
+const dayMs = 86400000;
+const dayDiff = (a: string, b: string) => Math.max(0, Math.floor((Date.parse(b+"T12:00:00Z") - Date.parse(a+"T12:00:00Z")) / dayMs));
+const addDays = (value: string, count: number) => new Date(Date.parse(value+"T12:00:00Z") + count*dayMs).toISOString().slice(0,10);
+
+export function buildAssistantFinanceContext(input: FinanceContextInput) {
+  const asOf = validDate(input.asOfDate) ? input.asOfDate : new Date().toISOString().slice(0,10);
+  const start = validDate(input.periodStart) ? input.periodStart : asOf.slice(0,7)+"-01";
+  const end = validDate(input.periodEnd) ? input.periodEnd : asOf;
+  const windowDays = input.deep ? 365 : Math.min(90, Math.max(30, dayDiff(start,end)+1));
+  const from = addDays(asOf, -(windowDays-1));
+  const transactions = (Array.isArray(input.items) ? input.items : [])
+    .filter(item => item && validDate(item.date) && item.date >= from && item.date <= asOf &&
+      (item.kind === "income" || item.kind === "expense" || item.kind === "transfer") && finite(item.amount) > 0)
+    .map(item => ({ amount: finite(item.amount), kind: item.kind, date: item.date, category: String(item.category || "Uncategorized").trim().slice(0,40) }));
+  const active = transactions.filter(item => item.kind !== "transfer");
+  const income = active.filter(item => item.kind === "income");
+  const expenses = active.filter(item => item.kind === "expense");
+  const sum = (rows: typeof active) => round(rows.reduce((total,item)=>total+item.amount,0));
+  const daysElapsed = Math.max(1, dayDiff(from,asOf)+1);
+  const daysRemaining = Math.max(0, dayDiff(asOf, end));
+  const categoryMap = new Map<string,number>();
+  for (const item of expenses) categoryMap.set(item.category,(categoryMap.get(item.category)||0)+item.amount);
+  const categoryTotals = [...categoryMap.entries()].map(([category,amount])=>({category,amount:round(amount),share:expenses.length?round(amount/sum(expenses)*100):0})).sort((a,b)=>b.amount-a.amount).slice(0,8);
+  const monthlyMap = new Map<string,{income:number;expense:number;net:number;count:number}>();
+  for (const item of active) {
+    const key=item.date.slice(0,7), row=monthlyMap.get(key)||{income:0,expense:0,net:0,count:0};
+    if(item.kind==="income"){row.income+=item.amount;row.net+=item.amount;} else {row.expense+=item.amount;row.net-=item.amount;}
+    row.count+=1; monthlyMap.set(key,row);
+  }
+  const monthlyTrend=[...monthlyMap.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([month,row])=>({month,income:round(row.income),expense:round(row.expense),net:round(row.net),transactions:row.count}));
+  const periodLength=Math.max(1,dayDiff(start,end)+1);
+  const previousStart=addDays(start,-periodLength), previousEnd=addDays(start,-1);
+  const currentPeriod=active.filter(item=>item.date>=start&&item.date<=end);
+  const previousPeriod=active.filter(item=>item.date>=previousStart&&item.date<=previousEnd);
+  const totalsFor=(rows:typeof active)=>({income:sum(rows.filter(item=>item.kind==="income")),expense:sum(rows.filter(item=>item.kind==="expense")),net:round(sum(rows.filter(item=>item.kind==="income"))-sum(rows.filter(item=>item.kind==="expense"))),count:rows.length});
+  const current=totalsFor(currentPeriod), previous=totalsFor(previousPeriod);
+  const budget=finite(input.monthlyBudget);
+  const daysInMonth=new Date(Date.parse(asOf+"T12:00:00Z")).getUTCDate();
+  const daysLeft=Math.max(0,new Date(Date.parse(asOf+"T12:00:00Z")).getUTCMonth()===11?0:new Date(Date.parse(asOf+"T12:00:00Z")).getUTCDate());
+  const monthStart=asOf.slice(0,7)+"-01";
+  const monthExpenses=sum(expenses.filter(item=>item.date>=monthStart&&item.date<=asOf));
+  const elapsedMonth=Math.max(1,dayDiff(monthStart,asOf)+1);
+  const remainingMonth=Math.max(0,daysInMonth-elapsedMonth);
+  const dailyExpense=round(monthExpenses/elapsedMonth);
+  const forecastBase=round(monthExpenses+dailyExpense*remainingMonth);
+  const commitments=(input.commitments||[]).filter(item=>item&&item.status==="open"&&validDate(item.dueDate)&&item.dueDate>=asOf);
+  const dueSoon=commitments.filter(item=>dayDiff(asOf,item.dueDate)<=30);
+  const recurringMap=new Map<string,{amount:number;count:number}>();
+  for(const item of expenses){const key=item.category+"|"+Math.round(item.amount/100)*100;const row=recurringMap.get(key)||{amount:item.amount,count:0};row.count+=1;recurringMap.set(key,row);}
+  const recurring=[...recurringMap.entries()].filter(([,row])=>row.count>=3).slice(0,6).map(([key,row])=>({category:key.split("|")[0],typicalAmount:round(row.amount),observations:row.count}));
+  const anomalies=expenses.filter(item=>{const peer=expenses.filter(other=>other.category===item.category);if(peer.length<4)return false;const mean=peer.reduce((s,x)=>s+x.amount,0)/peer.length;const variance=peer.reduce((s,x)=>s+Math.pow(x.amount-mean,2),0)/peer.length;const sd=Math.sqrt(variance);return sd>0&&item.amount>mean+2.5*sd;}).slice(0,5).map(item=>({category:item.category,amount:item.amount,date:item.date,reason:"More than 2.5 standard deviations above this category's observed mean"}));
+  const accountBalances=(input.accounts||[]).filter(a=>a&&a.name&&Number.isFinite(Number(a.balance))).slice(0,30).map((a,i)=>({account:"Account "+(i+1),balance:round(finite(a.balance))}));
+  const goal=input.savingsGoal&&finite(input.savingsGoal.target)>0?{target:round(finite(input.savingsGoal.target)),saved:round(finite(input.savingsGoal.saved)),progressPct:round(Math.min(100,finite(input.savingsGoal.saved)/finite(input.savingsGoal.target)*100)),deadline:validDate(input.savingsGoal.deadline)?input.savingsGoal.deadline:null}:null;
+  const topTransactions=[...transactions].sort((a,b)=>b.amount-a.amount).slice(0,5).map(item=>({date:item.date,kind:item.kind,amount:item.amount,category:item.category}));
+  const modelContext={
+    scope:"Aggregated financial context only. No raw transaction titles, bank tokens, account identifiers or merchant details.",
+    currency:String(input.currency||"").slice(0,16),
+    country:input.country||null,
+    calendar:input.calendar||null,
+    period:{from,to:asOf,days:windowDays,deep:Boolean(input.deep)},
+    totals:{recordedIncome:sum(income),recordedExpenses:sum(expenses),recordedNet:round(sum(income)-sum(expenses)),transferCount:transactions.filter(x=>x.kind==="transfer").length,transactionCount:transactions.length},
+    currentPeriod:{...current,start,end},
+    previousEqualPeriod:{...previous,start:previousStart,end:previousEnd},
+    accounts:accountBalances,
+    expenseCategories:categoryTotals,
+    monthlyTrend,
+    budget:budget>0?{monthlyBudget:budget,monthExpenses,remaining:round(budget-monthExpenses),daysRemaining:remainingMonth}:null,
+    savingsGoal:goal,
+    commitments:{openCount:commitments.length,dueWithin30Days:dueSoon.length,dueAmountWithin30Days:sum(dueSoon.map(item=>({amount:finite(item.amount)})))},
+    recurringPayments:recurring,
+    anomalies,
+    forecast:{period:"current calendar month",recordedMonthExpenses:monthExpenses,dailyAverage:dailyExpense,remainingDays:remainingMonth,projectedExpenses:forecastBase,min:round(forecastBase*.8),max:round(forecastBase*1.2),assumption:"Observed daily average continues; min/max are illustrative ±20% ranges, not guaranteed outcomes."},
+    coverage:{from,to:asOf,transactions:transactions.length}
+  };
+  return {modelContext,topTransactions,transactionsCount:transactions.length,windowDays};
+}
