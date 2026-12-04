@@ -290,6 +290,40 @@ async function deliverBusinessReminders(env,db) {
 function cleanName(value) { return String(value || "").trim().replace(/[<>]/g, "").slice(0, 32); }
 function cleanEmail(value) { return normalizeEmail(value).toLowerCase().slice(0, 254); }
 
+// Resolve the app origin only from explicitly configured preview/production origins.
+// Browser Origin is preferred for same-origin app flows; direct OAuth navigation falls
+// back to APP_URL. Never trust an arbitrary Origin or Referer for OAuth redirects.
+function getAllowedAppOrigin(request, env) {
+  const configured = [env.APP_URL, env.WEBAUTHN_ORIGIN, env.WEBAUTHN_PREVIEW_ORIGIN]
+    .filter(Boolean)
+    .map(value => {
+      try {
+        const parsed = new URL(String(value));
+        return parsed.protocol === "https:" ? parsed.origin : "";
+      } catch {
+        return "";
+      }
+    })
+    .filter(Boolean);
+  const allowed = [...new Set(configured)];
+  if (!allowed.length) return null;
+  const requestOrigin = request.headers.get("Origin");
+  if (requestOrigin) {
+    try {
+      const origin = new URL(requestOrigin).origin;
+      if (allowed.includes(origin)) return origin;
+    } catch {}
+  }
+  const referer = request.headers.get("Referer");
+  if (referer) {
+    try {
+      const origin = new URL(referer).origin;
+      if (allowed.includes(origin)) return origin;
+    } catch {}
+  }
+  return allowed.includes(new URL(env.APP_URL).origin) ? new URL(env.APP_URL).origin : allowed[0];
+}
+
 async function verifyTurnstile(token, request, env, requestId) {
   const fail = reason => { console.error("novyra-auth-error",{requestId,route:"turnstile",code:"TURNSTILE_FAILED",reason}); return false; };
   if (!env.TURNSTILE_SECRET_KEY) return fail("TURNSTILE_SECRET_MISSING");
