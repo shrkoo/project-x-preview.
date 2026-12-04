@@ -107,6 +107,8 @@ export function buildAssistantFinanceContext(input: FinanceContextInput) {
   const accountBalances=(input.accounts||[]).filter(a=>a&&a.name&&a.balance!==undefined&&a.balance!==null&&Number.isFinite(finite(a.balance))).slice(0,30).map((a,i)=>({account:"Account "+(i+1),balance:round(finite(a.balance))}));
   const goal=input.savingsGoal&&finite(input.savingsGoal.target)>0?{target:round(finite(input.savingsGoal.target)),saved:round(finite(input.savingsGoal.saved)),progressPct:round(Math.min(100,finite(input.savingsGoal.saved)/finite(input.savingsGoal.target)*100)),deadline:validDate(input.savingsGoal.deadline)?input.savingsGoal.deadline:null}:null;
   const topTransactions=[...active].sort((a,b)=>b.amount-a.amount).slice(0,5).map(item=>({date:item.date,kind:item.kind,amount:item.amount,category:item.category}));
+  const availableFrom=active.length?active.map(item=>item.date).sort()[0]:null;
+  const availableTo=active.length?active.map(item=>item.date).sort().slice(-1)[0]:null;
   const formatNumber=(value:number)=>{try{return new Intl.NumberFormat(input.locale||undefined,{maximumFractionDigits:2}).format(value);}catch{return String(value);}};
   const formatAmount=(value:number)=>[formatNumber(value),String(input.currency||"").trim()].filter(Boolean).join(" ");
   const formatPercent=(value:number)=>formatNumber(value)+"%";
@@ -122,7 +124,7 @@ export function buildAssistantFinanceContext(input: FinanceContextInput) {
     commitments:dueDateBuckets.map(item=>({dueDate:formatDate(item.dueDate),count:item.count,amount:formatAmount(item.amount)})),
     recurringPayments:recurring.map(item=>({category:item.category,typicalAmount:formatAmount(item.typicalAmount),observations:item.observations})),
     forecast:{recordedMonthExpenses:formatAmount(monthExpenses),dailyAverage:formatAmount(dailyExpense),projectedExpenses:formatAmount(forecastBase),min:formatAmount(round(forecastBase*.8)),max:formatAmount(round(forecastBase*1.2))},
-    coverage:{from:formatDate(from),to:formatDate(asOf),transactions:active.length}
+    coverage:{from:formatDate(availableFrom||from),to:formatDate(availableTo||asOf),transactions:active.length}
   };
   const modelContext={
     scope:"Aggregated financial context only. No raw transaction titles, bank tokens, account identifiers or merchant details.",
@@ -147,7 +149,7 @@ export function buildAssistantFinanceContext(input: FinanceContextInput) {
     anomalies,
     forecast:{period:"current calendar month",recordedMonthExpenses:monthExpenses,dailyAverage:dailyExpense,remainingDays:remainingMonth,projectedExpenses:forecastBase,min:round(forecastBase*.8),max:round(forecastBase*1.2),assumption:"Observed daily average continues; min/max are illustrative ±20% ranges, not guaranteed outcomes."},
     formatted,
-    coverage:{requestedFrom:from,availableFrom:active.length?active.map(item=>item.date).sort()[0]:null,availableTo:active.length?active.map(item=>item.date).sort().slice(-1)[0]:null,transactions:active.length,transfersExcluded:transactions.length-active.length}
+    coverage:{requestedFrom:from,availableFrom,availableTo,transactions:active.length,transfersExcluded:transactions.length-active.length}
   };
   return {modelContext,topTransactions,transactionsCount:active.length,windowDays};
 }
