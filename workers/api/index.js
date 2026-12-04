@@ -2202,6 +2202,7 @@ const transactions=body.transactions.map(item=>{
         const response=await fetch("https://api.x.ai/v1/responses",{
           method:"POST",
           headers:{Authorization:"Bearer "+xaiKey,"Content-Type":"application/json"},
+          signal:request.signal,
           body:JSON.stringify({model:"grok-4.7",reasoning:{effort:deepThinking?"xhigh":"medium"},input:xaiInput,tools:xaiTools,max_output_tokens:deepThinking?2600:1800,store:false})
         });
         if(!response.ok) {
@@ -2230,6 +2231,7 @@ const transactions=body.transactions.map(item=>{
           const followup=await fetch("https://api.x.ai/v1/responses",{
             method:"POST",
             headers:{Authorization:"Bearer "+xaiKey,"Content-Type":"application/json"},
+            signal:request.signal,
             body:JSON.stringify({model:"grok-4.7",reasoning:{effort:deepThinking?"xhigh":"medium"},input:[...xaiInput,...(Array.isArray(result?.output)?result.output:[]),{type:"function_call_output",call_id:draftCall.call_id,output:JSON.stringify(toolOutput)}],tools:xaiTools,max_output_tokens:deepThinking?1800:1200,store:false})
           });
           if(followup.ok) result=await followup.json();
@@ -2253,6 +2255,7 @@ const transactions=body.transactions.map(item=>{
           const response=await fetch("https://api.groq.com/openai/v1/chat/completions",{
             method:"POST",
             headers:{Authorization:"Bearer "+groqKey,"Content-Type":"application/json"},
+            signal:request.signal,
             body:JSON.stringify({model:groqModel,reasoning_effort:groqReasoningEffort,...reasoningOutputOptions,messages:chatMessages,max_completion_tokens:deepThinking?2600:1800,stream:true})
           });
           if(!response.ok) {
@@ -2332,6 +2335,7 @@ const transactions=body.transactions.map(item=>{
           const followup=await fetch("https://api.groq.com/openai/v1/chat/completions",{
             method:"POST",
             headers:{Authorization:"Bearer "+groqKey,"Content-Type":"application/json"},
+            signal:request.signal,
             body:JSON.stringify({model:groqModel,reasoning_effort:groqReasoningEffort,...reasoningOutputOptions,messages:[...chatMessages,assistantMessage,{role:"tool",tool_call_id:draftCall.id,content:JSON.stringify(toolOutput)}],tools:draftTools,tool_choice:"none",max_completion_tokens:deepThinking?1800:1200})
           });
           if(followup.ok) result=await followup.json();
@@ -2393,6 +2397,7 @@ const transactions=body.transactions.map(item=>{
           const followup=await fetch("https://api.groq.com/openai/v1/chat/completions",{
             method:"POST",
             headers:{Authorization:"Bearer "+groqKey,"Content-Type":"application/json"},
+            signal:request.signal,
             body:JSON.stringify({model:groqModel,reasoning_effort:groqReasoningEffort,...reasoningOutputOptions,messages:[...chatMessages,assistantMessage,{role:"tool",tool_call_id:invoiceCalcCall.id,content:JSON.stringify(toolOutput)}],tools:draftTools,tool_choice:"none",max_completion_tokens:deepThinking?2200:1400})
           });
           if(followup.ok) result=await followup.json();
