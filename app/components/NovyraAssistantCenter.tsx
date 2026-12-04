@@ -318,8 +318,9 @@ function summarizeToday(items: AssistantTransaction[], accounts: AssistantAccoun
 }
 
 export default function NovyraAssistantCenter(props: Props) {
-  const language = describeAssistantLanguage(props.language).code;
-  const uiLanguage = ["fa", "en", "ar", "tr"].includes(language) ? language : "en";
+  const detectedLanguage = describeAssistantLanguage(props.language).code;
+  const language = ["fa", "en", "ar", "tr"].includes(detectedLanguage) ? detectedLanguage : "en";
+  const uiLanguage = language;
   const en = uiLanguage === "en";
   const [suggestionIds, setSuggestionIds] = useState<SuggestionId[]>([]);
   const latestPropsRef = useRef(props);
@@ -1195,7 +1196,7 @@ export default function NovyraAssistantCenter(props: Props) {
   const accountSnapshot = props.accounts.map(item=>item.name+": "+Number(item.balance||0).toLocaleString("en-US")+" "+props.currency).join("؛ ");
   const suggestionIcons: Record<SuggestionId,typeof Sparkles> = {balances:Wallet,expense:ClipboardList,income:TrendingDown,invoice:ReceiptText,week:History,topCategory:ChartNoAxesCombined,budget:Wallet,today:FileText,commitments:CalendarClock,savings:ChartNoAxesCombined,monthCompare:ChartNoAxesCombined,reduce:BookOpen};
   const dynamicSuggestions: Action[] = suggestionIds.map(id => {
-    const title = getAssistantSuggestionText(uiLanguage,id);
+    const title = getAssistantSuggestionText(language,id);
     if(id==="expense") return {title,description:title,prompt:title,icon:suggestionIcons[id],onSelect:()=>props.onAddTransaction({kind:"expense",title:"",amount:0,date:props.asOfDate,category:"عمومی"})};
     if(id==="income") return {title,description:title,prompt:title,icon:suggestionIcons[id],onSelect:()=>props.onAddTransaction({kind:"income",title:"",amount:0,date:props.asOfDate,category:"عمومی"})};
     if(id==="invoice") return {title,description:title,prompt:title,icon:suggestionIcons[id],onSelect:()=>photoInputRef.current?.click()};
