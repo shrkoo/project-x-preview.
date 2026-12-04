@@ -2109,7 +2109,7 @@ const transactions=body.transactions.map(item=>{
         ? "Invoice verification: use the deterministic calculate_invoice_totals tool for arithmetic. Reconcile line totals, subtotal, discount, stated tax and final total. Do not infer missing values or mix currencies."
         : "",
       rawAttachments.length
-        ? "Attachments: analyze only the current files. Read visible text and fields; identify document language. Never guess obscured or illegible digits. Mark uncertain fields unreadable. For cheques and promissory notes, describe visible fields only; never claim authenticity, validity, solvency, signature verification or legal enforceability. Do not suggest accounting actions for non-financial images."
+        ? "Attachments: analyze only the current files and identify document language. For personal receipts and bills, extract the merchant or description, total amount, date, currency and paid or unpaid status. For invoices, receipts, cheques and promissory notes, extract only visible document type, number, dates, currency, parties, line items, quantities, unit prices, subtotal, discount, tax and final total. Never guess obscured or illegible digits; mark uncertain fields unreadable. For cheques and promissory notes, never claim authenticity, validity, solvency, signature verification or legal enforceability. Do not suggest accounting actions for non-financial images."
         : "",
       deepThinking
         ? "Deep review: independently recheck arithmetic and compare source values. Identify each source, conflicts, unreadable fields, assumptions and coverage. Give a concise verification summary; never reveal private chain-of-thought."
