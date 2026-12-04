@@ -1327,9 +1327,15 @@ export default function NovyraAssistantCenter(props: Props) {
       SpeechRecognition?: new () => any;
       webkitSpeechRecognition?: new () => any;
     };
+    // Prefer server transcription so Whisper can identify the spoken language
+    // instead of forcing the browser's currently selected UI locale.
+    if (navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== "undefined") {
+      void startMediaRecorderDictation();
+      return;
+    }
     const Recognition = speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition;
     if (!Recognition) {
-      void startMediaRecorderDictation();
+      setError(copy.voiceUnavailable);
       return;
     }
     try {
@@ -1356,6 +1362,9 @@ export default function NovyraAssistantCenter(props: Props) {
         }
         const finalTranscript = finalParts.join(" ").trim();
         const liveTranscript = [...finalParts, ...interimParts].join(" ").trim();
+        if (finalTranscript) {
+          voiceDetectedLanguageRef.current = detectAssistantTextLanguage(finalTranscript) || speechLocale.split("-")[0] || "";
+        }
         if (liveTranscript) {
           voiceTranscriptRef.current = finalTranscript;
           setDraft(toLatinDigits(liveTranscript));
