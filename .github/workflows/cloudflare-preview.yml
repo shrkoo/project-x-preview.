@@ -235,7 +235,7 @@ jobs:
             }
           }
           const image=zlib.deflateSync(pixels);
-          const content=Buffer.from("q 64 0 0 64 0 0 cm /Im0 Do Q\nBT /F1 6 Tf 2 2 Td (Invoice 2026-12-04 USD 125.00) Tj ET\n");
+          const content=Buffer.from("q 64 0 0 64 0 0 cm /Im0 Do Q\nBT /F1 6 Tf 2 2 Td (Invoice 2026-12-04 USD Item A quantity 2 unit price 50 Subtotal 100 Discount 0 Tax 5 Total 105) Tj ET\n");
           const objects=[
             Buffer.from("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n"),
             Buffer.from("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n"),
