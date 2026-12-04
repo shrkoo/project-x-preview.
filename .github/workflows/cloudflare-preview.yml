@@ -129,7 +129,7 @@ jobs:
             npx wrangler d1 execute novyra-preview-db --remote --config wrangler.preview.toml --command "DELETE FROM users WHERE email IN ('$email','$email_b');" >/dev/null 2>&1 || true
           }
           trap cleanup EXIT
-          insert_sql="INSERT INTO users (id,email,display_name,password_hash,password_salt,role,verified_at) VALUES ('preview-smoke-user','$email','Preview Smoke','$password_hash','$salt','user',CURRENT_TIMESTAMP) ON CONFLICT(email) DO UPDATE SET password_hash=excluded.password_hash,password_salt=excluded.password_salt,verified_at=CURRENT_TIMESTAMP;"
+          insert_sql="INSERT INTO users (id,email,display_name,password_hash,password_salt,role,verified_at) VALUES ('preview-smoke-user','$email','Preview Smoke','$password_hash','$salt','user',CURRENT_TIMESTAMP) ON CONFLICT(email) DO UPDATE SET password_hash=excluded.password_hash,password_salt=excluded.password_salt,verified_at=CURRENT_TIMESTAMP; INSERT INTO ai_finance_consents (user_id,allowed,updated_at) VALUES ('preview-smoke-user',1,CURRENT_TIMESTAMP) ON CONFLICT(user_id) DO UPDATE SET allowed=1,updated_at=CURRENT_TIMESTAMP;"
           insert_sql_b="INSERT INTO users (id,email,display_name,password_hash,password_salt,role,verified_at) VALUES ('preview-smoke-user-b','$email_b','Preview Smoke B','$password_hash','$salt','user',CURRENT_TIMESTAMP) ON CONFLICT(email) DO UPDATE SET password_hash=excluded.password_hash,password_salt=excluded.password_salt,verified_at=CURRENT_TIMESTAMP;"
           npx wrangler d1 execute novyra-preview-db --remote --config wrangler.preview.toml --command "$insert_sql"
           npx wrangler d1 execute novyra-preview-db --remote --config wrangler.preview.toml --command "$insert_sql_b"
