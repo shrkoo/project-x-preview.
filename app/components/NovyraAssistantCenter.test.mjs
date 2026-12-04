@@ -32,7 +32,7 @@ test("assistant header has menu and Plus on the right, with one chat bubble on t
 test("failed, empty or slow API responses fall back to local accounting calculations", () => {
   assert.match(component, /buildOfflineAccountingReply/);
   assert.match(component, /requestController\.abort\(\), 30000/);
-  assert.match(component, /typeAssistantText/);
+  assert.match(component, /financeStreamRequest/);
   assert.doesNotMatch(component, /setError\(copy\.unavailable\)|setError\(copy\.timeout\)/);
 });
 
