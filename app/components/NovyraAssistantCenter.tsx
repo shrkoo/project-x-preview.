@@ -962,6 +962,11 @@ export default function NovyraAssistantCenter(props: Props) {
         setError(cause instanceof Error ? cause.message : (en ? "The request is not available." : "این درخواست در حال حاضر مجاز نیست."));
         return;
       }
+      if (deepThinking) {
+        setTypingVisible(false); setSending(false);
+        setError(en ? "The advanced reasoning model did not respond. No deep-analysis answer was generated; please retry." : "مدل استدلالی پیشرفته پاسخ نداد؛ پاسخ تفکر عمیق تولید نشد. دوباره تلاش کن.");
+        return;
+      }
       const extra = sendAttachments.map(item => item.text || "").filter(Boolean).join("\n");
       reply = buildOfflineAccountingReply(userPrompt + (extra ? "\n" + extra : ""), { items: props.items, accounts: props.accounts, currency: props.currency, periodStart: props.periodStart, periodEnd: props.periodEnd });
     } finally {
@@ -1041,20 +1046,25 @@ export default function NovyraAssistantCenter(props: Props) {
           next.push({ id: makeId(), name: file.name.slice(0, 120), mime: "text/plain", size: file.size, dataUrl: "", text });
         } else {
           let dataUrl = await readDataUrl(file);
-          if (mime.startsWith("image/") && file.size > 2_500_000 && typeof createImageBitmap === "function") {
+          if (mime.startsWith("image/") && typeof createImageBitmap === "function") {
             try {
               const bitmap = await createImageBitmap(file);
-              const scale = Math.min(1, 2800 / Math.max(bitmap.width, bitmap.height));
-              const canvas = document.createElement("canvas");
-              canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-              canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-              const context = canvas.getContext("2d", { alpha: false });
-              if (context) {
-                context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-                const compressed = canvas.toDataURL("image/webp", 0.96);
-                if (compressed.length < dataUrl.length) { dataUrl = compressed; mime = "image/webp"; }
-              }
-              bitmap.close();
+              try {
+                const scale = Math.min(1, 2800 / Math.max(bitmap.width, bitmap.height));
+                if (file.size > 2_500_000 || scale < 1) {
+                  const canvas = document.createElement("canvas");
+                  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+                  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+                  const context = canvas.getContext("2d", { alpha: false });
+                  if (context) {
+                    context.fillStyle = "#fff";
+                    context.fillRect(0, 0, canvas.width, canvas.height);
+                    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+                    const compressed = canvas.toDataURL("image/webp", 0.96);
+                    if (compressed.length < dataUrl.length) { dataUrl = compressed; mime = "image/webp"; }
+                  }
+                }
+              } finally { bitmap.close(); }
             } catch { /* Keep the original image when safe compression is unavailable. */ }
           }
           next.push({ id: makeId(), name: file.name.slice(0, 120), mime, size: Math.round(dataUrl.length * 0.75), dataUrl });
