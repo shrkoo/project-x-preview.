@@ -26,7 +26,7 @@ export function detectAssistantLanguage(value: string, fallback = "en"): Assista
   if (/(hola|gastos|ingresos|factura|gracias|por favor)/u.test(lower)) return describe("es");
   if (/(bonjour|dépenses|revenus|facture|merci|comment)/u.test(lower)) return describe("fr");
   if (/(guten|ausgaben|einnahmen|rechnung|danke|bitte)/u.test(lower)) return describe("de");
-  if (/(hello|the|and|please|expenses|income|invoice|what|how)/u.test(lower)) return describe("en");
+  if (/(hello|hi|hey|the|and|please|expenses|income|invoice|what|how)/u.test(lower)) return describe("en");
   return describe(fallback);
 }
 
