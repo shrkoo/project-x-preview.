@@ -50,7 +50,7 @@ jobs:
       - name: Configure isolated preview Worker
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          PREVIEW_D1_DATABASE_ID: 51e14038-5b81-49f8-83a1-4c5ba1f05bd8
+          PREVIEW_D1_DATABASE_ID: bcd4f9f3-18d0-463e-8c1a-87f13ef8aeea
           PRODUCTION_D1_DATABASE_ID: 04aef3ef-8143-4fc2-af7b-7f40c06534e1
           CLOUDFLARE_WORKERS_SUBDOMAIN: projectx-novyratam
           PREVIEW_WORKER_URL: https://homa-ai-preview-api.projectx-novyratam.workers.dev
@@ -60,7 +60,7 @@ jobs:
 
       - name: Apply migrations to PREVIEW D1 only
         working-directory: workers/api
-        run: npx wrangler d1 migrations apply novyra-preview-db --remote --config wrangler.preview.toml
+        run: npx wrangler d1 migrations apply homa-ai-branch-preview-db --remote --config wrangler.preview.toml
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -144,13 +144,13 @@ jobs:
           salt="${credentials[0]}"
           password_hash="${credentials[1]}"
           cleanup() {
-            npx wrangler d1 execute novyra-preview-db --remote --config wrangler.preview.toml --command "DELETE FROM users WHERE email IN ('$email','$email_b');" >/dev/null 2>&1 || true
+            npx wrangler d1 execute homa-ai-branch-preview-db --remote --config wrangler.preview.toml --command "DELETE FROM users WHERE email IN ('$email','$email_b');" >/dev/null 2>&1 || true
           }
           trap cleanup EXIT
           insert_sql="INSERT INTO users (id,email,display_name,password_hash,password_salt,role,verified_at) VALUES ('preview-smoke-user','$email','Preview Smoke','$password_hash','$salt','user',CURRENT_TIMESTAMP) ON CONFLICT(email) DO UPDATE SET password_hash=excluded.password_hash,password_salt=excluded.password_salt,verified_at=CURRENT_TIMESTAMP; INSERT INTO ai_finance_consents (user_id,allowed,updated_at) VALUES ('preview-smoke-user',1,CURRENT_TIMESTAMP) ON CONFLICT(user_id) DO UPDATE SET allowed=1,updated_at=CURRENT_TIMESTAMP;"
           insert_sql_b="INSERT INTO users (id,email,display_name,password_hash,password_salt,role,verified_at) VALUES ('preview-smoke-user-b','$email_b','Preview Smoke B','$password_hash','$salt','user',CURRENT_TIMESTAMP) ON CONFLICT(email) DO UPDATE SET password_hash=excluded.password_hash,password_salt=excluded.password_salt,verified_at=CURRENT_TIMESTAMP;"
-          npx wrangler d1 execute novyra-preview-db --remote --config wrangler.preview.toml --command "$insert_sql"
-          npx wrangler d1 execute novyra-preview-db --remote --config wrangler.preview.toml --command "$insert_sql_b"
+          npx wrangler d1 execute homa-ai-branch-preview-db --remote --config wrangler.preview.toml --command "$insert_sql"
+          npx wrangler d1 execute homa-ai-branch-preview-db --remote --config wrangler.preview.toml --command "$insert_sql_b"
           status="$(curl --silent --show-error --output /tmp/login-response.json --write-out '%{http_code}' \
             --request POST "$PREVIEW_WORKER_URL/auth/login" \
             --header 'Content-Type: application/json' \
@@ -290,7 +290,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           PREVIEW_API_URL: https://homa-ai-preview-api.projectx-novyratam.workers.dev
-          PREVIEW_D1_DATABASE_ID: 51e14038-5b81-49f8-83a1-4c5ba1f05bd8
+          PREVIEW_D1_DATABASE_ID: bcd4f9f3-18d0-463e-8c1a-87f13ef8aeea
           PRODUCTION_D1_DATABASE_ID: 04aef3ef-8143-4fc2-af7b-7f40c06534e1
         run: |
           set -euo pipefail
@@ -302,11 +302,11 @@ jobs:
           token="$(node -e 'process.stdout.write(require("node:crypto").randomBytes(32).toString("hex"))')"
           token_hash="$(node -e 'process.stdout.write(require("node:crypto").createHash("sha256").update(process.argv[1]).digest("hex"))' "$token")"
           cleanup() {
-            npx wrangler d1 execute novyra-preview-db --remote --config workers/api/wrangler.preview.toml --command "DELETE FROM users WHERE id='$user_id';" >/dev/null 2>&1 || true
+            npx wrangler d1 execute homa-ai-branch-preview-db --remote --config workers/api/wrangler.preview.toml --command "DELETE FROM users WHERE id='$user_id';" >/dev/null 2>&1 || true
             echo "Cleaned Preview-only E2E user and cascaded test records: $user_id"
           }
           trap cleanup EXIT
-          npx wrangler d1 execute novyra-preview-db --remote --config wrangler.preview.toml --command "INSERT INTO users (id,email,display_name,password_hash,password_salt,role,verified_at) VALUES ('$user_id','$email','Live Tombstone E2E','test-only-hash','00000000000000000000000000000000','user',CURRENT_TIMESTAMP); INSERT INTO workspaces (id,owner_id,type,name,currency) VALUES ('$workspace_id','$user_id','personal','Live Tombstone E2E','USD'); INSERT INTO sessions (token_hash,user_id,expires_at) VALUES ('$token_hash','$user_id',CAST(strftime('%s','now') AS INTEGER)*1000+3600000);"
+          npx wrangler d1 execute homa-ai-branch-preview-db --remote --config wrangler.preview.toml --command "INSERT INTO users (id,email,display_name,password_hash,password_salt,role,verified_at) VALUES ('$user_id','$email','Live Tombstone E2E','test-only-hash','00000000000000000000000000000000','user',CURRENT_TIMESTAMP); INSERT INTO workspaces (id,owner_id,type,name,currency) VALUES ('$workspace_id','$user_id','personal','Live Tombstone E2E','USD'); INSERT INTO sessions (token_hash,user_id,expires_at) VALUES ('$token_hash','$user_id',CAST(strftime('%s','now') AS INTEGER)*1000+3600000);"
           export LIVE_TEST_TOKEN="$token"
           export LIVE_TEST_USER_ID="$user_id"
           export LIVE_TEST_WORKSPACE_ID="$workspace_id"
@@ -373,10 +373,10 @@ jobs:
           salt="0123456789abcdef0123456789abcdef"
           password_hash="$(node -e 'const c=require("node:crypto");const s=process.argv[1];const h=c.pbkdf2Sync("PreviewSmokePass123!",s,100000,32,"sha256").toString("hex");process.stdout.write("pbkdf2$100000$"+s+"$"+h)' "$salt")"
           cleanup() {
-            npx wrangler d1 execute novyra-preview-db --remote --config wrangler.preview.toml --command "DELETE FROM users WHERE id IN ('$user_id_a','$user_id_b');" >/dev/null 2>&1 || true
+            npx wrangler d1 execute homa-ai-branch-preview-db --remote --config wrangler.preview.toml --command "DELETE FROM users WHERE id IN ('$user_id_a','$user_id_b');" >/dev/null 2>&1 || true
           }
           trap cleanup EXIT
           sql="INSERT INTO users (id,email,display_name,password_hash,password_salt,role,verified_at,account_type,onboarding_completed,first_name,last_name,country,currency,language,text_direction) VALUES ('$user_id_a','$email_a','Privacy Test A','$password_hash','$salt','user',CURRENT_TIMESTAMP,'personal',1,'Privacy','Test A','US','USD','en','ltr'),('$user_id_b','$email_b','Privacy Test B','$password_hash','$salt','user',CURRENT_TIMESTAMP,'personal',1,'Privacy','Test B','US','USD','en','ltr'); INSERT INTO workspaces (id,owner_id,type,name,currency) VALUES ('$workspace_id_a','$user_id_a','personal','Privacy Test A','USD'),('$workspace_id_b','$user_id_b','personal','Privacy Test B','USD');"
-          npx wrangler d1 execute novyra-preview-db --remote --config wrangler.preview.toml --command "$sql"
+          npx wrangler d1 execute homa-ai-branch-preview-db --remote --config wrangler.preview.toml --command "$sql"
           cd ../..
           PREVIEW_PAGES_URL="$PREVIEW_PAGES_URL" PREVIEW_API_URL="$PREVIEW_API_URL" TEST_ACCOUNT_EMAIL_A="$email_a" TEST_ACCOUNT_EMAIL_B="$email_b" TEST_PASSWORD_HASH="$password_hash" node scripts/test-preview-assistant-privacy.mjs
