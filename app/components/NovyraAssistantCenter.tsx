@@ -1003,7 +1003,7 @@ export default function NovyraAssistantCenter(props: Props) {
         const safeMessages = !financialDataConsent
           ? [{ role: "user", content: userPrompt }]
           : next.slice(-12).map(message => ({ role: message.role, content: message.content }));
-        const result = await financeStreamRequest<{ reply?: string; usageCount?: number; draft?: ExpenseDraft | null; model?: string; reasoningEffort?: string; documentUsageCount?: number; deepUsageCount?: number; attachmentKind?: string; documentLanguage?: string }>("/ai/chat", {
+        const result = await financeStreamRequest<{ reply?: string; usageCount?: number; draft?: ExpenseDraft | null; model?: string; reasoningEffort?: string; documentUsageCount?: number; deepUsageCount?: number; attachmentKind?: string; documentLanguage?: string; timings?: { attachmentProcessingMs?: number; modelResponseMs?: number } }>("/ai/chat", {
           method: "POST",
           body: JSON.stringify({
             ...(sendAttachments.length ? { attachments: sendAttachments.map(({ name, mime, dataUrl, text }) => ({ name, mime, dataUrl, text })) } : {}),
