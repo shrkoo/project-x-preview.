@@ -26,8 +26,15 @@ function detectAssistantDocumentLanguage(value) {
  if(arabic>latin) return /[پچژگکی]/u.test(text) ? "fa" : "ar";
  if(/[ğüşöçıİĞÜŞÖÇ]/u.test(text)) return "tr";
  if(/[А-Яа-яЁё]/u.test(text)) return "ru";
+ if(/[\u3040-\u30ff]/u.test(text)) return "ja";
+ if(/[\u4e00-\u9fff]/u.test(text)) return "zh";
+ if(/[\uac00-\ud7af]/u.test(text)) return "ko";
+ if(/[\u0900-\u097f]/u.test(text)) return "hi";
  if(/[äöüß]/iu.test(text)) return "de";
  if(/[ñ¿¡]/iu.test(text)) return "es";
+ if(/[àâçéèêëîïôûùüÿœ]/iu.test(text)) return "fr";
+ if(/[ãõ]/iu.test(text)) return "pt";
+ if(/[àèìíòù]/iu.test(text)) return "it";
  return latin ? "en" : "";
 }
 function classifyAssistantDocument(value) {
@@ -1995,7 +2002,7 @@ const transactions=body.transactions.map(item=>{
     const assistantStyle=["concise","balanced","detailed"].includes(body?.assistantStyle)?body.assistantStyle:"balanced";
     const deepThinking=body?.deepThinking===true;
     const responseLanguageRaw=String(body?.responseLanguage||"").trim().toLowerCase().slice(0,16);
-    let responseLanguage=/^fa(?:-|$)/.test(responseLanguageRaw)?"fa":/^en(?:-|$)/.test(responseLanguageRaw)?"en":/^(?:ckb|ku)(?:-|$)/.test(responseLanguageRaw)?"ckb":/^ar(?:-|$)/.test(responseLanguageRaw)?"ar":/^tr(?:-|$)/.test(responseLanguageRaw)?"tr":/^ru(?:-|$)/.test(responseLanguageRaw)?"ru":/^de(?:-|$)/.test(responseLanguageRaw)?"de":/^fr(?:-|$)/.test(responseLanguageRaw)?"fr":/^es(?:-|$)/.test(responseLanguageRaw)?"es":"";
+    let responseLanguage=/^fa(?:-|$)/.test(responseLanguageRaw)?"fa":/^en(?:-|$)/.test(responseLanguageRaw)?"en":/^(?:ckb|ku)(?:-|$)/.test(responseLanguageRaw)?"ckb":/^ar(?:-|$)/.test(responseLanguageRaw)?"ar":/^tr(?:-|$)/.test(responseLanguageRaw)?"tr":/^ru(?:-|$)/.test(responseLanguageRaw)?"ru":/^de(?:-|$)/.test(responseLanguageRaw)?"de":/^fr(?:-|$)/.test(responseLanguageRaw)?"fr":/^es(?:-|$)/.test(responseLanguageRaw)?"es":/^pt(?:-|$)/.test(responseLanguageRaw)?"pt":/^it(?:-|$)/.test(responseLanguageRaw)?"it":/^zh(?:-|$)/.test(responseLanguageRaw)?"zh":/^ja(?:-|$)/.test(responseLanguageRaw)?"ja":/^ko(?:-|$)/.test(responseLanguageRaw)?"ko":/^hi(?:-|$)/.test(responseLanguageRaw)?"hi":"";
     let financeAccountType="personal";
     try {
       const parsedContext=JSON.parse(financialContext||"{}");
