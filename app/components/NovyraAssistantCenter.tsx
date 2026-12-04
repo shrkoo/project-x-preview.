@@ -993,7 +993,7 @@ export default function NovyraAssistantCenter(props: Props) {
           ...(temporaryPersonalized && financialDataConsent ? { financialContext: getFinancialContext() } : {}),
           ...(sendAttachments.length ? { attachments: sendAttachments.map(({ name, mime, dataUrl, text }) => ({ name, mime, dataUrl, text })) } : {}),
           temporary: true,
-          responseLanguage: voiceDetectedLanguageRef.current || props.language,
+          responseLanguage: voiceDetectedLanguageRef.current || (content.trim() ? detectAssistantTextLanguage(content) : ""),
           attachmentOnly: !content && sendAttachments.length > 0
         }),
         signal: requestController.signal
@@ -1078,7 +1078,7 @@ export default function NovyraAssistantCenter(props: Props) {
             inputSource,
             assistantStyle,
             deepThinking,
-            responseLanguage: voiceDetectedLanguageRef.current || props.language,
+            responseLanguage: voiceDetectedLanguageRef.current || (content.trim() ? detectAssistantTextLanguage(content) : ""),
             attachmentOnly: !content && sendAttachments.length > 0
           }),
           signal: requestController.signal
