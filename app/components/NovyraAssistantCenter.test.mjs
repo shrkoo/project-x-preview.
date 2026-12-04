@@ -61,6 +61,7 @@ test("Groq streams ordinary and image requests, with a separate strong model for
   assert.ok(worker.includes("homa-ai-groq-request-start"));
   assert.ok(worker.includes("homa-ai-stream-ttft"));
   assert.ok(worker.includes("signal:request.signal"));
+  assert.ok(worker.includes("max_completion_tokens:900"));
   assert.ok(worker.includes('const groqModel=imageCount>0?"qwen/qwen3.8-27b":deepThinking?"openai/gpt-oss-120b":"openai/gpt-oss-20b"'));
   assert.doesNotMatch(worker, /@cf\/google\/gemma|@cf\/openai\/gpt-oss/);
 });
