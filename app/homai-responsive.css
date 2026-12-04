@@ -1,3 +1,4 @@
+@import url("https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;500;600;700&display=swap");
 /* HomaAi responsive dashboard consolidation — scoped to the app, no auth/storage changes. */
 @media (max-width: 600px) {
   html, body { width:100%; max-width:100%; }
@@ -1939,7 +1940,7 @@ main.nv-finance .homai-header-brand .nf-brand-wordmark{
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen .nva-composer-section{
   position:fixed!important;z-index:10020!important;left:12px!important;right:12px!important;
   bottom:calc(8px + env(safe-area-inset-bottom) + var(--nva-keyboard-inset,0px))!important;
-  display:flex!important;align-items:center!important;gap:4px!important;width:auto!important;max-width:none!important;
+  display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:4px!important;width:auto!important;max-width:none!important;
   min-height:48px!important;height:auto!important;max-height:136px!important;padding:2px 5px!important;box-sizing:border-box!important;
   border:0!important;border-radius:999px!important;background:#2f2f2f!important;color:#f2f2f7!important;
   box-shadow:none!important;direction:rtl!important;overflow:visible!important;
@@ -1998,3 +1999,14 @@ main.nv-finance .homai-header-brand .nf-brand-wordmark{
   .nv-finance.nv-assistant-active .nva-page.nva-fullscreen .nva-composer-section .nva-attach,
   .nv-finance.nv-assistant-active .nva-page.nva-fullscreen .nva-composer-section .nva-mic{flex-basis:36px!important;width:36px!important;min-width:36px!important}
 }
+
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen .nva-composer-section .nva-pending-attachments{
+  display:flex!important;flex:1 0 100%!important;flex-wrap:wrap!important;align-items:center!important;gap:8px!important;
+  width:100%!important;min-width:0!important;max-width:100%!important;padding:6px 8px 8px!important;
+  box-sizing:border-box!important;order:4!important;border-top:1px solid #454548!important;
+}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen .nva-composer-section .nva-attachment-preview{
+  display:flex!important;align-items:center!important;gap:6px!important;max-width:100%!important;
+}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen .nva-composer-section:has(.nva-pending-attachments){max-height:240px!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen .nva-composer-section:has(.nva-pending-attachments) .nva-pending-attachments{max-height:180px!important;overflow:auto!important}
