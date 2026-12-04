@@ -1,7 +1,7 @@
 // Each build selects its own API origin. Preview builds use the isolated branch Worker;
 // production builds keep the API origin configured by the production deployment.
 const configuredApiBase = process.env.NEXT_PUBLIC_API_BASE?.trim();
-const defaultApiBase = "https://novyra-preview-api.projectx-novyratam.workers.dev";
+const defaultApiBase = "https://homa-ai-preview-api.projectx-novyratam.workers.dev";
 export const API_BASE = configuredApiBase || defaultApiBase;
 export const FINANCE_API_BASE = configuredApiBase || defaultApiBase;
 
