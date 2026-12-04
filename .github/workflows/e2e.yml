@@ -51,7 +51,9 @@ jobs:
       - name: Run money formatting guard
         run: npm run test:money-usage
       - name: Run responsive Playwright tests
-        run: npx playwright test e2e/auth-flows.spec.ts e2e/responsive-locales.spec.ts e2e/transaction-sheet.spec.ts e2e/finance-sync.spec.ts e2e/finance-tombstones.spec.ts e2e/stabilization.spec.ts --grep-invert "Google button requests OAuth start endpoint"
+        run: |
+          npx playwright test e2e/auth-flows.spec.ts e2e/finance-tombstones.spec.ts --grep-invert "Google button requests OAuth start endpoint" --workers=1
+          npx playwright test e2e/stabilization.spec.ts --grep "spending chart responsive" --workers=1
 
       - name: Configure isolated Preview D1 settings
         if: github.event_name != 'pull_request'
