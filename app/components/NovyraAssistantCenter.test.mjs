@@ -6,7 +6,7 @@ import { chromium } from "@playwright/test";
 const component = await readFile(new URL("./NovyraAssistantCenter.tsx", import.meta.url), "utf8");
 const styles = await readFile(new URL("../homai-responsive.css", import.meta.url), "utf8");
 const worker = await readFile(new URL("../../workers/api/index.js", import.meta.url), "utf8");
-const inlineStyles = component.match(/<style>\\{`([\\s\\S]*?)`}<\\/style>/)?.[1] || "";
+const inlineStyles = component.match(/<style>\{`([\s\S]*?)`}<\/style>/)?.[1] || "";
 
 test("assistant follows the selected language and direction while preserving the requested dark palette", () => {
   assert.match(component, /const en = props\.language !== "fa"/);
