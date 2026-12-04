@@ -1896,7 +1896,7 @@ const transactions=body.transactions.map(item=>{
         detectedLanguage=result?.language||detectedLanguage;
       } else if(groqKey && !(imageCount>0 && env.AI && typeof env.AI.run==="function")) {
         const form=new FormData();
-        form.append("model","whisper-large-v3");
+        form.append("model","whisper-large-v3-turbo");
         if(language) form.append("language",language);
         form.append("response_format","json");
         form.append("file",new Blob([bytes],{type:mime}),"homa-voice."+ext);
@@ -2009,6 +2009,7 @@ const transactions=body.transactions.map(item=>{
     if(!safeMessages.length||safeMessages[safeMessages.length-1].role!=="user") return fail("پیام معتبر وارد کن.");
     const xaiKey=env.XAI_PAID_OPT_IN==="true"&&env.AI_PROVIDER==="xai"&&env.XAI_ENABLED==="true"?env.XAI_API_KEY:"";
     const groqKey=env.GROQ_API_KEY;
+    const useXai=Boolean(xaiKey&&!groqKey);
     if(deepThinking&&!xaiKey&&!groqKey&&!(env.AI&&typeof env.AI.run==="function")) return fail("تفکر عمیق‌تر در حال حاضر به مدل استدلالی متصل نیست.",503);
     const messages=safeMessages.map(item=>({role:item.role,content:item.content}));
     const lastUser=messages.length-1;
@@ -2041,7 +2042,7 @@ const transactions=body.transactions.map(item=>{
           pdfBytes=new Uint8Array(binary.length);
           for(let index=0;index<binary.length;index++) pdfBytes[index]=binary.charCodeAt(index);
         }
-        if(xaiKey&&pdfBytes) {
+        if(useXai&&pdfBytes) {
           const form=new FormData();
           form.append("expires_after","86400");
           form.append("purpose","assistants");
@@ -2150,7 +2151,7 @@ const transactions=body.transactions.map(item=>{
       let reply="";
       let transactionDraft=null;
       let cloudflareModelUsed="";
-      if(xaiKey) {
+      if(useXai) {
         const xaiTools=[{
           type:"function",
           name:"prepare_transaction_draft",
@@ -2226,7 +2227,7 @@ const transactions=body.transactions.map(item=>{
       } else if(groqKey && xaiFileInputs.length===0) {
         const groqModel=imageCount>0?"qwen/qwen3.8-27b":deepThinking?"openai/gpt-oss-120b":"openai/gpt-oss-20b";
         const chatMessages=[{role:"system",content:systemPrompt},...messages];
-        const shouldPrepareDraft=/(?:prepare|create|make|draft|record|save)\\s+(?:an?\\s+)?(?:expense|cost|income)|ثبت\\s+(?:هزینه|درآمد)|پیش[‌ ]?نویس\\s+(?:هزینه|درآمد)|آماده\\s+ثبت/i.test(messages[lastUser].content);
+        const shouldPrepareDraft=/(?:prepare|create|make|draft|record|save)\s+(?:an?\s+)?(?:expense|cost|income)|ثبت\s+(?:هزینه|درآمد)|پیش[‌ ]?نویس\s+(?:هزینه|درآمد)|آماده\s+ثبت/i.test(messages[lastUser].content);
         if(!shouldPrepareDraft) {
           const streamStartedAt=performance.now();
           const response=await fetch("https://api.groq.com/openai/v1/chat/completions",{
@@ -2416,7 +2417,7 @@ const transactions=body.transactions.map(item=>{
         return fail("کلید xAI/Groq یا سرویس جایگزین هوش مصنوعی روی Worker تنظیم نشده است.",503);
       }
       if(!reply) throw new Error("empty_ai_response");
-      return json({reply,usageCount:Number(usage.request_count||1),provider:xaiKey?"xai":groqKey?"groq":"workers-ai",model:xaiKey?"grok-4.7":groqKey?(imageCount>0?"qwen/qwen3.8-27b":deepThinking?"openai/gpt-oss-120b":"openai/gpt-oss-20b"):(cloudflareModelUsed||"workers-ai"),reasoningEffort:deepThinking?(xaiKey?"xhigh":"high"):"medium",documentUsageCount,deepUsageCount,draft:transactionDraft,attachmentKind,documentLanguage});
+      return json({reply,usageCount:Number(usage.request_count||1),provider:useXai?"xai":groqKey?"groq":"workers-ai",model:useXai?"grok-4.7":groqKey?(imageCount>0?"qwen/qwen3.8-27b":deepThinking?"openai/gpt-oss-120b":"openai/gpt-oss-20b"):(cloudflareModelUsed||"workers-ai"),reasoningEffort:deepThinking?(xaiKey?"xhigh":"high"):"medium",documentUsageCount,deepUsageCount,draft:transactionDraft,attachmentKind,documentLanguage});
     } catch(error) {
       console.error("novyra-ai-inference-error",String(error?.message||error).slice(0,160));
       return fail("پاسخ‌گویی هوش مصنوعی موقتاً ناموفق بود. دوباره تلاش کن.",502);
