@@ -1036,7 +1036,7 @@ export default {
       stream:true
     };
     const encoder=new TextEncoder();
-    const headers={...corsHeaders,"Content-Type":"text/event-stream; charset=utf-8","Cache-Control":"no-cache, no-transform","Connection":"keep-alive","X-Accel-Buffering":"no"};
+    const headers={...corsHeaders,"Content-Type":"text/event-stream; charset=utf-8","Cache-Control":"no-cache, no-transform","X-Accel-Buffering":"no"};
     const cleanDelta=value=>String(value||"").replace(/[\\*_#`]/g,"").replace(/^\\s*[-+]\\s+/gmu,"• ").replace(/\\r/g,"");
     const extractText=value=>{
       if(typeof value==="string") return value;
@@ -1086,6 +1086,26 @@ export default {
       });
       return new Response(bodyStream,{status:200,headers});
     };
+    const xaiEnabled=["true","1","yes"].includes(String(env.XAI_ENABLED||"").toLowerCase()) && Boolean(env.XAI_API_KEY);
+    if(xaiEnabled) {
+      try {
+        const xaiResponse=await fetch("https://api.x.ai/v1/chat/completions",{
+          method:"POST",
+          headers:{"Content-Type":"application/json","Authorization":"Bearer "+env.XAI_API_KEY,"Accept":"text/event-stream"},
+          body:JSON.stringify({
+            model:detailedAnalysis?"grok-4.7":"grok-4.6",
+            messages:modelInput.messages,
+            max_completion_tokens:modelInput.max_tokens,
+            stream:true,
+            ...(detailedAnalysis?{reasoning_effort:"high"}:{})
+          })
+        });
+        if(xaiResponse.ok && xaiResponse.body) return await makeEventStream(xaiResponse.body);
+        console.error("novyra-xai-primary-unavailable",xaiResponse.status);
+      } catch {
+        console.error("novyra-xai-primary-unavailable","network_or_stream_error");
+      }
+    }
     try {
       let modelResult;
       try {
