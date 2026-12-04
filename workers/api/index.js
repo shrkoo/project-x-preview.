@@ -414,7 +414,7 @@ export default {
       TURNSTILE_SECRET_KEY: Boolean(env.TURNSTILE_SECRET_KEY),
       GROQ_API_KEY: Boolean(env.GROQ_API_KEY),
       XAI_ENABLED: Boolean(env.XAI_PAID_OPT_IN==="true" && env.AI_PROVIDER==="xai" && env.XAI_ENABLED==="true" && env.XAI_API_KEY),
-      AI_TEXT_FALLBACK: Boolean(env.AI && typeof env.AI.run === "function"),
+      AI_PDF_CONVERTER: Boolean(env.AI && typeof env.AI.toMarkdown === "function"),
       RESEND_API_KEY: Boolean(env.RESEND_API_KEY),
       EMAIL_BRIDGE_URL: Boolean(env.EMAIL_BRIDGE_URL),
       EMAIL_BRIDGE_SECRET: Boolean(env.EMAIL_BRIDGE_SECRET),
