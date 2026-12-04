@@ -26,7 +26,7 @@ export type FinanceContextInput = {
 };
 
 const validDate = (value: unknown): value is string => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/u.test(value) && !Number.isNaN(Date.parse(value + "T12:00:00Z"));
-const finite = (value: unknown) => Number.isFinite(Number(value)) ? Number(value) : 0;
+const finite = (value: unknown) => { const normalized = String(value ?? 0).replace(/[۰-۹]/gu, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit))).replace(/[٠-٩]/gu, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit))).replace(/[,٬\s]/gu, "").replace(/[^0-9.+-]/gu, ""); const parsed = Number(normalized); return Number.isFinite(parsed) ? parsed : 0; };
 const round = (value: number) => Math.round(value * 100) / 100;
 const dayMs = 86400000;
 const dayDiff = (a: string, b: string) => Math.max(0, Math.floor((Date.parse(b+"T12:00:00Z") - Date.parse(a+"T12:00:00Z")) / dayMs));
@@ -36,7 +36,7 @@ export function buildAssistantFinanceContext(input: FinanceContextInput) {
   const asOf = validDate(input.asOfDate) ? input.asOfDate : new Date().toISOString().slice(0,10);
   const start = validDate(input.periodStart) ? input.periodStart : asOf.slice(0,7)+"-01";
   const end = validDate(input.periodEnd) ? input.periodEnd : asOf;
-  const windowDays = input.deep ? 365 : Math.min(90, Math.max(30, dayDiff(start,end)+1));
+  const windowDays = input.deep ? 365 : 90;
   const from = addDays(asOf, -(windowDays-1));
   const transactions = (Array.isArray(input.items) ? input.items : [])
     .filter(item => item && validDate(item.date) && item.date >= from && item.date <= asOf &&
@@ -70,9 +70,10 @@ export function buildAssistantFinanceContext(input: FinanceContextInput) {
   }
   const dailyTrend=[...dailyMap.entries()].sort(([a],[b])=>a.localeCompare(b)).slice(-30).map(([date,row])=>({date,income:round(row.income),expense:round(row.expense),net:round(row.net),transactions:row.count}));
   const weeklyTrend=[...weeklyMap.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([weekStart,row])=>({weekStart,income:round(row.income),expense:round(row.expense),net:round(row.net),transactions:row.count}));
-  const periodLength=Math.max(1,dayDiff(start,end)+1);
+  const effectiveEnd = end > asOf ? asOf : end;
+  const periodLength=Math.max(1,dayDiff(start,effectiveEnd)+1);
   const previousStart=addDays(start,-periodLength), previousEnd=addDays(start,-1);
-  const currentPeriod=active.filter(item=>item.date>=start&&item.date<=end);
+  const currentPeriod=active.filter(item=>item.date>=start&&item.date<=effectiveEnd);
   const previousPeriod=active.filter(item=>item.date>=previousStart&&item.date<=previousEnd);
   const totalsFor=(rows:typeof active)=>({income:sum(rows.filter(item=>item.kind==="income")),expense:sum(rows.filter(item=>item.kind==="expense")),net:round(sum(rows.filter(item=>item.kind==="income"))-sum(rows.filter(item=>item.kind==="expense"))),count:rows.length});
   const current=totalsFor(currentPeriod), previous=totalsFor(previousPeriod);
@@ -112,8 +113,8 @@ export function buildAssistantFinanceContext(input: FinanceContextInput) {
     country:input.country||null,
     calendar:input.calendar||null,
     period:{from,to:asOf,days:windowDays,deep:Boolean(input.deep)},
-    totals:{recordedIncome:sum(income),recordedExpenses:sum(expenses),recordedNet:round(sum(income)-sum(expenses)),transferCount:transactions.filter(x=>x.kind==="transfer").length,transactionCount:transactions.length},
-    currentPeriod:{...current,start,end},
+    totals:{recordedIncome:sum(income),recordedExpenses:sum(expenses),recordedNet:round(sum(income)-sum(expenses)),transferCount:transactions.length-active.length,transactionCount:active.length},
+    currentPeriod:{...current,start,end:effectiveEnd},
     previousEqualPeriod:{...previous,start:previousStart,end:previousEnd},
     accounts:accountBalances,
     expenseCategories:categoryTotals,
@@ -126,7 +127,7 @@ export function buildAssistantFinanceContext(input: FinanceContextInput) {
     recurringPayments:recurring,
     anomalies,
     forecast:{period:"current calendar month",recordedMonthExpenses:monthExpenses,dailyAverage:dailyExpense,remainingDays:remainingMonth,projectedExpenses:forecastBase,min:round(forecastBase*.8),max:round(forecastBase*1.2),assumption:"Observed daily average continues; min/max are illustrative ±20% ranges, not guaranteed outcomes."},
-    coverage:{from,to:asOf,transactions:transactions.length}
+    coverage:{requestedFrom:from,availableFrom:transactions.length?transactions.map(item=>item.date).sort()[0]:null,availableTo:transactions.length?transactions.map(item=>item.date).sort().slice(-1)[0]:null,transactions:active.length,transfersExcluded:transactions.length-active.length}
   };
-  return {modelContext,topTransactions,transactionsCount:transactions.length,windowDays};
+  return {modelContext,topTransactions,transactionsCount:active.length,windowDays};
 }
