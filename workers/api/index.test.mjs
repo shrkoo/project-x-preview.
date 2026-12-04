@@ -113,7 +113,8 @@ test("Groq speech output selects Arabic or English Orpheus and rejects unsupport
   assert.match(tts, /canopylabs\/orpheus-v1-english/);
   assert.match(tts, /ttsLanguage!=="en"&&ttsLanguage!=="ar"/);
 });
-\ntest("speech transcription auto-detects language and never references chat-only image state", () => {
+
+test("speech transcription auto-detects language and never references chat-only image state", () => {
   const stt = worker.slice(worker.indexOf('if(path==="/ai/stt"'), worker.indexOf('if(path==="/ai/tts"'));
   assert.match(stt, /whisper-large-v3-turbo/);
   assert.match(stt, /detectedLanguage=result\?\.language/);
