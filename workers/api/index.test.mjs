@@ -47,6 +47,11 @@ test("Groq routes text, images and deep reasoning through the documented model f
   assert.match(chat, /stream:true/);
   assert.match(chat, /text\/event-stream/);
   assert.match(chat, /imageAttachmentCount>\(useXai\?5:3\)/);
+  assert.match(chat, /calculate_invoice_totals/);
+  assert.match(chat, /calculatedTotal=subtotal!==null&&discount!==null&&tax!==null/);
+  assert.match(chat, /Server-side calculation completed/);
+  assert.match(chat, /No currency conversion was applied/);
+  assert.match(chat, /reasoningOutputOptions=groqModel\.startsWith\("openai\/gpt-oss"\)\?\{include_reasoning:false\}/);
   assert.match(chat, /extract the merchant or description, total amount, date, currency/);
   assert.match(chat, /transactionSource/);
   assert.match(chat, /env\.AI&&typeof env\.AI\.toMarkdown==="function"/);
