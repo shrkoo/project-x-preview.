@@ -358,7 +358,7 @@ export default function NovyraAssistantCenter(props: Props) {
     nextText: "پیش از تصمیم مالی، مبالغ مهم را در گزارش‌های برنامه بررسی کن.",
     copy: "کپی", copied: "کپی شد", regenerate: "تولید دوباره",
     connectionUnknown: "اتصال بررسی نشده", connectionReady: "پاسخ از دستیار دریافت شد", connectionError: "اتصال در دسترس نیست",
-    privacy: "تاریخچه روی دستگاه ذخیره می‌شود و ۳۰ گفتگوی اخیر با این حساب همگام می‌شوند؛ فایل‌های پیوست در تاریخچه ذخیره نمی‌شوند.",
+    privacy: "تاریخچه روی دستگاه ذخیره می‌شود و ۳۰ گفتگوی اخیر با این حساب همگام می‌شوند؛ پیوست‌ها جداگانه و به‌صورت محلی برای همین حساب نگهداری می‌شوند.",
     noMessages: "برای شروع، پرسشت را برای هما بنویس."
   };
 
@@ -1891,6 +1891,20 @@ export default function NovyraAssistantCenter(props: Props) {
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-response-meta{display:block!important;margin-top:7px!important;color:#8e8e95!important;font-size:10px!important;line-height:1.5!important;direction:ltr!important;text-align:right!important}
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-error-retry{margin-inline-start:10px!important;border:1px solid #555!important;border-radius:9px!important;padding:4px 9px!important;background:#39393c!important;color:#fff!important;font-size:11px!important}
 @media(max-width:380px){.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-attach-menu{right:10px!important;width:min(300px,calc(100vw - 20px))!important;bottom:calc(env(safe-area-inset-bottom) + 96px)!important}}
+
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-heading{position:relative!important;z-index:30!important;flex:0 0 auto!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-chat-panel{display:flex!important;flex-direction:column!important;min-height:0!important;overflow:hidden!important;padding:8px 0 0!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-chat-messages{flex:1 1 auto!important;min-height:0!important;width:100%!important;box-sizing:border-box!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;scroll-padding-top:24px!important;padding:22px 18px 24px!important;scrollbar-width:none!important;-ms-overflow-style:none!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-chat-messages::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-message-image-open{display:block!important;max-width:min(76vw,300px)!important;padding:0!important;border:0!important;border-radius:14px!important;background:transparent!important;overflow:hidden!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-message-image-open img{display:block!important;width:100%!important;max-height:320px!important;object-fit:contain!important;border-radius:14px!important;cursor:zoom-in!important}
+.nva-image-lightbox{position:fixed!important;inset:0!important;z-index:20000!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:14px!important;padding:calc(env(safe-area-inset-top) + 60px) 12px calc(env(safe-area-inset-bottom) + 18px)!important;box-sizing:border-box!important;background:rgba(0,0,0,.97)!important;color:#fff!important}
+.nva-image-lightbox-close{position:absolute!important;top:calc(env(safe-area-inset-top) + 12px)!important;right:14px!important;width:44px!important;height:44px!important;border:0!important;border-radius:50%!important;background:#29292d!important;color:#fff!important;display:grid!important;place-items:center!important}
+.nva-image-lightbox-tools{position:absolute!important;top:calc(env(safe-area-inset-top) + 14px)!important;left:14px!important;display:flex!important;align-items:center!important;gap:8px!important}
+.nva-image-lightbox-tools button{width:38px!important;height:38px!important;border:1px solid #555!important;border-radius:50%!important;background:#29292d!important;color:#fff!important;font-size:22px!important}
+.nva-image-lightbox-tools span{min-width:42px!important;text-align:center!important;font:12px Arial,sans-serif!important}
+.nva-image-lightbox-stage{width:100%!important;height:100%!important;min-height:0!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow:auto!important;touch-action:pan-x pan-y pinch-zoom!important}
+.nva-image-lightbox-stage img{display:block!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;transform-origin:center center!important;transition:transform .16s ease!important;user-select:none!important;-webkit-user-drag:none!important}
 `}</style>
       <header className="nva-heading nva-heading-redesign nva-mobile-topbar" dir="rtl">
         <button type="button" className="nva-menu-trigger nva-round-top-action" onClick={() => setDrawerOpen(true)} aria-label={en ? "Menu" : "منو"} title={en ? "Menu" : "منو"}><Menu size={20}/></button>
