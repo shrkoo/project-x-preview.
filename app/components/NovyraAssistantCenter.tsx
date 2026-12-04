@@ -215,8 +215,8 @@ function ocrLanguageForScript(script: string, fallback: string): string {
   const language = detectAssistantLanguage("", fallback);
   if (/arabic/i.test(script)) {
     if (language === "ur") return "urd+eng";
-    if (language === "ckb") return "kur+ara+fas+eng";
-    if (language === "ku") return "kmr+tur+eng";
+    if (language === "ckb" || language === "ku") return "kur+ara+fas+eng";
+    if (language === "kmr") return "kmr+tur+eng";
     return "ara+fas+eng";
   }
   if (/latin/i.test(script) && ["fa","ar","ur","ckb","ku"].includes(language)) return "eng";
@@ -266,8 +266,8 @@ function ocrLanguageForScript(script: string, fallback: string): string {
   if (language === "zh") return "chi_sim+eng";
   if (language === "fa") return "fas+eng";
   if (language === "ar") return "ara+eng";
-  if (language === "ckb") return "kur+ara+fas+eng";
-  if (language === "ku") return "kmr+tur+eng";
+  if (language === "ckb" || language === "ku") return "kur+ara+fas+eng";
+  if (language === "kmr") return "kmr+tur+eng";
   return "eng";
 }
 
