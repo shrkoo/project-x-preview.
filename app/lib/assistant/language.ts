@@ -5,19 +5,11 @@ export type AssistantLanguage = {
   script: string;
 };
 
-const samples: Array<[RegExp,string,string,string]> = [
-  [/[؀-ۿݐ-ݿ]/u, "ar", "Arabic", "rtl"],
-  [/[Ѐ-ӿ]/u, "ru", "Cyrillic", "ltr"],
-  [/[一-鿿]/u, "zh", "Han", "ltr"],
-  [/[぀-ヿ]/u, "ja", "Japanese", "ltr"],
-  [/[가-힯]/u, "ko", "Korean", "ltr"],
-  [/[ऀ-ॿ]/u, "hi", "Devanagari", "ltr"]
-];
-
 export function detectAssistantLanguage(value: string, fallback = "en"): AssistantLanguage {
   const text = String(value || "").trim();
   if (!text) return describe(fallback);
   if (/[ڕڵۆێە]/u.test(text)) return describe("ckb");
+  if (/[êîûşç]/iu.test(text) || /\b(silav|spas|başî|çawa|rojbaş|kurdî|ez|tu)/iu.test(text)) return describe("ku");
   if (/[پچژگکی]/u.test(text) && /[؀-ۿ]/u.test(text)) return describe("fa");
   if (/[یڪگچپژ]/u.test(text) && /[؀-ۿ]/u.test(text)) return describe("fa");
   if (/[؀-ۿ]/u.test(text)) {
