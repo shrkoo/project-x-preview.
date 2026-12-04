@@ -20,6 +20,8 @@ export function assistantBrandFooter(language: string): string {
   const code = String(language || "en").toLowerCase().split(/[-_]/u)[0];
   const labels: Record<string,string> = {
     fa: "Homa AI · هوشمندی در تصمیم مالی",
+    ku: "Homa AI · زیرەکی بۆ هەموو بڕیارێکی دارایی",
+    ckb: "Homa AI · زیرەکی بۆ هەموو بڕیارێکی دارایی",
     en: "Homa AI · Intelligence for every financial decision",
     ar: "Homa AI · ذكاء لكل قرار مالي",
     tr: "Homa AI · Her finansal karar için zekâ"
