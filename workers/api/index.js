@@ -2431,12 +2431,32 @@ const transactions=body.transactions.map(item=>{
             additionalProperties:false
           }
         }];
-        const simpleChatRequest=!deepThinking&&!/(?:prepare|create|make|draft|record|save)\\s+(?:an?\\s+)?(?:expense|cost|income)|ثبت\\s+(?:هزینه|درآمد)|پیش[‌ ]?نویس\\s+(?:هزینه|درآمد)|آماده\\s+ثبت/i.test(messages[lastUser].content);
-        if(simpleChatRequest) {
+        const lastUserContent=messages[lastUser].content;
+        const lastUserText=Array.isArray(lastUserContent)?lastUserContent.filter(part=>part?.type==="text").map(part=>String(part.text||"")).join("\n"):String(lastUserContent||"");
+        const draftIntent=/(?:prepare|create|make|draft|record|save)\s+(?:an?\s+)?(?:expense|cost|income)|ثبت\s+(?:هزینه|درآمد)|پیش[‌ ]?نویس\s+(?:هزینه|درآمد)|آماده\s+ثبت/i.test(lastUserText);
+        const streamableChatRequest=!draftIntent;
+        let streamMessages=messages;
+        let visionPrepassMs=0;
+        if(deepThinking&&imageCount>0) {
+          const visionStartedAt=performance.now();
+          const visionModel="@cf/google/gemma-4-26b-a4b-it";
+          const visionResult=await env.AI.run(visionModel,{
+            messages:[{role:"system",content:"You are Homa's image-reading stage. Extract only facts visibly present in the attached image(s). Preserve exact digits, dates, currency codes and amounts. Mark unreadable or uncertain fields as [unclear]. Do not calculate, infer, authenticate documents or invent missing values. Return concise structured observations."},...messages],
+            max_tokens:1800
+          });
+          const rawVision=visionResult?.choices?.[0]?.message?.content??visionResult?.response??"";
+          const visionText=Array.isArray(rawVision)?rawVision.map(part=>typeof part==="string"?part:String(part?.text||"")).join("\n").trim():String(rawVision||"").trim();
+          if(!visionText) throw new Error("workers_ai_vision_prepass_empty");
+          streamMessages=messages.map((item,index)=>index===lastUser?{...item,content:(lastUserText?lastUserText+"\n\n":"")+"Image observations from the vision model (unverified OCR; do not infer beyond these observations):\n"+visionText}:item);
+          visionPrepassMs=Math.max(0,Math.round(performance.now()-visionStartedAt));
+          console.info("homa-ai-vision-prepass-complete",{durationMs:visionPrepassMs,model:visionModel});
+        }
+        if(streamableChatRequest) {
           const streamStartedAt=performance.now();
           const upstream=await env.AI.run(cloudflareModel,{
-            messages:[{role:"system",content:systemPrompt},...messages],
-            max_tokens:1800,
+            messages:[{role:"system",content:systemPrompt},...streamMessages],
+            ...(deepThinking?{reasoning_effort:"high"}:{}),
+            max_tokens:deepThinking?2600:1800,
             stream:true
           });
           if(!upstream||typeof upstream.getReader!=="function") throw new Error("workers_ai_stream_unavailable");
@@ -2453,32 +2473,33 @@ const transactions=body.transactions.map(item=>{
                 try { parsed=JSON.parse(payload); } catch { return; }
                 const chunk=typeof parsed?.response==="string"?parsed.response:typeof parsed?.choices?.[0]?.delta?.content==="string"?parsed.choices[0].delta.content:"";
                 if(!chunk) return;
-                if(!firstChunkAt) { firstChunkAt=performance.now(); console.info("homa-ai-stream-ttft",{ms:Math.round(firstChunkAt-streamStartedAt),model:cloudflareModel}); }
-                controller.enqueue(encoder.encode("data: "+JSON.stringify({choices:[{delta:{content:chunk}}]})+"\\n\\n"));
+                if(!firstChunkAt) { firstChunkAt=performance.now(); console.info("homa-ai-stream-ttft",{ms:Math.round(firstChunkAt-streamStartedAt),model:cloudflareModel,deepThinking}); }
+                controller.enqueue(encoder.encode("data: "+JSON.stringify({choices:[{delta:{content:chunk}}]})+"\n\n"));
               };
               try {
                 while(true) {
                   const {value,done}=await reader.read();
                   buffer+=decoder.decode(value||new Uint8Array(),{stream:!done});
-                  const lines=buffer.split(/\\r?\\n/);
+                  const lines=buffer.split(/\r?\n/);
                   buffer=lines.pop()||"";
                   for(const line of lines) if(line.startsWith("data:")) emit(line.slice(5).trim());
                   if(done) break;
                 }
                 if(buffer.startsWith("data:")) emit(buffer.slice(5).trim());
                 const modelResponseMs=Math.max(0,Math.round(performance.now()-streamStartedAt));
-                console.info("homa-ai-stream-complete",{durationMs:modelResponseMs,modelResponseMs,model:cloudflareModel});
-                controller.enqueue(encoder.encode("data: "+JSON.stringify({homa_metrics:{modelResponseMs}})+"\\n\\n"));
-                controller.enqueue(encoder.encode("data: [DONE]\\n\\n"));
+                const totalAttachmentMs=attachmentProcessingMs+visionPrepassMs;
+                console.info("homa-ai-stream-complete",{durationMs:modelResponseMs,modelResponseMs,attachmentProcessingMs:totalAttachmentMs,model:cloudflareModel,deepThinking});
+                controller.enqueue(encoder.encode("data: "+JSON.stringify({homa_metrics:{modelResponseMs,attachmentProcessingMs:totalAttachmentMs}})+"\n\n"));
+                controller.enqueue(encoder.encode("data: [DONE]\n\n"));
                 controller.close();
               } catch(error) {
                 console.error("homa-ai-stream-error",String(error?.message||error).slice(0,160));
                 controller.error(error);
               } finally { try { reader.releaseLock(); } catch {} }
             },
-            cancel(reason) { void reader.cancel(reason).catch(()=>undefined); }
+            cancel(reason) { console.info("homa-ai-stream-canceled",{model:cloudflareModel,deepThinking}); void reader.cancel(reason).catch(()=>undefined); }
           });
-          return new Response(bodyStream,{status:200,headers:{...corsHeaders,"Content-Type":"text/event-stream; charset=utf-8","Cache-Control":"no-cache, no-transform","X-Accel-Buffering":"no","Access-Control-Expose-Headers":"X-Homa-Model, X-Homa-Reasoning-Effort, X-Homa-Attachment-Ms, X-Homa-Attachment-Kind, X-Homa-Document-Language, X-Homa-Usage-Count, X-Homa-Document-Usage-Count, X-Homa-Deep-Usage-Count","X-Homa-Model":cloudflareModel,"X-Homa-Reasoning-Effort":"standard","X-Homa-Attachment-Ms":String(attachmentProcessingMs),"X-Homa-Attachment-Kind":attachmentKind,"X-Homa-Document-Language":documentLanguage,"X-Homa-Usage-Count":String(usage.request_count||1),"X-Homa-Document-Usage-Count":String(documentUsageCount),"X-Homa-Deep-Usage-Count":String(deepUsageCount)}});
+          return new Response(bodyStream,{status:200,headers:{...corsHeaders,"Content-Type":"text/event-stream; charset=utf-8","Cache-Control":"no-cache, no-transform","X-Accel-Buffering":"no","Access-Control-Expose-Headers":"X-Homa-Model, X-Homa-Reasoning-Effort, X-Homa-Attachment-Ms, X-Homa-Attachment-Kind, X-Homa-Document-Language, X-Homa-Usage-Count, X-Homa-Document-Usage-Count, X-Homa-Deep-Usage-Count","X-Homa-Model":cloudflareModel,"X-Homa-Reasoning-Effort":deepThinking?"high":"standard","X-Homa-Attachment-Ms":String(attachmentProcessingMs+visionPrepassMs),"X-Homa-Attachment-Kind":attachmentKind,"X-Homa-Document-Language":documentLanguage,"X-Homa-Usage-Count":String(usage.request_count||1),"X-Homa-Document-Usage-Count":String(documentUsageCount),"X-Homa-Deep-Usage-Count":String(deepUsageCount)}});
         }
         let result=await env.AI.run(cloudflareModel,{
           messages:[{role:"system",content:systemPrompt},...messages],
