@@ -188,8 +188,8 @@ test("unpersonalized temporary chat is isolated from saved memory and account fi
 
 test("assistant normalizes supported response-language hints for generated actions", () => {
   assert.match(chat, /responseLanguageRaw=String\(body\?\.responseLanguage/);
-  assert.match(chat, /answer in the selected interface language/);
-  assert.match(chat, /match that message language instead/);
+  assert.match(chat, /For predefined Homa UI actions, use interface language/);
+  assert.match(chat, /for natural-language user messages, match the message language/);
 });
 
 test("without consent, server drops account history and blocks every financial attachment", () => {
