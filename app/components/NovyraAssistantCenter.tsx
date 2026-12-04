@@ -1211,6 +1211,52 @@ export default function NovyraAssistantCenter(props: Props) {
     if (photoInputRef.current) photoInputRef.current.value = "";
   }
 
+  function stopVoiceAnalyser() {
+    if (analyserFrameRef.current !== null) cancelAnimationFrame(analyserFrameRef.current);
+    analyserFrameRef.current = null;
+    analyserStreamRef.current = null;
+    void analyserContextRef.current?.close();
+    analyserContextRef.current = null;
+    setAudioLevel(0);
+  }
+
+  function connectVoiceAnalyser(stream: MediaStream) {
+    if (!voiceMode) return;
+    const AudioContextConstructor = window.AudioContext || (window as any).webkitAudioContext;
+    if (!AudioContextConstructor) return;
+    const context: AudioContext = new AudioContextConstructor();
+    void context.resume().catch(() => undefined);
+    const analyser = context.createAnalyser();
+    analyser.fftSize = 256;
+    context.createMediaStreamSource(stream).connect(analyser);
+    analyserStreamRef.current = stream;
+    analyserContextRef.current = context;
+    const data = new Uint8Array(analyser.frequencyBinCount);
+    let hasSpeech = false;
+    const tick = () => {
+      if (!isRecordingRef.current || mediaStreamRef.current !== stream) return;
+      analyser.getByteTimeDomainData(data);
+      let sum = 0;
+      for (const value of data) { const sample = (value - 128) / 128; sum += sample * sample; }
+      const level = Math.min(1, Math.sqrt(sum / data.length) * 4);
+      setAudioLevel(level);
+      if (voiceTurnRef.current && !voiceMicMutedRef.current) {
+        if (level > 0.025) {
+          hasSpeech = true;
+          if (voiceSilenceTimerRef.current) window.clearTimeout(voiceSilenceTimerRef.current);
+          voiceSilenceTimerRef.current = null;
+        } else if (hasSpeech && !voiceSilenceTimerRef.current) {
+          voiceSilenceTimerRef.current = window.setTimeout(() => {
+            voiceSilenceTimerRef.current = null;
+            if (voiceTurnRef.current && isRecordingRef.current && !voiceMicMutedRef.current) stopDictation(false);
+          }, 1200);
+        }
+      }
+      analyserFrameRef.current = requestAnimationFrame(tick);
+    };
+    tick();
+  }
+
   async function startMediaRecorderDictation() {
     if (!navigator.mediaDevices || typeof MediaRecorder === "undefined") {
       setError(en ? "Microphone recording is not supported in this browser." : "ضبط صدا در این مرورگر پشتیبانی نمی‌شود.");
@@ -1223,6 +1269,7 @@ export default function NovyraAssistantCenter(props: Props) {
       const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
       mediaStreamRef.current = stream;
       mediaRecorderRef.current = recorder;
+      if (voiceMode) connectVoiceAnalyser(stream);
       recordedChunksRef.current = [];
       isRecordingRef.current = true;
       setIsRecording(true);
@@ -1232,12 +1279,18 @@ export default function NovyraAssistantCenter(props: Props) {
         isRecordingRef.current = false;
         setIsRecording(false);
         stream?.getTracks().forEach(track => track.stop());
+        if (voiceSilenceTimerRef.current) window.clearTimeout(voiceSilenceTimerRef.current);
+        voiceSilenceTimerRef.current = null;
+        stopVoiceAnalyser();
         mediaStreamRef.current = null;
         mediaRecorderRef.current = null;
         setError(en ? "Audio recording failed. Try the microphone again." : "ضبط صدا ناموفق بود؛ دوباره میکروفون را امتحان کن.");
       };
       recorder.onstop = () => {
         stream?.getTracks().forEach(track => track.stop());
+        if (voiceSilenceTimerRef.current) window.clearTimeout(voiceSilenceTimerRef.current);
+        voiceSilenceTimerRef.current = null;
+        stopVoiceAnalyser();
         if (mediaStreamRef.current === stream) mediaStreamRef.current = null;
         if (mediaRecorderRef.current === recorder) mediaRecorderRef.current = null;
         isRecordingRef.current = false;
@@ -1288,7 +1341,8 @@ export default function NovyraAssistantCenter(props: Props) {
 
   function stopDictation(manual = true) {
     if (manual && voiceMode) { voiceMicMutedRef.current = true; setVoiceMicMuted(true); }
-    // Keep this recognition session valid until onend so Chrome can deliver its final result.
+    if (voiceSilenceTimerRef.current) window.clearTimeout(voiceSilenceTimerRef.current);
+    voiceSilenceTimerRef.current = null;
     isRecordingRef.current = false;
     const recorder = mediaRecorderRef.current;
     if (recorder && recorder.state !== "inactive") {
