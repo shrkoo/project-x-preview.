@@ -1241,6 +1241,19 @@ const transactions=body.transactions.map(item=>{
      if(!access || (access.type==="business" && !businessCan(access,"finance:write"))) return fail("نقش شما اجازه حذف اطلاعات مالی را ندارد.",403);
      const id=decodeURIComponent(financeCollectionDeleteMatch[2]);
      await db.prepare("UPDATE "+table+" SET deleted_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=? AND workspace_id=? AND owner_id=?").bind(id,workspaceId,access.ownerId).run();
+     // Personal account deletions must also become durable ledger tombstones.
+     // Otherwise a second device can keep the stale account in its ledger snapshot
+     // and a later ledger sync can resurrect the deleted account.
+     if(resource==="accounts" && access.type==="personal") {
+       const snapshot=await db.prepare("SELECT revision,data_json FROM personal_ledger_snapshots WHERE workspace_id=? AND owner_id=?").bind(workspaceId,access.ownerId).first();
+       let ledger={accounts:[],transactions:[],deletedAccountIds:[],deletedTransactionIds:[]};
+       if(snapshot?.data_json) { try { const parsed=JSON.parse(snapshot.data_json); if(parsed&&typeof parsed==="object") ledger={...ledger,...parsed}; } catch {} }
+       const deletedAccountIds=new Set((Array.isArray(ledger.deletedAccountIds)?ledger.deletedAccountIds:[]).map(value=>String(value)));
+       deletedAccountIds.add(id);
+       ledger.accounts=(Array.isArray(ledger.accounts)?ledger.accounts:[]).filter(item=>String(item?.id||"")!==id);
+       ledger.deletedAccountIds=Array.from(deletedAccountIds);
+       await db.prepare("INSERT INTO personal_ledger_snapshots (workspace_id,owner_id,revision,data_json,updated_at) VALUES (?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(workspace_id) DO UPDATE SET owner_id=excluded.owner_id,revision=excluded.revision,data_json=excluded.data_json,updated_at=CURRENT_TIMESTAMP").bind(workspaceId,access.ownerId,(Number(snapshot?.revision)||1)+1,JSON.stringify(ledger)).run();
+     }
      return json({ok:true});
     }
     if(path==="/finance/transactions" && request.method==="GET") {
