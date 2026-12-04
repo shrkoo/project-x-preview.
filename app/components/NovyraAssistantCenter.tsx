@@ -469,6 +469,7 @@ export default function NovyraAssistantCenter(props: Props) {
   const detectedLanguage = describeAssistantLanguage(props.language).code;
   const [regionPreferences, setRegionPreferences] = useState<{ calendar: string; digits: string }>({ calendar: "gregorian", digits: "en" });
   const [storedSavingsGoal, setStoredSavingsGoal] = useState<{ target?: number; saved?: number; deadline?: string } | null>(null);
+  const [storedRecurringItems, setStoredRecurringItems] = useState<Array<{ kind: "income" | "expense"; amount: number; category?: string; frequency?: "weekly" | "monthly"; date?: string; lastGenerated?: string }>>([]);
   const baseLocale = ({ fa: "fa-IR", en: "en-US", ar: "ar", tr: "tr-TR", ku: "ckb-IQ", ckb: "ckb-IQ", kmr: "ku-TR", ru: "ru-RU", zh: "zh-CN", hi: "hi-IN", ur: "ur-PK" } as Record<string, string>)[detectedLanguage] || "en-US";
   const assistantLocale = props.locale || baseLocale + "-u-nu-" + (regionPreferences.digits === "fa" ? "arabext" : "latn");
   const calendarPreference = props.calendar || regionPreferences.calendar;
@@ -607,9 +608,9 @@ export default function NovyraAssistantCenter(props: Props) {
   }, [feedbackStorageKey]);
   const financeSummary = useMemo(() => summarizeToday(props.items, props.accounts, en, props.currency, props.periodStart, props.periodEnd), [props.items, props.accounts, en, props.currency, props.periodStart, props.periodEnd]);
   const normalFinanceSnapshot = useMemo(() => buildStructuredFinanceContext({
-    items: props.items, accounts: props.accounts, commitments: props.commitments, accountType: props.accountType, currency: props.currency,
+    items: props.items, accounts: props.accounts, commitments: props.commitments, recurringItems: storedRecurringItems, accountType: props.accountType, currency: props.currency,
     periodStart: props.periodStart, periodEnd: props.periodEnd, asOfDate: props.asOfDate, monthlyBudget: props.monthlyBudget, country: assistantCountry || undefined, calendar: assistantCalendar || undefined, locale: assistantLocale || undefined, savingsGoal: assistantSavingsGoal, deep: false
-  }).modelContext, [props.items, props.accounts, props.commitments, props.accountType, props.currency, props.periodStart, props.periodEnd, props.asOfDate, props.monthlyBudget, assistantCountry, assistantCalendar, assistantLocale, assistantSavingsGoal, props.language]);
+  }).modelContext, [props.items, props.accounts, props.commitments, props.accountType, props.currency, props.periodStart, props.periodEnd, props.asOfDate, props.monthlyBudget, assistantCountry, assistantCalendar, assistantLocale, assistantSavingsGoal, storedRecurringItems, props.language]);
   const deepFinanceSnapshot = useMemo(() => buildStructuredFinanceContext({
     items: props.items, accounts: props.accounts, commitments: props.commitments, accountType: props.accountType, currency: props.currency,
     periodStart: props.periodStart, periodEnd: props.periodEnd, asOfDate: props.asOfDate, monthlyBudget: props.monthlyBudget, country: assistantCountry || undefined, calendar: assistantCalendar || undefined, locale: assistantLocale || undefined, savingsGoal: assistantSavingsGoal, deep: true
@@ -652,6 +653,19 @@ export default function NovyraAssistantCenter(props: Props) {
         setStoredSavingsGoal({ target: Number(savedGoal.target), saved: Number(savedGoal.saved), deadline: typeof savedGoal.deadline === "string" ? savedGoal.deadline : undefined });
       }
     } catch { /* A missing or malformed goal remains unavailable. */ }
+    try {
+      const savedRecurring = JSON.parse(localStorage.getItem("novyra-recurring:" + props.accountId) || "[]");
+      if (Array.isArray(savedRecurring)) {
+        setStoredRecurringItems(savedRecurring.filter(item => item && (item.kind === "income" || item.kind === "expense") && Number.isFinite(Number(item.amount)) && Number(item.amount) > 0).map(item => ({
+          kind: item.kind,
+          amount: Number(item.amount),
+          category: typeof item.category === "string" ? item.category : undefined,
+          frequency: item.frequency === "weekly" ? "weekly" : "monthly",
+          date: typeof item.date === "string" ? item.date : undefined,
+          lastGenerated: typeof item.lastGenerated === "string" ? item.lastGenerated : undefined
+        })));
+      }
+    } catch { setStoredRecurringItems([]); }
   }, [props.accountId]);
 
   useEffect(() => {
