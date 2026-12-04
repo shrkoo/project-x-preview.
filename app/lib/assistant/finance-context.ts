@@ -21,6 +21,7 @@ export type FinanceContextInput = {
   savingsGoal?: { target?: number; saved?: number; deadline?: string } | null;
   country?: string;
   calendar?: string;
+  locale?: string;
   deep?: boolean;
   accountType?: "personal" | "business";
 };
@@ -112,6 +113,7 @@ export function buildAssistantFinanceContext(input: FinanceContextInput) {
     currency:String(input.currency||"").slice(0,16),
     country:input.country||null,
     calendar:input.calendar||null,
+    locale:input.locale||null,
     period:{from,to:asOf,days:windowDays,deep:Boolean(input.deep)},
     totals:{recordedIncome:sum(income),recordedExpenses:sum(expenses),recordedNet:round(sum(income)-sum(expenses)),transferCount:transactions.length-active.length,transactionCount:active.length},
     currentPeriod:{...current,start,end:effectiveEnd},
