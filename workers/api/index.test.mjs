@@ -87,6 +87,14 @@ test("document-only messages detect document language and classify only financia
   assert.match(worker, /whisper-large-v3-turbo/);
 });
 
+test("speech transcription auto-detects language and never references chat-only image state", () => {
+  const stt = worker.slice(worker.indexOf('if(path==="/ai/stt"'), worker.indexOf('if(path==="/ai/tts"'));
+  assert.match(stt, /whisper-large-v3-turbo/);
+  assert.match(stt, /detectedLanguage=result\?\.language/);
+  assert.match(stt, /provider:useXai\?"xai":groqKey\?"groq":"workers-ai"/);
+  assert.doesNotMatch(stt, /imageCount/);
+});
+
 test("Groq remains the selected chat provider when both Groq and xAI keys exist", () => {
   assert.match(chat, /const useXai=Boolean\(xaiKey&&!groqKey\)/);
   assert.match(chat, /if\(useXai\)/);
