@@ -989,7 +989,8 @@ export default function NovyraAssistantCenter(props: Props) {
         method: "POST",
         body: JSON.stringify({
           messages: next.slice(-12).map(message => ({ role: message.role, content: message.content || (message.role === "user" && sendAttachments.length ? "\u200b" : "") })),
-          ...(temporaryPersonalized ? { financialContext: getFinancialContext(), assistantStyle } : {}),
+          ...(temporaryPersonalized ? { assistantStyle } : {}),
+          ...(temporaryPersonalized && financialDataConsent ? { financialContext: getFinancialContext() } : {}),
           ...(sendAttachments.length ? { attachments: sendAttachments.map(({ name, mime, dataUrl, text }) => ({ name, mime, dataUrl, text })) } : {}),
           temporary: true,
           responseLanguage: voiceDetectedLanguageRef.current || props.language,
