@@ -22,6 +22,7 @@ export type FinanceContextInput = {
   country?: string;
   calendar?: string;
   deep?: boolean;
+  accountType?: "personal" | "business";
 };
 
 const validDate = (value: unknown): value is string => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/u.test(value) && !Number.isNaN(Date.parse(value + "T12:00:00Z"));
@@ -45,8 +46,6 @@ export function buildAssistantFinanceContext(input: FinanceContextInput) {
   const income = active.filter(item => item.kind === "income");
   const expenses = active.filter(item => item.kind === "expense");
   const sum = (rows: typeof active) => round(rows.reduce((total,item)=>total+item.amount,0));
-  const daysElapsed = Math.max(1, dayDiff(from,asOf)+1);
-  const daysRemaining = Math.max(0, dayDiff(asOf, end));
   const categoryMap = new Map<string,number>();
   for (const item of expenses) categoryMap.set(item.category,(categoryMap.get(item.category)||0)+item.amount);
   const categoryTotals = [...categoryMap.entries()].map(([category,amount])=>({category,amount:round(amount),share:expenses.length?round(amount/sum(expenses)*100):0})).sort((a,b)=>b.amount-a.amount).slice(0,8);
@@ -57,6 +56,20 @@ export function buildAssistantFinanceContext(input: FinanceContextInput) {
     row.count+=1; monthlyMap.set(key,row);
   }
   const monthlyTrend=[...monthlyMap.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([month,row])=>({month,income:round(row.income),expense:round(row.expense),net:round(row.net),transactions:row.count}));
+  const dailyMap = new Map<string,{income:number;expense:number;net:number;count:number}>();
+  const weeklyMap = new Map<string,{income:number;expense:number;net:number;count:number}>();
+  for (const item of active) {
+    const dayRow=dailyMap.get(item.date)||{income:0,expense:0,net:0,count:0};
+    if(item.kind==="income"){dayRow.income+=item.amount;dayRow.net+=item.amount;} else {dayRow.expense+=item.amount;dayRow.net-=item.amount;}
+    dayRow.count+=1; dailyMap.set(item.date,dayRow);
+    const weekday=new Date(item.date+"T12:00:00Z").getUTCDay();
+    const weekStart=addDays(item.date,-((weekday+6)%7));
+    const weekRow=weeklyMap.get(weekStart)||{income:0,expense:0,net:0,count:0};
+    if(item.kind==="income"){weekRow.income+=item.amount;weekRow.net+=item.amount;} else {weekRow.expense+=item.amount;weekRow.net-=item.amount;}
+    weekRow.count+=1; weeklyMap.set(weekStart,weekRow);
+  }
+  const dailyTrend=[...dailyMap.entries()].sort(([a],[b])=>a.localeCompare(b)).slice(-30).map(([date,row])=>({date,income:round(row.income),expense:round(row.expense),net:round(row.net),transactions:row.count}));
+  const weeklyTrend=[...weeklyMap.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([weekStart,row])=>({weekStart,income:round(row.income),expense:round(row.expense),net:round(row.net),transactions:row.count}));
   const periodLength=Math.max(1,dayDiff(start,end)+1);
   const previousStart=addDays(start,-periodLength), previousEnd=addDays(start,-1);
   const currentPeriod=active.filter(item=>item.date>=start&&item.date<=end);
@@ -73,15 +86,28 @@ export function buildAssistantFinanceContext(input: FinanceContextInput) {
   const forecastBase=round(monthExpenses+dailyExpense*remainingMonth);
   const commitments=(input.commitments||[]).filter(item=>item&&item.status==="open"&&validDate(item.dueDate)&&item.dueDate>=asOf);
   const dueSoon=commitments.filter(item=>dayDiff(asOf,item.dueDate)<=30);
+  const dueDateMap=new Map<string,{count:number;amount:number}>();
+  for(const item of commitments){const row=dueDateMap.get(item.dueDate)||{count:0,amount:0};row.count+=1;row.amount+=finite(item.amount);dueDateMap.set(item.dueDate,row);}
+  const dueDateBuckets=[...dueDateMap.entries()].sort(([a],[b])=>a.localeCompare(b)).slice(0,8).map(([dueDate,row])=>({dueDate,count:row.count,amount:round(row.amount)}));
   const recurringMap=new Map<string,{amount:number;count:number}>();
   for(const item of expenses){const key=item.category+"|"+Math.round(item.amount/100)*100;const row=recurringMap.get(key)||{amount:item.amount,count:0};row.count+=1;recurringMap.set(key,row);}
   const recurring=[...recurringMap.entries()].filter(([,row])=>row.count>=3).slice(0,6).map(([key,row])=>({category:key.split("|")[0],typicalAmount:round(row.amount),observations:row.count}));
-  const anomalies=expenses.filter(item=>{const peer=expenses.filter(other=>other.category===item.category);if(peer.length<4)return false;const mean=peer.reduce((s,x)=>s+x.amount,0)/peer.length;const variance=peer.reduce((s,x)=>s+Math.pow(x.amount-mean,2),0)/peer.length;const sd=Math.sqrt(variance);return sd>0&&item.amount>mean+2.5*sd;}).slice(0,5).map(item=>({category:item.category,amount:item.amount,date:item.date,reason:"More than 2.5 standard deviations above this category's observed mean"}));
+  const anomalyCounts=new Map<string,number>();
+  for(const item of expenses){
+    const peer=expenses.filter(other=>other.category===item.category);
+    if(peer.length<4) continue;
+    const mean=peer.reduce((s,x)=>s+x.amount,0)/peer.length;
+    const variance=peer.reduce((s,x)=>s+Math.pow(x.amount-mean,2),0)/peer.length;
+    const sd=Math.sqrt(variance);
+    if(sd>0&&item.amount>mean+2.5*sd) anomalyCounts.set(item.category,(anomalyCounts.get(item.category)||0)+1);
+  }
+  const anomalies=[...anomalyCounts.entries()].slice(0,5).map(([category,flaggedCount])=>({category,flaggedCount,reason:"Some recorded values are more than 2.5 standard deviations above this category’s observed mean. Review the source records."}));
   const accountBalances=(input.accounts||[]).filter(a=>a&&a.name&&Number.isFinite(Number(a.balance))).slice(0,30).map((a,i)=>({account:"Account "+(i+1),balance:round(finite(a.balance))}));
   const goal=input.savingsGoal&&finite(input.savingsGoal.target)>0?{target:round(finite(input.savingsGoal.target)),saved:round(finite(input.savingsGoal.saved)),progressPct:round(Math.min(100,finite(input.savingsGoal.saved)/finite(input.savingsGoal.target)*100)),deadline:validDate(input.savingsGoal.deadline)?input.savingsGoal.deadline:null}:null;
   const topTransactions=[...transactions].sort((a,b)=>b.amount-a.amount).slice(0,5).map(item=>({date:item.date,kind:item.kind,amount:item.amount,category:item.category}));
   const modelContext={
     scope:"Aggregated financial context only. No raw transaction titles, bank tokens, account identifiers or merchant details.",
+    accountType:input.accountType||"unknown",
     currency:String(input.currency||"").slice(0,16),
     country:input.country||null,
     calendar:input.calendar||null,
@@ -91,10 +117,12 @@ export function buildAssistantFinanceContext(input: FinanceContextInput) {
     previousEqualPeriod:{...previous,start:previousStart,end:previousEnd},
     accounts:accountBalances,
     expenseCategories:categoryTotals,
+    dailyTrend,
+    weeklyTrend,
     monthlyTrend,
     budget:budget>0?{monthlyBudget:budget,monthExpenses,remaining:round(budget-monthExpenses),daysRemaining:remainingMonth}:null,
     savingsGoal:goal,
-    commitments:{openCount:commitments.length,dueWithin30Days:dueSoon.length,dueAmountWithin30Days:round(dueSoon.reduce((total,item)=>total+finite(item.amount),0))},
+    commitments:{openCount:commitments.length,dueWithin30Days:dueSoon.length,dueAmountWithin30Days:round(dueSoon.reduce((total,item)=>total+finite(item.amount),0)),dueDateBuckets},
     recurringPayments:recurring,
     anomalies,
     forecast:{period:"current calendar month",recordedMonthExpenses:monthExpenses,dailyAverage:dailyExpense,remainingDays:remainingMonth,projectedExpenses:forecastBase,min:round(forecastBase*.8),max:round(forecastBase*1.2),assumption:"Observed daily average continues; min/max are illustrative ±20% ranges, not guaranteed outcomes."},
