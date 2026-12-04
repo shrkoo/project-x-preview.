@@ -75,8 +75,9 @@ function calendarMonthRange(value: string, calendar?: string): { start: string; 
 
 export function buildAssistantFinanceContext(input: FinanceContextInput) {
   const asOf = validDate(input.asOfDate) ? input.asOfDate : new Date().toISOString().slice(0,10);
-  const start = validDate(input.periodStart) ? input.periodStart : asOf.slice(0,7)+"-01";
-  const end = validDate(input.periodEnd) ? input.periodEnd : asOf;
+  const calendarRange = calendarMonthRange(asOf, input.calendar);
+  const start = input.calendar === "persian" ? calendarRange.start : validDate(input.periodStart) ? input.periodStart : calendarRange.start;
+  const end = input.calendar === "persian" ? calendarRange.end : validDate(input.periodEnd) ? input.periodEnd : asOf;
   const windowDays = input.deep ? 365 : 90;
   const from = addDays(asOf, -(windowDays-1));
   const transactions = (Array.isArray(input.items) ? input.items : [])
