@@ -1889,21 +1889,6 @@ const transactions=body.transactions.map(item=>{
       let textValue="", detectedLanguage=language||"auto";
       if(groqKey) {
         const form=new FormData();
-        form.append("model","grok-voice-transcribe-2.0");
-        if(language) form.append("language",language);
-        form.append("format","false");
-        form.append("file",new Blob([bytes],{type:mime}),"homa-voice."+ext);
-        const response=await fetch("https://api.x.ai/v1/stt",{method:"POST",headers:{Authorization:"Bearer "+xaiKey},body:form});
-        if(!response.ok) {
-          const detail=(await response.text()).slice(0,240);
-          console.error("novyra-xai-stt-error",response.status,detail);
-          throw new Error("xai_stt_http_"+response.status);
-        }
-        const result=await response.json();
-        textValue=String(result?.text||"").trim();
-        detectedLanguage=result?.language||detectedLanguage;
-      } else if(groqKey) {
-        const form=new FormData();
         form.append("model","whisper-large-v3-turbo");
         if(language) form.append("language",language);
         form.append("response_format","json");
