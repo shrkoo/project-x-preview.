@@ -130,7 +130,10 @@ test("Groq speech output selects Arabic or English Orpheus and rejects unsupport
   const tts = worker.slice(worker.indexOf('if(path==="/ai/tts"'), worker.indexOf('if(path==="/ai/chat"'));
   assert.match(tts, /canopylabs\/orpheus-arabic-saudi/);
   assert.match(tts, /canopylabs\/orpheus-v1-english/);
-  assert.match(tts, /ttsLanguage!=="en"&&ttsLanguage!=="ar"/);
+  assert.match(tts, /language!=="en"&&language!=="ar"/);
+  assert.match(tts, /length>200/);
+  assert.match(tts, /api\\.groq\\.com\\/openai\\/v1\\/audio\\/speech/);
+  assert.doesNotMatch(tts, /xai\\.com|env\\.AI\\.run|XAI_API_KEY/);
 });
 
 test("speech transcription auto-detects language and never references chat-only image state", () => {
