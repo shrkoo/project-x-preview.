@@ -50,9 +50,9 @@ test("pre-sync migration, cross-context tombstones and 60-second no-resurrection
       if (path === "/workspaces" && request.method() === "GET") return route.fulfill({ json: { workspaces: [workspace] } });
       if (path === "/workspaces" && request.method() === "POST") return route.fulfill({ json: { workspace } });
       const segments = path.split("/");
-      const collectionMatch = segments[1] === "finance" && ["accounts", "categories", "recurring"].includes(segments[2]) ? [path, segments[2], segments[3]] : null;
+      const collectionMatch = segments[1] === "finance" && ["accounts", "categories", "recurring"].includes(segments[2]) ? { resource: segments[2] as "accounts" | "categories" | "recurring", id: segments[3] || "" } : null;
       if (collectionMatch) {
-        const resource = collectionMatch[1] as "accounts" | "categories" | "recurring";
+        const resource = collectionMatch.resource;
         const rows = server[resource];
         if (request.method() === "GET") return route.fulfill({ json: { items: rows.map(row => ({ ...row })) } });
         if (request.method() === "PUT") {
@@ -66,7 +66,7 @@ test("pre-sync migration, cross-context tombstones and 60-second no-resurrection
           return route.fulfill({ json: { ok: true, saved: (payload.items || []).length } });
         }
         if (request.method() === "DELETE") {
-          const id = decodeURIComponent(collectionMatch[3] || "");
+          const id = decodeURIComponent(collectionMatch.id);
           const row = rows.find(existing => existing.id === id);
           if (row) row.deletedAt = new Date().toISOString();
           return route.fulfill({ json: { ok: true } });
