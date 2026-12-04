@@ -153,6 +153,9 @@ export async function financeStreamRequest<T extends { reply?: string } = { repl
     reasoningEffort: response.headers.get("x-homa-reasoning-effort") || undefined,
     attachmentKind: response.headers.get("x-homa-attachment-kind") || undefined,
     documentLanguage: response.headers.get("x-homa-document-language") || undefined,
+    usageCount: Number(response.headers.get("x-homa-usage-count")) || undefined,
+    documentUsageCount: Number(response.headers.get("x-homa-document-usage-count")) || undefined,
+    deepUsageCount: Number(response.headers.get("x-homa-deep-usage-count")) || undefined,
     timings: { attachmentProcessingMs: Number(response.headers.get("x-homa-attachment-ms")) || undefined, modelResponseMs }
-  } as T & { model?: string; reasoningEffort?: string; attachmentKind?: string; documentLanguage?: string; timings?: { attachmentProcessingMs?: number; modelResponseMs?: number } };
+  } as T & { model?: string; reasoningEffort?: string; attachmentKind?: string; documentLanguage?: string; usageCount?: number; documentUsageCount?: number; deepUsageCount?: number; timings?: { attachmentProcessingMs?: number; modelResponseMs?: number } };
 }
