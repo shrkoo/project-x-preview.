@@ -11,7 +11,6 @@ import { apiRequest, financeRequest } from "../lib/api";
 import { buildAssistantFinanceContext, type AssistantAccount, type AssistantTransaction } from "../lib/assistant-context";
 import { analyzePersonalFinance, buildAnonymousModelContext, type PersonalAccountRecord, type PersonalTransactionRecord, type PersonalTransferRecord, type PersonalCommitmentRecord } from "../lib/personal-finance-engine";
 import { buildOfflineAccountingReply, toLatinDigits } from "../lib/assistant-offline";
-import { isPersonalFinanceFeatureAvailable } from "../lib/personal-finance-features";
 import { profilePreferences, readRegionalPreferences } from "../lib/regional-preferences";
 import { selectAssistantSuggestions } from "../lib/assistant-suggestions";
 
