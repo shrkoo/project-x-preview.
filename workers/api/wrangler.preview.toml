@@ -22,7 +22,7 @@ migrations_dir = "migrations-preview"
 
 [[kv_namespaces]]
 binding = "STORY_MEDIA"
-id = "81ae79962a0c47778b8ca32fc9e35422"
+id = "9ca7a6a8d21c4d8f9b139c52596a3d16"
 
 [[durable_objects.bindings]]
 name = "ROOM_HUB"
