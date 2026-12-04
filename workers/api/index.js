@@ -1956,7 +1956,7 @@ const transactions=body.transactions.map(item=>{
     let financeAccountType="personal";
     try {
       const parsedContext=JSON.parse(financialContext||"{}");
-      if(parsedContext?.accountType==="business") financeAccountType="business";
+      if(parsedContext?.accountType==="business" && user.account_type==="business") financeAccountType="business";
     } catch { /* Missing or malformed context defaults to the personal assistant scope. */ }
     if(financeAccountType==="personal") {
       const financeConsentAllowed=await hasFinancialConsent(db,user.id);
