@@ -79,6 +79,12 @@ test("deep thinking uses a real higher-effort model route and returns the actual
   assert.match(chat, /reasoningEffort:deepThinking/);
 });
 
+test("assistant normalizes supported response-language hints for generated actions", () => {
+  assert.match(chat, /responseLanguageRaw=String\(body\?\.responseLanguage/);
+  assert.match(chat, /answer in the selected interface language/);
+  assert.match(chat, /match that message language instead/);
+});
+
 test("without consent, server drops account history and blocks every financial attachment", () => {
   assert.match(chat, /if\(!financeConsentAllowed && rawAttachments\.length\)/);
   assert.match(chat, /if\(!financeConsentAllowed\) \{ financialContext=""; incoming=incoming\.slice\(-1\); \}/);
