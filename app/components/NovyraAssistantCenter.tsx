@@ -650,6 +650,10 @@ export default function NovyraAssistantCenter(props: Props) {
     } catch { setMessageFeedback({}); }
   }, [feedbackStorageKey]);
   const financeSummary = useMemo(() => summarizeToday(props.items, props.accounts, en, props.currency, props.periodStart, props.periodEnd), [props.items, props.accounts, en, props.currency, props.periodStart, props.periodEnd]);
+  function isFinanceRelatedPrompt(value: string) {
+    return /(?:finance|financial|money|income|expense|spending|budget|saving|savings|debt|balance|account|cash|payment|loan|installment|credit|check|cheque|promissory|receipt|bill|invoice|ledger|transaction|chart|graph|report|cashflow|مالی|پول|دخل|خرج|درآمد|هزینه|بودجه|پس.?انداز|بدهی|طلب|مانده|موجودی|حساب|قسط|وام|چک|سفته|فاکتور|رسید|تراکنش|نمودار|گزارش|دارایی|پارە|قەرز|خەرجی|شيك|فاتورة|رصيد|ميزانية|ديون|مخطط)/i.test(String(value || ""));
+  }
+
   function getFinancialContext() {
     if (props.accountType === "personal") {
       if (!financialDataConsent) return "";
@@ -1004,7 +1008,7 @@ export default function NovyraAssistantCenter(props: Props) {
         body: JSON.stringify({
           messages: next.slice(-12).map(message => ({ role: message.role, content: message.content || (message.role === "user" && sendAttachments.length ? "\u200b" : "") })),
           ...(temporaryPersonalized ? { assistantStyle, assistantPersona, assistantMemory } : {}),
-          ...(temporaryPersonalized && financialDataConsent ? { financialContext: getFinancialContext() } : {}),
+          ...(temporaryPersonalized && financialDataConsent && isFinanceRelatedPrompt(prompt) ? { financialContext: getFinancialContext() } : {}),
           temporaryPersonalized,
           ...(sendAttachments.length ? { attachments: sendAttachments.map(({ name, mime, dataUrl, text }) => ({ name, mime, dataUrl, text })) } : {}),
           temporary: true,
@@ -1091,7 +1095,7 @@ export default function NovyraAssistantCenter(props: Props) {
           body: JSON.stringify({
             ...(sendAttachments.length ? { attachments: sendAttachments.map(({ name, mime, dataUrl, text }) => ({ name, mime, dataUrl, text })) } : {}),
             messages: safeMessages,
-            financialContext: !financialDataConsent ? "" : getFinancialContext(),
+            financialContext: !financialDataConsent || !isFinanceRelatedPrompt(content) ? "" : getFinancialContext(),
             inputSource,
             assistantStyle,
             deepThinking,
