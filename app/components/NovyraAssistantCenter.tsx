@@ -27,8 +27,15 @@ function assistantTextDirection(value: string, fallback = "en"): "rtl" | "ltr" {
 function isFinanceAssistantReply(prompt: string, reply: string): boolean {
   return isFinancialAssistantContent(prompt + " " + reply);
 }
+function deepFollowupPrompts(language: string): string[] {
+  const code = describeAssistantLanguage(language).code;
+  if (code === "fa") return ["علت اصلی این تغییر را دقیق‌تر بررسی کن", "یک سناریوی محتاطانه هم محاسبه کن", "برای این هدف برنامه عملی پیشنهاد بده"];
+  if (code === "ar") return ["حلّل السبب الرئيسي بمزيد من التفصيل", "اعرض سيناريو أكثر تحفظًا", "اقترح خطة عملية لهذا الهدف"];
+  if (code === "tr") return ["Bu değişimin ana nedenini ayrıntılandır", "Daha temkinli bir senaryo göster", "Bu hedef için uygulanabilir bir plan öner"];
+  return ["Explain the main driver in more detail", "Show a more conservative scenario", "Suggest a practical plan for this goal"];
+}
 type ExpenseDraft = { kind: "income" | "expense"; title: string; amount: number; date: string; category: string; account?: string; note?: string; source?: "manual" | "voice" | "photo" };
-type ChatMessage = { id: string; role: "user" | "assistant"; content: string; createdAt: number; draft?: ExpenseDraft; answerLanguage?: string; deep?: boolean };
+type ChatMessage = { id: string; role: "user" | "assistant"; content: string; createdAt: number; draft?: ExpenseDraft; answerLanguage?: string; deep?: boolean; finance?: boolean };
 type Conversation = { id: string; title: string; updatedAt: number; messages: ChatMessage[]; projectId?: string | null };
 type PendingAttachment = { id: string; name: string; mime: string; size: number; dataUrl: string; text?: string; ocrConfidence?: number | null; receipt?: ReturnType<typeof parseReceiptText>; file?: File; progress?: number | null; progressLabel?: string; status?: "reading" | "done" | "needs-review" | "error" };
 type AssistantProject = { id: string; name: string; createdAt: number; updatedAt?: number };
@@ -741,7 +748,7 @@ export default function NovyraAssistantCenter(props: Props) {
     const userMessage: ChatMessage = { id: makeId(), role: "user", content: prompt + (sendAttachments.length ? "\n\n" + sendAttachments.map(item => item.name).join("، ") : ""), createdAt: Date.now() };
     if (sendAttachments.length) setSentAttachmentPreviews(current => ({ ...current, [userMessage.id]: sendAttachments.map(item => ({ ...item })) }));
     const next = retry && lastMessage?.role === "user" ? temporaryMessages : [...temporaryMessages, userMessage].slice(-40);
-    const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: "", createdAt: Date.now(), answerLanguage, deep: deepThinking };
+    const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: "", createdAt: Date.now(), answerLanguage, deep: deepThinking, finance: isFinanceAssistantReply(prompt, extra) };
     setTemporaryMessages([...next, assistantMessage].slice(-40));
     setDraft(""); setError(""); setRetryPrompt(prompt); setSending(true); setTypingVisible(true);
     setDeepStage(deepThinking ? (answerLanguage === "en" ? "Deep analysis in progress…" : answerLanguage === "ar" ? "جارٍ التحليل العميق…" : "در حال تحلیل عمیق…") : "");
@@ -831,7 +838,7 @@ export default function NovyraAssistantCenter(props: Props) {
     if (sendAttachments.length) setSentAttachmentPreviews(current => ({ ...current, [userMessage.id]: sendAttachments.map(item => ({ ...item })) }));
     const next = retry && conversationMessages.length && conversationMessages[conversationMessages.length - 1].role === "user"
       ? conversationMessages : [...conversationMessages, userMessage].slice(-40);
-    const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: "", createdAt: now, answerLanguage, deep: deepThinking };
+    const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: "", createdAt: now, answerLanguage, deep: deepThinking, finance: isFinanceAssistantReply(userPrompt, extra) };
     setConversations(current => current.map(item => item.id === conversationId
       ? { ...item, title: item.title || userPrompt.slice(0, 56), messages: [...next, assistantMessage].slice(-40), updatedAt: now } : item));
     setDraft(""); setError(""); setRetryPrompt(userPrompt); setSending(true); setTypingVisible(true);
@@ -1710,13 +1717,15 @@ export default function NovyraAssistantCenter(props: Props) {
              <div className="nva-chat-messages" ref={scrollRef} role="log" aria-live="polite">
               {visibleMessages.length === 0 && <p className="nva-chat-empty">{temporaryMode ? (en ? "Start a temporary conversation." : "گفتگوی موقت را شروع کن.") : copy.noMessages}</p>}
               {visibleMessages.map((message, messageIndex) => (
-                <article key={message.id} className={"nva-message " + (message.role === "user" ? "from-user" : "from-assistant")}>
+                <article key={message.id} dir={assistantTextDirection(message.content, message.answerLanguage || language)} lang={message.answerLanguage || detectAssistantLanguage(message.content, language)} className={"nva-message " + (message.role === "user" ? "from-user" : "from-assistant")}>
                   <div className="nva-message-body">
                     {message.role === "assistant" ? (
                       <><span className="nva-message-mark" aria-hidden="true"><Sparkles size={16}/></span><div className="nva-answer-card">
-                        <b className="nva-answer-label">{copy.result}</b>
+                        <b className="nva-answer-label">{copy.result}</b>{message.deep && <span className="nva-deep-result-badge">{message.answerLanguage === "en" ? "Deep analysis" : message.answerLanguage === "ar" ? "تحليل عميق" : "تحلیل عمیق"}</span>}
                         <div className="nva-message-content" dir={assistantTextDirection(message.content, language)}>{message.content}</div>{isFinanceAssistantReply(visibleMessages.slice(0, messageIndex).reverse().find(item => item.role === "user")?.content || "", message.content) && <small className="nva-brand-footer">{assistantBrandFooter(language)}</small>}<small className="nva-source-basis">{temporaryMode ? (temporaryPersonalized ? (financeSummary.transactionCount ? (en ? `Based on ${financeSummary.transactionCount} transactions` : `بر اساس ${financeSummary.transactionCount} تراکنش`) : (en ? "Not enough data" : "داده‌ی کافی ندارم")) : (en ? "General answer · no account data used" : "پاسخ عمومی؛ بدون استفاده از اطلاعات حساب")) : (financeSummary.transactionCount ? (en ? `Based on ${financeSummary.transactionCount} transactions` : `بر اساس ${financeSummary.transactionCount} تراکنش`) : (en ? "Not enough data" : "داده‌ی کافی ندارم"))}</small>
+                        {message.deep && <div className="nva-deep-followups" role="group" aria-label={message.answerLanguage === "en" ? "Suggested follow-ups" : "پیشنهادهای ادامه تحلیل"}>{deepFollowupPrompts(message.answerLanguage || language).map((prompt, index) => <button type="button" key={index} onClick={() => { setDraft(prompt); textareaRef.current?.focus(); }}>{prompt}</button>)}</div>}
                         {message.draft && <div className="nva-expense-draft"><div><b>{en ? "Expense draft" : "پیش‌نویس هزینه"}</b><strong>{message.draft.amount.toLocaleString("en-US")} {props.currency}</strong></div><p>{message.draft.title} · {message.draft.category} · {message.draft.date}</p>{message.draft.account && <small>{en ? "Account: " : "حساب: "}{message.draft.account}</small>}<div className="nva-expense-draft-actions"><button type="button" onClick={() => props.onAddTransaction(message.draft)}>{en ? "Edit" : "ویرایش"}</button><button type="button" onClick={() => props.onAddTransaction(message.draft)}>{en ? "Confirm in entry form" : "تأیید در فرم ثبت"}</button><button type="button" onClick={() => { if (temporaryMode) setTemporaryMessages(current => current.map(item => item.id === message.id ? { ...item, draft: undefined } : item)); else setConversations(current => current.map(item => ({ ...item, messages: item.messages.map(entry => entry.id === message.id ? { ...entry, draft: undefined } : entry) }))); }}>{en ? "Cancel" : "لغو"}</button></div><small>{en ? "Nothing has been saved yet. Confirm in the transaction form to save." : "هنوز هیچ چیزی ثبت نشده است؛ برای ثبت نهایی در فرم تراکنش تأیید کن."}</small></div>}
+                        {(message.finance || isFinanceAssistantReply("", message.content)) && <div className="nva-brand-footer" style={{ borderTop: "1px solid rgba(107,114,128,.28)", marginTop: 12, paddingTop: 8, fontSize: 11, color: "#6B7280" }}>{assistantBrandFooter(message.answerLanguage || language)}</div>}
                        </div>
                     </> ) : <div className="nva-message-content">{sentAttachmentPreviews[message.id]?.length ? <div className="as-sent-attachments">{sentAttachmentPreviews[message.id].map(item => item.mime.startsWith("image/") ? <img key={item.id} className="as-sent-image" src={item.dataUrl} alt={item.name}/> : item.text && item.text.length > 800 ? <div key={item.id} className="as-sent-text-card"><FileText size={16}/><span>{item.name} · {getAssistantUiText(language, "text")}</span></div> : <div key={item.id} className="as-sent-file-card"><FileText size={16}/><span>{item.name}</span></div>)}</div> : null}{message.content}</div>}
                     {message.role === "assistant" && <div className="nva-message-actions" role="group" aria-label="عملیات پاسخ">
