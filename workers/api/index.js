@@ -1029,6 +1029,7 @@ export default {
       tr:"Ben Homa AI Assistant'ım; Homa AI uygulamasındaki akıllı muhasebe ve finans yönetimi asistanıyım.",
       ckb:"من یاریدەدەری Homa AIم، یاریدەدەری زیرەکی حسابداری و بەڕێوەبردنی دارایی لە ئەپی Homa AI.",
       ku:"من یاریدەدەری Homa AIم، یاریدەدەری زیرەکی حسابداری و بەڕێوەبردنی دارایی لە ئەپی Homa AI.",
+      kmr:"Ez alîkarê jîr ê Homa AI me, alîkarê hesabdarî û rêveberiya darayî di sepana Homa AI de.",
       ru:"Я Homa AI Assistant — интеллектуальный помощник по бухгалтерии и управлению финансами в приложении Homa AI.",
       zh:"我是 Homa AI Assistant，Homa AI 应用中的智能会计与财务管理助手。"
     };
