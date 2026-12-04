@@ -2145,7 +2145,7 @@ const transactions=body.transactions.map(item=>{
             method:"POST",
             headers:{Authorization:"Bearer "+groqKey,"Content-Type":"application/json"},
             signal:request.signal,
-            body:JSON.stringify({model:groqModel,reasoning_effort:groqReasoningEffort,...reasoningOutputOptions,messages:chatMessages,max_completion_tokens:deepThinking?2600:1800,stream:true})
+            body:JSON.stringify({model:groqModel,reasoning_effort:groqReasoningEffort,...reasoningOutputOptions,messages:chatMessages,max_completion_tokens:900,stream:true})
           });
           if(!response.ok) {
             const detail=(await response.text()).slice(0,300);
@@ -2195,7 +2195,7 @@ const transactions=body.transactions.map(item=>{
         const response=await fetch("https://api.groq.com/openai/v1/chat/completions",{
           method:"POST",
           headers:{Authorization:"Bearer "+groqKey,"Content-Type":"application/json"},
-          body:JSON.stringify({model:groqModel,reasoning_effort:groqReasoningEffort,...reasoningOutputOptions,messages:chatMessages,tools:draftTools,tool_choice:shouldCalculateInvoice?{type:"function",function:{name:"calculate_invoice_totals"}}:shouldPrepareDraft?{type:"function",function:{name:"prepare_transaction_draft"}}:"auto",parallel_tool_calls:false,max_completion_tokens:deepThinking?2600:1800})
+          body:JSON.stringify({model:groqModel,reasoning_effort:groqReasoningEffort,...reasoningOutputOptions,messages:chatMessages,tools:draftTools,tool_choice:shouldCalculateInvoice?{type:"function",function:{name:"calculate_invoice_totals"}}:shouldPrepareDraft?{type:"function",function:{name:"prepare_transaction_draft"}}:"auto",parallel_tool_calls:false,max_completion_tokens:900})
         });
         if(!response.ok) {
           const detail=(await response.text()).slice(0,300);
@@ -2226,7 +2226,7 @@ const transactions=body.transactions.map(item=>{
             method:"POST",
             headers:{Authorization:"Bearer "+groqKey,"Content-Type":"application/json"},
             signal:request.signal,
-            body:JSON.stringify({model:groqModel,reasoning_effort:groqReasoningEffort,...reasoningOutputOptions,messages:[...chatMessages,assistantMessage,{role:"tool",tool_call_id:draftCall.id,content:JSON.stringify(toolOutput)}],tools:draftTools,tool_choice:"none",max_completion_tokens:deepThinking?1800:1200})
+            body:JSON.stringify({model:groqModel,reasoning_effort:groqReasoningEffort,...reasoningOutputOptions,messages:[...chatMessages,assistantMessage,{role:"tool",tool_call_id:draftCall.id,content:JSON.stringify(toolOutput)}],tools:draftTools,tool_choice:"none",max_completion_tokens:900})
           });
           if(followup.ok) result=await followup.json();
           else {
