@@ -65,7 +65,7 @@ test("pre-sync migration, cross-context tombstones and 60-second no-resurrection
           return route.fulfill({ json: { ok: true, saved: (payload.items || []).length } });
         }
         if (request.method() === "DELETE") {
-          const id = decodeURIComponent(collectionMatch[2] || "");
+          const id = decodeURIComponent(collectionMatch[3] || "");
           const row = rows.find(existing => existing.id === id);
           if (row) row.deletedAt = new Date().toISOString();
           return route.fulfill({ json: { ok: true } });
