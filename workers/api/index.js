@@ -1205,7 +1205,7 @@ const transactions=body.transactions.map(item=>{
        const fromAccountId=String(item?.fromAccountId||"").trim().slice(0,100);
        const toAccountId=String(item?.toAccountId||"").trim().slice(0,100);
        const source=String(item?.source||"manual");
-       if(!id||!title||!Number.isFinite(amount)||amount<=0||amount>1e12||!["income","expense","transfer"].includes(kind)||!(/^\d{4}-\\d{2}-\\d{2}$/).test(date)) return null;
+       if(!id||!title||!Number.isFinite(amount)||amount<=0||amount>1e12||!["income","expense","transfer"].includes(kind)||!(/^\d{4}-\d{2}-\d{2}$/).test(date)) return null;
        if(kind==="transfer") {
          if(!fromAccountId||!toAccountId||fromAccountId===toAccountId||!accountCurrencyById.has(fromAccountId)||!accountCurrencyById.has(toAccountId)||accountCurrencyById.get(fromAccountId)!==accountCurrencyById.get(toAccountId)) return null;
        } else if(!accountId||!accountCurrencyById.has(accountId)) return null;
