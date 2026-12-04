@@ -161,6 +161,13 @@ test("Preview schema includes daily AI usage and private assistant history table
   assert.match(worker, /"ai_daily_usage","ai_conversations","ai_projects"/);
 });
 
+test("account finance context is included only for relevant questions", () => {
+  assert.match(chat, /const financeIntent=\/.*chart.*نمودار/);
+  assert.match(chat, /if\(!financeIntent\) financialContext=""/);
+  assert.match(assistant, /isFinanceRelatedPrompt\(content\)/);
+  assert.match(assistant, /isFinanceRelatedPrompt\(prompt\)/);
+});
+
 test("unpersonalized temporary chat is isolated from saved memory and account finance context", () => {
   assert.match(chat, /temporaryChat=body\?\.temporary===true/);
   assert.match(chat, /temporaryPersonalized=temporaryChat&&body\?\.temporaryPersonalized===true/);
