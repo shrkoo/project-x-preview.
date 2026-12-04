@@ -6,6 +6,7 @@ import { chromium } from "@playwright/test";
 const component = await readFile(new URL("./NovyraAssistantCenter.tsx", import.meta.url), "utf8");
 const styles = await readFile(new URL("../homai-responsive.css", import.meta.url), "utf8");
 const worker = await readFile(new URL("../../workers/api/index.js", import.meta.url), "utf8");
+const inlineStyles = component.match(/<style>\\{`([\\s\\S]*?)`}<\\/style>/)?.[1] || "";
 
 test("assistant follows the selected language and direction while preserving the requested dark palette", () => {
   assert.match(component, /const en = props\.language !== "fa"/);
@@ -306,4 +307,43 @@ test("document attachments support five daily items, safe previews and tailored 
   assert.match(worker, /usage_count\+excluded\.usage_count<=5/);
   assert.match(worker, /promissory notes/);
   assert.match(worker, /never claim authenticity/);
+});
+
+
+test("plus menu geometry, blur and four-row structure hold at 360, 393 and 430 pixels", async () => {
+  assert.ok(inlineStyles.includes(".nva-attach-menu-backdrop"));
+  assert.ok(inlineStyles.includes("backdrop-filter:blur(8px)"));
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage({ viewport: { width: 393, height: 800 } });
+    const markup = "<style>" + inlineStyles + "</style>" +
+      '<main class="nv-finance nv-assistant-active"><section class="nva-page nva-fullscreen nva-redesign-v3">' +
+      '<div class="nva-attach-menu-backdrop"></div><div class="nva-attach-menu">' +
+      '<button class="nva-attach-menu-row"><span class="nva-attach-menu-icon">1</span><span>Camera</span></button>' +
+      '<button class="nva-attach-menu-row"><span class="nva-attach-menu-icon">2</span><span>Photos</span></button>' +
+      '<button class="nva-attach-menu-row"><span class="nva-attach-menu-icon">3</span><span>Files</span></button>' +
+      '<button class="nva-attach-menu-row nva-deep-toggle"><span class="nva-attach-menu-icon">4</span><span>Deeper thinking</span><span class="nva-deep-switch"><i></i></span></button>' +
+      '</div></section></main>';
+    await page.setContent(markup);
+    for (const width of [360, 393, 430]) {
+      await page.setViewportSize({ width, height: 800 });
+      const metrics = await page.evaluate(() => {
+        const menu = document.querySelector(".nva-attach-menu");
+        const rect = menu.getBoundingClientRect();
+        const icon = document.querySelector(".nva-attach-menu-icon").getBoundingClientRect();
+        const style = getComputedStyle(menu);
+        const backdrop = getComputedStyle(document.querySelector(".nva-attach-menu-backdrop"));
+        return { left: rect.left, right: rect.right, width: rect.width, bottom: rect.bottom, radius: style.borderRadius, background: style.backgroundColor, iconWidth: icon.width, iconHeight: icon.height, blur: backdrop.backdropFilter, rowCount: menu.querySelectorAll(".nva-attach-menu-row").length };
+      });
+      assert.ok(metrics.left >= 10 && metrics.right <= width - 10, "menu fits viewport at " + width);
+      assert.equal(metrics.width, 300, "menu is 300px wide when viewport allows");
+      assert.ok(metrics.bottom <= 704, "menu floats above composer area");
+      assert.equal(metrics.radius, "28px");
+      assert.equal(metrics.background, "rgb(41, 41, 43)");
+      assert.equal(metrics.iconWidth, 48);
+      assert.equal(metrics.iconHeight, 48);
+      assert.equal(metrics.blur, "blur(8px)");
+      assert.equal(metrics.rowCount, 4);
+    }
+  } finally { await browser.close(); }
 });
