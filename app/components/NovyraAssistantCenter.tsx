@@ -16,7 +16,7 @@ import { profilePreferences, readRegionalPreferences } from "../lib/regional-pre
 import { selectAssistantSuggestions } from "../lib/assistant-suggestions";
 
 type ExpenseDraft = { kind: "income" | "expense"; title: string; amount: number; date: string; category: string; account?: string; note?: string; source?: "manual" | "voice" | "photo" };
-type ChatMessage = { id: string; role: "user" | "assistant"; content: string; createdAt: number; draft?: ExpenseDraft };
+type ChatMessage = { id: string; role: "user" | "assistant"; content: string; createdAt: number; draft?: ExpenseDraft; responseMs?: number; model?: string; reasoningEffort?: string };
 type Conversation = { id: string; title: string; updatedAt: number; messages: ChatMessage[]; projectId?: string | null };
 type PendingAttachment = { id: string; name: string; mime: string; size: number; dataUrl: string; text?: string };
 type AssistantProject = { id: string; name: string; createdAt: number; updatedAt?: number };
@@ -277,6 +277,7 @@ export default function NovyraAssistantCenter(props: Props) {
   const [attachmentsConfirmed, setAttachmentsConfirmed] = useState(false);
   const [attachMenuOpen, setAttachMenuOpen] = useState(false);
   const [deepThinking, setDeepThinking] = useState(false);
+  const [attachmentActionBusy, setAttachmentActionBusy] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [projects, setProjects] = useState<AssistantProject[]>([]);
@@ -921,7 +922,8 @@ export default function NovyraAssistantCenter(props: Props) {
     manualAbortRef.current = false;
     const requestController = new AbortController();
     abortRef.current = requestController;
-    const timeout = window.setTimeout(() => requestController.abort(), 30000);
+    const requestStartedAt = performance.now();
+    const timeout = window.setTimeout(() => requestController.abort(), deepThinking ? 120000 : 30000);
     let reply = "";
     let safeDraft: ExpenseDraft | undefined;
     let usage: number | null = null;
@@ -933,7 +935,7 @@ export default function NovyraAssistantCenter(props: Props) {
         const safeMessages = props.accountType === "personal" && !financialDataConsent
           ? [{ role: "user", content: userPrompt }]
           : next.slice(-12).map(message => ({ role: message.role, content: message.content }));
-        const result = await financeRequest<{ reply?: string; usageCount?: number; draft?: ExpenseDraft | null }>("/ai/chat", {
+        const result = await financeRequest<{ reply?: string; usageCount?: number; draft?: ExpenseDraft | null; model?: string; reasoningEffort?: string; documentUsageCount?: number; deepUsageCount?: number }>("/ai/chat", {
           method: "POST",
           body: JSON.stringify({
             ...(sendAttachments.length ? { attachments: sendAttachments.map(({ name, mime, dataUrl, text }) => ({ name, mime, dataUrl, text })) } : {}),
@@ -941,14 +943,21 @@ export default function NovyraAssistantCenter(props: Props) {
             financialContext: props.accountType === "personal" && !financialDataConsent ? "" : getFinancialContext(),
             inputSource,
             assistantStyle,
+            deepThinking,
           }),
           signal: requestController.signal
         } as RequestInit) as { reply?: string; usageCount?: number; draft?: ExpenseDraft | null };
         reply = stripAssistantEmoji(toLatinDigits(String(result.reply || "").trim()));
         safeDraft = normalizeTransactionDraft(result.draft);
         usage = typeof result.usageCount === "number" ? result.usageCount : null;
-      }    } catch {
+      }    } catch (cause) {
       if (manualAbortRef.current) { setTypingVisible(false); setSending(false); setError(""); return; }
+      const status = Number((cause as { status?: number } | null)?.status || 0);
+      if (status === 429 || status === 403) {
+        setTypingVisible(false); setSending(false);
+        setError(cause instanceof Error ? cause.message : (en ? "The request is not available." : "این درخواست در حال حاضر مجاز نیست."));
+        return;
+      }
       const extra = sendAttachments.map(item => item.text || "").filter(Boolean).join("\n");
       reply = buildOfflineAccountingReply(userPrompt + (extra ? "\n" + extra : ""), { items: props.items, accounts: props.accounts, currency: props.currency, periodStart: props.periodStart, periodEnd: props.periodEnd });
     } finally {
@@ -958,7 +967,7 @@ export default function NovyraAssistantCenter(props: Props) {
     reply = stripAssistantEmoji(toLatinDigits(String(reply || "").trim()));
     if (!reply || /دوباره تلاش کنید|تلاش مجدد|خطا رخ داد|try again|temporarily unavailable|request failed/i.test(reply)) reply = stripAssistantEmoji(toLatinDigits(buildOfflineAccountingReply(userPrompt, { items: props.items, accounts: props.accounts, currency: props.currency, periodStart: props.periodStart, periodEnd: props.periodEnd })));
     setConnection("ready"); setUsageCount(usage); setAttachments([]); retryAttachmentsRef.current = []; setTypingVisible(false);
-    const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: "", createdAt: Date.now(), ...(safeDraft ? { draft: safeDraft } : {}) };
+    const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: "", createdAt: Date.now(), responseMs: Math.max(0, Math.round(performance.now() - requestStartedAt)), ...(safeDraft ? { draft: safeDraft } : {}) };
     setConversations(current => current.map(item => item.id === conversationId
       ? { ...item, messages: [...item.messages.filter(message => message.id !== assistantMessage.id), assistantMessage].slice(-40), updatedAt: Date.now() } : item));
     const streamController = new AbortController(); abortRef.current = streamController;
@@ -1015,7 +1024,7 @@ export default function NovyraAssistantCenter(props: Props) {
     setAttachMenuOpen(false);
     const allowed = ["text/csv", "application/vnd.ms-excel", "application/pdf", "image/jpeg", "image/png", "image/webp"];
     const readDataUrl = (file: File) => new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("file_read_failed")); reader.onerror = () => reject(new Error("file_read_failed")); reader.readAsDataURL(file); });
-    const picked = Array.from(fileList).slice(0, Math.max(0, 3 - attachments.length));
+    const picked = Array.from(fileList).slice(0, Math.max(0, 5 - attachments.length));
     const next: PendingAttachment[] = [];
     for (const file of picked) {
       const mime = file.type || (file.name.toLowerCase().endsWith(".csv") ? "text/csv" : file.name.toLowerCase().endsWith(".pdf") ? "application/pdf" : "");
@@ -1036,7 +1045,7 @@ export default function NovyraAssistantCenter(props: Props) {
           : (en ? "The selected file could not be read." : "خواندن فایل انتخاب‌شده ممکن نشد."));
       }
     }
-    setAttachments(current => [...current, ...next].slice(0, 3));
+    setAttachments(current => [...current, ...next].slice(0, 5));
     if (next.length) setAttachmentsConfirmed(false);
     if (fileInputRef.current) fileInputRef.current.value = "";
     if (cameraInputRef.current) cameraInputRef.current.value = "";
@@ -1607,7 +1616,15 @@ export default function NovyraAssistantCenter(props: Props) {
         {item.mime.startsWith("image/") ? <img src={item.dataUrl} alt={item.name}/> : <span className="nva-attachment-file-icon"><FileText size={18}/></span>}
         <span className="nva-attachment-name">{item.name}</span>
         <button type="button" onClick={() => { setAttachments(current => current.filter(file => file.id !== item.id)); setAttachmentsConfirmed(false); }} aria-label={en ? "Remove attachment" : "حذف پیوست"}><X size={14}/></button>
-      </span>)}<button type="button" className="nva-attachment-confirm" onClick={() => setAttachmentsConfirmed(true)}>{attachmentsConfirmed ? (en ? "Preview confirmed" : "پیش‌نمایش تأیید شد") : (en ? "Confirm preview" : "تأیید پیش‌نمایش")}</button><small>{en ? "Images, CSV and PDF are sent for accounting analysis" : "تصویر، CSV و PDF برای تحلیل حسابداری ارسال می‌شوند"}</small></div>}
+      </span>)}{attachments.some(item => item.mime.startsWith("image/") || item.mime === "application/pdf") && <div className="nva-attachment-actions">
+        {[
+          [en ? "Record expense" : "ثبت هزینه", en ? "Read the attached document and prepare an expense draft. Extract only visible facts; ask me to confirm before saving." : "سند پیوست‌شده را بخوان و پیش‌نویس هزینه آماده کن. فقط اطلاعات قابل‌مشاهده را استخراج کن و پیش از ثبت نهایی از من تأیید بگیر."],
+          [en ? "Summarize" : "خلاصه", en ? "Summarize the attached document and list its key fields. Mark unreadable fields instead of guessing." : "سند پیوست‌شده را خلاصه کن و اطلاعات کلیدی آن را فهرست کن. موارد ناخوانا را مشخص کن و حدس نزن."],
+          [en ? "Check totals" : "بررسی جمع", en ? "Recalculate visible line items and compare the subtotal, tax, discounts and final total. Show the arithmetic and flag discrepancies." : "اقلام قابل‌مشاهده را دوباره محاسبه کن و جمع جزء، مالیات، تخفیف و مبلغ نهایی را مقایسه کن. فرمول محاسبه و مغایرت‌ها را نشان بده."],
+          [en ? "Due-date reminder" : "یادآور سررسید", en ? "Extract the visible due date and amount, then prepare a reminder suggestion. Do not create a reminder until I confirm." : "تاریخ و مبلغ سررسید قابل‌مشاهده را استخراج کن و پیشنهاد یادآور بساز. تا وقتی تأیید نکرده‌ام یادآور ثبت نکن."],
+          [en ? "Translate" : "ترجمه", en ? "Translate the visible text in the attached document into the language of my message. Preserve amounts, dates and names exactly; mark unclear text." : "متن قابل‌خواندن سند پیوست‌شده را به زبان همین پیام ترجمه کن. مبلغ‌ها، تاریخ‌ها و نام‌ها را دقیق نگه دار و متن نامشخص را علامت بزن."]
+        ].map(([label,prompt]) => <button key={label} type="button" className="nva-attachment-action" disabled={sending || attachmentActionBusy} onClick={() => { setAttachmentsConfirmed(true); setAttachmentActionBusy(true); void sendMessage(prompt, false, undefined, attachments).finally(() => setAttachmentActionBusy(false)); }}>{label}</button>)}
+      </div>}<button type="button" className="nva-attachment-confirm" onClick={() => setAttachmentsConfirmed(true)}>{attachmentsConfirmed ? (en ? "Preview confirmed" : "پیش‌نمایش تأیید شد") : (en ? "Confirm preview" : "تأیید پیش‌نمایش")}</button><small>{en ? "Images, CSV and PDF are sent for accounting analysis" : "تصویر، CSV و PDF برای تحلیل حسابداری ارسال می‌شوند"}</small></div>}
     </form>
   );
 
@@ -1691,7 +1708,27 @@ export default function NovyraAssistantCenter(props: Props) {
 @keyframes nva-dot{0%, 80%, 100%{opacity:.35;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}\n@keyframes nva-mic-pulse{0%{box-shadow:0 0 0 0 #dc262688!important;transform:scale(1)}70%{box-shadow:0 0 0 10px #dc262600!important;transform:scale(1.05)}100%{box-shadow:0 0 0 0 #dc262600!important;transform:scale(1)}}
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-error{position:fixed!important;z-index:1500!important;bottom:90px!important;left:50%!important;transform:translateX(-50%)!important;width:max-content!important;max-width:calc(100% - 32px)!important;padding:7px 12px!important;border-radius:10px!important;background:#292929!important;color:#fff!important;font-size:12px!important;line-height:1.6!important;box-shadow:0 4px 16px #0008!important}
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-copy-toast{position:absolute!important;left:0!important;top:50%!important;transform:translateY(-50%)!important;font-size:11px!important;color:#4DA3FF!important;white-space:nowrap!important}
-`}</style>
+`}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-attach-menu-backdrop{position:fixed!important;inset:0!important;z-index:10070!important;background:rgba(0,0,0,.44)!important;backdrop-filter:blur(8px)!important;-webkit-backdrop-filter:blur(8px)!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-attach-menu{position:fixed!important;z-index:10071!important;right:12px!important;left:auto!important;bottom:calc(env(safe-area-inset-bottom) + 96px)!important;width:min(300px,calc(100vw - 24px))!important;box-sizing:border-box!important;padding:10px!important;border:1px solid #414144!important;border-radius:28px!important;background:#29292B!important;color:#f5f5f5!important;box-shadow:0 18px 54px #0009!important;display:flex!important;flex-direction:column!important;gap:2px!important;overflow:hidden!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-attach-menu-row{width:100%!important;min-height:62px!important;box-sizing:border-box!important;display:flex!important;flex-direction:row!important;align-items:center!important;gap:13px!important;padding:7px 9px!important;border:0!important;border-radius:18px!important;background:transparent!important;color:#f5f5f5!important;text-align:right!important;direction:rtl!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-attach-menu-row:active,.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-attach-menu-row:hover{background:#39393c!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-attach-menu-icon{width:48px!important;height:48px!important;min-width:48px!important;flex:0 0 48px!important;border-radius:50%!important;display:grid!important;place-items:center!important;background:#3b3b3e!important;color:#f5f5f5!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-attach-menu-copy{min-width:0!important;flex:1 1 auto!important;display:flex!important;flex-direction:column!important;gap:3px!important;color:#f5f5f5!important;font-size:15px!important;line-height:1.5!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-attach-menu-copy b{font-size:15px!important;font-weight:600!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-attach-menu-copy small{font-size:11px!important;line-height:1.45!important;color:#a7a7ad!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-deep-switch{width:38px!important;height:22px!important;flex:0 0 38px!important;border-radius:20px!important;background:#555!important;padding:2px!important;display:flex!important;align-items:center!important;box-sizing:border-box!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-deep-switch i{width:18px!important;height:18px!important;border-radius:50%!important;background:#eee!important;display:block!important;transition:transform .18s ease!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-deep-toggle.is-active .nva-deep-switch{background:#2563eb!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-deep-toggle.is-active .nva-deep-switch i{transform:translateX(-16px)!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-pending-attachments{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:8px!important;width:100%!important;box-sizing:border-box!important;padding:10px 2px!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-attachment-preview{max-width:100%!important;display:flex!important;align-items:center!important;gap:7px!important;padding:6px 8px!important;border-radius:14px!important;background:#252528!important;border:1px solid #414144!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-attachment-preview img{width:54px!important;height:54px!important;object-fit:cover!important;border-radius:9px!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-attachment-action{border:1px solid #444!important;border-radius:18px!important;background:#242426!important;color:#eee!important;padding:7px 11px!important;font-size:12px!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-response-meta{display:block!important;margin-top:7px!important;color:#8e8e95!important;font-size:10px!important;line-height:1.5!important;direction:ltr!important;text-align:right!important}
+@media(max-width:380px){.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-attach-menu{right:10px!important;width:min(300px,calc(100vw - 20px))!important;bottom:calc(env(safe-area-inset-bottom) + 90px)!important}}
+
+</style>
       <header className="nva-heading nva-heading-redesign nva-mobile-topbar" dir="rtl">
         <button type="button" className="nva-menu-trigger nva-round-top-action" onClick={() => setDrawerOpen(true)} aria-label={en ? "Menu" : "منو"} title={en ? "Menu" : "منو"}><Menu size={20}/></button>
         <button type="button" className="nva-plus-trigger" onClick={props.onUpgrade}><Sparkles size={16}/><span>{en ? "Upgrade to Plus" : "ارتقا به Plus"}</span></button>
@@ -1721,7 +1758,7 @@ export default function NovyraAssistantCenter(props: Props) {
                     {message.role === "assistant" ? (
                       <><span className="nva-message-mark" aria-hidden="true"><Sparkles size={16}/></span><div className="nva-answer-card">
                         <b className="nva-answer-label">{copy.result}</b>
-                        <div className="nva-message-content">{message.content}</div><small className="nva-source-basis">{temporaryMode ? (temporaryPersonalized ? (financeSummary.transactionCount ? (en ? `Based on ${financeSummary.transactionCount} transactions` : `بر اساس ${financeSummary.transactionCount} تراکنش`) : (en ? "Not enough data" : "داده‌ی کافی ندارم")) : (en ? "General answer · no account data used" : "پاسخ عمومی؛ بدون استفاده از اطلاعات حساب")) : (financeSummary.transactionCount ? (en ? `Based on ${financeSummary.transactionCount} transactions` : `بر اساس ${financeSummary.transactionCount} تراکنش`) : (en ? "Not enough data" : "داده‌ی کافی ندارم"))}</small>
+                        <div className="nva-message-content">{message.content}</div>{message.responseMs !== undefined && <small className="nva-response-meta">{en ? `Response time: ${(message.responseMs / 1000).toFixed(1)}s` : `زمان پاسخ: ${(message.responseMs / 1000).toFixed(1)} ثانیه`}</small>}<small className="nva-source-basis">{temporaryMode ? (temporaryPersonalized ? (financeSummary.transactionCount ? (en ? `Based on ${financeSummary.transactionCount} transactions` : `بر اساس ${financeSummary.transactionCount} تراکنش`) : (en ? "Not enough data" : "داده‌ی کافی ندارم")) : (en ? "General answer · no account data used" : "پاسخ عمومی؛ بدون استفاده از اطلاعات حساب")) : (financeSummary.transactionCount ? (en ? `Based on ${financeSummary.transactionCount} transactions` : `بر اساس ${financeSummary.transactionCount} تراکنش`) : (en ? "Not enough data" : "داده‌ی کافی ندارم"))}</small>
                         {message.draft && <div className="nva-expense-draft"><div><b>{message.draft.kind === "income" ? (en ? "Income draft" : "پیش‌نویس درآمد") : (en ? "Expense draft" : "پیش‌نویس هزینه")}</b><strong>{message.draft.amount.toLocaleString("en-US")} {props.currency}</strong></div><p>{message.draft.title} · {message.draft.category} · {message.draft.date}</p>{message.draft.account && <small>{en ? "Account: " : "حساب: "}{message.draft.account}</small>}<div className="nva-expense-draft-actions"><button type="button" onClick={() => props.onAddTransaction(message.draft)}>{en ? "Edit" : "ویرایش"}</button><button type="button" onClick={() => props.onAddTransaction(message.draft)}>{en ? "Confirm in entry form" : "تأیید در فرم ثبت"}</button><button type="button" onClick={() => { if (temporaryMode) setTemporaryMessages(current => current.map(item => item.id === message.id ? { ...item, draft: undefined } : item)); else setConversations(current => current.map(item => ({ ...item, messages: item.messages.map(entry => entry.id === message.id ? { ...entry, draft: undefined } : entry) }))); }}>{en ? "Cancel" : "لغو"}</button></div><small>{en ? "Nothing has been saved yet. Confirm in the transaction form to save." : "هنوز هیچ چیزی ثبت نشده است؛ برای ثبت نهایی در فرم تراکنش تأیید کن."}</small></div>}
                        </div>
                     </> ) : <div className="nva-message-content">{message.content}</div>}
@@ -1774,7 +1811,7 @@ export default function NovyraAssistantCenter(props: Props) {
           <button type="button" className="nva-attach-menu-row" onClick={() => { setAttachMenuOpen(false); cameraInputRef.current?.click(); }}><span className="nva-attach-menu-icon"><Camera size={22}/></span><span className="nva-attach-menu-copy">{en ? "Camera" : "دوربین"}</span></button>
           <button type="button" className="nva-attach-menu-row" onClick={() => { setAttachMenuOpen(false); photoInputRef.current?.click(); }}><span className="nva-attach-menu-icon"><ImageIcon size={22}/></span><span className="nva-attach-menu-copy">{en ? "Photos" : "عکس‌ها"}</span></button>
           <button type="button" className="nva-attach-menu-row" onClick={() => { setAttachMenuOpen(false); fileInputRef.current?.click(); }}><span className="nva-attach-menu-icon"><Paperclip size={22}/></span><span className="nva-attach-menu-copy">{en ? "Files" : "فایل‌ها"}</span></button>
-          <button type="button" className={"nva-attach-menu-row nva-deep-toggle" + (deepThinking ? " is-active" : "")} onClick={() => { if (!isPersonalFinanceFeatureAvailable("deepAnalysis", isPro === true ? "pro" : "free")) { props.onUpgrade(); return; } setDeepThinking(value => !value); }} aria-pressed={deepThinking}>
+          <button type="button" className={"nva-attach-menu-row nva-deep-toggle" + (deepThinking ? " is-active" : "")} onClick={() => setDeepThinking(value => !value)} aria-pressed={deepThinking}>
             <span className="nva-attach-menu-icon"><Gauge size={22}/></span>
             <span className="nva-attach-menu-copy"><b>{en ? "Deeper thinking" : "تفکر عمیق‌تر"}</b><small>{en ? "A closer review with visible calculation steps" : "بررسی دقیق‌تر با نمایش مراحل محاسبه"}</small></span>
             <span className="nva-deep-switch" aria-hidden="true"><i/></span>
