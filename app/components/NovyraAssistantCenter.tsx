@@ -640,7 +640,7 @@ export default function NovyraAssistantCenter(props: Props) {
     const kind = getTrendChartKind(prompt);
     if (kind === "daily") return (snapshot.dailyTrend || []).map((row: any) => ({ month: row.date, income: row.income, expense: row.expense, net: row.net, transactions: row.transactions }));
     if (kind === "weekly") return (snapshot.weeklyTrend || []).map((row: any) => ({ month: row.weekStart, income: row.income, expense: row.expense, net: row.net, transactions: row.transactions }));
-    return snapshot.monthlyTrend || [];
+    return (snapshot.monthlyTrend || []).map((row: any) => ({ ...row, month: row.monthStart || row.month }));
   }
   function formatTrendLabel(value: string, kind: "daily" | "weekly" | "monthly") {
     return kind === "monthly" ? formatAssistantMonth(value, assistantLocale, assistantCalendar) : formatAssistantDate(value, assistantLocale, assistantCalendar);
