@@ -2242,7 +2242,8 @@ const transactions=body.transactions.map(item=>{
         const reasoningOutputOptions=groqModel.startsWith("openai/gpt-oss")?{include_reasoning:false}:{reasoning_format:"hidden"};
         const chatMessages=[{role:"system",content:systemPrompt},...messages];
         const shouldPrepareDraft=/(?:prepare|create|make|draft|record|save)\s+(?:an?\s+)?(?:expense|cost|income)|ثبت\s+(?:هزینه|درآمد)|پیش[‌ ]?نویس\s+(?:هزینه|درآمد)|آماده\s+ثبت/i.test(messages[lastUser].content);
-        if(!shouldPrepareDraft) {
+        const shouldCalculateInvoice=attachmentKind==="invoice"&&/(?:check|verify|recalculate|calculate)\s+(?:the\s+)?(?:invoice\s+)?(?:totals?|amounts?)|بررسی\s+(?:جمع|مبلغ)|محاسبه\s+(?:جمع|مبلغ)|دوباره\s+محاسبه/i.test(messages[lastUser].content);
+        if(!shouldPrepareDraft&&!shouldCalculateInvoice) {
           const streamStartedAt=performance.now();
           const response=await fetch("https://api.groq.com/openai/v1/chat/completions",{
             method:"POST",
@@ -2279,11 +2280,24 @@ const transactions=body.transactions.map(item=>{
             required:["kind","title","amount","date","category"],
             additionalProperties:false
           }
-        }}];
+        }},{type:"function",function:{
+          name:"calculate_invoice_totals",
+          description:"Extract only visibly supported invoice line items and stated totals. Use null for missing or unreadable amounts. Server code performs the arithmetic; never calculate or guess the totals yourself.",
+          parameters:{
+            type:"object",
+            properties:{
+              currency:{type:"string"},
+              lineItems:{type:"array",items:{type:"object",properties:{description:{type:"string"},quantity:{type:["number","null"]},unitPrice:{type:["number","null"]}},required:["description","quantity","unitPrice"],additionalProperties:false}},
+              statedSubtotal:{type:["number","null"]},discount:{type:["number","null"]},tax:{type:["number","null"]},statedTotal:{type:["number","null"]}
+            },
+            required:["currency","lineItems","statedSubtotal","discount","tax","statedTotal"],
+            additionalProperties:false
+          }
+        }}}];
         const response=await fetch("https://api.groq.com/openai/v1/chat/completions",{
           method:"POST",
           headers:{Authorization:"Bearer "+groqKey,"Content-Type":"application/json"},
-          body:JSON.stringify({model:groqModel,reasoning_effort:groqReasoningEffort,...reasoningOutputOptions,messages:chatMessages,tools:draftTools,tool_choice:"auto",parallel_tool_calls:false,max_completion_tokens:deepThinking?2600:1800})
+          body:JSON.stringify({model:groqModel,reasoning_effort:groqReasoningEffort,...reasoningOutputOptions,messages:chatMessages,tools:draftTools,tool_choice:shouldCalculateInvoice?{type:"function",function:{name:"calculate_invoice_totals"}}:shouldPrepareDraft?{type:"function",function:{name:"prepare_transaction_draft"}}:"auto",parallel_tool_calls:false,max_completion_tokens:deepThinking?2600:1800})
         });
         if(!response.ok) {
           const detail=(await response.text()).slice(0,300);
@@ -2293,6 +2307,7 @@ const transactions=body.transactions.map(item=>{
         let result=await response.json();
         const assistantMessage=result?.choices?.[0]?.message||{};
         const draftCall=Array.isArray(assistantMessage.tool_calls)?assistantMessage.tool_calls.find(item=>item?.function?.name==="prepare_transaction_draft"):null;
+        const invoiceCalcCall=Array.isArray(assistantMessage.tool_calls)?assistantMessage.tool_calls.find(item=>item?.function?.name==="calculate_invoice_totals"):null;
         if(draftCall) {
           let args={};
           try { args=JSON.parse(draftCall.function?.arguments||"{}"); } catch {}
@@ -2318,6 +2333,55 @@ const transactions=body.transactions.map(item=>{
           else {
             const detail=(await followup.text()).slice(0,240);
             console.error("novyra-groq-draft-followup-error",followup.status,detail);
+          }
+        }
+        if(invoiceCalcCall) {
+          let args={};
+          try { args=JSON.parse(invoiceCalcCall.function?.arguments||"{}"); } catch {}
+          const numeric=value=>{
+            if(value===null||value===undefined||value==="") return null;
+            const normalized=String(value).replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[\\s,٬،]/g,"").replace(/٫/g,".");
+            const parsed=Number(normalized);
+            return Number.isFinite(parsed)?parsed:null;
+          };
+          const rows=Array.isArray(args.lineItems)?args.lineItems.slice(0,100):[];
+          const validRows=rows.map(row=>({description:String(row?.description||"").slice(0,120),quantity:numeric(row?.quantity),unitPrice:numeric(row?.unitPrice)})).filter(row=>row.quantity!==null&&row.unitPrice!==null&&row.quantity>0&&row.unitPrice>=0);
+          const rowsComplete=rows.length>0&&validRows.length===rows.length;
+          const computedLineSubtotal=validRows.reduce((sum,row)=>sum+(row.quantity*row.unitPrice),0);
+          const statedSubtotal=numeric(args.statedSubtotal);
+          const discount=numeric(args.discount);
+          const tax=numeric(args.tax);
+          const statedTotal=numeric(args.statedTotal);
+          const subtotal=statedSubtotal!==null?statedSubtotal:rowsComplete?computedLineSubtotal:null;
+          const calculatedTotal=subtotal!==null&&discount!==null&&tax!==null?subtotal-discount+tax:null;
+          const round=value=>value===null?null:Math.round(value*10000)/10000;
+          const subtotalDifference=subtotal!==null&&rowsComplete&&statedSubtotal!==null?round(computedLineSubtotal-statedSubtotal):null;
+          const totalDifference=calculatedTotal!==null&&statedTotal!==null?round(calculatedTotal-statedTotal):null;
+          const sufficient=calculatedTotal!==null&&statedTotal!==null;
+          const toolOutput={
+            status:sufficient?(Math.abs(totalDifference)<=0.01?"verified":"discrepancy"):"insufficient_visible_data",
+            method:"Server-side arithmetic over extracted visible invoice fields; no currency conversion.",
+            currency:String(args.currency||"").slice(0,12),
+            itemCount:rows.length,
+            computedLineSubtotal:round(rowsComplete?computedLineSubtotal:null),
+            statedSubtotal:round(statedSubtotal),
+            subtotalDifference,
+            discount:round(discount),
+            tax:round(tax),
+            calculatedTotal:round(calculatedTotal),
+            statedTotal:round(statedTotal),
+            totalDifference,
+            rowsComplete
+          };
+          const followup=await fetch("https://api.groq.com/openai/v1/chat/completions",{
+            method:"POST",
+            headers:{Authorization:"Bearer "+groqKey,"Content-Type":"application/json"},
+            body:JSON.stringify({model:groqModel,reasoning_effort:groqReasoningEffort,...reasoningOutputOptions,messages:[...chatMessages,assistantMessage,{role:"tool",tool_call_id:invoiceCalcCall.id,content:JSON.stringify(toolOutput)}],tools:draftTools,tool_choice:"none",max_completion_tokens:deepThinking?2200:1400})
+          });
+          if(followup.ok) result=await followup.json();
+          else {
+            const detail=(await followup.text()).slice(0,240);
+            console.error("novyra-groq-invoice-followup-error",followup.status,detail);
           }
         }
         reply=String(result?.choices?.[0]?.message?.content||"").trim();
