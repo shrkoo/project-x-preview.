@@ -1553,7 +1553,7 @@ export default function NovyraAssistantCenter(props: Props) {
         speechSessionRef.current = fallbackSession;
         speech.cancel();
         const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = speechLocaleForReply;
+        utterance.lang = assistantSpeechLocale(language);
         utterance.rate = 1;
         utterance.pitch = 1;
         setSpeakingMessageId(messageId);
