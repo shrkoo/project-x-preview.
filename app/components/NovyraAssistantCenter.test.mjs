@@ -23,7 +23,8 @@ test("assistant follows the selected language and direction while preserving the
 test("assistant header has menu and Plus on the right, with one chat bubble on the left", () => {
   assert.match(component, /className="nva-menu-trigger nva-round-top-action"/);
   assert.match(component, /className="nva-plus-trigger"/);
-  assert.match(component, /className="nva-chat-bubble-trigger nva-round-top-action"/);
+  assert.match(component, /className="nva-temporary-trigger nva-round-top-action"/);
+  assert.doesNotMatch(component, /className="nva-chat-bubble-trigger nva-round-top-action"/);
   assert.match(component, /startNewChat\(\); setDrawerOpen\(false\)/);
   assert.doesNotMatch(component, /className="nva-new-chat-trigger nva-round-top-action"/);
   assert.doesNotMatch(component, /<Phone size=/);
@@ -203,7 +204,7 @@ test("assistant mobile layout keeps a 48px composer and suggestions clear at 360
     const page = await browser.newPage({ viewport: { width: 393, height: 800 } });
     const markup = "<style>" + styles + "</style>" +
       '<main class="nv-finance nv-assistant-active" dir="rtl"><section class="nva-page nva-fullscreen">' +
-      '<header class="nva-mobile-topbar"><button class="nva-menu-trigger">Menu</button><button class="nva-plus-trigger">Plus</button><span class="nva-header-spacer"></span><button class="nva-chat-bubble-trigger">Chat</button></header>' +
+      '<header class="nva-mobile-topbar"><button class="nva-menu-trigger">Menu</button><button class="nva-plus-trigger">Plus</button><span class="nva-header-spacer"></span><button class="nva-temporary-trigger">Temporary</button></header>' +
       '<section class="nva-home-prompts"><button>ثبت سند و هزینه</button><button>تحلیل فاکتور</button><button>محاسبه سود</button></section>' +
       '<form class="nva-composer nva-composer-fixed nva-composer-section"><button class="nva-attach">+</button><textarea></textarea><button class="nva-mic">Mic</button></form></section><nav class="nf-mobile-dock nv-ref-dock"></nav></main>';
     await page.setContent(markup);
@@ -489,4 +490,19 @@ test("personal account deletions are explicit, durable tombstones rather than in
   assert.match(financeApp, /deletedAccountIds:Array\.from\(explicitlyDeletedAccounts\)/);
   assert.match(financeApp, /deletedAccountIdsRef\.current\.add\(idFor\(name\)\)/);
   assert.match(financeApp, /deletedAccountIdsRef\.current\.add\(id\)/);
+});
+
+test("temporary-chat introduction opens personalization choices and the quota sheet is explicit", () => {
+  assert.match(component, /setTemporaryIntroOpen\(false\); setTemporarySettingsOpen\(true\)/);
+  assert.match(component, /شخصی‌سازی‌شده/);
+  assert.match(component, /بدون شخصی‌سازی/);
+  assert.match(component, /حساب‌وکتابت را متوقف نکن/);
+  assert.match(component, /فردا ادامه می‌دهم/);
+  assert.match(component, /ارتقا به Plus/);
+});
+
+test("the composer is a 48px capsule when empty and expands only to hold attachment previews", () => {
+  assert.match(component, /height:48px!important;max-height:48px!important/);
+  assert.match(component, /has-attachments \.nva-composer-section/);
+  assert.match(component, /nva-pending-attachments/);
 });
