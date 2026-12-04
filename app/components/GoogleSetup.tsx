@@ -109,10 +109,10 @@ export default function GoogleSetup({ user, onComplete }: Props) {
 
   return (
     <main className="px-onboarding" dir="rtl" lang="fa">
-      <header className="px-onboarding-brand"><span className="px-logo">N</span><span className="px-brand-wordmark">NOVYRA</span></header>
+      <header className="px-onboarding-brand"><span className="px-logo">H</span><span className="px-brand-wordmark">Homa AI</span></header>
       <section className="px-onboarding-stage">
         <div className="px-glass-panel px-auth-panel" style={{ width: "min(100%, 520px)" }}>
-          <div className="px-eyebrow">NOVYRA / PERSONAL SETUP</div>
+          <div className="px-eyebrow">HOMA AI / PERSONAL SETUP</div>
           <h1>حساب گوگل تأیید شد</h1>
           <p className="px-stage-subtitle">سلام {user.displayName || user.email}، قبل از ورود، تنظیمات اولیه را انتخاب کن.</p>
           <label className="px-field"><span>کشور</span>
