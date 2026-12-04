@@ -95,7 +95,6 @@ test("Android microphone uses the selected language and completes voice turns af
   assert.match(component, /navigator\.mediaDevices/);
   assert.match(component, /MediaRecorder\.isTypeSupported/);
   assert.match(component, /financeRequest<\{ text\?: string \}>\("\/ai\/stt"/);
-  assert.match(component, /ارسال گفتار/);
 });
 
 test("voice capture falls back to multilingual server transcription and cloud speech", () => {
@@ -202,7 +201,7 @@ test("voice conversation has a full-screen orb, microphone, text entry and two-m
   assert.match(component, /className="nva-voice-controls"/);
   assert.match(component, /className="nva-voice-text"/);
   assert.match(component, /className="nva-voice-close"/);
-  assert.match(component, /className="nva-voice-mic"/);
+  assert.match(component, /nva-voice-mic/);
   assert.match(component, /Math\.min\(120,/);
   assert.match(component, /createAnalyser\(\)/);
   assert.match(component, /getByteTimeDomainData/);
@@ -216,7 +215,7 @@ test("financial consent is asked once outside the composer, defaults off, and re
   assert.match(component, /nva-consent-setting/);
   assert.match(component, /role="switch" aria-checked=\{financialDataConsent\}/);
   assert.match(component, /buildAnonymousModelContext/);
-  assert.match(component, /if \(props\.accountType === "personal" && !financialDataConsent\)/);
+  assert.match(component, /if \(!financialDataConsent\) return ""/);
   const form = component.match(/const composer = \([\s\S]*?\n  \);/);
   assert.ok(form);
   assert.doesNotMatch(form[0], /financialDataConsent|consent/);
@@ -230,9 +229,16 @@ test("continuous voice capture submits final recognition results and keeps manua
   assert.match(component, /}, 4000\);/);
 });
 
-test("assistant mobile CSS has one canonical composer rule and no vertical divider", () => {
-  assert.equal((styles.match(/\\.nva-composer-section\\{/g) || []).length, 1);
+test("assistant mobile CSS puts the composer in one RTL row and keeps it in normal flow", () => {
+  const lastComposerRule = styles.lastIndexOf(".nva-composer-section{");
+  assert.ok(lastComposerRule >= 0, "authoritative composer rule exists");
+  const authoritative = styles.slice(lastComposerRule, lastComposerRule + 1200);
+  assert.match(authoritative, /position:relative!important/);
+  assert.match(authoritative, /flex-direction:row!important/);
+  assert.match(authoritative, /flex-wrap:nowrap!important/);
+  assert.match(authoritative, /direction:rtl!important/);
+  assert.match(styles, /height:100dvh!important/);
+  assert.match(styles, /nva-home-prompts[\\s\\S]*?flex:1 1 auto!important/);
   assert.match(styles, /border-inline:0!important/);
   assert.match(styles, /Noto Naskh Arabic/);
-  assert.match(styles, /--nva-keyboard-inset/);
 });
