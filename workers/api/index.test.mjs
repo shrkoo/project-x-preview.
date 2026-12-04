@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
 
 const worker = readFileSync(new URL("./index.js", import.meta.url), "utf8");
 const assistant = readFileSync(new URL("../../app/components/NovyraAssistantCenter.tsx", import.meta.url), "utf8");
@@ -80,6 +81,22 @@ test("assistant feature quotas are atomic and scoped by user, day and feature", 
   assert.match(worker, /ai_feature_usage: \["user_id","usage_day","feature","usage_count","updated_at"\]/);
 });
 
+
+test("document language detection handles Persian, Arabic, Kurdish, Turkish, Russian and major scripts", () => {
+  const helper = worker.match(/function detectAssistantDocumentLanguage\(value\) \{[\s\S]*?\n\}/)?.[0];
+  assert.ok(helper, "document language detector exists");
+  const detect = runInNewContext(helper + "; detectAssistantDocumentLanguage");
+  assert.equal(detect("فاکتور هزینه و مبلغ کل"), "fa");
+  assert.equal(detect("فاتورة المبلغ الإجمالي"), "ar");
+  assert.equal(detect("ڕەوانەکردنی پارە"), "ckb");
+  assert.equal(detect("Fatura ödeme ücreti"), "tr");
+  assert.equal(detect("Счёт и сумма"), "ru");
+  assert.equal(detect("Invoice total amount"), "en");
+  assert.equal(detect("中文发票金额"), "zh");
+  assert.equal(detect("請求書の合計"), "ja");
+  assert.equal(detect("청구서 합계"), "ko");
+  assert.equal(detect("बिल की कुल राशि"), "hi");
+});
 
 test("document-only messages detect document language and classify only financial document types", () => {
   assert.match(worker, /detectAssistantDocumentLanguage/);
