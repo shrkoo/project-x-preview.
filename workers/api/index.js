@@ -2089,7 +2089,7 @@ const transactions=body.transactions.map(item=>{
     const invoiceCalculationSource=String(extractedDocumentText||"");
     const invoiceHasCalculableData=/(?:quantity|qty|تعداد|كمية|الكمية)\s*[:=]?\s*\d+/i.test(invoiceCalculationSource)&&/(?:unit price|price|قیمت واحد|سعر الوحدة)\s*[:=]?\s*[$€£]?\s*\d+/i.test(invoiceCalculationSource)&&/(?:subtotal|sub total|جمع جزء|المجموع الفرعي)\s*[:=]?\s*[$€£]?\s*\d+/i.test(invoiceCalculationSource)&&/(?:discount|تخفیف|خصم)\s*[:=]?\s*[$€£]?\s*\d+/i.test(invoiceCalculationSource)&&/(?:tax|vat|مالیات|ضريبة|الضريبة)\s*[:=]?\s*[$€£]?\s*\d+/i.test(invoiceCalculationSource)&&/(?:final total|total|جمع کل|الإجمالي|المجموع الكلي)\s*[:=]?\s*[$€£]?\s*\d+/i.test(invoiceCalculationSource);
     const shouldCalculateInvoice=attachmentKind==="invoice"&&invoiceHasCalculableData&&/(?:check|verify|recalculate|calculate)\s+(?:the\s+)?(?:invoice\s+)?(?:totals?|amounts?)|بررسی\s+(?:جمع|مبلغ)|محاسبه\s+(?:جمع|مبلغ)|دوباره\s+محاسبه/i.test(latestUserText);
-    const maxCompletionTokens=deepThinking?900:imageCount>0?450:shouldCalculateInvoice?500:shouldPrepareDraft?400:latestUserText.length<=160&&!financeIntent?200:450;
+    const maxCompletionTokens=deepThinking?2400:imageCount>0?450:shouldCalculateInvoice?500:shouldPrepareDraft?400:latestUserText.length<=160&&!financeIntent?200:450;
     const systemPrompt=[
       "Identity: Homa (هما). In Persian, identify yourself only as دستیار هما. Reply in the latest user message language; if only a document is sent, reply in its detected language and name that language.",
       neutralTemporaryMode
@@ -2133,7 +2133,7 @@ const transactions=body.transactions.map(item=>{
         const groqModel=imageCount>0?"qwen/qwen3.8-27b":deepThinking?"openai/gpt-oss-120b":"openai/gpt-oss-20b";
         const groqReasoningEffort=groqModel.startsWith("qwen/")?(deepThinking?"high":"none"):(deepThinking?"high":"low");
         const reasoningOutputOptions=groqModel.startsWith("openai/gpt-oss")?{include_reasoning:false}:{reasoning_format:"hidden"};
-        const chatMessages=[{role:"system",content:systemPrompt},...messages.slice(-6)];
+        const chatMessages=[{role:"system",content:systemPrompt},...messages.slice(deepThinking?-4:-6)];
         if(!shouldPrepareDraft&&!shouldCalculateInvoice) {
           console.info("homa-ai-groq-request-start",{mode:imageCount>0?"vision":deepThinking?"deep-thinking":"text",model:groqModel,imageCount,historyMessages:chatMessages.length-1,userId:user.id});
           const streamStartedAt=performance.now();
