@@ -2110,3 +2110,15 @@ body:has(.nv-finance.nv-assistant-active){
   .nv-finance.nv-assistant-active .nva-page.nva-fullscreen .nva-composer-section .nva-stop{flex-basis:36px!important;width:36px!important;min-width:36px!important}
 }
 .nv-finance.nv-assistant-active[data-theme="dark"] .nva-message-pdf{background:#1c2634!important;color:#eaf2fa!important}
+
+.nv-finance.nv-assistant-active .nva-markdown-table-wrap{max-width:100%!important;margin:9px 0!important;overflow-x:auto!important;border:1px solid #dbe6ef!important;border-radius:12px!important}
+.nv-finance.nv-assistant-active .nva-markdown table{width:100%!important;border-collapse:collapse!important;font-size:11px!important;line-height:1.65!important}
+.nv-finance.nv-assistant-active .nva-markdown th,.nv-finance.nv-assistant-active .nva-markdown td{padding:7px 9px!important;border-bottom:1px solid #dbe6ef!important;text-align:start!important;vertical-align:top!important}
+.nv-finance.nv-assistant-active .nva-markdown th{background:#f1f6fb!important;font-weight:800!important}
+.nv-finance.nv-assistant-active .nva-markdown a{color:#64aef4!important;text-decoration:underline!important;overflow-wrap:anywhere!important}
+.nv-finance.nv-assistant-active .nva-markdown pre{max-width:100%!important;margin:8px 0!important;padding:10px!important;overflow-x:auto!important;border-radius:10px!important;background:#171b22!important;color:#eef4fb!important;white-space:pre!important}
+.nv-finance.nv-assistant-active .nva-markdown blockquote{margin:8px 0!important;padding:7px 12px!important;border-inline-start:3px solid #5b9fe3!important;color:inherit!important;background:#8881!important;border-radius:7px!important}
+.nv-finance.nv-assistant-active .nva-markdown hr{margin:12px 0!important;border:0!important;border-top:1px solid #8884!important}
+.nv-finance.nv-assistant-active[data-theme="dark"] .nva-markdown-table-wrap{border-color:#344456!important}
+.nv-finance.nv-assistant-active[data-theme="dark"] .nva-markdown th,.nv-finance.nv-assistant-active[data-theme="dark"] .nva-markdown td{border-color:#344456!important}
+.nv-finance.nv-assistant-active[data-theme="dark"] .nva-markdown th{background:#202d3c!important}
