@@ -13,6 +13,43 @@ import { buildOfflineAccountingReply, toLatinDigits } from "../lib/assistant-off
 import { getAssistantSuggestionText, getAssistantUiText } from "../lib/i18n-strings";
 import { classifyPersonalCategory, parseNaturalLanguagePersonalTransaction, parseReceiptText, PERSONAL_FINANCE_PREMIUM } from "../lib/personal-finance-engine";
 
+
+function detectAssistantLanguage(value: string, fallback = "en"): string {
+  const text = String(value || "");
+  if (/[\\u0600-\\u06FF]/.test(text)) {
+    if (/[گڵڕێۆە]/.test(text)) return "ku";
+    if (/[پچژگکی]/.test(text)) return "fa";
+    return "ar";
+  }
+  if (/[\\u0400-\\u04FF]/.test(text)) return "ru";
+  if (/[\\u4E00-\\u9FFF]/.test(text)) return "zh";
+  const lower = text.toLowerCase();
+  if (/\\b(hola|gracias|gastos|ingresos|factura)\\b/.test(lower)) return "es";
+  if (/\\b(bonjour|merci|dépenses|revenus|facture)\\b/.test(lower)) return "fr";
+  if (/\\b(hallo|danke|ausgaben|einnahmen|rechnung)\\b/.test(lower)) return "de";
+  if (/\\b(merhaba|teşekkür|gider|gelir|fatura)\\b/.test(lower)) return "tr";
+  return ["fa","ku","ar","tr","ru","zh","es","fr","de","hi","ur"].includes(fallback) ? fallback : "en";
+}
+function assistantTextDirection(value: string, fallback = "en"): "rtl" | "ltr" {
+  return ["fa","ku","ar","ur"].includes(detectAssistantLanguage(value, fallback)) ? "rtl" : "ltr";
+}
+function cleanAssistantText(value: string): string {
+  return String(value || "").replace(/\\*{1,3}/g, "").replace(/_{1,3}/g, "")
+    .replace(/^\\s{0,3}#{1,6}\\s*/gm, "").replace(/`{1,3}/g, "")
+    .replace(/^\\s*[-+]\\s+/gm, "• ").replace(/^\\s*>\\s?/gm, "")
+    .replace(/[ \\t]+\\n/g, "\\n").replace(/\\n{3,}/g, "\\n\\n").trim();
+}
+function isFinanceAssistantReply(prompt: string, reply: string): boolean {
+  return /(expense|income|spend|budget|balance|cash flow|invoice|receipt|transaction|saving|debt|installment|هزینه|درآمد|خرج|بودجه|موجودی|تراکنش|فاکتور|رسید|پس‌انداز|بدهی|قسط|مالی|gider|gelir|bütçe|fatura|مصروفات|إيرادات|ميزانية)/iu.test(prompt + " " + reply);
+}
+function assistantBrandFooter(language: string): string {
+  const code = detectAssistantLanguage("", language);
+  if (code === "fa") return "Homa AI · هوشمندی در تصمیم مالی";
+  if (code === "ar") return "Homa AI · ذكاء لكل قرار مالي";
+  if (code === "tr") return "Homa AI · Her finansal kararda akıl";
+  return "Homa AI · Intelligence for every financial decision";
+}
+
 type ExpenseDraft = { kind: "income" | "expense"; title: string; amount: number; date: string; category: string; account?: string; note?: string; source?: "manual" | "voice" | "photo" };
 type ChatMessage = { id: string; role: "user" | "assistant"; content: string; createdAt: number; draft?: ExpenseDraft };
 type Conversation = { id: string; title: string; updatedAt: number; messages: ChatMessage[]; projectId?: string | null };
@@ -696,6 +733,8 @@ export default function NovyraAssistantCenter(props: Props) {
         messages: next.slice(-12).map((message, index, list) => ({ role: message.role, content: index === list.length - 1 ? modelPrompt + (extra ? "\n\nمتن استخراج‌شده از پیوست:\n" + extra : "") : message.content })),
         ...(temporaryPersonalized && financialDataConsent ? { financialContext: getFinancialContext() } : {}),
         financialDataConsent: temporaryPersonalized && financialDataConsent,
+        answerLanguage: detectAssistantLanguage(prompt, language),
+        documentLanguage: detectAssistantLanguage(extra, language),
         ...(temporaryPersonalized ? { assistantStyle: deepThinking ? "detailed" : "concise" } : {}),
         ...(temporaryPersonalized && assistantMemory.trim() ? { customInstructions: assistantMemory.trim() } : {}),
         ...(temporaryPersonalized ? { assistantPersona } : {}),
@@ -711,11 +750,12 @@ export default function NovyraAssistantCenter(props: Props) {
     let reply = "";
     let usage: number | null = null;
     if (result && result.reply) {
-      reply = stripAssistantEmoji(toLatinDigits(String(result.reply).trim()));
+      reply = cleanAssistantText(stripAssistantEmoji(toLatinDigits(String(result.reply).trim())));
       usage = typeof result.usageCount === "number" ? result.usageCount : null;
     } else {
       reply = buildOfflineAccountingReply(prompt + (extra ? "\n" + extra : ""), temporaryPersonalized ? { items: props.items, accounts: props.accounts, currency: props.currency, periodStart: props.periodStart, periodEnd: props.periodEnd, scope: "personal" } : { scope: "personal" });
     }
+    reply = cleanAssistantText(reply);
     await deepStages;
     setDeepStage("");    if (!reply || /دوباره تلاش کنید|تلاش مجدد|خطا رخ داد|try again|temporarily unavailable|request failed/i.test(reply)) reply = buildOfflineAccountingReply(prompt, temporaryPersonalized ? { items: props.items, accounts: props.accounts, currency: props.currency, scope: "personal" } : { scope: "personal" });
     setConnection("ready"); setUsageCount(usage); setTypingVisible(false);
@@ -771,7 +811,9 @@ export default function NovyraAssistantCenter(props: Props) {
         messages: next.slice(-12).map((message, index, list) => ({ role: message.role, content: index === list.length - 1 ? modelPrompt + (extra ? "\n\nمتن استخراج‌شده از پیوست:\n" + extra : "") : message.content })),
         ...(financialDataConsent ? { financialContext: getFinancialContext() } : {}),
         financialDataConsent,
-        assistantStyle: deepThinking ? "detailed" : "concise",
+        answerLanguage: detectAssistantLanguage(userPrompt, language),
+        documentLanguage: detectAssistantLanguage(extra, language),
+        assistantStyle: deepThinking ? "detailed" : "balanced",
       }),
       signal: requestController.signal
     } as RequestInit).catch(() => null).finally(() => {
@@ -1595,6 +1637,7 @@ export default function NovyraAssistantCenter(props: Props) {
  .nv-finance.nv-assistant-active .nva-page.as-assistant-screen .nva-composer-section:not(:has(.as-attachment-tray)){min-height:64px!important;height:64px!important;padding:8px 10px!important;border-radius:34px!important;background:#2B2B2B!important;border:0!important}
  .nv-finance.nv-assistant-active .nva-page.as-assistant-screen .as-menu-usage{display:flex!important;flex-direction:column!important;gap:6px!important;padding:10px 14px 4px!important;border-top:1px solid #303238!important;color:#AEB4BF!important;font-size:11px!important;line-height:1.7!important}
  .nv-finance.nv-assistant-active .nva-page.as-assistant-screen .as-menu-usage span{display:block!important}
+ .nv-finance.nv-assistant-active .nva-page.as-assistant-screen .nva-brand-footer{display:block!important;margin-top:12px!important;padding-top:9px!important;border-top:1px solid #34363b!important;color:#6B7280!important;font-size:11px!important;line-height:1.5!important}
 `}
 
 
@@ -1631,13 +1674,13 @@ export default function NovyraAssistantCenter(props: Props) {
              {temporaryMode && <div className="nva-temporary-banner"><MessageCircleDashed size={28}/><b>{en ? "Temporary chat" : "چت موقت"}</b><span>{en ? "This conversation is not saved to history." : "این گفتگو در تاریخچه ذخیره نمی‌شود"}</span><button type="button" onClick={() => setTemporarySettingsOpen(true)}>{temporaryPersonalized ? (en ? "Personalized ▾" : "شخصی‌سازی‌شده ▾") : (en ? "Not personalized ▾" : "بدون شخصی‌سازی ▾")}</button></div>}
              <div className="nva-chat-messages" ref={scrollRef} role="log" aria-live="polite">
               {visibleMessages.length === 0 && <p className="nva-chat-empty">{temporaryMode ? (en ? "Start a temporary conversation." : "گفتگوی موقت را شروع کن.") : copy.noMessages}</p>}
-              {visibleMessages.map(message => (
+              {visibleMessages.map((message, messageIndex) => (
                 <article key={message.id} className={"nva-message " + (message.role === "user" ? "from-user" : "from-assistant")}>
                   <div className="nva-message-body">
                     {message.role === "assistant" ? (
                       <><span className="nva-message-mark" aria-hidden="true"><Sparkles size={16}/></span><div className="nva-answer-card">
                         <b className="nva-answer-label">{copy.result}</b>
-                        <div className="nva-message-content">{message.content}</div><small className="nva-source-basis">{temporaryMode ? (temporaryPersonalized ? (financeSummary.transactionCount ? (en ? `Based on ${financeSummary.transactionCount} transactions` : `بر اساس ${financeSummary.transactionCount} تراکنش`) : (en ? "Not enough data" : "داده‌ی کافی ندارم")) : (en ? "General answer · no account data used" : "پاسخ عمومی؛ بدون استفاده از اطلاعات حساب")) : (financeSummary.transactionCount ? (en ? `Based on ${financeSummary.transactionCount} transactions` : `بر اساس ${financeSummary.transactionCount} تراکنش`) : (en ? "Not enough data" : "داده‌ی کافی ندارم"))}</small>
+                        <div className="nva-message-content" dir={assistantTextDirection(message.content, language)}>{message.content}</div>{isFinanceAssistantReply(visibleMessages.slice(0, messageIndex).reverse().find(item => item.role === "user")?.content || "", message.content) && <small className="nva-brand-footer">{assistantBrandFooter(language)}</small>}<small className="nva-source-basis">{temporaryMode ? (temporaryPersonalized ? (financeSummary.transactionCount ? (en ? `Based on ${financeSummary.transactionCount} transactions` : `بر اساس ${financeSummary.transactionCount} تراکنش`) : (en ? "Not enough data" : "داده‌ی کافی ندارم")) : (en ? "General answer · no account data used" : "پاسخ عمومی؛ بدون استفاده از اطلاعات حساب")) : (financeSummary.transactionCount ? (en ? `Based on ${financeSummary.transactionCount} transactions` : `بر اساس ${financeSummary.transactionCount} تراکنش`) : (en ? "Not enough data" : "داده‌ی کافی ندارم"))}</small>
                         {message.draft && <div className="nva-expense-draft"><div><b>{en ? "Expense draft" : "پیش‌نویس هزینه"}</b><strong>{message.draft.amount.toLocaleString("en-US")} {props.currency}</strong></div><p>{message.draft.title} · {message.draft.category} · {message.draft.date}</p>{message.draft.account && <small>{en ? "Account: " : "حساب: "}{message.draft.account}</small>}<div className="nva-expense-draft-actions"><button type="button" onClick={() => props.onAddTransaction(message.draft)}>{en ? "Edit" : "ویرایش"}</button><button type="button" onClick={() => props.onAddTransaction(message.draft)}>{en ? "Confirm in entry form" : "تأیید در فرم ثبت"}</button><button type="button" onClick={() => { if (temporaryMode) setTemporaryMessages(current => current.map(item => item.id === message.id ? { ...item, draft: undefined } : item)); else setConversations(current => current.map(item => ({ ...item, messages: item.messages.map(entry => entry.id === message.id ? { ...entry, draft: undefined } : entry) }))); }}>{en ? "Cancel" : "لغو"}</button></div><small>{en ? "Nothing has been saved yet. Confirm in the transaction form to save." : "هنوز هیچ چیزی ثبت نشده است؛ برای ثبت نهایی در فرم تراکنش تأیید کن."}</small></div>}
                        </div>
                     </> ) : <div className="nva-message-content">{sentAttachmentPreviews[message.id]?.length ? <div className="as-sent-attachments">{sentAttachmentPreviews[message.id].map(item => item.mime.startsWith("image/") ? <img key={item.id} className="as-sent-image" src={item.dataUrl} alt={item.name}/> : item.text && item.text.length > 800 ? <div key={item.id} className="as-sent-text-card"><FileText size={16}/><span>{item.name} · {getAssistantUiText(language, "text")}</span></div> : <div key={item.id} className="as-sent-file-card"><FileText size={16}/><span>{item.name}</span></div>)}</div> : null}{message.content}</div>}
