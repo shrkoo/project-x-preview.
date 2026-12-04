@@ -386,6 +386,7 @@ export default function NovyraAssistantCenter(props: Props) {
   const photoInputRef = useRef<HTMLInputElement>(null);
   const recognitionRef = useRef<any>(null);
   const voiceTranscriptRef = useRef("");
+  const voiceDetectedLanguageRef = useRef("");
   const voiceSilenceTimerRef = useRef<number | null>(null);
   const isRecordingRef = useRef(false);
   const recognitionSessionRef = useRef(0);
@@ -948,7 +949,7 @@ export default function NovyraAssistantCenter(props: Props) {
     const sourceId = sendAttachments.length ? userMessage.id : "";
     if (sourceId) setAssistantAttachmentSources(current => ({ ...current, [assistantMessage.id]: sourceId }));
     if (voiceTurnRef.current) speakText(reply, assistantMessage.id);
-    manualAbortRef.current = false; setSending(false); setTypingVisible(false); setStreamingReply("");
+    manualAbortRef.current = false; voiceDetectedLanguageRef.current = ""; setSending(false); setTypingVisible(false); setStreamingReply("");
   }
   async function sendMessage(raw: string, retry = false, baseOverride?: ChatMessage[], sendAttachments: PendingAttachment[] = []) {
     const content = stripAssistantEmoji(toLatinDigits(raw.trim())).slice(0, 4000);
@@ -1009,7 +1010,7 @@ export default function NovyraAssistantCenter(props: Props) {
             inputSource,
             assistantStyle,
             deepThinking,
-            responseLanguage: props.language,
+            responseLanguage: voiceDetectedLanguageRef.current || props.language,
             attachmentOnly: !content && sendAttachments.length > 0
           }),
           signal: requestController.signal
@@ -1190,12 +1191,13 @@ export default function NovyraAssistantCenter(props: Props) {
             return;
           }
           try {
-            const result = await financeRequest<{ text?: string }>("/ai/stt", {
+            const result = await financeRequest<{ text?: string; language?: string }>("/ai/stt", {
               method: "POST",
               body: JSON.stringify({ dataUrl: reader.result, mime: blob.type.split(";")[0] || "audio/webm", language: props.language })
             });
             const transcript = String(result.text || "").trim();
             if (!transcript) throw new Error("empty_transcript");
+            voiceDetectedLanguageRef.current = String(result.language || "").trim();
             voiceTranscriptRef.current = transcript;
             setDraft(toLatinDigits(transcript));
             if (voiceTurnRef.current) {
