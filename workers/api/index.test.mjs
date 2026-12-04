@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 
 const worker = readFileSync(new URL("./index.js", import.meta.url), "utf8");
+const previewConfig = readFileSync(new URL("./wrangler.preview.toml", import.meta.url), "utf8");
 const assistant = readFileSync(new URL("../../app/components/NovyraAssistantCenter.tsx", import.meta.url), "utf8");
 const consentMigration = readFileSync(new URL("./migrations-preview/0010_ai_finance_consents.sql", import.meta.url), "utf8");
 const featureQuotaMigration = readFileSync(new URL("./migrations-preview/0011_ai_feature_usage.sql", import.meta.url), "utf8");
@@ -41,6 +42,16 @@ test("personal ledger API requires every income and expense to reference a real 
   assert.match(worker, /!\["manual","sms","voice","photo"\]\.includes\(source\)/);
   assert.match(worker, /fromAccountId===toAccountId/);
   assert.match(worker, /accountCurrencyById\.get\(fromAccountId\)!==accountCurrencyById\.get\(toAccountId\)/);
+});
+
+test("Workers AI supports streamed deep analysis, a vision prepass and real cancellation", () => {
+  assert.match(chat, /homa-ai-vision-prepass-complete/);
+  assert.match(chat, /reasoning_effort:"high"/);
+  assert.match(chat, /stream:true/);
+  assert.match(chat, /request\.signal/);
+  assert.match(chat, /homa-ai-client-canceled/);
+  assert.match(previewConfig, /enable_request_signal/);
+  assert.match(previewConfig, /request_signal_passthrough/);
 });
 
 test("Groq routes text, images and deep reasoning through the documented model families", () => {
