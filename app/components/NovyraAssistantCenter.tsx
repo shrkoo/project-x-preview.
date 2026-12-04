@@ -7,7 +7,6 @@ import {
   TrendingDown, Wallet, X, Pencil, Trash2, Paperclip, Mic,
   Menu, Settings, FolderPlus, Folder, SlidersHorizontal, Download, Radio, Gauge, Square, Home
 } from "lucide-react";
-import { apiRequest } from "../lib/api";
 import type { AssistantAccount, AssistantTransaction } from "../lib/assistant-context";
 import { buildAssistantFinanceContext as buildStructuredFinanceContext } from "../lib/assistant/finance-context";
 import { describe as describeAssistantLanguage, detectAssistantLanguage as detectLanguage } from "../lib/assistant/language";
@@ -104,26 +103,6 @@ const stripAssistantEmoji = (value: string) => value
   .replace(/[\uFE0E\uFE0F\u200D\u20E3]/g, "");
 
 const makeId = () => Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 9);
-
-async function typeAssistantText(value: string, update: (partial: string) => void, signal: AbortSignal) {
-  const text = stripAssistantEmoji(toLatinDigits(value || "پاسخ آماده است."));
-  const words = text.match(/\S+\s*/gu) || [text];
-  let partial = "";
-  for (const word of words) {
-    if (signal.aborted) return;
-    partial += word;
-    update(partial);
-    await new Promise(resolve => window.setTimeout(resolve, 20));
-  }
-}
-function raceWithFastFallback<T>(promise: Promise<T>, delayMs = 650): Promise<T | null> {
-  return new Promise(resolve => {
-    let settled = false;
-    const timer = window.setTimeout(() => { if (!settled) { settled = true; resolve(null); } }, delayMs);
-    promise.then(value => { if (!settled) { settled = true; window.clearTimeout(timer); resolve(value); } })
-      .catch(() => { if (!settled) { settled = true; window.clearTimeout(timer); resolve(null); } });
-  });
-}
 
 type TesseractApi = { recognize: (image: File | HTMLCanvasElement, languages: string, options?: { logger?: (message: { status?: string; progress?: number }) => void }) => Promise<{ data?: { text?: string; confidence?: number; script?: string } }> };
 type PdfJsApi = { GlobalWorkerOptions: { workerSrc: string }; getDocument: (options: any) => { promise: Promise<any> } };
