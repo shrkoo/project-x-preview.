@@ -1754,7 +1754,7 @@ export default function NovyraAssistantCenter(props: Props) {
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-attachment-preview img{width:54px!important;height:54px!important;object-fit:cover!important;border-radius:9px!important}
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-attachment-action{border:1px solid #444!important;border-radius:18px!important;background:#242426!important;color:#eee!important;padding:7px 11px!important;font-size:12px!important}
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-response-meta{display:block!important;margin-top:7px!important;color:#8e8e95!important;font-size:10px!important;line-height:1.5!important;direction:ltr!important;text-align:right!important}
-@media(max-width:380px){.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-attach-menu{right:10px!important;width:min(300px,calc(100vw - 20px))!important;bottom:calc(env(safe-area-inset-bottom) + 90px)!important}}
+@media(max-width:380px){.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-attach-menu{right:10px!important;width:min(300px,calc(100vw - 20px))!important;bottom:calc(env(safe-area-inset-bottom) + 96px)!important}}
 `}</style>
       <header className="nva-heading nva-heading-redesign nva-mobile-topbar" dir="rtl">
         <button type="button" className="nva-menu-trigger nva-round-top-action" onClick={() => setDrawerOpen(true)} aria-label={en ? "Menu" : "منو"} title={en ? "Menu" : "منو"}><Menu size={20}/></button>
