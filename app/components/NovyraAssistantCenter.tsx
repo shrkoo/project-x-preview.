@@ -92,12 +92,18 @@ const stripAssistantEmoji = (value: string) => value
   .replace(/[\uFE0E\uFE0F\u200D\u20E3]/g, "");
 
 
+
 function renderInlineMarkdown(value: string) {
-  return value.split(/(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g).map((part, index) => {
+  return value.split(/(\[[^\]]+\]\(https?:\/\/[^)\s]+\)|\*\*[^*]+\*\*|\*[^*]+\*|__[^_]+__|_[^_]+_|~~[^~]+~~|`[^`]+`)/g).map((part, index) => {
     if (part.startsWith("**") && part.endsWith("**")) return <strong key={index}>{part.slice(2, -2)}</strong>;
+    if (part.startsWith("__") && part.endsWith("__")) return <strong key={index}>{part.slice(2, -2)}</strong>;
     if (part.startsWith("*") && part.endsWith("*")) return <em key={index}>{part.slice(1, -1)}</em>;
+    if (part.startsWith("_") && part.endsWith("_")) return <em key={index}>{part.slice(1, -1)}</em>;
+    if (part.startsWith("~~") && part.endsWith("~~")) return <del key={index}>{part.slice(2, -2)}</del>;
     if (part.startsWith("`") && part.endsWith("`")) return <code key={index}>{part.slice(1, -1)}</code>;
-    return <span key={index}>{part.replace(/\*\*/g, "").replace(/\*/g, "")}</span>;
+    const link = part.match(/^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/);
+    if (link) return <a key={index} href={link[2]} target="_blank" rel="noopener noreferrer">{link[1]}</a>;
+    return <span key={index}>{part.replace(/\*\*/g, "").replace(/\*/g, "").replace(/__/g, "").replace(/_/g, "").replace(/~~/g, "")}</span>;
   });
 }
 
@@ -108,12 +114,39 @@ function renderAssistantMarkdown(value: string) {
   let list: { ordered: boolean; items: string[] } | null = null;
   const flushParagraph = () => { if (paragraph.length) { blocks.push(<p key={"p" + blocks.length}>{paragraph.map((line, index) => <span key={index}>{index > 0 && <br/>}{renderInlineMarkdown(line)}</span>)}</p>); paragraph = []; } };
   const flushList = () => { if (list) { const ListTag = list.ordered ? "ol" : "ul"; blocks.push(<ListTag key={"l" + blocks.length}>{list.items.map((item, index) => <li key={index}>{renderInlineMarkdown(item)}</li>)}</ListTag>); list = null; } };
-  for (const line of lines) {
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index];
+    const trimmed = line.trim();
     const heading = line.match(/^#{1,3}\s+(.+)$/);
     const bullet = line.match(/^\s*[-*]\s+(.+)$/);
     const ordered = line.match(/^\s*\d+[.)]\s+(.+)$/);
-    if (!line.trim()) { flushParagraph(); flushList(); continue; }
+    if (trimmed.startsWith("```")) {
+      flushParagraph(); flushList();
+      const codeLines: string[] = [];
+      index += 1;
+      while (index < lines.length && !lines[index].trim().startsWith("```")) { codeLines.push(lines[index]); index += 1; }
+      blocks.push(<pre key={"c" + blocks.length}><code>{codeLines.join("\n")}</code></pre>);
+      continue;
+    }
+    if (trimmed.startsWith("|") && trimmed.endsWith("|")) {
+      flushParagraph(); flushList();
+      const rows: string[][] = [];
+      while (index < lines.length && lines[index].trim().startsWith("|") && lines[index].trim().endsWith("|")) {
+        rows.push(lines[index].trim().slice(1, -1).split("|").map(cell => cell.trim()));
+        index += 1;
+      }
+      index -= 1;
+      const isSeparator = (row: string[]) => row.every(cell => /^:?-{3,}:?$/.test(cell.replace(/\s/g, "")));
+      const hasHeader = rows.length > 1 && isSeparator(rows[1]);
+      const header = hasHeader ? rows[0] : [];
+      const bodyRows = hasHeader ? rows.slice(2) : rows;
+      blocks.push(<div className="nva-markdown-table-wrap" key={"t" + blocks.length}><table>{hasHeader && <thead><tr>{header.map((cell, i) => <th key={i}>{renderInlineMarkdown(cell)}</th>)}</tr></thead>}<tbody>{bodyRows.map((row, i) => <tr key={i}>{row.map((cell, j) => <td key={j}>{renderInlineMarkdown(cell)}</td>)}</tr>)}</tbody></table></div>);
+      continue;
+    }
+    if (!trimmed) { flushParagraph(); flushList(); continue; }
+    if (/^(---+|\*\*\*+|___+)$/.test(trimmed)) { flushParagraph(); flushList(); blocks.push(<hr key={"r" + blocks.length}/>); continue; }
     if (heading) { flushParagraph(); flushList(); blocks.push(<h4 key={"h" + blocks.length}>{renderInlineMarkdown(heading[1])}</h4>); continue; }
+    if (trimmed.startsWith(">")) { flushParagraph(); flushList(); blocks.push(<blockquote key={"q" + blocks.length}>{renderInlineMarkdown(trimmed.replace(/^>\s?/, ""))}</blockquote>); continue; }
     if (bullet || ordered) {
       flushParagraph();
       const isOrdered = Boolean(ordered);
@@ -127,6 +160,16 @@ function renderAssistantMarkdown(value: string) {
   }
   flushParagraph(); flushList();
   return <div className="nva-markdown">{blocks}</div>;
+}
+
+function documentLanguageLabel(code: string, en: boolean) {
+  const labels: Record<string, [string, string]> = {
+    fa: ["فارسی", "Persian"], en: ["انگلیسی", "English"], ar: ["عربی", "Arabic"], ckb: ["کردی سورانی", "Sorani Kurdish"],
+    tr: ["ترکی", "Turkish"], ru: ["روسی", "Russian"], de: ["آلمانی", "German"], fr: ["فرانسوی", "French"],
+    es: ["اسپانیایی", "Spanish"], pt: ["پرتغالی", "Portuguese"], it: ["ایتالیایی", "Italian"],
+    zh: ["چینی", "Chinese"], ja: ["ژاپنی", "Japanese"], ko: ["کره‌ای", "Korean"], hi: ["هندی", "Hindi"]
+  };
+  return labels[code]?.[en ? 1 : 0] || code.toUpperCase();
 }
 
 function attachmentActions(kind: string | undefined, en: boolean) {
@@ -1840,7 +1883,7 @@ export default function NovyraAssistantCenter(props: Props) {
                     {message.role === "assistant" ? (
                       <><span className="nva-message-mark" aria-hidden="true"><Sparkles size={16}/></span><div className="nva-answer-card">
                         <b className="nva-answer-label">{copy.result}</b>
-                        <div className="nva-message-content">{renderAssistantMarkdown(message.content)}</div>{message.documentLanguage && <small className="nva-document-language">{en ? "Document language: " : "زبان سند: "}{message.documentLanguage}</small>}{(message.responseMs !== undefined || message.model) && <small className="nva-response-meta">{message.model ? `${message.model}${message.reasoningEffort ? ` · ${message.reasoningEffort}` : ""} · ` : ""}{message.responseMs !== undefined ? (en ? `Total: ${(Math.round(message.responseMs / 100) / 10)}s` : `کل: ${(Math.round(message.responseMs / 100) / 10)} ثانیه`) : ""}{message.ttftMs !== undefined ? (en ? ` · First token: ${(message.ttftMs / 1000).toFixed(2)}s` : ` · اولین توکن: ${(message.ttftMs / 1000).toFixed(2)} ثانیه`) : ""}{message.attachmentPreparationMs !== undefined ? (en ? ` · File prep: ${(message.attachmentPreparationMs / 1000).toFixed(2)}s` : ` · آماده‌سازی فایل: ${(message.attachmentPreparationMs / 1000).toFixed(2)} ثانیه`) : ""}{message.serverAttachmentMs !== undefined ? (en ? ` · Server file processing: ${(message.serverAttachmentMs / 1000).toFixed(2)}s` : ` · پردازش فایل در سرور: ${(message.serverAttachmentMs / 1000).toFixed(2)} ثانیه`) : ""}{message.serverModelMs !== undefined ? (en ? ` · Model: ${(message.serverModelMs / 1000).toFixed(2)}s` : ` · زمان مدل: ${(message.serverModelMs / 1000).toFixed(2)} ثانیه`) : ""}</small>}<small className="nva-brand-footer">{en ? "Homa | Financial intelligence" : "هما | هوشمندی در تصمیم مالی"}</small><small className="nva-source-basis">{temporaryMode ? (temporaryPersonalized ? (financeSummary.transactionCount ? (en ? `Based on ${financeSummary.transactionCount} transactions` : `بر اساس ${financeSummary.transactionCount} تراکنش`) : (en ? "Not enough data" : "داده‌ی کافی ندارم")) : (en ? "General answer · no account data used" : "پاسخ عمومی؛ بدون استفاده از اطلاعات حساب")) : (financeSummary.transactionCount ? (en ? `Based on ${financeSummary.transactionCount} transactions` : `بر اساس ${financeSummary.transactionCount} تراکنش`) : (en ? "Not enough data" : "داده‌ی کافی ندارم"))}</small>
+                        <div className="nva-message-content">{renderAssistantMarkdown(message.content)}</div>{message.documentLanguage && <small className="nva-document-language">{en ? "Document language: " : "زبان سند: "}{documentLanguageLabel(message.documentLanguage, en)}</small>}{(message.responseMs !== undefined || message.model) && <small className="nva-response-meta">{message.model ? `${message.model}${message.reasoningEffort ? ` · ${message.reasoningEffort}` : ""} · ` : ""}{message.responseMs !== undefined ? (en ? `Total: ${(Math.round(message.responseMs / 100) / 10)}s` : `کل: ${(Math.round(message.responseMs / 100) / 10)} ثانیه`) : ""}{message.ttftMs !== undefined ? (en ? ` · First token: ${(message.ttftMs / 1000).toFixed(2)}s` : ` · اولین توکن: ${(message.ttftMs / 1000).toFixed(2)} ثانیه`) : ""}{message.attachmentPreparationMs !== undefined ? (en ? ` · File prep: ${(message.attachmentPreparationMs / 1000).toFixed(2)}s` : ` · آماده‌سازی فایل: ${(message.attachmentPreparationMs / 1000).toFixed(2)} ثانیه`) : ""}{message.serverAttachmentMs !== undefined ? (en ? ` · Server file processing: ${(message.serverAttachmentMs / 1000).toFixed(2)}s` : ` · پردازش فایل در سرور: ${(message.serverAttachmentMs / 1000).toFixed(2)} ثانیه`) : ""}{message.serverModelMs !== undefined ? (en ? ` · Model: ${(message.serverModelMs / 1000).toFixed(2)}s` : ` · زمان مدل: ${(message.serverModelMs / 1000).toFixed(2)} ثانیه`) : ""}</small>}<small className="nva-brand-footer">{en ? "Homa | Financial intelligence" : "هما | هوشمندی در تصمیم مالی"}</small><small className="nva-source-basis">{temporaryMode ? (temporaryPersonalized ? (financeSummary.transactionCount ? (en ? `Based on ${financeSummary.transactionCount} transactions` : `بر اساس ${financeSummary.transactionCount} تراکنش`) : (en ? "Not enough data" : "داده‌ی کافی ندارم")) : (en ? "General answer · no account data used" : "پاسخ عمومی؛ بدون استفاده از اطلاعات حساب")) : (financeSummary.transactionCount ? (en ? `Based on ${financeSummary.transactionCount} transactions` : `بر اساس ${financeSummary.transactionCount} تراکنش`) : (en ? "Not enough data" : "داده‌ی کافی ندارم"))}</small>
                         {(() => { const sourceId = assistantAttachmentSources[message.id]; const linkedFiles = sourceId ? (messageAttachments[sourceId] || []) : []; const actions = attachmentActions(message.attachmentKind, en); return actions.length && linkedFiles.length ? <div className="nva-attachment-suggestions">{actions.map(action => <button key={action.label} type="button" disabled={sending || attachmentActionBusy} onClick={() => { setAttachmentActionBusy(true); void sendMessage(action.prompt, false, undefined, linkedFiles).finally(() => setAttachmentActionBusy(false)); }}>{action.label}</button>)}</div> : null; })()}{message.draft && <div className="nva-expense-draft"><div><b>{message.draft.kind === "income" ? (en ? "Income draft" : "پیش‌نویس درآمد") : (en ? "Expense draft" : "پیش‌نویس هزینه")}</b><strong>{message.draft.amount.toLocaleString("en-US")} {props.currency}</strong></div><p>{message.draft.title} · {message.draft.category} · {message.draft.date}</p>{message.draft.account && <small>{en ? "Account: " : "حساب: "}{message.draft.account}</small>}<div className="nva-expense-draft-actions"><button type="button" onClick={() => props.onAddTransaction(message.draft)}>{en ? "Edit" : "ویرایش"}</button><button type="button" onClick={() => props.onAddTransaction(message.draft)}>{en ? "Confirm in entry form" : "تأیید در فرم ثبت"}</button><button type="button" onClick={() => { if (temporaryMode) setTemporaryMessages(current => current.map(item => item.id === message.id ? { ...item, draft: undefined } : item)); else setConversations(current => current.map(item => ({ ...item, messages: item.messages.map(entry => entry.id === message.id ? { ...entry, draft: undefined } : entry) }))); }}>{en ? "Cancel" : "لغو"}</button></div><small>{en ? "Nothing has been saved yet. Confirm in the transaction form to save." : "هنوز هیچ چیزی ثبت نشده است؛ برای ثبت نهایی در فرم تراکنش تأیید کن."}</small></div>}
                        </div>
                     </> ) : <><div className="nva-message-content">{message.content}</div>{(messageAttachments[message.id] || []).length > 0 && <div className="nva-message-attachments">{(messageAttachments[message.id] || []).map(file => file.mime.startsWith("image/") ? <img key={file.id} src={file.dataUrl} alt={en ? "Sent image" : "تصویر ارسال‌شده"}/> : <span className="nva-message-pdf" key={file.id}><FileText size={16}/>{file.mime === "application/pdf" ? (file.name.replace(/\.pdf$/i,"").slice(0,18) || "PDF") : file.name.slice(0,18)}</span>)}</div>}</>}
