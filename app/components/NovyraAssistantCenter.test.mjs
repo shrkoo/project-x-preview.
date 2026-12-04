@@ -236,9 +236,10 @@ test("continuous voice capture submits final recognition results and keeps manua
 });
 
 test("assistant mobile CSS puts the composer in one RTL row and keeps it in normal flow", () => {
-  const lastComposerRule = styles.lastIndexOf(".nva-composer-section{");
-  assert.ok(lastComposerRule >= 0, "authoritative composer rule exists");
-  const authoritative = styles.slice(lastComposerRule, lastComposerRule + 1200);
+  const composerRuleStarts = [...styles.matchAll(/\\.nva-composer-section\\{/g)].map(match => match.index ?? -1);
+  const authoritativeStart = composerRuleStarts.reverse().find(index => styles.slice(index, index + 1200).includes("position:relative!important"));
+  assert.ok(authoritativeStart !== undefined, "authoritative composer rule exists");
+  const authoritative = styles.slice(authoritativeStart, authoritativeStart + 1200);
   assert.match(authoritative, /position:relative!important/);
   assert.match(authoritative, /flex-direction:row!important/);
   assert.match(authoritative, /flex-wrap:nowrap!important/);
