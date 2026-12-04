@@ -799,7 +799,7 @@ export default function NovyraAssistantCenter(props: Props) {
     if (manualAbortRef.current) {
       setTypingVisible(false); setSending(false); setDeepStage(""); manualAbortRef.current = false; return;
     }
-    if (quotaRejected) { setTypingVisible(false); setSending(false); setDeepStage(""); return; }
+    if (quotaRejected) { setTemporaryMessages(current => current.filter(item => item.id !== assistantMessage.id)); setTypingVisible(false); setSending(false); setDeepStage(""); return; }
     reply = cleanAssistantText(stripAssistantEmoji(toLatinDigits(reply)));
     if (reply) setTemporaryMessages(current => current.map(item => item.id === assistantMessage.id ? { ...item, content: reply } : item));
     setDeepStage(""); setTypingVisible(false); setSending(false);
@@ -877,7 +877,7 @@ export default function NovyraAssistantCenter(props: Props) {
     } catch (requestError) {
       const message = String((requestError as Error)?.message || requestError);
       if (manualAbortRef.current || requestController.signal.aborted) {
-        if (!manualAbortRef.current) setError(answerLanguage === "en" ? "The request timed out. Please try again." : "زمان پاسخ‌گویی تمام شد؛ دوباره تلاش کن.");
+        if (!manualAbortRef.current) { const timeoutText = answerLanguage === "en" ? "The request timed out. Please try again." : answerLanguage === "ar" ? "انتهت مهلة الطلب. يرجى المحاولة مرة أخرى." : answerLanguage === "tr" ? "İstek zaman aşımına uğradı. Lütfen yeniden deneyin." : "زمان پاسخ‌گویی تمام شد؛ دوباره تلاش کن."; setError(timeoutText); reply = timeoutText; }
       } else if (/سهمیه|quota|limit/i.test(message)) {
         quotaRejected = true; setError(message);
       } else if (answerLanguage === "fa" && financialDataConsent) {
@@ -893,7 +893,7 @@ export default function NovyraAssistantCenter(props: Props) {
     if (manualAbortRef.current) {
       setTypingVisible(false); setSending(false); setDeepStage(""); manualAbortRef.current = false; return;
     }
-    if (quotaRejected) { setTypingVisible(false); setSending(false); setDeepStage(""); return; }
+    if (quotaRejected) { setConversations(current => current.map(item => item.id === conversationId ? { ...item, messages: item.messages.filter(message => message.id !== assistantMessage.id) } : item)); setTypingVisible(false); setSending(false); setDeepStage(""); return; }
     if (sendAttachments.length) {
       const receiptText = sendAttachments.map(item => item.text || "").filter(Boolean).join("\n");
       if (receiptText) {
