@@ -1000,6 +1000,7 @@ export default {
         return fail(quotaMessage("images"),429);
       }
     }
+    const quotaSnapshot=await db.prepare("SELECT (SELECT request_count FROM ai_daily_usage WHERE user_id=? AND usage_day=?) AS deepCount,(SELECT request_count FROM ai_daily_usage WHERE user_id=? AND usage_day=?) AS imageCount").bind(user.id,day+":deep",user.id,day+":images").first();
     const identityByLanguage={
       fa:"من دستیار هما هستم، دستیار هوشمند حسابداری و مدیریت مالی در اپ Homa AI.",
       en:"I am Homa AI Assistant, the accounting and financial-management assistant in the Homa AI app.",
@@ -1076,7 +1077,7 @@ export default {
               const cleaned=cleanDelta(reply);
               for(let offset=0;offset<cleaned.length;offset+=48) send({delta:cleaned.slice(offset,offset+48)});
             }
-            send({done:true,remainingToday:Math.max(0,30-Number(usage.request_count||1)),remainingDeepToday:detailedAnalysis?Math.max(0,2-Number(deepUsage?.request_count||1)):null,remainingImagesToday:imageCount>0?Math.max(0,5-Number(imageUsage?.request_count||0)):null});
+            send({done:true,remainingToday:Math.max(0,30-Number(usage.request_count||1)),remainingDeepToday:Math.max(0,2-Number(quotaSnapshot?.deepCount||0)),remainingImagesToday:Math.max(0,5-Number(quotaSnapshot?.imageCount||0))});
           } catch(error) {
             console.error("novyra-ai-stream-error",String(error?.message||error).slice(0,120));
             send({error:"پاسخ جریانی ناتمام ماند؛ لطفاً دوباره تلاش کن."});
