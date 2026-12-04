@@ -17,19 +17,19 @@ export default function SharedLinkPage(){
  function changeVolume(value:number){const v=videoRef.current;if(!v)return;v.volume=value;v.muted=value===0;setVolume(value);setMuted(v.muted);}
  function seek(value:number){const v=videoRef.current;if(!v||!Number.isFinite(v.duration))return;v.currentTime=value;setTime(value);}
  async function fullscreen(){const el=playerRef.current;if(!el)return;try{if(document.fullscreenElement)await document.exitFullscreen();else await el.requestFullscreen();}catch{}}
- async function share(){const link=window.location.href;try{if(navigator.share)await navigator.share({title:"محتوای NOVYRA",url:link});else{await navigator.clipboard.writeText(link);setCopied(true);}}catch{}}
+ async function share(){const link=window.location.href;try{if(navigator.share)await navigator.share({title:"محتوای Homa AI",url:link});else{await navigator.clipboard.writeText(link);setCopied(true);}}catch{}}
  async function copy(){try{await navigator.clipboard.writeText(window.location.href);setCopied(true);}catch{setCopied(false);}}
  if(loading)return <main className="nv-shared-page" dir="rtl"><div className="nv-shared-status">در حال بارگذاری محتوا…</div></main>;
- if(missing||!data)return <main className="nv-shared-page" dir="rtl"><div className="nv-shared-missing"><div className="nv-shared-brand">N</div><h1>این محتوا وجود ندارد</h1><p>ممکن است صاحب محتوا آن را حذف کرده باشد یا لینک معتبر نباشد.</p><a href="/">باز کردن NOVYRA <ExternalLink size={16}/></a></div></main>;
+ if(missing||!data)return <main className="nv-shared-page" dir="rtl"><div className="nv-shared-missing"><div className="nv-shared-brand">N</div><h1>این محتوا وجود ندارد</h1><p>ممکن است صاحب محتوا آن را حذف کرده باشد یا لینک معتبر نباشد.</p><a href="/">باز کردن Homa AI <ExternalLink size={16}/></a></div></main>;
  return <main className="nv-shared-page" dir="rtl">
-  <header className="nv-shared-top"><a href="/" className="nv-shared-wordmark"><span>N</span> NOVYRA</a><button type="button" onClick={()=>void share()}>اشتراک‌گذاری</button></header>
+  <header className="nv-shared-top"><a href="/" className="nv-shared-wordmark"><span>N</span> Homa AI</a><button type="button" onClick={()=>void share()}>اشتراک‌گذاری</button></header>
   <article className="nv-shared-content">
    {data.kind==="video"?<div className="nv-shared-player" ref={playerRef}>
     <video ref={videoRef} src={mediaSrc} playsInline preload="metadata" onLoadedMetadata={e=>setDuration(e.currentTarget.duration||0)} onTimeUpdate={e=>setTime(e.currentTarget.currentTime)} onPlay={()=>setPlaying(true)} onPause={()=>setPlaying(false)} onEnded={()=>setPlaying(false)} onVolumeChange={e=>{setMuted(e.currentTarget.muted);setVolume(e.currentTarget.volume);}}/>
     <div className="nv-shared-player-controls"><button type="button" onClick={()=>void togglePlay()} aria-label={playing?"توقف":"پخش"}>{playing?<Pause/>:<Play/>}</button><span>{stamp(time)}</span><input aria-label="موقعیت ویدیو" type="range" min="0" max={duration||0} step="0.1" value={Math.min(time,duration||0)} onChange={e=>seek(Number(e.target.value))}/><span>{stamp(duration)}</span><button type="button" onClick={toggleMute} aria-label="صدا">{muted||volume===0?<VolumeX/>:<Volume2/>}</button><input className="nv-shared-volume" aria-label="بلندی صدا" type="range" min="0" max="1" step="0.05" value={muted?0:volume} onChange={e=>changeVolume(Number(e.target.value))}/><button type="button" onClick={()=>void fullscreen()} aria-label="تمام صفحه"><Maximize/></button></div>
     </div>:<div className="nv-shared-text"><div className="nv-shared-text-label">متن اشتراک‌گذاری‌شده</div><p>{data.content}</p></div>}
-   <footer className="nv-shared-actions"><button type="button" onClick={()=>void copy()}><span>⧉</span>{copied?"کپی شد":"کپی لینک"}</button><button type="button" onClick={()=>void share()}><span>↗</span>اشتراک‌گذاری</button><a href="/">باز کردن NOVYRA <ExternalLink size={16}/></a></footer>
+   <footer className="nv-shared-actions"><button type="button" onClick={()=>void copy()}><span>⧉</span>{copied?"کپی شد":"کپی لینک"}</button><button type="button" onClick={()=>void share()}><span>↗</span>اشتراک‌گذاری</button><a href="/">باز کردن Homa AI <ExternalLink size={16}/></a></footer>
   </article>
-  <p className="nv-shared-footer">اشتراک‌گذاری‌شده با NOVYRA</p>
+  <p className="nv-shared-footer">اشتراک‌گذاری‌شده با Homa AI</p>
  </main>;
 }
