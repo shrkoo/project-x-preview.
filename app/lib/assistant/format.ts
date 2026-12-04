@@ -26,5 +26,5 @@ export function assistantBrandFooter(language: string): string {
 }
 
 export function isFinancialAssistantContent(value: string): boolean {
-  return /(مالی|حسابدار|حساب|درآمد|هزینه|موجودی|بودجه|پس.?انداز|قسط|تعهد|تراکنش|فاکتور|رسید|invoice|expense|income|balance|budget|cash flow|accounting|financial|savings|installment|receipt)/iu.test(String(value || ""));
+  return /(مالی|حسابدار|حساب|درآمد|هزینه|موجودی|بودجه|پس.?انداز|قسط|تعهد|تراکنش|فاکتور|رسید|جمع|مبلغ|سود|زیان|بدهی|دارایی|وام|انتقال|روند|ماهانه|مالیات|حقوق|المجموع|المبلغ|الربح|الخسارة|المصروف|الإيراد|الميزانية|المدخرات|الرصيد|التحويل|toplam|harcama|gelir|gider|bakiye|bütçe|birikim|taksit|fatura|makbuz|invoice|expense|income|balance|budget|cash flow|accounting|financial|savings|installment|receipt|total|spend|spending|revenue|profit|cost|transaction|transactions|forecast|trend|tax|payroll|liability|asset|equity|loan|debt|transfer|amount|monthly)/iu.test(String(value || ""));
 }
