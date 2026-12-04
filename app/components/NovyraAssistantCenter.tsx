@@ -974,7 +974,7 @@ export default function NovyraAssistantCenter(props: Props) {
     }
     reply = stripAssistantEmoji(toLatinDigits(String(reply || "").trim()));
     if (!reply || /دوباره تلاش کنید|تلاش مجدد|خطا رخ داد|try again|temporarily unavailable|request failed/i.test(reply)) reply = stripAssistantEmoji(toLatinDigits(buildOfflineAccountingReply(userPrompt, { items: props.items, accounts: props.accounts, currency: props.currency, periodStart: props.periodStart, periodEnd: props.periodEnd })));
-    setConnection("ready"); setUsageCount(usage); setAttachments([]); retryAttachmentsRef.current = []; setTypingVisible(false);
+    setConnection("ready"); setUsageCount(usage); setAttachments([]); retryAttachmentsRef.current = []; setRetryPrompt(""); setTypingVisible(false);
     const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: "", createdAt: Date.now(), responseMs: Math.max(0, Math.round(performance.now() - requestStartedAt)), ...(modelName ? { model: modelName } : {}), ...(reasoningEffort ? { reasoningEffort } : {}), ...(safeDraft ? { draft: safeDraft } : {}) };
     setConversations(current => current.map(item => item.id === conversationId
       ? { ...item, messages: [...item.messages.filter(message => message.id !== assistantMessage.id), assistantMessage].slice(-40), updatedAt: Date.now() } : item));
@@ -1754,6 +1754,7 @@ export default function NovyraAssistantCenter(props: Props) {
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-attachment-preview img{width:54px!important;height:54px!important;object-fit:cover!important;border-radius:9px!important}
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-attachment-action{border:1px solid #444!important;border-radius:18px!important;background:#242426!important;color:#eee!important;padding:7px 11px!important;font-size:12px!important}
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-response-meta{display:block!important;margin-top:7px!important;color:#8e8e95!important;font-size:10px!important;line-height:1.5!important;direction:ltr!important;text-align:right!important}
+.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-error-retry{margin-inline-start:10px!important;border:1px solid #555!important;border-radius:9px!important;padding:4px 9px!important;background:#39393c!important;color:#fff!important;font-size:11px!important}
 @media(max-width:380px){.nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-attach-menu{right:10px!important;width:min(300px,calc(100vw - 20px))!important;bottom:calc(env(safe-area-inset-bottom) + 96px)!important}}
 `}</style>
       <header className="nva-heading nva-heading-redesign nva-mobile-topbar" dir="rtl">
@@ -1805,7 +1806,7 @@ export default function NovyraAssistantCenter(props: Props) {
               <div className="nva-scroll-anchor"/>
             </div>
           </section>
-          {error && <div className="nva-error" role="status"><span>{error}</span></div>}
+          {error && <div className="nva-error" role="status"><span>{error}</span>{retryPrompt && !temporaryMode && <button type="button" className="nva-error-retry" onClick={() => void sendMessage(retryPrompt, true, undefined, retryAttachmentsRef.current)} disabled={sending}>{en ? "Retry" : "تلاش دوباره"}</button>}</div>}
          </>
       )}
 
