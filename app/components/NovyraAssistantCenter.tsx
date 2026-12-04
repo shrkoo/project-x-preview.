@@ -743,7 +743,7 @@ export default function NovyraAssistantCenter(props: Props) {
     if (sendAttachments.length) setSentAttachmentPreviews(current => ({ ...current, [userMessage.id]: sendAttachments.map(item => ({ ...item })) }));
     const next = retry && lastMessage?.role === "user" ? temporaryMessages : [...temporaryMessages, userMessage].slice(-40);
     const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: "", createdAt: Date.now(), answerLanguage, deep: deepThinking, finance: isFinanceAssistantReply(prompt, extra), chartData: shouldShowTrendChart(prompt) && temporaryPersonalized && financialDataConsent ? getTrendChart(deepThinking) : undefined };
-    setTemporaryMessages([...next, assistantMessage].slice(-40));
+    setTemporaryMessages(current => [...current, ...(retry && lastMessage?.role === "user" ? [] : [userMessage]), assistantMessage].slice(-40));
     setDraft(""); setError(""); setRetryPrompt(prompt); setSending(true); setTypingVisible(true);
     setDeepStage(deepThinking ? (answerLanguage === "en" ? "Deep analysis in progress · reviewing figures · comparing periods…" : answerLanguage === "ar" ? "جارٍ التحليل العميق · مراجعة الأرقام · مقارنة الفترات…" : answerLanguage === "tr" ? "Derin analiz sürüyor · veriler inceleniyor · dönemler karşılaştırılıyor…" : "در حال تحلیل عمیق · در حال بررسی اعداد · در حال مقایسه درآمد و هزینه…") : "");
     manualAbortRef.current = false;
