@@ -369,8 +369,8 @@ export default function NovyraAssistantCenter(props: Props) {
   const [deepThinking, setDeepThinking] = useState(false);
   const [deepStage, setDeepStage] = useState("");
   // Checkpoint 1 quota stub: in-memory counters only; server enforcement is deferred to Checkpoint 2.
-  const [imageQuotaUsed, setImageQuotaUsed] = useState(0);
-  const [deepQuotaUsed, setDeepQuotaUsed] = useState(0);
+  const [imageQuotaUsed, setImageQuotaUsed] = useState<number | null>(null);
+  const [deepQuotaUsed, setDeepQuotaUsed] = useState<number | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [projects, setProjects] = useState<AssistantProject[]>([]);
@@ -929,13 +929,7 @@ export default function NovyraAssistantCenter(props: Props) {
     const remainingSlots = Math.max(0, 8 - attachments.length);
     const allPicked = Array.from(fileList);
     const isImageFile = (file: File) => file.type.startsWith("image/") || /\.(jpe?g|png|webp|gif|heic|heif)$/i.test(file.name);
-    const pickedImages = allPicked.filter(isImageFile);
-    const remainingImageQuota = Math.max(0, 5 - imageQuotaUsed);
-    const allowedImageSet = new Set(pickedImages.slice(0, remainingImageQuota));
-    const picked = allPicked.filter(file => !isImageFile(file) || allowedImageSet.has(file)).slice(0, remainingSlots);
-    if (pickedImages.length > remainingImageQuota) {
-      setError(en ? "The daily image-analysis limit is 5 images. Try again tomorrow." : "سهمیه روزانه تحلیل تصویر ۵ عکس است؛ فردا دوباره تلاش کن.");
-    }
+    const picked = allPicked.slice(0, remainingSlots);
     const candidates: PendingAttachment[] = [];
     for (const file of picked) {
       const lowerName = file.name.toLowerCase();
@@ -945,8 +939,6 @@ export default function NovyraAssistantCenter(props: Props) {
       candidates.push({ id: makeId(), name: file.name.slice(0, 120), mime, size: file.size, dataUrl: "", file, progress: null, progressLabel: "", status: "reading" });
     }
     if (!candidates.length) return;
-    const acceptedImages = candidates.filter(item => item.mime.startsWith("image/")).length;
-    if (acceptedImages) setImageQuotaUsed(current => Math.min(5, current + acceptedImages));
     setAttachmentsConfirmed(false);
     setAttachments(current => [...current, ...candidates].slice(0, 8));
     const updateAttachment = (id: string, patch: Partial<PendingAttachment>) => {
@@ -1222,7 +1214,7 @@ export default function NovyraAssistantCenter(props: Props) {
       ) : draft.trim() || attachments.length ? (
         <button type="submit" className="nva-send" aria-label={copy.send} title={copy.send}><Send size={18}/></button>
       ) : null}
-      {deepThinking && <button type="button" className="nva-deep-badge as-deep-chip" onClick={() => setDeepThinking(false)} aria-label={en ? "Turn off deeper thinking" : "خاموش کردن تفکر عمیق‌تر"}><Sparkles size={11}/>{en ? "Deeper thinking" : "تفکر عمیق‌تر"} <span aria-hidden="true">×</span></button>}
+      {deepThinking && <button type="button" className="nva-deep-badge as-deep-chip" onClick={() => setDeepThinking(false)} aria-label={en ? "Turn off deeper thinking" : "خاموش کردن تفکر عمیق‌تر"}><Sparkles size={11}/>{en ? "Deep analysis" : "تحلیل عمیق"} <span aria-hidden="true">×</span></button>}
       {attachments.length > 0 && <div className="as-attachment-tray" aria-label={en ? "Attachments" : "پیوست‌ها"}>
         {attachments.map(item => {
           const isImage = item.mime.startsWith("image/");
@@ -1709,14 +1701,14 @@ export default function NovyraAssistantCenter(props: Props) {
           <button type="button" className="nva-attach-menu-row as-menu-row" onClick={() => { setAttachMenuOpen(false); cameraInputRef.current?.click(); }}><span className="nva-attach-menu-icon"><Camera size={22}/></span><span className="nva-attach-menu-copy">{en ? "Camera" : "دوربین"}</span></button>
           <button type="button" className="nva-attach-menu-row as-menu-row" onClick={() => { setAttachMenuOpen(false); photoInputRef.current?.click(); }}><span className="nva-attach-menu-icon"><ImageIcon size={22}/></span><span className="nva-attach-menu-copy">{en ? "Photos" : "عکس‌ها"}</span></button>
           <button type="button" className="nva-attach-menu-row as-menu-row" onClick={() => { setAttachMenuOpen(false); fileInputRef.current?.click(); }}><span className="nva-attach-menu-icon"><Paperclip size={22}/></span><span className="nva-attach-menu-copy">{en ? "Files" : "فایل‌ها"}</span></button>
-          <button type="button" className={"nva-attach-menu-row nva-deep-toggle as-menu-row" + (deepThinking ? " is-active" : "")} onClick={() => { if (!deepThinking && deepQuotaUsed >= 2) { setError(en ? "The daily deeper-thinking limit is 2 uses." : "سهمیه روزانه تفکر عمیق‌تر تکمیل شده است."); return; } setDeepThinking(value => !value); }} aria-pressed={deepThinking}>
+          <button type="button" className={"nva-attach-menu-row nva-deep-toggle as-menu-row" + (deepThinking ? " is-active" : "")} onClick={() => setDeepThinking(value => !value)} aria-pressed={deepThinking}>
             <span className="nva-attach-menu-icon"><Gauge size={22}/></span>
-            <span className="nva-attach-menu-copy"><b>{en ? "Deeper thinking" : "تفکر عمیق‌تر"}</b><small>{en ? "A closer review with visible calculation steps" : "بررسی دقیق‌تر با نمایش مراحل محاسبه"}</small></span>
+            <span className="nva-attach-menu-copy"><b>{en ? "Deep analysis" : "تحلیل عمیق"}</b><small>{en ? "A deeper review with evidence, risks and assumptions" : "بررسی عمیق‌تر همراه با شواهد، ریسک‌ها و فرض‌ها"}</small></span>
             <span className="nva-deep-switch" aria-hidden="true"><i/></span>
           </button>
           <div className="as-menu-usage" aria-live="polite">
-             <span>{en ? `Image analysis: ${imageQuotaUsed}/5 · ${5 - imageQuotaUsed} left today` : `تحلیل عکس: ${new Intl.NumberFormat("fa-IR").format(imageQuotaUsed)} از ۵ · باقی‌مانده: ${new Intl.NumberFormat("fa-IR").format(5 - imageQuotaUsed)}`}</span>
-             <span>{en ? `Deeper thinking: ${deepQuotaUsed}/2 · ${2 - deepQuotaUsed} left today` : `تفکر عمیق‌تر: ${new Intl.NumberFormat("fa-IR").format(deepQuotaUsed)} از ۲ · باقی‌مانده: ${new Intl.NumberFormat("fa-IR").format(2 - deepQuotaUsed)}`}</span>
+             <span>{en ? (imageQuotaUsed === null ? "Image limit: 5 per day · checked by server" : `Image analysis: ${imageQuotaUsed}/5 used`) : (imageQuotaUsed === null ? "سهمیه تصویر: روزانه ۵ عدد؛ کنترل با سرور" : `تحلیل تصویر: ${new Intl.NumberFormat("fa-IR").format(imageQuotaUsed)} از ۵`) }</span>
+             <span>{en ? (deepQuotaUsed === null ? "Deep analysis: 2 per day · checked by server" : `Deep analysis: ${deepQuotaUsed}/2 used`) : (deepQuotaUsed === null ? "تحلیل عمیق: روزانه ۲ بار؛ کنترل با سرور" : `تحلیل عمیق: ${new Intl.NumberFormat("fa-IR").format(deepQuotaUsed)} از ۲`) }</span>
            </div>
         </div>
       </>}
