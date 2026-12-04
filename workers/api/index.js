@@ -1971,7 +1971,7 @@ const transactions=body.transactions.map(item=>{
     if(!safeMessages.length||safeMessages[safeMessages.length-1].role!=="user") return fail("پیام معتبر وارد کن.");
     const xaiKey=env.XAI_PAID_OPT_IN==="true"&&env.AI_PROVIDER==="xai"&&env.XAI_ENABLED==="true"?env.XAI_API_KEY:"";
     const groqKey=env.GROQ_API_KEY;
-    if(deepThinking&&!xaiKey&&!groqKey) return fail("تفکر عمیق‌تر در حال حاضر به مدل استدلالی متصل نیست.",503);
+    if(deepThinking&&!xaiKey&&!groqKey&&!(env.AI&&typeof env.AI.run==="function")) return fail("تفکر عمیق‌تر در حال حاضر به مدل استدلالی متصل نیست.",503);
     const messages=safeMessages.map(item=>({role:item.role,content:item.content}));
     const lastUser=messages.length-1;
     const day=new Date().toISOString().slice(0,10);
@@ -2105,6 +2105,7 @@ const transactions=body.transactions.map(item=>{
     try {
       let reply="";
       let transactionDraft=null;
+      let cloudflareModelUsed="";
       if(xaiKey) {
         const xaiTools=[{
           type:"function",
@@ -2241,6 +2242,8 @@ const transactions=body.transactions.map(item=>{
         reply=String(result?.choices?.[0]?.message?.content||"").trim();
         if(!reply&&draftCall) reply=transactionDraft?"پیش‌نویس تراکنش آماده بررسی است. برای تکمیل و ثبت نهایی، آن را در فرم برنامه بازبینی کن.":"برای ساخت پیش‌نویس، نوع تراکنش، عنوان، مبلغ، تاریخ و دسته باید مشخص باشند. اطلاعات ناقص را بفرست.";
       } else if(env.AI&&typeof env.AI.run==="function") {
+        const cloudflareModel=deepThinking?"@cf/openai/gpt-oss-120b":"@cf/google/gemma-4-26b-a4b-it";
+        cloudflareModelUsed=cloudflareModel;
         const cloudflareDraftTools=[{
           name:"prepare_transaction_draft",
           description:"Prepare a personal income or expense transaction draft for the user to review in Homa AI. Never save or execute it.",
@@ -2259,11 +2262,12 @@ const transactions=body.transactions.map(item=>{
             additionalProperties:false
           }
         }];
-        let result=await env.AI.run("@cf/google/gemma-4-26b-a4b-it",{
+        let result=await env.AI.run(cloudflareModel,{
           messages:[{role:"system",content:systemPrompt},...messages],
           tools:cloudflareDraftTools,
           tool_choice:"auto",
-          max_completion_tokens:1800
+          ...(deepThinking?{reasoning_effort:"high"}:{}),
+          max_completion_tokens:deepThinking?2600:1800
         });
         const toolCalls=Array.isArray(result?.tool_calls)?result.tool_calls:Array.isArray(result?.choices?.[0]?.message?.tool_calls)?result.choices[0].message.tool_calls:[];
         const draftCall=toolCalls.find(item=>item?.name==="prepare_transaction_draft"||item?.function?.name==="prepare_transaction_draft")||null;
@@ -2287,11 +2291,12 @@ const transactions=body.transactions.map(item=>{
             ? result.choices[0].message
             : {role:"assistant",content:JSON.stringify({name:"prepare_transaction_draft",arguments:args})};
           const toolMessage={role:"tool",...(draftCall.id?{tool_call_id:draftCall.id}:{}),content:JSON.stringify(toolOutput)};
-          const followup=await env.AI.run("@cf/google/gemma-4-26b-a4b-it",{
+          const followup=await env.AI.run(cloudflareModel,{
             messages:[{role:"system",content:systemPrompt},...messages,assistantToolMessage,toolMessage],
             tools:cloudflareDraftTools,
             tool_choice:"none",
-            max_completion_tokens:1200
+            ...(deepThinking?{reasoning_effort:"high"}:{}),
+            max_completion_tokens:deepThinking?1800:1200
           });
           if(followup) result=followup;
         }
@@ -2345,7 +2350,7 @@ const transactions=body.transactions.map(item=>{
         return fail("کلید xAI/Groq یا سرویس جایگزین هوش مصنوعی روی Worker تنظیم نشده است.",503);
       }
       if(!reply) throw new Error("empty_ai_response");
-      return json({reply,usageCount:Number(usage.request_count||1),provider:xaiKey?"xai":groqKey?"groq":"workers-ai",model:xaiKey?"grok-4.7":groqKey?(deepThinking?"openai/gpt-oss-120b":"openai/gpt-oss-20b"):"workers-ai",reasoningEffort:deepThinking?(xaiKey?"xhigh":"high"):"medium",documentUsageCount,deepUsageCount,draft:transactionDraft});
+      return json({reply,usageCount:Number(usage.request_count||1),provider:xaiKey?"xai":groqKey?"groq":"workers-ai",model:xaiKey?"grok-4.7":groqKey?(deepThinking?"openai/gpt-oss-120b":"openai/gpt-oss-20b"):(cloudflareModelUsed||"workers-ai"),reasoningEffort:deepThinking?(xaiKey?"xhigh":"high"):"medium",documentUsageCount,deepUsageCount,draft:transactionDraft});
     } catch(error) {
       console.error("novyra-ai-inference-error",String(error?.message||error).slice(0,160));
       return fail("پاسخ‌گویی هوش مصنوعی موقتاً ناموفق بود. دوباره تلاش کن.",502);
