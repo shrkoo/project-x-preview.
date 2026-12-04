@@ -1060,7 +1060,7 @@ export default {
     };
     const encoder=new TextEncoder();
     const headers={...corsHeaders,"Content-Type":"text/event-stream; charset=utf-8","Cache-Control":"no-cache, no-transform","X-Accel-Buffering":"no"};
-    const cleanDelta=value=>String(value||"").replace(/[\\*_#`]/g,"").replace(/^\\s*[-+]\\s+/gmu,"• ").replace(/\\r/g,"");
+    const cleanDelta=value=>String(value||"").replace(/(^|\n)\s*\*\s+/g,"$1• ").replace(/[\\*_#\x60~]/g,"").replace(/^\s*[-+]\s+/gmu,"• ").replace(/\r/g,"")
     const extractText=value=>{
       if(typeof value==="string") return value;
       return String(value?.response||value?.choices?.[0]?.delta?.content||value?.choices?.[0]?.message?.content||value?.result?.response||"");
