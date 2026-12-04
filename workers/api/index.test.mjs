@@ -52,6 +52,8 @@ test("finance consent is account-scoped and required before personal context rea
   assert.match(worker, /path===\"\\/ai\\/privacy-consent\" && request\.method===\"GET\"/);
   assert.match(worker, /path===\"\\/ai\\/privacy-consent\" && request\.method===\"PUT\"/);
   assert.match(worker, /ON CONFLICT\(user_id\) DO UPDATE SET allowed=excluded\.allowed/);
-  assert.match(chat, /filterFinancialContextByConsent\(db,user\.id,financialContext\)/);
+  assert.match(chat, /hasFinancialConsent\(db,user\.id\)/);
+  assert.match(chat, /if\(!financeConsentAllowed && rawAttachments\.length\)/);
+  assert.match(chat, /if\(!financeConsentAllowed\) financialContext=""/);
   assert.match(worker, /REFERENCES users\(id\) ON DELETE CASCADE/);
 });
