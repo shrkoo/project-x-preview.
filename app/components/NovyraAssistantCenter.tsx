@@ -116,6 +116,18 @@ const enActions: Action[] = [
   { title: "Categorize personal spending", description: "Find patterns in recorded personal expenses", prompt: "Group recorded personal expenses by category and period. Explain only totals already calculated by the finance engine and do not count transfers as expenses.", icon: ChartNoAxesCombined },
   { title: "Why is my balance lower?", description: "Review changes in personal income, expenses and balances", prompt: "Explain why my personal balance is lower by comparing comparable periods. Use only precomputed results and available records; separate unknowns.", icon: TrendingDown }
 ];
+const arActions: Action[] = [
+  { title: "قراءة إيصال شراء", description: "استخراج المتجر والتاريخ والمواد والمبلغ من الصورة", prompt: "اقرأ إيصال الشراء الشخصي المرفق. استخرج اسم المتجر والتاريخ ووصف العناصر والمبلغ المستحق. وضّح المعلومات الناقصة ولا تحسب الإجماليات بنفسك.", icon: ReceiptText },
+  { title: "إعداد مسودة معاملة", description: "إعداد دخل أو مصروف للمراجعة والتأكيد", prompt: "أعد مسودة دخل أو مصروف شخصي من التفاصيل التي أقدمها. اسأل عن الحساب أو المبلغ أو التاريخ أو الفئة الناقصة. لا تسجل أي شيء قبل تأكيدي.", icon: FileText },
+  { title: "تصنيف المصروفات", description: "اكتشاف الأنماط في المصروفات المسجلة", prompt: "اجمع المصروفات الشخصية المسجلة حسب الفئة والفترة. اشرح الإجماليات التي حسبها محرك الحسابات فقط ولا تحتسب التحويلات كمصروفات.", icon: ChartNoAxesCombined },
+  { title: "لماذا انخفض رصيدي؟", description: "مراجعة التغير في الدخل والمصروفات والأرصدة", prompt: "اشرح سبب انخفاض رصيدي الشخصي بمقارنة فترات متساوية. استخدم النتائج المحسوبة والسجلات المتاحة فقط وافصل المعلومات غير المعروفة.", icon: TrendingDown }
+];
+const trActions: Action[] = [
+  { title: "Satın alma fişini oku", description: "Fotoğraftan mağaza, tarih, kalemler ve tutarı çıkar", prompt: "Ekli kişisel alışveriş fişini oku. Mağaza adını, tarihi, ürün açıklamalarını ve ödenecek tutarı çıkar. Eksik bilgileri belirt ve toplamları kendin hesaplama.", icon: ReceiptText },
+  { title: "İşlem taslağı hazırla", description: "Onay için gelir veya gider taslağı oluştur", prompt: "Verdiğim bilgilerle kişisel gelir veya gider taslağı hazırla. Eksik hesap, tutar, tarih veya kategori varsa sor. Onayım olmadan hiçbir şeyi kaydetme.", icon: FileText },
+  { title: "Giderleri kategorilere ayır", description: "Kaydedilmiş kişisel giderlerdeki örüntüleri bul", prompt: "Kaydedilmiş kişisel giderleri kategori ve döneme göre grupla. Yalnızca finans motorunun önceden hesapladığı toplamları açıkla ve transferleri gider sayma.", icon: ChartNoAxesCombined },
+  { title: "Bakiyem neden azaldı?", description: "Gelir, gider ve bakiyedeki değişimleri incele", prompt: "Karşılaştırılabilir dönemleri karşılaştırarak kişisel bakiyemin neden azaldığını açıkla. Yalnızca önceden hesaplanmış sonuçları ve mevcut kayıtları kullan; bilinmeyenleri ayrı belirt.", icon: TrendingDown }
+];
 const stripAssistantEmoji = (value: string) => value
   .replace(/[\u{1F300}-\u{1FAFF}\u{1F1E6}-\u{1F1FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, "")
   .replace(/[\uFE0E\uFE0F\u200D\u20E3]/g, "");
@@ -362,7 +374,7 @@ export default function NovyraAssistantCenter(props: Props) {
     document.addEventListener("visibilitychange", onVisibility);
     return () => { window.removeEventListener("focus", refresh); document.removeEventListener("visibilitychange", onVisibility); };
   }, []);
-  const actions = uiLanguage === "fa" ? faActions : enActions;
+  const actions = uiLanguage === "fa" ? faActions : uiLanguage === "ar" ? arActions : uiLanguage === "tr" ? trActions : enActions;
   const copy = getAssistantCopy(uiLanguage);
 
   const storageKey = historyKey(props.accountId, props.accountType);
