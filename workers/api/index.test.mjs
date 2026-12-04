@@ -160,15 +160,20 @@ test("Preview schema includes daily AI usage and private assistant history table
 });
 
 test("unpersonalized temporary chat is isolated from saved memory and account finance context", () => {
-  assert.match(chat, /temporaryChat=body\\?\\.temporary===true/);
-  assert.match(chat, /temporaryPersonalized=temporaryChat&&body\\?\\.temporaryPersonalized===true/);
-  assert.match(chat, /if\\(temporaryChat&&!temporaryPersonalized\\) financialContext=""/);
-  assert.match(chat, /assistantMemory=temporaryPersonalized\\?String\\(body\\?\\.assistantMemory/);
-  assert.match(assistant, /temporaryPersonalized,\\s*responseLanguage/);
+  assert.match(chat, /temporaryChat=body\?\.temporary===true/);
+  assert.match(chat, /temporaryPersonalized=temporaryChat&&body\?\.temporaryPersonalized===true/);
+  assert.match(chat, /if\(temporaryChat&&!temporaryPersonalized\) financialContext=""/);
+  assert.match(chat, /assistantMemory=temporaryPersonalized\?String\(body\?\.assistantMemory/);
+  assert.match(assistant, /temporaryPersonalized,/);
+  assert.match(assistant, /responseLanguage,/);
   assert.match(assistant, /assistantPersona, assistantMemory/);
-  assert.match(assistant, /onClick=\\{toggleTemporaryChat\\}/);
+  assert.match(assistant, /onClick=\{toggleTemporaryChat\}/);
   assert.doesNotMatch(assistant, /className="nva-response-meta"/);
-  assert.match(assistant, /هما \\| هوشمندی در تصمیم مالی/);
+  assert.match(assistant, /هما \| هوشمندی در تصمیم مالی/);
+  const temporaryStart = assistant.indexOf("async function sendTemporaryMessage");
+  const normalSendStart = assistant.indexOf("async function sendMessage", temporaryStart);
+  const temporarySend = assistant.slice(temporaryStart, normalSendStart);
+  assert.doesNotMatch(temporarySend, /setConversations\(/);
 });
 
 test("assistant normalizes supported response-language hints for generated actions", () => {
