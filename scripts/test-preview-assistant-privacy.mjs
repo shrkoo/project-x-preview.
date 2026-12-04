@@ -30,8 +30,18 @@ async function openAssistant(browser, token, label) {
     localStorage.setItem("projectx-language", "en");
   }, { tokenValue: token });
   await page.goto(pagesUrl, { waitUntil: "domcontentloaded" });
+  const readiness = await page.evaluate(async ({ api, bearer }) => {
+    const response = await fetch(api + "/auth/me", { headers: { Authorization: "Bearer " + bearer } });
+    const body = await response.text();
+    return { authStatus: response.status, authBody: body.slice(0, 500), title: document.title, bodyText: document.body.innerText.slice(0, 1200), navPresent: Boolean(document.querySelector(".homai-bottom-nav")) };
+  }, { api: apiUrl, bearer: token });
+  if (readiness.authStatus !== 200) throw new Error("Preview app session is not accepted by its configured API: " + JSON.stringify(readiness));
   const assistantNav = page.locator('.homai-bottom-nav .homai-ai-button');
-  await assistantNav.waitFor({ state: "visible", timeout: 60000 });
+  try {
+    await assistantNav.waitFor({ state: "visible", timeout: 20000 });
+  } catch {
+    throw new Error("Preview app did not render mobile navigation after successful auth: " + JSON.stringify(readiness));
+  }
   await assistantNav.click();
   await page.locator(".nva-page").waitFor({ state: "visible", timeout: 30000 });
   return { context, page, label };
