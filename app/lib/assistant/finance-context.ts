@@ -124,7 +124,7 @@ export function buildAssistantFinanceContext(input: FinanceContextInput) {
     commitments:dueDateBuckets.map(item=>({dueDate:formatDate(item.dueDate),count:item.count,amount:formatAmount(item.amount)})),
     recurringPayments:recurring.map(item=>({category:item.category,typicalAmount:formatAmount(item.typicalAmount),observations:item.observations})),
     forecast:{recordedMonthExpenses:formatAmount(monthExpenses),dailyAverage:formatAmount(dailyExpense),projectedExpenses:formatAmount(forecastBase),min:formatAmount(round(forecastBase*.8)),max:formatAmount(round(forecastBase*1.2))},
-    coverage:{from:formatDate(availableFrom||from),to:formatDate(availableTo||asOf),transactions:active.length}
+    coverage:{from:formatDate(availableFrom||from),to:formatDate(availableTo||asOf),transactions:active.length,transfersExcluded}
   };
   const modelContext={
     scope:"Aggregated financial context only. No raw transaction titles, bank tokens, account identifiers or merchant details.",
