@@ -128,7 +128,7 @@ test("assistant mobile layout keeps a 48px composer and suggestions clear at 360
       '<main class="nv-finance nv-assistant-active" dir="rtl"><section class="nva-page nva-fullscreen">' +
       '<header class="nva-mobile-topbar"><button class="nva-menu-trigger">Menu</button><button class="nva-plus-trigger">Plus</button><span class="nva-header-spacer"></span><button class="nva-chat-bubble-trigger">Chat</button></header>' +
       '<section class="nva-home-prompts"><button>ثبت سند و هزینه</button><button>تحلیل فاکتور</button><button>محاسبه سود</button></section>' +
-      '<form class="nva-composer nva-composer-fixed nva-composer-section"><button class="nva-attach">+</button><textarea></textarea><button class="nva-mic">Mic</button></form></section></main>';
+      '<form class="nva-composer nva-composer-fixed nva-composer-section"><button class="nva-attach">+</button><textarea></textarea><button class="nva-mic">Mic</button></form></section><nav class="nf-mobile-dock nv-ref-dock"></nav></main>';
     await page.setContent(markup);
     for (const width of [360, 393, 430]) {
       await page.setViewportSize({ width, height: 800 });
@@ -141,8 +141,11 @@ test("assistant mobile layout keeps a 48px composer and suggestions clear at 360
           const attach = document.querySelector(".nva-composer-section .nva-attach").getBoundingClientRect();
           const mic = document.querySelector(".nva-composer-section .nva-mic").getBoundingClientRect();
           const computed = getComputedStyle(composerElement);
+          const header = getComputedStyle(document.querySelector(".nva-mobile-topbar"));
+          const dock = getComputedStyle(document.querySelector(".nf-mobile-dock"));
+          const page = getComputedStyle(document.querySelector(".nva-page"));
           const prompts = [...document.querySelectorAll(".nva-home-prompts button")].map(el => el.getBoundingClientRect());
-          return { pageWidth: document.documentElement.scrollWidth, left: composer.left, right: composer.right, height: composer.height, top: composer.top, prompts, display: computed.display, flexDirection: computed.flexDirection, direction: computed.direction, position: computed.position, textarea, attach, mic };
+          return { pageWidth: document.documentElement.scrollWidth, left: composer.left, right: composer.right, height: composer.height, top: composer.top, prompts, display: computed.display, flexDirection: computed.flexDirection, direction: computed.direction, position: computed.position, textarea, attach, mic, dockDisplay: dock.display, headerBorder: header.borderBottomWidth, pageHeight: page.height };
         });
         assert.ok(metrics.pageWidth <= width, "no horizontal overflow at " + width);
         assert.ok(metrics.left >= 0 && metrics.right <= width, "composer inside viewport at " + width);
@@ -150,6 +153,9 @@ test("assistant mobile layout keeps a 48px composer and suggestions clear at 360
         assert.equal(metrics.flexDirection, "row", "composer stays on one row");
         assert.equal(metrics.direction, "rtl", "composer is right-to-left");
         assert.notEqual(metrics.position, "fixed", "composer stays in normal page flow");
+        assert.equal(metrics.dockDisplay, "none", "legacy bottom dock is hidden on assistant page");
+        assert.equal(metrics.headerBorder, "0px", "header divider is removed");
+        assert.equal(Math.round(parseFloat(metrics.pageHeight)), 800, "assistant page fills the viewport height");
         assert.ok(metrics.attach.left > metrics.textarea.left, "plus button is to the right of textarea");
         assert.ok(metrics.mic.right < metrics.textarea.right, "microphone is to the left of textarea");
         assert.ok(metrics.textarea.width > 0, "textarea keeps a usable flexible width");
