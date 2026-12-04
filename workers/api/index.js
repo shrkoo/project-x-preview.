@@ -2086,7 +2086,9 @@ const transactions=body.transactions.map(item=>{
     const attachmentKind=rawAttachments.some(item=>String(item?.mime||"").startsWith("image/")||String(item?.mime||"")==="application/pdf") ? classifyAssistantDocument(extractedDocumentText) : "";
     if(body?.attachmentOnly===true && documentLanguage) responseLanguage=documentLanguage;
     const shouldPrepareDraft=!neutralTemporaryMode&&/(?:prepare|create|make|draft|record|save)\s+(?:an?\s+)?(?:expense|cost|income)|ثبت\s+(?:هزینه|درآمد)|پیش[‌ ]?نویس\s+(?:هزینه|درآمد)|آماده\s+ثبت/i.test(latestUserText);
-    const shouldCalculateInvoice=attachmentKind==="invoice"&&/(?:check|verify|recalculate|calculate)\s+(?:the\s+)?(?:invoice\s+)?(?:totals?|amounts?)|بررسی\s+(?:جمع|مبلغ)|محاسبه\s+(?:جمع|مبلغ)|دوباره\s+محاسبه/i.test(latestUserText);
+    const invoiceCalculationSource=String(extractedDocumentText||"");
+    const invoiceHasCalculableData=/(?:quantity|qty|تعداد)\s*[:=]?\s*\d+/i.test(invoiceCalculationSource)&&/(?:unit price|price|قیمت واحد)\s*[:=]?\s*[$€£]?\s*\d+/i.test(invoiceCalculationSource)&&/(?:subtotal|sub total|جمع جزء)\s*[:=]?\s*[$€£]?\s*\d+/i.test(invoiceCalculationSource)&&/(?:discount|تخفیف)\s*[:=]?\s*[$€£]?\s*\d+/i.test(invoiceCalculationSource)&&/(?:tax|vat|مالیات)\s*[:=]?\s*[$€£]?\s*\d+/i.test(invoiceCalculationSource)&&/(?:final total|total|جمع کل)\s*[:=]?\s*[$€£]?\s*\d+/i.test(invoiceCalculationSource);
+    const shouldCalculateInvoice=attachmentKind==="invoice"&&invoiceHasCalculableData&&/(?:check|verify|recalculate|calculate)\s+(?:the\s+)?(?:invoice\s+)?(?:totals?|amounts?)|بررسی\s+(?:جمع|مبلغ)|محاسبه\s+(?:جمع|مبلغ)|دوباره\s+محاسبه/i.test(latestUserText);
     const maxCompletionTokens=deepThinking?900:imageCount>0?450:shouldCalculateInvoice?500:shouldPrepareDraft?400:latestUserText.length<=160&&!financeIntent?200:450;
     const systemPrompt=[
       "Identity: Homa (هما). In Persian, identify yourself only as دستیار هما. Reply in the latest user message language; if only a document is sent, reply in its detected language and name that language.",
