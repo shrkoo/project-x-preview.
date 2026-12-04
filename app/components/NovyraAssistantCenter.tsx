@@ -213,11 +213,11 @@ function summarizeToday(items: AssistantTransaction[], accounts: AssistantAccoun
 export default function NovyraAssistantCenter(props: Props) {
   const en = props.language !== "fa";
   const speechLocale = getAssistantSpeechLocale(props.language);
-  const actions = (en ? enActions : faActions).map(action =>
-    props.accountType === "business" && action.id === "register-income"
-      ? { ...action, title: en ? "Review recorded income" : "بررسی درآمدهای ثبت‌شده", description: en ? "Analyze existing income records" : "درآمدهای ثبت‌شده را تحلیل کن", prompt: en ? "Analyze the recorded income for the available period. Do not create an income draft in this business workspace." : "درآمدهای ثبت‌شده در دوره موجود را تحلیل کن. در این فضای کاری تجاری پیش‌نویس درآمد نساز." }
-      : action
-  );
+  const actions = (en ? enActions : faActions).map(action => {
+    if (action.id === "net-result") return { ...action, title: props.accountType === "business" ? (en ? "Net profit" : "سود خالص") : (en ? "Net income and spending" : "خالص درآمد و هزینه") };
+    if (props.accountType === "business" && action.id === "register-income") return { ...action, title: en ? "Review recorded income" : "بررسی درآمدهای ثبت‌شده", description: en ? "Analyze existing income records" : "درآمدهای ثبت‌شده را تحلیل کن", prompt: en ? "Analyze the recorded income for the available period. Do not create an income draft in this business workspace." : "درآمدهای ثبت‌شده در دوره موجود را تحلیل کن. در این فضای کاری تجاری پیش‌نویس درآمد نساز." };
+    return action;
+  });
   const copy = en ? {
     title: "Homa AI assistant", subtitle: "A clearer view of your money, one question at a time.",
     welcome: "Good to see you", summary: "Today’s smart summary", summaryEmpty: "I don’t have enough recorded information to prepare a reliable summary yet.",
@@ -355,21 +355,21 @@ export default function NovyraAssistantCenter(props: Props) {
     const preferred: string[] = [];
     const transactions = props.items || [];
     const commitments = Array.isArray(props.commitments) ? props.commitments as Array<{kind?: string;status?: string}> : [];
-    if (transactions.length) preferred.push("net-result", "compare-months", "largest-expense");
-    if (props.monthlyBudget || Object.keys(props.categoryBudgets || {}).length) preferred.push("budget-review");
     const open = commitments.filter(item => item.status !== "paid");
     if (open.length) preferred.push("due-payments");
     if (open.some(item => item.kind === "installment")) preferred.push("installments");
     if (open.some(item => item.kind === "receivable")) preferred.push("receivables");
     if (open.some(item => item.kind === "debt")) preferred.push("debts");
+    if (props.monthlyBudget || Object.keys(props.categoryBudgets || {}).length) preferred.push("budget-review");
     if (props.savingsGoalTarget && props.savingsGoalTarget > 0) preferred.push("savings-goal");
+    if (transactions.length) preferred.push("net-result", "compare-months", "largest-expense");
     if (!transactions.length) preferred.push("register-expense", "register-income", "read-receipt");
     return preferred;
   }, [props.accountType, props.items, props.commitments, props.monthlyBudget, props.categoryBudgets, props.savingsGoalTarget, financialDataConsent]);
 
   useEffect(() => {
     const entryKey = props.accountId + ":" + props.accountType + ":" + props.language;
-    if (!props.accountId || (props.accountType === "personal" && financialConsentLoadedAccountId !== props.accountId) || suggestionRotationRef.current === entryKey) return;
+    if (!props.accountId || (props.accountType === "personal" && (financialConsentLoadedAccountId !== props.accountId || financialConsentStatus === "unanswered")) || suggestionRotationRef.current === entryKey) return;
     suggestionRotationRef.current = entryKey;
     let previous: string[] = [];
     try {
@@ -379,7 +379,7 @@ export default function NovyraAssistantCenter(props: Props) {
     const selected = selectAssistantSuggestions(actions, previous, preferredSuggestionIds);
     setVisibleSuggestions(selected);
     try { localStorage.setItem(suggestionStorageKey, JSON.stringify(selected.map(item => item.id))); } catch {}
-  }, [props.accountId, props.accountType, props.language, suggestionStorageKey, actions, preferredSuggestionIds, financialConsentLoadedAccountId]);
+  }, [props.accountId, props.accountType, props.language, suggestionStorageKey, actions, preferredSuggestionIds, financialConsentLoadedAccountId, financialConsentStatus]);
 
   const activeConversation = conversations.find(item => item.id === activeId) || null;
   const messages = activeConversation?.messages || [];
