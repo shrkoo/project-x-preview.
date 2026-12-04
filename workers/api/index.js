@@ -321,7 +321,7 @@ function getAllowedAppOrigin(request, env) {
       if (allowed.includes(origin)) return origin;
     } catch {}
   }
-  return allowed.includes(new URL(env.APP_URL).origin) ? new URL(env.APP_URL).origin : allowed[0];
+  return allowed[0];
 }
 
 async function verifyTurnstile(token, request, env, requestId) {
