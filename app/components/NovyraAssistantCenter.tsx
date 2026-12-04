@@ -27,6 +27,9 @@ function assistantTextDirection(value: string, fallback = "en"): "rtl" | "ltr" {
 function isFinanceAssistantReply(prompt: string, reply: string): boolean {
   return isFinancialAssistantContent(prompt + " " + reply);
 }
+function shouldShowTrendChart(prompt: string): boolean {
+  return /(trend|over time|month.?by.?month|weekly|daily|monthly|chart|graph|روند|نمودار|ماهانه|هفتگی|روزانه|اتجاه|شهري|أسبوعي|اتجاهات|eğilim|aylık|haftalık|günlük)/iu.test(prompt);
+}
 function resolveAssistantAnswerLanguage(prompt: string, previous: string, document: string, fallback: string): string {
   const current = String(prompt || "").trim();
   const hasScript = /[\u0600-\u06FF\u0400-\u04FF\u0900-\u097F\u4E00-\u9FFF\u3040-\u30FF\uAC00-\uD7AF]/u.test(current);
@@ -45,7 +48,7 @@ function deepFollowupPrompts(language: string): string[] {
   return ["Explain the main driver in more detail", "Show a more conservative scenario", "Suggest a practical plan for this goal"];
 }
 type ExpenseDraft = { kind: "income" | "expense"; title: string; amount: number; date: string; category: string; account?: string; note?: string; source?: "manual" | "voice" | "photo" };
-type ChatMessage = { id: string; role: "user" | "assistant"; content: string; createdAt: number; draft?: ExpenseDraft; answerLanguage?: string; deep?: boolean; finance?: boolean };
+type ChatMessage = { id: string; role: "user" | "assistant"; content: string; createdAt: number; draft?: ExpenseDraft; answerLanguage?: string; deep?: boolean; finance?: boolean; chartData?: Array<{ month: string; income: number; expense: number; net: number; transactions: number }> };
 type Conversation = { id: string; title: string; updatedAt: number; messages: ChatMessage[]; projectId?: string | null };
 type PendingAttachment = { id: string; name: string; mime: string; size: number; dataUrl: string; text?: string; ocrConfidence?: number | null; receipt?: ReturnType<typeof parseReceiptText>; file?: File; progress?: number | null; progressLabel?: string; status?: "reading" | "done" | "needs-review" | "error" };
 type AssistantProject = { id: string; name: string; createdAt: number; updatedAt?: number };
@@ -464,16 +467,19 @@ export default function NovyraAssistantCenter(props: Props) {
     } catch { setMessageFeedback({}); }
   }, [feedbackStorageKey]);
   const financeSummary = useMemo(() => summarizeToday(props.items, props.accounts, en, props.currency, props.periodStart, props.periodEnd), [props.items, props.accounts, en, props.currency, props.periodStart, props.periodEnd]);
-  const financeContextDependencies = [props.items, props.accounts, props.commitments, props.currency, props.periodStart, props.periodEnd, props.asOfDate, props.monthlyBudget, props.country, props.calendar, props.locale, props.savingsGoal];
-  const normalFinanceContext = useMemo(() => JSON.stringify(buildStructuredFinanceContext({
+  const financeContextDependencies = [props.items, props.accounts, props.commitments, props.currency, props.periodStart, props.periodEnd, props.asOfDate, props.monthlyBudget, props.country, props.calendar, props.locale, props.savingsGoal, props.accountType];
+  const normalFinanceSnapshot = useMemo(() => buildStructuredFinanceContext({
     items: props.items, accounts: props.accounts, commitments: props.commitments, accountType: props.accountType, currency: props.currency,
     periodStart: props.periodStart, periodEnd: props.periodEnd, asOfDate: props.asOfDate, monthlyBudget: props.monthlyBudget, country: props.country, calendar: props.calendar, locale: props.locale, savingsGoal: props.savingsGoal, deep: false
-  }).modelContext), financeContextDependencies);
-  const deepFinanceContext = useMemo(() => JSON.stringify(buildStructuredFinanceContext({
-    items: props.items, accounts: props.accounts, commitments: props.commitments, currency: props.currency,
+  }).modelContext, financeContextDependencies);
+  const deepFinanceSnapshot = useMemo(() => buildStructuredFinanceContext({
+    items: props.items, accounts: props.accounts, commitments: props.commitments, accountType: props.accountType, currency: props.currency,
     periodStart: props.periodStart, periodEnd: props.periodEnd, asOfDate: props.asOfDate, monthlyBudget: props.monthlyBudget, country: props.country, calendar: props.calendar, locale: props.locale, savingsGoal: props.savingsGoal, deep: true
-  }).modelContext), financeContextDependencies);
+  }).modelContext, financeContextDependencies);
+  const normalFinanceContext = useMemo(() => JSON.stringify(normalFinanceSnapshot), [normalFinanceSnapshot]);
+  const deepFinanceContext = useMemo(() => JSON.stringify(deepFinanceSnapshot), [deepFinanceSnapshot]);
   function getFinancialContext(deep = false) { return deep ? deepFinanceContext : normalFinanceContext; }
+  function getTrendChart(deep = false) { return (deep ? deepFinanceSnapshot : normalFinanceSnapshot).monthlyTrend || []; }
 
   useEffect(() => {
     try { setFinancialDataConsent(localStorage.getItem("homa-financial-ai-consent:" + props.accountId) === "1"); } catch { setFinancialDataConsent(false); }
