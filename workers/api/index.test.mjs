@@ -103,6 +103,7 @@ test("assistant feature quotas are atomic, reserved after validation and refunde
   const deepReservation = chat.indexOf('bind(user.id,day,"deep-thinking").first()');
   assert.ok(attachmentValidation >= 0 && documentReservation > attachmentValidation, "document quota is reserved only after attachment validation and preparation");
   assert.ok(deepReservation > attachmentValidation, "deep-thinking quota is reserved after attachment validation");
+  assert.ok(chat.lastIndexOf("try {", documentReservation) > attachmentValidation, "reservation and usage writes are inside the quota-refund error boundary");
   assert.match(chat, /UPDATE ai_feature_usage SET usage_count=MAX\(0,usage_count-\?\)/);
   assert.match(chat, /releaseReservedQuota\(\)\.catch/);
   assert.match(chat, /new ReadableStream\([\s\S]*?async cancel\(reason\)/);
