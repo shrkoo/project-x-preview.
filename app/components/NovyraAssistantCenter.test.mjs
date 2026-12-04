@@ -35,12 +35,39 @@ test("failed, empty or slow API responses fall back to local accounting calculat
   assert.doesNotMatch(component, /setError\(copy\.unavailable\)|setError\(copy\.timeout\)/);
 });
 
-test("sending immediately shows a typing indicator and progressively reveals the answer", () => {
+test("sending uses real server-sent events and displays incoming chunks immediately", () => {
   assert.match(component, /setTypingVisible\(true\)/);
   assert.match(component, /nva-typing-indicator/);
-  assert.match(component, /nva-typing-dots/);
-  assert.match(component, /await typeAssistantText\(/);
+  assert.match(component, /financeStreamRequest/);
+  assert.match(component, /setStreamingReply\(current => current \+ chunk\)/);
+  assert.match(component, /text\/event-stream/);
+  assert.match(component, /streamingReply &&/);
+  assert.doesNotMatch(component, /await typeAssistantText\(/);
   assert.match(component, /setSending\(true\)/);
+});
+
+
+test("attachments render inside the chat and composer without filename confirmation or generic finance actions", () => {
+  assert.match(component, /nva-pending-attachments/);
+  assert.match(component, /nva-attachment-preview/);
+  assert.match(component, /nva-attachment-pdf/);
+  assert.match(component, /nva-message-attachments/);
+  assert.match(component, /assistantAttachmentSources/);
+  assert.match(component, /attachmentActions\(message\.attachmentKind, en\)/);
+  assert.match(component, /kind === "invoice"/);
+  assert.match(component, /kind === "cheque"/);
+  assert.doesNotMatch(component, /attachmentsConfirmed|Confirm preview|تأیید پیش‌نمایش|nva-attachment-confirm/);
+  assert.match(component, /currentImageCount.*>= 3/);
+});
+
+test("assistant renders Markdown safely and keeps the brand footer outside copied answer text", () => {
+  assert.match(component, /function renderAssistantMarkdown/);
+  assert.match(component, /<strong key=\{index\}>/);
+  assert.match(component, /<em key=\{index\}>/);
+  assert.match(component, /<ListTag key=/);
+  assert.match(component, /nva-brand-footer/);
+  assert.match(component, /copyText\(message\.content\)/);
+  assert.doesNotMatch(component, /copyText\(message\.content\s*\+.*nva-brand-footer/);
 });
 
 test("copy supports Clipboard API and textarea fallback with delegated handling", () => {
