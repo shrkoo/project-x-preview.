@@ -4230,7 +4230,7 @@ main.nv-finance nav.nf-mobile-dock.nv-ref-dock>button.nv-ref-dock-center{width:5
 main.nv-finance button.nf-brand{width:48px!important;min-width:48px!important;min-height:48px!important;flex:0 0 48px!important}
 
 
-/* Novyra global frosted inline notices + Business overview layout */
+/* Homa AI global frosted inline notices + Business overview layout */
 .nf-toast,.nvbd-toast,.nbo-toast,.nvsh-toast,.toast{
  position:fixed!important;z-index:1600!important;inset-inline-start:50%!important;inset-inline-end:auto!important;
  bottom:calc(88px + env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important;
@@ -5264,12 +5264,12 @@ main#analytics-screen.nv-finance.an-screen-active .nv-spend-quick{scroll-padding
    CSS viewport even on a phone. Keep the finance app in its phone layout on
    coarse-pointer devices; normal desktop pointers retain the desktop layout. */
 @media (pointer:coarse) and (min-width:761px){
-  html:not([data-novyra-layout="desktop"]) .nv-finance{width:min(100%,480px)!important;max-width:480px!important;margin-inline:auto!important;overflow-inline:clip!important}
-  html:not([data-novyra-layout="desktop"]) .nv-finance .nf-shell{display:block!important;grid-template-columns:minmax(0,1fr)!important;max-width:480px!important;padding:6px 12px 28px!important}
-  html:not([data-novyra-layout="desktop"]) .nv-finance .nf-sidebar{display:none!important}
-  html:not([data-novyra-layout="desktop"]) .nv-finance .nf-main{width:100%!important;max-width:480px!important;min-width:0!important;padding:8px 12px 170px!important}
-  html:not([data-novyra-layout="desktop"]) .nv-finance nav.nf-mobile-dock.nv-ref-dock{position:fixed!important;z-index:1000!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;inset-inline:12px!important;bottom:calc(12px + env(safe-area-inset-bottom))!important;width:auto!important;max-width:456px!important;height:76px!important;min-height:76px!important;margin-inline:auto!important;padding:8px 10px!important}
-  html:not([data-novyra-layout="desktop"]) .px-onboarding{width:min(100%,480px)!important;max-width:480px!important;margin-inline:auto!important}
+  html:not([data-homa-layout="desktop"]) .nv-finance{width:min(100%,480px)!important;max-width:480px!important;margin-inline:auto!important;overflow-inline:clip!important}
+  html:not([data-homa-layout="desktop"]) .nv-finance .nf-shell{display:block!important;grid-template-columns:minmax(0,1fr)!important;max-width:480px!important;padding:6px 12px 28px!important}
+  html:not([data-homa-layout="desktop"]) .nv-finance .nf-sidebar{display:none!important}
+  html:not([data-homa-layout="desktop"]) .nv-finance .nf-main{width:100%!important;max-width:480px!important;min-width:0!important;padding:8px 12px 170px!important}
+  html:not([data-homa-layout="desktop"]) .nv-finance nav.nf-mobile-dock.nv-ref-dock{position:fixed!important;z-index:1000!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;inset-inline:12px!important;bottom:calc(12px + env(safe-area-inset-bottom))!important;width:auto!important;max-width:456px!important;height:76px!important;min-height:76px!important;margin-inline:auto!important;padding:8px 10px!important}
+  html:not([data-homa-layout="desktop"]) .px-onboarding{width:min(100%,480px)!important;max-width:480px!important;margin-inline:auto!important}
 }
 
 
