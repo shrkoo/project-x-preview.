@@ -316,7 +316,7 @@ async function extractReceiptText(file: File, mime: string, onProgress?: Attachm
       catch { result = await recognizeWithOcrFallback(tesseract, file, languages, logger); }
     } else result = await recognizeWithOcrFallback(tesseract, file, languages, logger);
     const firstPassText = String(result.data?.text || "");
-    const detectedDocumentLanguage = detectAssistantLanguage(firstPassText, fallbackLanguage).code;
+    const detectedDocumentLanguage = detectAssistantLanguage(firstPassText, fallbackLanguage);
     const refinedLanguages = ocrLanguageForScript("", detectedDocumentLanguage);
     if (refinedLanguages !== languages) result = await recognizeWithOcrFallback(tesseract, file, refinedLanguages, logger);
     const confidence = Number(result.data?.confidence);
@@ -350,7 +350,7 @@ async function extractReceiptText(file: File, mime: string, onProgress?: Attachm
     const languages = await detectOcrLanguages(tesseract, canvas, embeddedText ? detectAssistantLanguage(embeddedText, fallbackLanguage) : fallbackLanguage);
     let result = await recognizeWithOcrFallback(tesseract, canvas, languages, logger);
     const firstPassText = String(result.data?.text || "");
-    const detectedDocumentLanguage = detectAssistantLanguage(firstPassText, embeddedText ? detectAssistantLanguage(embeddedText, fallbackLanguage).code : fallbackLanguage).code;
+    const detectedDocumentLanguage = detectAssistantLanguage(firstPassText, embeddedText ? detectAssistantLanguage(embeddedText, fallbackLanguage) : fallbackLanguage);
     const refinedLanguages = ocrLanguageForScript("", detectedDocumentLanguage);
     if (refinedLanguages !== languages) result = await recognizeWithOcrFallback(tesseract, canvas, refinedLanguages, logger);
     const pageText = String(result.data?.text || "").trim();
@@ -607,7 +607,7 @@ export default function NovyraAssistantCenter(props: Props) {
   const financeSummary = useMemo(() => summarizeToday(props.items, props.accounts, en, props.currency, props.periodStart, props.periodEnd), [props.items, props.accounts, en, props.currency, props.periodStart, props.periodEnd]);
   const normalFinanceSnapshot = useMemo(() => buildStructuredFinanceContext({
     items: props.items, accounts: props.accounts, commitments: props.commitments, accountType: props.accountType, currency: props.currency,
-    periodStart: props.periodStart, periodEnd: props.periodEnd, asOfDate: props.asOfDate, monthlyBudget: props.monthlyBudget, country: assistantCountry, calendar: assistantCalendar, locale: assistantLocale, savingsGoal: assistantSavingsGoal, deep: false
+    periodStart: props.periodStart, periodEnd: props.periodEnd, asOfDate: props.asOfDate, monthlyBudget: props.monthlyBudget, country: assistantCountry || undefined, calendar: assistantCalendar || undefined, locale: assistantLocale || undefined, savingsGoal: assistantSavingsGoal, deep: false
   }).modelContext, [props.items, props.accounts, props.commitments, props.accountType, props.currency, props.periodStart, props.periodEnd, props.asOfDate, props.monthlyBudget, assistantCountry, assistantCalendar, assistantLocale, assistantSavingsGoal, props.language]);
   const deepFinanceSnapshot = useMemo(() => buildStructuredFinanceContext({
     items: props.items, accounts: props.accounts, commitments: props.commitments, accountType: props.accountType, currency: props.currency,
