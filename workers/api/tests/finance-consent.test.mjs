@@ -27,3 +27,10 @@ test("forwards financial context only for the account that explicitly allowed it
   assert.equal(await filterFinancialContextByConsent(mockDb(1), "account-a", context), context);
   assert.equal(await filterFinancialContextByConsent(mockDb(0), "account-a", ""), "");
 });
+
+test("declined consent blocks personal attachments at the AI boundary", async () => {
+  const { hasFinancialConsent } = await import("../finance-consent.mjs");
+  assert.equal(await hasFinancialConsent(mockDb(0), "account-a"), false);
+  assert.equal(await hasFinancialConsent(mockDb(1), "account-a"), true);
+  assert.equal(await hasFinancialConsent(mockDb(1), "account-b"), false);
+});
