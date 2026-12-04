@@ -510,11 +510,11 @@ export default {
    if (path === "/auth/google/start" && request.method === "GET") {
     if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return fail("ورود با Google هنوز پیکربندی نشده است.",503);
     const state=randomToken(32);
-    const appBase=new URL(env.APP_URL || "https://novyra.pages.dev/");
+    const appBase=new URL(getAllowedAppOrigin(request,env) || "https://homa-ai.pages.dev/");
     const requestedReturn=url.searchParams.get("returnTo")||"/";
     let returnPath="/";
     try { const parsedReturn=new URL(requestedReturn,appBase); if(parsedReturn.origin===appBase.origin) returnPath=parsedReturn.pathname+parsedReturn.search; } catch {}
-    const stateCookie=state+"|"+encodeURIComponent(returnPath);
+    const stateCookie=state+"|"+encodeURIComponent(appBase.origin)+"|"+encodeURIComponent(returnPath);
     const redirectUri=env.GOOGLE_REDIRECT_URI || `${url.origin}/auth/google/callback`;
     const params=new URLSearchParams({client_id:env.GOOGLE_CLIENT_ID,redirect_uri:redirectUri,response_type:"code",scope:"openid email profile",state,prompt:"select_account"});
     return new Response(null,{status:302,headers:{
@@ -524,12 +524,12 @@ export default {
     }});
    }
    if (path === "/auth/google/callback" && request.method === "GET") {
-    const appBase=(env.APP_URL || "https://novyra.pages.dev/").replace(/\/+$/,"");
+    let appBase=(env.APP_URL || "https://homa-ai.pages.dev/").replace(/\/+$/,"");
     const cookie=request.headers.get("Cookie")||"";
     const stateCookie=cookie.match(/(?:^|;\s*)px_google_state=([^;]+)/)?.[1]||"";
-    const [cookieState,cookieReturn]=stateCookie.split("|");
+    const [cookieState,cookieOriginOrReturn,cookieReturn]=stateCookie.split("|");\n    const allowedOrigins=[env.APP_URL,env.WEBAUTHN_ORIGIN,env.WEBAUTHN_PREVIEW_ORIGIN].filter(Boolean).map(value=>{try{return new URL(value).origin;}catch{return "";}});\n    if(cookieReturn) { try { const candidate=decodeURIComponent(cookieOriginOrReturn||""); if(allowedOrigins.includes(candidate)) appBase=candidate; } catch {} }
     let returnPath="/";
-    try { const candidate=decodeURIComponent(cookieReturn||""); if(candidate.startsWith("/")&&!candidate.startsWith("//")) returnPath=candidate; } catch {}
+    try { const candidate=decodeURIComponent(cookieReturn || cookieOriginOrReturn || ""); if(candidate.startsWith("/")&&!candidate.startsWith("//")) returnPath=candidate; } catch {}
     const failRedirect=(reason)=>Response.redirect(`${appBase}${returnPath}#google_error=${encodeURIComponent(reason)}`,302);
     const code=url.searchParams.get("code"), state=url.searchParams.get("state");
     const cleanCookie={ "Set-Cookie":"px_google_state=; HttpOnly; Secure; SameSite=Lax; Path=/auth/google/callback; Max-Age=0" };
@@ -580,7 +580,7 @@ export default {
     if(!await hitAuthLimit(db,"webauthn-options:"+ip,5,600000)) return fail("درخواست‌های زیاد؛ کمی بعد دوباره تلاش کن.",429);
     const existing=await db.prepare("SELECT id FROM users WHERE email=? LIMIT 1").bind(email).first();
     if(existing) return fail("برای این ایمیل حسابی وجود دارد.",409);
-    const appOrigin=String(env.WEBAUTHN_ORIGIN||env.APP_URL||"").trim();
+    const appOrigin=getAllowedAppOrigin(request,env);
     if(!appOrigin) return fail("تنظیمات دامنه احراز هویت زیستی کامل نیست.",503);
     const rpID=new URL(appOrigin).hostname;
     const options=await generateRegistrationOptions({
@@ -608,7 +608,7 @@ export default {
     if(!user || !user.verified_at) return fail("برای این ایمیل ورود زیستی در دسترس نیست.",401);
     const credentials=await db.prepare("SELECT credential_id,transports FROM webauthn_credentials WHERE user_id=?").bind(user.id).all();
     if(!credentials.results?.length) return fail("برای این حساب کلید زیستی ثبت نشده است.",404);
-    const appOrigin=String(env.WEBAUTHN_ORIGIN||env.APP_URL||"").trim();
+    const appOrigin=getAllowedAppOrigin(request,env);
     if(!appOrigin) return fail("تنظیمات دامنه احراز هویت زیستی کامل نیست.",503);
     const rpID=new URL(appOrigin).hostname;
     const options=await generateAuthenticationOptions({
@@ -632,7 +632,7 @@ export default {
     const credentialId=String(response?.id||"");
     const credential=await db.prepare("SELECT credential_id,public_key,counter,transports FROM webauthn_credentials WHERE user_id=? AND credential_id=?").bind(user.id,credentialId).first();
     if(!credential) return fail("کلید زیستی برای این حساب پیدا نشد.",401);
-    const appOrigin=String(env.WEBAUTHN_ORIGIN||env.APP_URL||"").trim();
+    const appOrigin=getAllowedAppOrigin(request,env);
     if(!appOrigin) return fail("تنظیمات دامنه احراز هویت زیستی کامل نیست.",503);
     const consumed=await db.prepare("DELETE FROM webauthn_pending_challenges WHERE email=? AND challenge=? AND expires_at>? RETURNING email").bind(email,pending.challenge,Date.now()).first();
     if(!consumed) return fail("درخواست احراز هویت قبلاً استفاده شده یا منقضی شده است؛ دوباره تلاش کن.",410);
@@ -683,7 +683,7 @@ export default {
       if(!body?.webauthnRegistration) return authFail("ثبت اثر انگشت یا تشخیص چهره کامل نشده است.",400);
       const pending=await db.prepare("SELECT challenge,expires_at FROM webauthn_pending_challenges WHERE email=?").bind(email).first();
       if(!pending || Number(pending.expires_at)<=Date.now()) return authFail("درخواست ثبت اثر انگشت منقضی شده است؛ دوباره تلاش کن.",410);
-      const appOrigin=String(env.WEBAUTHN_ORIGIN||env.APP_URL||"").trim();
+      const appOrigin=getAllowedAppOrigin(request,env);
       if(!appOrigin) return authFail("تنظیمات دامنه احراز هویت زیستی کامل نیست.",503);
       const rpID=new URL(appOrigin).hostname;
       const consumed=await db.prepare("DELETE FROM webauthn_pending_challenges WHERE email=? AND challenge=? AND expires_at>? RETURNING email").bind(email,pending.challenge,Date.now()).first();
