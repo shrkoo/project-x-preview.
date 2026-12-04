@@ -255,6 +255,10 @@ jobs:
         run: |
           npx playwright install chromium
           npx playwright test e2e/stabilization.spec.ts --grep "spending chart responsive" --workers=1
+
+      - name: Run assistant privacy and suggestion regression tests
+        run: npm run test:assistant
+
       - name: Run live finance tombstone E2E against Preview Worker and D1
         working-directory: workers/api
         env:
@@ -325,3 +329,30 @@ jobs:
           echo "Live /version.json did not match $GITHUB_SHA at $PREVIEW_PAGES_URL" >&2
           cat /tmp/preview-version.json 2>/dev/null || true
           exit 1
+
+      - name: Test finance consent across accounts, browser contexts and assistant entries
+        working-directory: workers/api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PREVIEW_PAGES_URL: ${{ env.PREVIEW_PAGES_URL }}
+          PREVIEW_API_URL: https://novyra-preview-api.projectx-novyratam.workers.dev
+        run: |
+          set -euo pipefail
+          run_id="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          user_id_a="assistant-privacy-a-${run_id}"
+          user_id_b="assistant-privacy-b-${run_id}"
+          workspace_id_a="assistant-privacy-ws-a-${run_id}"
+          workspace_id_b="assistant-privacy-ws-b-${run_id}"
+          email_a="assistant-privacy-a-${run_id}@example.invalid"
+          email_b="assistant-privacy-b-${run_id}@example.invalid"
+          salt="0123456789abcdef0123456789abcdef"
+          password_hash="$(node -e 'const c=require("node:crypto");const s=process.argv[1];const h=c.pbkdf2Sync("PreviewSmokePass123!",s,100000,32,"sha256").toString("hex");process.stdout.write("pbkdf2$100000$"+s+"$"+h)' "$salt")"
+          cleanup() {
+            npx wrangler d1 execute novyra-preview-db --remote --config wrangler.preview.toml --command "DELETE FROM users WHERE id IN ('$user_id_a','$user_id_b');" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+          sql="INSERT INTO users (id,email,display_name,password_hash,password_salt,role,verified_at,account_type,onboarding_completed,first_name,last_name,country,currency,language,text_direction) VALUES ('$user_id_a','$email_a','Privacy Test A','$password_hash','$salt','user',CURRENT_TIMESTAMP,'personal',1,'Privacy','Test A','US','USD','en','ltr'),('$user_id_b','$email_b','Privacy Test B','$password_hash','$salt','user',CURRENT_TIMESTAMP,'personal',1,'Privacy','Test B','US','USD','en','ltr'); INSERT INTO workspaces (id,owner_id,type,name,currency) VALUES ('$workspace_id_a','$user_id_a','personal','Privacy Test A','USD'),('$workspace_id_b','$user_id_b','personal','Privacy Test B','USD');"
+          npx wrangler d1 execute novyra-preview-db --remote --config wrangler.preview.toml --command "$sql"
+          cd ../..
+          PREVIEW_PAGES_URL="$PREVIEW_PAGES_URL" PREVIEW_API_URL="$PREVIEW_API_URL" TEST_ACCOUNT_EMAIL_A="$email_a" TEST_ACCOUNT_EMAIL_B="$email_b" TEST_PASSWORD_HASH="$password_hash" node scripts/test-preview-assistant-privacy.mjs
