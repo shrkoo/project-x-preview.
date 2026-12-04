@@ -7,6 +7,25 @@ import "./novyra-completion.css";
 import "./novyra-reference-final.css";
 import "./transaction-sheet.css";
 import "./homai-responsive.css";
-export const metadata: Metadata = { title: "HomaAi — هوش مالی و حسابداری", description: "هوشمندی در هر تصمیم مالی.", applicationName: "HomaAi" };
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#f7f6f1" };
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) { return <html lang="fa" dir="rtl" translate="no"><body>{children}</body></html>; }
+
+export const metadata: Metadata = {
+  title: "Homa AI — هوش مالی و حسابداری",
+  description: "هوشمندی در هر تصمیم مالی.",
+  applicationName: "Homa AI",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#0c0d12",
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
+  return (
+    <html lang="fa" dir="rtl" translate="no">
+      <body>{children}</body>
+    </html>
+  );
+}
