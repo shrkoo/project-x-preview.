@@ -69,6 +69,7 @@ test("Groq routes text, images and deep reasoning through the documented model f
   assert.match(chat, /calculate_invoice_totals/);
   assert.match(chat, /invoiceHasCalculableData/);
   assert.match(chat, /discount|تخفیف/);
+  assert.match(chat, /كمية|سعر الوحدة|المجموع الفرعي|خصم|ضريبة|الإجمالي/);
   assert.match(chat, /calculatedTotal=subtotal!==null&&discount!==null&&tax!==null/);
   assert.match(chat, /Server-side calculation completed/);
   assert.match(chat, /No currency conversion was applied/);
