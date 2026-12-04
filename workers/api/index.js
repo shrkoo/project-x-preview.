@@ -2151,6 +2151,7 @@ const transactions=body.transactions.map(item=>{
       if(reservedDeepUnits) updates.push(db.prepare("UPDATE ai_feature_usage SET usage_count=MAX(0,usage_count-?),updated_at=CURRENT_TIMESTAMP WHERE user_id=? AND usage_day=? AND feature='deep-thinking'").bind(reservedDeepUnits,user.id,day).run());
       if(updates.length) await Promise.all(updates);
     };
+    try {
     if(rawAttachments.length) {
       const claimed=await db.prepare("INSERT INTO ai_feature_usage (user_id,usage_day,feature,usage_count,updated_at) VALUES (?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(user_id,usage_day,feature) DO UPDATE SET usage_count=usage_count+excluded.usage_count,updated_at=CURRENT_TIMESTAMP WHERE ai_feature_usage.usage_count+excluded.usage_count<=5 RETURNING usage_count").bind(user.id,day,"documents",rawAttachments.length).first();
       if(!claimed) return json({code:"DAILY_DOCUMENT_LIMIT",message:"سهمیه روزانه پنج فایل یا تصویر به پایان رسیده است."},429);
@@ -2171,7 +2172,6 @@ const transactions=body.transactions.map(item=>{
       await releaseReservedQuota();
       return fail("ثبت میزان استفادهٔ دستیار ناموفق بود؛ دوباره تلاش کن.",503);
     }
-    try {
       let reply="";
       let transactionDraft=null;
       if(groqKey) {
