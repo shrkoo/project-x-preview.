@@ -147,14 +147,14 @@ if (fs.existsSync(pdfPath)) {
 
 const temporaryPrompt = "TEMPORARY_HISTORY_SENTINEL_" + Date.now();
 const temporarySecret = "PRIVATE_FINANCE_SENTINEL_784219";
-const temporaryResult = await sendChat([{ role: "user", content: "What is my bank balance?" }], false, [], {
+const temporaryResult = await sendChat([{ role: "user", content: temporaryPrompt + " What is my bank balance?" }], false, [], {
   temporary: true,
   temporaryPersonalized: false,
   financialContext: JSON.stringify({ accounts: [{ name: "Private", balance: 784219 }], sentinel: temporarySecret }),
   assistantPersona: "friendly",
   assistantMemory: temporarySecret,
 });
-if (!temporaryResult.reply.trim() || temporaryResult.reply.includes(temporarySecret) || temporaryResult.reply.includes("784219")) {
+if (!temporaryResult.reply.trim() || temporaryResult.provider !== "groq" || temporaryResult.reply.includes(temporarySecret) || temporaryResult.reply.includes("784219")) {
   throw new Error("Unpersonalized temporary chat leaked account finance or saved memory.");
 }
 const temporaryHistoryResponse = await fetch(base + "/ai/conversations", { headers: authHeaders });
