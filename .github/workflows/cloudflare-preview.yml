@@ -153,7 +153,7 @@ jobs:
             npx wrangler d1 execute homa-ai-branch-preview-db --remote --config wrangler.preview.toml --command "DELETE FROM users WHERE email IN ('$email','$email_b');" >/dev/null 2>&1 || true
           }
           trap cleanup EXIT
-          insert_sql="INSERT INTO users (id,email,display_name,password_hash,password_salt,role,verified_at) VALUES ('preview-smoke-user','$email','Preview Smoke','$password_hash','$salt','user',CURRENT_TIMESTAMP) ON CONFLICT(email) DO UPDATE SET password_hash=excluded.password_hash,password_salt=excluded.password_salt,verified_at=CURRENT_TIMESTAMP; INSERT INTO ai_finance_consents (user_id,allowed,updated_at) VALUES ('preview-smoke-user',1,CURRENT_TIMESTAMP) ON CONFLICT(user_id) DO UPDATE SET allowed=1,updated_at=CURRENT_TIMESTAMP;"
+          insert_sql="DELETE FROM ai_feature_usage WHERE user_id='preview-smoke-user'; DELETE FROM ai_daily_usage WHERE user_id='preview-smoke-user'; INSERT INTO users (id,email,display_name,password_hash,password_salt,role,verified_at) VALUES ('preview-smoke-user','$email','Preview Smoke','$password_hash','$salt','user',CURRENT_TIMESTAMP) ON CONFLICT(email) DO UPDATE SET password_hash=excluded.password_hash,password_salt=excluded.password_salt,verified_at=CURRENT_TIMESTAMP; INSERT INTO ai_finance_consents (user_id,allowed,updated_at) VALUES ('preview-smoke-user',1,CURRENT_TIMESTAMP) ON CONFLICT(user_id) DO UPDATE SET allowed=1,updated_at=CURRENT_TIMESTAMP;"
           insert_sql_b="INSERT INTO users (id,email,display_name,password_hash,password_salt,role,verified_at) VALUES ('preview-smoke-user-b','$email_b','Preview Smoke B','$password_hash','$salt','user',CURRENT_TIMESTAMP) ON CONFLICT(email) DO UPDATE SET password_hash=excluded.password_hash,password_salt=excluded.password_salt,verified_at=CURRENT_TIMESTAMP;"
           npx wrangler d1 execute homa-ai-branch-preview-db --remote --config wrangler.preview.toml --command "$insert_sql"
           npx wrangler d1 execute homa-ai-branch-preview-db --remote --config wrangler.preview.toml --command "$insert_sql_b"
@@ -164,6 +164,15 @@ jobs:
           test "$status" = "200"
           node -e 'const d=require("/tmp/login-response.json");if(!d.token||d.user?.email!=="novyra-preview-smoke@example.invalid"||!d.requestId&&d.code)process.exit(1);console.log("Preview login PASS for ephemeral user A; requestId:",d.requestId||"returned session")'
           token="$(node -e 'process.stdout.write(require("/tmp/login-response.json").token)')"
+          logout_status="$(curl --silent --show-error --output /tmp/logout-response.json --write-out '%{http_code}' --request POST "$PREVIEW_WORKER_URL/auth/logout" --header "Authorization: Bearer $token")"
+          test "$logout_status" = "200"
+          revoked_status="$(curl --silent --show-error --output /tmp/revoked-session.json --write-out '%{http_code}' "$PREVIEW_WORKER_URL/auth/me" --header "Authorization: Bearer $token")"
+          test "$revoked_status" = "401"
+          relogin_status="$(curl --silent --show-error --output /tmp/relogin-response.json --write-out '%{http_code}' --request POST "$PREVIEW_WORKER_URL/auth/login" --header 'Content-Type: application/json' --data "$(node -e 'process.stdout.write(JSON.stringify({email:process.argv[1],passwordHash:process.argv[2]}))' "$email" "$password_hash")")"
+          test "$relogin_status" = "200"
+          token="$(node -e 'const d=require("/tmp/relogin-response.json");if(!d.token)process.exit(1);process.stdout.write(d.token)')"
+          curl --silent --show-error "$PREVIEW_WORKER_URL/auth/me" --header "Authorization: Bearer $token" > /tmp/relogin-me.json
+          node -e 'const d=require("/tmp/relogin-me.json");if(d.user?.email!=="novyra-preview-smoke@example.invalid")process.exit(1);console.log("Preview logout, session revocation and relogin PASS.")'
           ai_status="$(curl --silent --show-error --dump-header /tmp/assistant-chat-headers.txt --output /tmp/assistant-chat.json --write-out '%{http_code}' \
             --request POST "$PREVIEW_WORKER_URL/ai/chat" \
             --header "Authorization: Bearer $token" \
