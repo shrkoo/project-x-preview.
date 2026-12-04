@@ -6,8 +6,8 @@ account_id = "595c5761b6974e9f7ed15db0e5ffe3b8"
 previews = {}
 
 [vars]
-APP_URL = "https://homa-ai.pages.dev"
-WEBAUTHN_ORIGIN = "https://homa-ai.pages.dev"
+APP_URL = "https://work-homa-ai-independent-sit.homa-ai.pages.dev"
+WEBAUTHN_ORIGIN = "https://work-homa-ai-independent-sit.homa-ai.pages.dev"
 WEBAUTHN_PREVIEW_ORIGIN = "https://work-homa-ai-independent-sit.homa-ai.pages.dev"
 TURNSTILE_SITE_KEY = "0x4AAAAAAGT3YeW3V72DTsmj"
 REQUIRE_EMAIL_VERIFICATION = "false"
