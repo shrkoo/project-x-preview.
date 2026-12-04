@@ -781,8 +781,8 @@ export default function NovyraAssistantCenter(props: Props) {
     const extra = sendAttachments.map(item => item.text || "").filter(Boolean).join("\n");
     const conversationMessages = baseOverride || messages;
     const previousUser = [...conversationMessages].reverse().find(item => item.role === "user")?.content || "";
-    const answerLanguage = content.length >= 4 ? detectAssistantLanguage(content, detectedLanguage) : previousUser ? detectAssistantLanguage(previousUser, detectedLanguage) : extra ? detectAssistantLanguage(extra, language) : detectedLanguage;
-    const documentLanguage = extra ? detectAssistantLanguage(extra, language) : answerLanguage;
+    const answerLanguage = resolveAssistantAnswerLanguage(content, previousUser, extra, detectedLanguage);
+    const documentLanguage = extra ? detectAssistantLanguage(extra, detectedLanguage) : answerLanguage;
     const prompt = userPrompt;
     const modelPrompt = prompt;
     const displayContent = userPrompt + (sendAttachments.length ? "\n\n" + sendAttachments.map(item => item.name).join("، ") : "");
