@@ -1180,7 +1180,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
     }
     if(path==="/finance/ledger" && request.method==="PUT") {
      const body=await readBody(request)||{};
-     if(!Array.isArray(body.accounts)||!Array.isArray(body.transactions)||body.accounts.length>500||body.transactions.length>5000) return fail("اطلاعات دفتر مالی معتبر نیست.",400);
+     if(!Array.isArray(body.accounts)||!Array.isArray(body.transactions)||body.accounts.length>500||body.transactions.length>5000||(Array.isArray(body.deletedAccountIds)&&body.deletedAccountIds.length>500)) return fail("اطلاعات دفتر مالی معتبر نیست.",400);
      const requestedWorkspaceId=String(body.workspaceId||"");
      const workspace=requestedWorkspaceId?await db.prepare("SELECT id,currency FROM workspaces WHERE id=? AND owner_id=? AND type='personal'").bind(requestedWorkspaceId,user.id).first():await db.prepare("SELECT id,currency FROM workspaces WHERE owner_id=? AND type='personal' ORDER BY created_at DESC LIMIT 1").bind(user.id).first();
      if(!workspace) return fail("فضای مالی شخصی پیدا نشد.",404);
@@ -1218,6 +1218,7 @@ const transactions=body.transactions.map(item=>{
      });
      if(transactions.some(item=>!item)) return fail("یکی از تراکنش‌ها اطلاعات نامعتبر دارد.",400);
      const deletedAccountIds=new Set((Array.isArray(previous.deletedAccountIds)?previous.deletedAccountIds:[]).map(value=>String(value)));
+     for(const value of Array.isArray(body.deletedAccountIds)?body.deletedAccountIds:[]) { const id=String(value||"").trim().slice(0,100); if(id) deletedAccountIds.add(id); }
      const deletedTransactionIds=new Set((Array.isArray(previous.deletedTransactionIds)?previous.deletedTransactionIds:[]).map(value=>String(value)));
      const incomingAccountIds=new Set(accounts.map(item=>item.id));
      const incomingTransactionIds=new Set(transactions.map(item=>item.id));
