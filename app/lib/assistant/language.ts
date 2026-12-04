@@ -9,11 +9,10 @@ export function detectAssistantLanguage(value: string, fallback = "en"): Assista
   const text = String(value || "").trim();
   if (!text) return describe(fallback);
   if (/[ڕڵۆێە]/u.test(text)) return describe("ckb");
-  if (/[êîû]/iu.test(text) || /\b(silav|spas|başî|çawa|rojbaş|kurdî|ez|tu)/iu.test(text)) return describe("ku");
-  if (/[پچژگکی]/u.test(text) && /[؀-ۿ]/u.test(text)) return describe("fa");
-  if (/[یڪگچپژ]/u.test(text) && /[؀-ۿ]/u.test(text)) return describe("fa");
+  if (/[îû]/iu.test(text) || /\b(silav|spas|başî|çawa|rojbaş|kurdî|ez|tu)\b/iu.test(text)) return describe("ku");
+  if (/[پچژگکی]/u.test(text) && /[\u0600-\u06FF]/u.test(text)) return describe("fa");
   if (/[؀-ۿ]/u.test(text)) {
-    if (/(میں|ہے|ہیں|اردو|آپ|کیا)/u.test(text)) return describe("ur");
+    if (/(میں|ہے|ہیں|اردو|آپ|کیا)/u.test(text)) return describe("ur");
     return describe("ar");
   }
   if (/[Ѐ-ӿ]/u.test(text)) return describe("ru");
@@ -21,23 +20,49 @@ export function detectAssistantLanguage(value: string, fallback = "en"): Assista
   if (/[぀-ヿ]/u.test(text)) return describe("ja");
   if (/[가-힯]/u.test(text)) return describe("ko");
   if (/[ऀ-ॿ]/u.test(text)) return describe("hi");
+  if (/[ঀ-৿]/u.test(text)) return describe("bn");
+  if (/[஀-௿]/u.test(text)) return describe("ta");
+  if (/[ఀ-౿]/u.test(text)) return describe("te");
+  if (/[ಀ-೿]/u.test(text)) return describe("kn");
+  if (/[ഀ-ൿ]/u.test(text)) return describe("ml");
+  if (/[઀-૿]/u.test(text)) return describe("gu");
+  if (/[਀-੿]/u.test(text)) return describe("pa");
+  if (/[ఀ-౿]/u.test(text)) return describe("te");
+  if (/[ก-๿]/u.test(text)) return describe("th");
+  if (/[א-ת]/u.test(text)) return describe("he");
+  if (/[Ͱ-Ͽ]/u.test(text)) return describe("el");
+  if (/[Ա-Ֆ]/u.test(text)) return describe("hy");
+  if (/[Ⴀ-ჿ]/u.test(text)) return describe("ka");
+  if (/[ሀ-፿]/u.test(text)) return describe("am");
   const lower = text.toLocaleLowerCase();
-  if (/[ıİğüşöç]/u.test(text) || /(merhaba|fatura|gider|gelir|nasıl|lütfen)/u.test(lower)) return describe("tr");
-  if (/(hola|gastos|ingresos|factura|gracias|por favor)/u.test(lower)) return describe("es");
-  if (/(bonjour|dépenses|revenus|facture|merci|comment)/u.test(lower)) return describe("fr");
-  if (/(guten|ausgaben|einnahmen|rechnung|danke|bitte)/u.test(lower)) return describe("de");
-  if (/(hello|hi|hey|the|and|please|expenses|expense|income|invoice|what|how|monthly|spend|spending|show|balance|budget|who|are|you|my|this|read|check|total)/u.test(lower)) return describe("en");
+  if (/[îû]/iu.test(text) || /\b(silav|spas|başî|çawa|rojbaş|kurdî|ez|tu)\b/iu.test(lower)) return describe("ku");
+  if (/[ıİğüşöç]/u.test(text) || /\b(merhaba|fatura|gider|gelir|nasıl|lütfen)\b/u.test(lower)) return describe("tr");
+  if (/[ăđơư]/iu.test(text) || /(xin chào|cảm ơn|không|được)/u.test(lower)) return describe("vi");
+  if (/\b(hola|gastos|ingresos|factura|gracias|por favor)\b/u.test(lower)) return describe("es");
+  if (/\b(bonjour|dépenses|revenus|facture|merci|comment)\b/u.test(lower)) return describe("fr");
+  if (/\b(guten|ausgaben|einnahmen|rechnung|danke|bitte)\b/u.test(lower)) return describe("de");
+  if (/\b(olá|despesas|receitas|fatura|obrigado|por favor)\b/u.test(lower)) return describe("pt");
+  if (/\b(ciao|spese|entrate|fattura|grazie|per favore)\b/u.test(lower)) return describe("it");
+  if (/\b(hallo|uitgaven|inkomsten|factuur|bedankt|alsjeblieft)\b/u.test(lower)) return describe("nl");
+  if (/\b(halo|pengeluaran|pemasukan|tagihan|terima kasih|tolong)\b/u.test(lower)) return describe("id");
+  if (/\b(hello|hi|hey|the|and|please|expenses|expense|income|invoice|what|how|monthly|spend|spending|show|balance|budget|who|are|you|my|this|read|check|total)\b/u.test(lower)) return describe("en");
   return describe(fallback);
 }
 
 export function describe(code: string): AssistantLanguage {
   const normalized = String(code || "en").toLowerCase().split(/[-_]/u)[0];
   const known: Record<string, [string,"rtl"|"ltr",string]> = {
-    fa:["Persian","rtl","Arabic"], ckb:["Kurdish Sorani","rtl","Arabic"], ku:["Kurdish","ltr","Latin"],
-    ar:["Arabic","rtl","Arabic"], ur:["Urdu","rtl","Arabic"], en:["English","ltr","Latin"],
+    fa:["Persian","rtl","Arabic"], ckb:["Kurdish Sorani","rtl","Arabic"], ku:["Kurdish Kurmanji","ltr","Latin"],
+    ar:["Arabic","rtl","Arabic"], ur:["Urdu","rtl","Arabic"], he:["Hebrew","rtl","Hebrew"], en:["English","ltr","Latin"],
     tr:["Turkish","ltr","Latin"], ru:["Russian","ltr","Cyrillic"], zh:["Chinese","ltr","Han"],
     ja:["Japanese","ltr","Japanese"], ko:["Korean","ltr","Hangul"], es:["Spanish","ltr","Latin"],
-    fr:["French","ltr","Latin"], de:["German","ltr","Latin"], hi:["Hindi","ltr","Devanagari"]
+    fr:["French","ltr","Latin"], de:["German","ltr","Latin"], hi:["Hindi","ltr","Devanagari"],
+    bn:["Bengali","ltr","Bengali"], ta:["Tamil","ltr","Tamil"], te:["Telugu","ltr","Telugu"],
+    kn:["Kannada","ltr","Kannada"], ml:["Malayalam","ltr","Malayalam"], gu:["Gujarati","ltr","Gujarati"],
+    pa:["Punjabi","ltr","Gurmukhi"], th:["Thai","ltr","Thai"], el:["Greek","ltr","Greek"],
+    hy:["Armenian","ltr","Armenian"], ka:["Georgian","ltr","Georgian"], am:["Amharic","ltr","Ethiopic"],
+    vi:["Vietnamese","ltr","Latin"], pt:["Portuguese","ltr","Latin"], it:["Italian","ltr","Latin"],
+    nl:["Dutch","ltr","Latin"], id:["Indonesian","ltr","Latin"]
   };
   const entry = known[normalized] || ["English","ltr","Latin"];
   return { code: known[normalized] ? normalized : "en", label: entry[0], direction: entry[1], script: entry[2] };
