@@ -92,8 +92,8 @@ test("without consent, server drops account history and blocks every financial a
 });
 
 test("personal ledger accepts explicit account tombstones across stale-snapshot retries", () => {
-  assert.match(chat, /Array\.isArray\(body\.deletedAccountIds\)/);
-  assert.match(chat, /for\(const value of Array\.isArray\(body\.deletedAccountIds\)\?body\.deletedAccountIds:\[\]\)/);
-  assert.match(chat, /deletedAccountIds\.add\(id\)/);
-  assert.match(chat, /deletedAccountIds:Array\.from\(deletedAccountIds\)/);
+  assert.match(worker, /Array\.isArray\(body\.deletedAccountIds\)/);
+  assert.match(worker, /for\(const value of Array\.isArray\(body\.deletedAccountIds\)\?body\.deletedAccountIds:\[\]\)/);
+  assert.match(worker, /deletedAccountIds\.add\(id\)/);
+  assert.match(worker, /deletedAccountIds:Array\.from\(deletedAccountIds\)/);
 });
