@@ -2254,7 +2254,7 @@ const transactions=body.transactions.map(item=>{
           let firstChunkAt=0;
           const timedBody=response.body.pipeThrough(new TransformStream({
             transform(chunk,controller){if(!firstChunkAt){firstChunkAt=performance.now();console.info("homa-ai-stream-ttft",{ms:Math.round(firstChunkAt-streamStartedAt),model:groqModel});}controller.enqueue(chunk);},
-            flush(){console.info("homa-ai-stream-complete",{durationMs:Math.round(performance.now()-streamStartedAt),model:groqModel});}
+            flush(controller){const modelResponseMs=Math.max(0,Math.round(performance.now()-modelStartedAt));console.info("homa-ai-stream-complete",{durationMs:Math.round(performance.now()-streamStartedAt),modelResponseMs,model:groqModel});controller.enqueue(new TextEncoder().encode("data: "+JSON.stringify({homa_metrics:{modelResponseMs}})+"\\n\\n"));}
           }));
           return new Response(timedBody,{status:200,headers:{...corsHeaders,"Content-Type":"text/event-stream; charset=utf-8","Cache-Control":"no-cache, no-transform","X-Accel-Buffering":"no","Access-Control-Expose-Headers":"X-Homa-Model, X-Homa-Reasoning-Effort, X-Homa-Attachment-Kind, X-Homa-Document-Language","X-Homa-Model":groqModel,"X-Homa-Reasoning-Effort":deepThinking?"high":"medium","X-Homa-Attachment-Ms":String(attachmentProcessingMs),"X-Homa-Attachment-Kind":attachmentKind,"X-Homa-Document-Language":documentLanguage}});
         }
