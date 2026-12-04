@@ -200,6 +200,18 @@ const makeId = () => Date.now().toString(36) + "-" + Math.random().toString(36).
 
 type TesseractApi = { recognize: (image: File | HTMLCanvasElement, languages: string, options?: { logger?: (message: { status?: string; progress?: number }) => void }) => Promise<{ data?: { text?: string; confidence?: number; script?: string } }> };
 type PdfJsApi = { GlobalWorkerOptions: { workerSrc: string }; getDocument: (options: any) => { promise: Promise<any> } };
+type XlsxApi = { read: (data: ArrayBuffer, options: Record<string, unknown>) => { SheetNames: string[]; Sheets: Record<string, unknown> }; utils: { sheet_to_csv: (sheet: unknown) => string } };
+
+async function extractSpreadsheetText(file: File): Promise<string> {
+  const w = window as Window & { XLSX?: XlsxApi };
+  if (!w.XLSX) await loadScriptOnce("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js", "XLSX");
+  const xlsx = w.XLSX || (window as any).XLSX as XlsxApi | undefined;
+  if (!xlsx?.read || !xlsx?.utils?.sheet_to_csv) throw new Error("spreadsheet_reader_unavailable");
+  const workbook = xlsx.read(await file.arrayBuffer(), { type: "array", cellDates: false });
+  const text = workbook.SheetNames.slice(0, 8).map(name => "Sheet: " + name + "\n" + xlsx.utils.sheet_to_csv(workbook.Sheets[name])).join("\n\n").slice(0, 18000);
+  if (!text.trim()) throw new Error("empty_spreadsheet");
+  return text;
+}
 
 async function loadScriptOnce(src: string, marker: string): Promise<void> {
   const existing = document.querySelector<HTMLScriptElement>('script[data-assistant-cdn="' + marker + '"]');
@@ -1169,8 +1181,9 @@ export default function NovyraAssistantCenter(props: Props) {
           continue;
         }
         if (item.mime === "application/vnd.ms-excel" || item.mime === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") {
-          const dataUrl = await readDataUrl(file);
-          updateAttachment(item.id, { dataUrl, text: "فایل Excel پیوست شده است؛ محتوای صفحه‌گسترده در این مرحله استخراج نشده است.", progress: null, progressLabel: getAssistantUiText(uiLanguage, "needsConfirmation"), status: "needs-review" });
+          updateAttachment(item.id, { progress: 18, progressLabel: getAssistantUiText(uiLanguage, "reading"), status: "reading" });
+          const text = await extractSpreadsheetText(file);
+          updateAttachment(item.id, { text, progress: 100, progressLabel: getAssistantUiText(uiLanguage, "done"), status: "done" });
           continue;
         }
         const dataUrl = await readDataUrl(file);
