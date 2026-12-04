@@ -150,7 +150,8 @@ function ocrLanguageForScript(script: string, fallback: string): string {
   if (/arabic/i.test(script)) {
     if (language === "fa") return "fas+eng";
     if (language === "ur") return "urd+eng";
-    if (language === "ckb" || language === "ku") return "kur+ara+eng";
+    if (language === "ckb") return "kur+ara+fas+eng";
+    if (language === "ku") return "kmr+tur+eng";
     return "ara+eng";
   }
   if (/cyrillic/i.test(script)) return "rus+eng";
@@ -168,7 +169,8 @@ function ocrLanguageForScript(script: string, fallback: string): string {
   if (language === "zh") return "chi_sim+eng";
   if (language === "fa") return "fas+eng";
   if (language === "ar") return "ara+eng";
-  if (language === "ckb" || language === "ku") return "kur+ara+eng";
+  if (language === "ckb") return "kur+ara+fas+eng";
+  if (language === "ku") return "kmr+tur+eng";
   return "eng";
 }
 
