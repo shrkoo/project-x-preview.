@@ -229,7 +229,7 @@ test("finance consent is loaded from the authenticated account before any prompt
   assert.match(component, /financialConsentStatus === "error"/);
   assert.match(component, /Allow finance-data sharing before sending financial files/);
   assert.match(worker, /hasFinancialConsent\(db,user\.id\)/);
-  assert.match(worker, /if\\(!financeConsentAllowed && rawAttachments\\.length\\)/);
+  assert.match(worker, /if\(!financeConsentAllowed && rawAttachments\.length\)/);
   const form = component.match(/const composer = \([\s\S]*?\n  \);/);
   assert.ok(form);
   assert.doesNotMatch(form[0], /financialDataConsent|consent/);
