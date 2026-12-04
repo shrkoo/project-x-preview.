@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   ArrowLeft, ArrowRight, ArrowDownLeft, ArrowUpRight, BookOpen, ChartNoAxesCombined, ClipboardList, Copy, Check, FileText,
-  History, MessageCircle, MessageCircleDashed, MessageCircleCheck, Plus, ReceiptText, Search, Send, ShieldCheck, Sparkles, Camera, Image as ImageIcon, ThumbsUp, ThumbsDown, Share2,
+  History, MessageCircle, MessageCircleDashed, Plus, ReceiptText, Search, Send, ShieldCheck, Sparkles, Camera, Image as ImageIcon, ThumbsUp, ThumbsDown, Share2,
   TrendingDown, Wallet, X, Pencil, Trash2, Paperclip, Mic, Volume2,
   Menu, Settings, FolderPlus, Folder, SlidersHorizontal, Download, Radio, Gauge, Square, Home, Pause, Play, MoreHorizontal
 } from "lucide-react";
@@ -1833,6 +1833,7 @@ export default function NovyraAssistantCenter(props: Props) {
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-answer-card, .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-message.from-user .nva-message-content{background:#1e1f22!important;color:#f5f5f5!important;border:1px solid #333!important}
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 button{cursor:pointer!important}
 .nv-finance.nv-assistant-active .nva-page.nva-fullscreen.nva-redesign-v3 .nva-drawer{background:#17181b!important}
+.nva-temporary-checked-icon{position:relative;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px}.nva-temporary-checked-icon svg:last-child{position:absolute;right:-2px;bottom:-2px;width:14px;height:14px;padding:2px;border-radius:50%;background:#22c55e;color:#06130a;stroke-width:3}
 .nva-speech-player{position:fixed;z-index:10120;top:calc(env(safe-area-inset-top) + 8px);left:12px;right:12px;height:54px;display:flex;align-items:center;gap:12px;padding:0 12px;border:1px solid #303030;border-radius:16px;background:#202020;color:#fff;box-shadow:0 8px 28px #0009;direction:ltr}
 .nva-speech-close{width:30px;height:30px;display:grid;place-items:center;border:0;background:transparent;color:#fff}
 .nva-speech-track{height:3px;flex:1;min-width:30px;background:#666;border-radius:4px;overflow:hidden}.nva-speech-track span{display:block;height:100%;background:#aaa;transition:width .2s linear}
@@ -1954,7 +1955,7 @@ export default function NovyraAssistantCenter(props: Props) {
       ) : (
         <>
            <section className="nva-chat-panel" aria-label={temporaryMode ? (en ? "Temporary chat" : "چت موقت") : (en ? "Conversation" : "گفتگو")}>
-             {temporaryMode && <div className="nva-temporary-banner"><MessageCircleCheck size={28}/><b>{en ? "Temporary chat" : "چت موقت"}</b><span>{en ? "This conversation is not saved to history." : "این گفتگو در تاریخچه ذخیره نمی‌شود"}</span><button type="button" onClick={() => setTemporarySettingsOpen(true)}>{temporaryPersonalized ? (en ? "Personalized ▾" : "شخصی‌سازی‌شده ▾") : (en ? "Not personalized ▾" : "بدون شخصی‌سازی ▾")}</button></div>}
+             {temporaryMode && <div className="nva-temporary-banner"><span className="nva-temporary-checked-icon"><MessageCircleDashed size={28}/><Check size={13}/></span><b>{en ? "Temporary chat" : "چت موقت"}</b><span>{en ? "This conversation is not saved to history." : "این گفتگو در تاریخچه ذخیره نمی‌شود"}</span><button type="button" onClick={() => setTemporarySettingsOpen(true)}>{temporaryPersonalized ? (en ? "Personalized ▾" : "شخصی‌سازی‌شده ▾") : (en ? "Not personalized ▾" : "بدون شخصی‌سازی ▾")}</button></div>}
              <div className="nva-chat-messages" ref={scrollRef} role="log" aria-live="polite">
               {visibleMessages.length === 0 && <p className="nva-chat-empty">{temporaryMode ? (en ? "Start a temporary conversation." : "گفتگوی موقت را شروع کن.") : copy.noMessages}</p>}
               {visibleMessages.map(message => (
