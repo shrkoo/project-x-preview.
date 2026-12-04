@@ -1156,7 +1156,7 @@ export default function NovyraAssistantCenter(props: Props) {
     if(id==="cashFlow"||id==="accountBalance")return {title,description:title,prompt:title+"؛ "+accountSnapshot,icon:suggestionIcons[id]};
     if(id==="dueSoon"||id==="recurringSpend")return {title,description:title,prompt:title+"؛ "+upcomingCommitments.map(item=>item.title+"، "+item.amount+" "+props.currency+"، "+item.dueDate).join("؛ "),icon:suggestionIcons[id]};
     if(id==="budgetPace")return {title,description:title,prompt:title+"؛ بودجه ماهانه: "+Number(props.monthlyBudget).toLocaleString("en-US")+" "+props.currency+"؛ هزینه ثبت‌شده: "+expenseItems.reduce((sum,item)=>sum+Number(item.amount),0).toLocaleString("en-US")+" "+props.currency,icon:suggestionIcons[id]};
-    if(id==="expenseTrend"||id==="incomeTrend"||id==="savingsPotential"||id==="transactionReview"||id==="monthCompare"||id==="reduce"||id==="week"||id==="today"||id==="invoice")return {title,description:title,prompt:title+"؛ بازه داده: "+props.periodStart+" تا "+props.periodEnd+"؛ تعداد تراکنش‌های مرتبط: "+props.items.length,icon:suggestionIcons[id]};
+    if(id==="expenseTrend"||id==="incomeTrend"||id==="savingsPotential"||id==="transactionReview"||id==="monthCompare"||id==="reduce"||id==="week"||id==="today")return {title,description:title,prompt:title+"؛ بازه داده: "+props.periodStart+" تا "+props.periodEnd+"؛ تعداد تراکنش‌های مرتبط: "+props.items.length,icon:suggestionIcons[id]};
     return {title,description:title,prompt:title,icon:suggestionIcons[id]};
   });
   const recent = conversations.slice().sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 3);
