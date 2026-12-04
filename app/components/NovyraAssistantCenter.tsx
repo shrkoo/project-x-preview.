@@ -711,7 +711,10 @@ export default function NovyraAssistantCenter(props: Props) {
     const previousUser = [...temporaryMessages].reverse().find(item => item.role === "user")?.content || "";
     const answerLanguage = resolveAssistantAnswerLanguage(content, previousUser, extra, detectedLanguage);
     const documentLanguage = extra ? detectAssistantLanguage(extra, detectedLanguage) : answerLanguage;
-    const modelPrompt = prompt;
+    const deepPrompt = answerLanguage === "fa" ? "تحلیل عمیق فعال است: یافته‌ها، علت‌ها، ریسک‌ها، مقایسه با دوره مشابه، فرض‌ها و ۲ تا ۳ اقدام اولویت‌دار را توضیح بده؛ زنجیره تفکر پنهان را افشا نکن." : answerLanguage === "ar" ? "التحليل العميق مفعل: وضّح النتائج والأسباب والمخاطر والمقارنة والافتراضات والإجراءات ذات الأولوية دون كشف التفكير الداخلي." : answerLanguage === "tr" ? "Derin analiz etkin: bulguları, nedenleri, riskleri, dönem karşılaştırmasını, varsayımları ve öncelikli adımları açıkla." : "Deep analysis mode: explain findings, causes, risks, period comparison, assumptions and 2–3 prioritized actions without revealing hidden reasoning.";
+    const concisePrompt = answerLanguage === "fa" ? "پاسخ را کوتاه و مستقیم بده." : answerLanguage === "ar" ? "أجب بإيجاز وبشكل مباشر." : answerLanguage === "tr" ? "Kısa ve doğrudan yanıt ver." : "Answer briefly and directly.";
+    const personalizationPrompt = temporaryPersonalized && assistantMemory.trim() ? "\n\nدستورهای شخصی‌سازی کاربر: " + assistantMemory.trim() + (assistantPersona === "friendly" ? "\nلحن پاسخ دوستانه و حرفه‌ای باشد." : "\nلحن پاسخ حرفه‌ای و رسمی باشد.") : "";
+    const modelPrompt = (deepThinking ? prompt + "\n\n" + deepPrompt : prompt + "\n\n" + concisePrompt) + personalizationPrompt;
     const lastMessage = temporaryMessages[temporaryMessages.length - 1];
     const userMessage: ChatMessage = { id: makeId(), role: "user", content: prompt + (sendAttachments.length ? "\n\n" + sendAttachments.map(item => item.name).join("، ") : ""), createdAt: Date.now() };
     if (sendAttachments.length) setSentAttachmentPreviews(current => ({ ...current, [userMessage.id]: sendAttachments.map(item => ({ ...item })) }));
@@ -790,7 +793,10 @@ export default function NovyraAssistantCenter(props: Props) {
     const answerLanguage = resolveAssistantAnswerLanguage(content, previousUser, extra, detectedLanguage);
     const documentLanguage = extra ? detectAssistantLanguage(extra, detectedLanguage) : answerLanguage;
     const prompt = userPrompt;
-    const modelPrompt = prompt;
+    const deepPrompt = answerLanguage === "fa" ? "تحلیل عمیق فعال است: یافته‌ها، علت‌ها، ریسک‌ها، مقایسه با دوره مشابه، فرض‌ها و ۲ تا ۳ اقدام اولویت‌دار را توضیح بده؛ زنجیره تفکر پنهان را افشا نکن." : answerLanguage === "ar" ? "التحليل العميق مفعل: وضّح النتائج والأسباب والمخاطر والمقارنة والافتراضات والإجراءات ذات الأولوية دون كشف التفكير الداخلي." : answerLanguage === "tr" ? "Derin analiz etkin: bulguları, nedenleri, riskleri, dönem karşılaştırmasını, varsayımları ve öncelikli adımları açıkla." : "Deep analysis mode: explain findings, causes, risks, period comparison, assumptions and 2–3 prioritized actions without revealing hidden reasoning.";
+    const concisePrompt = answerLanguage === "fa" ? "پاسخ را کوتاه و مستقیم بده." : answerLanguage === "ar" ? "أجب بإيجاز وبشكل مباشر." : answerLanguage === "tr" ? "Kısa ve doğrudan yanıt ver." : "Answer briefly and directly.";
+    const personalizationPrompt = financialDataConsent && assistantMemory.trim() ? "\n\nUser-provided assistant memory: " + assistantMemory.trim() : "";
+    const modelPrompt = (deepThinking ? prompt + "\n\n" + deepPrompt : prompt + "\n\n" + concisePrompt) + personalizationPrompt;
     const displayContent = userPrompt + (sendAttachments.length ? "\n\n" + sendAttachments.map(item => item.name).join("، ") : "");
     const now = Date.now();
     let conversationId = activeId;
