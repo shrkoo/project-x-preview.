@@ -108,7 +108,7 @@ test("Android speech selects a voice for the active language and queues chunks u
   assert.match(component, /voiceschanged/);
   assert.match(component, /getAssistantSpeechLocale/);
   assert.match(component, /item\.lang\?\.toLowerCase\(\) === speechLocaleForReply\.toLowerCase\(\)/);
-  assert.match(component, /utterance\.lang = speechLocaleForReply/);
+  assert.match(component, /utterance\.lang = speechLocale/);
   assert.match(component, /utterance\.rate = 1/);
   assert.match(component, /utterance\.pitch = 1/);
   assert.match(component, /remaining\.length >= 180/);
@@ -145,7 +145,7 @@ test("voice capture falls back to multilingual server transcription and cloud sp
   assert.match(component, /recognition\.lang = speechLocale/);
   assert.match(component, /if \(!voice\) \{ setSpeakingMessageId\(null\); void playServerSpeech\(text, messageId, speechLanguage\); return; \}/);
   assert.doesNotMatch(component, /voices\[0\]/);
-  assert.match(component, /utterance\.lang = speechLocaleForReply/);
+  assert.match(component, /utterance\.lang = speechLocale/);
   assert.match(worker, /const languageCandidate=String\(body\?\.language\|\|""\)/);
   assert.match(worker, /@cf\/openai\/whisper-large-v3-turbo/);
   assert.match(worker, /xai\/grok-tts/);
