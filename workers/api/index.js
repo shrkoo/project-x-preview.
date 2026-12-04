@@ -40,7 +40,7 @@ async function sendMail(env,to,subject,html) {
    return {provider:"bridge",messageId:result.messageId||result.id||null};
   } catch(error) {
    failures.push("bridge:"+String(error?.message||"failed").slice(0,100));
-   console.error("novyra-email-provider-failed",{provider:"bridge",reason:failures[failures.length-1]});
+   console.error("homa-email-provider-failed",{provider:"bridge",reason:failures[failures.length-1]});
   }
  }
  if(env.RESEND_API_KEY && env.EMAIL_FROM) {
@@ -53,7 +53,7 @@ async function sendMail(env,to,subject,html) {
    return {provider:"resend",messageId:result.id};
   } catch(error) {
    failures.push("resend:"+String(error?.message||"failed").slice(0,100));
-   console.error("novyra-email-provider-failed",{provider:"resend",reason:failures[failures.length-1]});
+   console.error("homa-email-provider-failed",{provider:"resend",reason:failures[failures.length-1]});
   }
  }
  throw new Error(failures.length ? "all_email_providers_failed:"+failures.join("|") : "email_provider_not_configured");
@@ -61,7 +61,7 @@ async function sendMail(env,to,subject,html) {
 const hasMailProvider = env => Boolean((String(env.EMAIL_BRIDGE_URL||"").trim() && String(env.EMAIL_BRIDGE_SECRET||"").trim()) || (env.RESEND_API_KEY && env.EMAIL_FROM));
 
 const escapeEmailHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
-function renderNovyraEmail({eyebrow,title,intro,actionLabel,actionUrl,notice,footerNote}) {
+function renderHomaEmail({eyebrow,title,intro,actionLabel,actionUrl,notice,footerNote}) {
   const safeUrl=escapeEmailHtml(actionUrl);
   const safeTitle=escapeEmailHtml(title);
   const safeIntro=escapeEmailHtml(intro);
@@ -131,23 +131,6 @@ async function issueEmailToken(db,userId,kind,ttlMs) {
  const token=randomToken(32), tokenHash=await digest(token), expires=Date.now()+ttlMs;
  await db.prepare("INSERT INTO email_tokens (id,user_id,token_hash,kind,expires_at) VALUES (?,?,?,?,?)").bind(crypto.randomUUID(),userId,tokenHash,kind,expires).run();
  return token;
-}
-async function storeStoryMedia(env,id,file) {
-  if(!env.STORY_MEDIA) throw new Error("ذخیره‌ساز فایل استوری پیکربندی نشده است.");
-  await env.STORY_MEDIA.put("story:"+id,await file.arrayBuffer(),{metadata:{contentType:file.type}});
-}
-async function readStoryMedia(env,id) {
-  if(!env.STORY_MEDIA) throw new Error("ذخیره‌ساز فایل استوری پیکربندی نشده است.");
-  const {value,metadata}=await env.STORY_MEDIA.getWithMetadata("story:"+id,"arrayBuffer");
-  return {value,contentType:metadata?.contentType||"application/octet-stream"};
-}
-async function deleteStoryMedia(env,id) {
-  if(env.STORY_MEDIA) await env.STORY_MEDIA.delete("story:"+id);
-}
-async function cleanupExpiredStories(env,db) {
-  const expired=await db.prepare("SELECT id FROM stories WHERE expires_at<=datetime('now') LIMIT 500").all();
-  for(const row of expired.results||[]) await deleteStoryMedia(env,row.id);
-  await db.prepare("DELETE FROM stories WHERE expires_at<=datetime('now')").run();
 }
 const readBody = async request => { try { return await request.json(); } catch { return null; } };
 async function createSession(db, userId) {
@@ -236,7 +219,7 @@ async function deliverBusinessReminders(env,db) {
    if(hasMailProvider(env)) {
     try {
      const owner=await db.prepare("SELECT email FROM users WHERE id=?").bind(row.ownerId).first();
-     if(owner?.email) await sendMail(env,owner.email,"یادآوری سررسید کسب‌وکار HomaAi",renderNovyraEmail({eyebrow:"BUSINESS REMINDER",title:row.title,intro:"یک موعد مالی در فضای کسب‌وکار شما نزدیک یا سررسید شده است.",actionLabel:"ورود به فضای کسب‌وکار",actionUrl:(env.APP_URL||"https://novyra.pages.dev")+"/business",notice:body,footerNote:"این یادآوری بر اساس اطلاعات ثبت‌شده در فضای کسب‌وکار ارسال شده است."}));
+     if(owner?.email) await sendMail(env,owner.email,"یادآوری سررسید کسب‌وکار HomaAi",renderHomaEmail({eyebrow:"BUSINESS REMINDER",title:row.title,intro:"یک موعد مالی در فضای کسب‌وکار شما نزدیک یا سررسید شده است.",actionLabel:"ورود به فضای کسب‌وکار",actionUrl:(env.APP_URL||"https://homa-ai.pages.dev")+"/business",notice:body,footerNote:"این یادآوری بر اساس اطلاعات ثبت‌شده در فضای کسب‌وکار ارسال شده است."}));
     } catch(error) { console.error("business-reminder-email",row.id,error); }
    }
    await db.prepare("UPDATE business_reminders SET status='sent',notified_at=? WHERE id=? AND status='pending'").bind(Date.now(),row.id).run();
@@ -249,7 +232,7 @@ function cleanName(value) { return String(value || "").trim().replace(/[<>]/g, "
 function cleanEmail(value) { return normalizeEmail(value).toLowerCase().slice(0, 254); }
 
 async function verifyTurnstile(token, request, env, requestId) {
-  const fail = reason => { console.error("novyra-auth-error",{requestId,route:"turnstile",code:"TURNSTILE_FAILED",reason}); return false; };
+  const fail = reason => { console.error("homa-auth-error",{requestId,route:"turnstile",code:"TURNSTILE_FAILED",reason}); return false; };
   if (!env.TURNSTILE_SECRET_KEY) return fail("TURNSTILE_SECRET_MISSING");
   if (!token) return fail("TURNSTILE_TOKEN_MISSING");
   const form = new URLSearchParams({secret: env.TURNSTILE_SECRET_KEY, response: String(token)});
@@ -351,21 +334,8 @@ const isoDate = value => {
   const date=new Date(raw.includes("T")?raw:raw.replace(" ","T")+"Z");
   return Number.isNaN(date.getTime())?new Date().toISOString():date.toISOString();
 };
-function shapeSocialPost(row) {
-  return {
-    id:row.id, body:row.body||"", mediaUrl:row.mediaUrl||null, mediaType:row.mediaType||null, thumbnailUrl:row.thumbnailUrl||null,
-    createdAt:isoDate(row.createdAt), authorId:row.authorId, authorName:row.authorName||"HomaAi",
-    likeCount:Number(row.likeCount||0), commentCount:Number(row.commentCount||0),
-    likedByMe:Boolean(row.likedByMe),
-    likedByNames:(()=>{try{return Array.isArray(row.likedByNames)?row.likedByNames:JSON.parse(row.likedByNames||"[]");}catch{return [];}})(),
-    viewCount:Number(row.viewCount||0),
-    repostCount:Number(row.repostCount||0), shareCount:Number(row.shareCount||0),
-    saveCount:Number(row.saveCount||0), savedByMe:Boolean(row.savedByMe)
-  };
-}
-
 export default {
- async scheduled(controller, env, ctx) { ctx.waitUntil(Promise.all([cleanupExpiredStories(env,env.DB),deliverBusinessReminders(env,env.DB)])); },
+ async scheduled(controller, env, ctx) { ctx.waitUntil(deliverBusinessReminders(env,env.DB)); },
  async fetch(request, env) {
   const origin = request.headers.get("Origin");
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...corsHeaders, ...(origin === "http://localhost:3000" ? { "Access-Control-Allow-Origin": origin } : {}) } });
@@ -432,10 +402,10 @@ export default {
         }
         databaseOk = requiredTables.every(name => tables[name] && columns[name]);
       } catch (error) {
-        console.error("novyra-health-d1-check", { requestId, errorName: String(error?.name || "Error"), message: String(error?.message || "D1 check failed").slice(0,180) });
+        console.error("homa-health-d1-check", { requestId, errorName: String(error?.name || "Error"), message: String(error?.message || "D1 check failed").slice(0,180) });
       }
     }
-    return json({ ok: Boolean(env.DB) && databaseOk, service: "novyra-api", database: databaseOk ? "connected" : "unavailable", region: "EU", requestId, bindings, secrets, configuration, tables, columns, databaseOk });
+    return json({ ok: Boolean(env.DB) && databaseOk, service: "homa-api", database: databaseOk ? "connected" : "unavailable", region: "EU", requestId, bindings, secrets, configuration, tables, columns, databaseOk });
    }
    if(path==="/auth/email-check" && request.method==="POST"){
     const body=await readBody(request),email=cleanEmail(body?.email);
@@ -469,7 +439,7 @@ export default {
     if(previous&&Date.now()-Number(previous.sent_at)<60000)return fail("Wait before requesting another code.",429);
     if(!hasMailProvider(env))return json({code:"EMAIL_SEND_FAILED",message:"Email delivery is not configured in this environment.",requestId},503);
     const code=await createSignupCode(db,user.id);
-    await sendMail(env,email,"Your HomaAi verification code",renderNovyraEmail({eyebrow:"ACCOUNT VERIFICATION",title:"Your verification code",intro:"Enter this 6-digit code in Novyra to activate your account.",actionLabel:code,actionUrl:env.APP_URL||"https://novyra.pages.dev",notice:"This code expires in 10 minutes. Maximum 5 attempts.",footerNote:"If you did not create this account, ignore this email."}));
+    await sendMail(env,email,"Your HomaAi verification code",renderHomaEmail({eyebrow:"ACCOUNT VERIFICATION",title:"Your verification code",intro:"Enter this 6-digit code in Homa to activate your account.",actionLabel:code,actionUrl:env.APP_URL||"https://homa-ai.pages.dev",notice:"This code expires in 10 minutes. Maximum 5 attempts.",footerNote:"If you did not create this account, ignore this email."}));
     return json({ok:true,cooldownSeconds:60});
    }
 
@@ -477,7 +447,7 @@ export default {
    if (path === "/auth/google/start" && request.method === "GET") {
     if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return fail("ورود با Google هنوز پیکربندی نشده است.",503);
     const state=randomToken(32);
-    const appBase=new URL(env.APP_URL || "https://novyra.pages.dev/");
+    const appBase=new URL(env.APP_URL || "https://homa-ai.pages.dev/");
     const requestedReturn=url.searchParams.get("returnTo")||"/";
     let returnPath="/";
     try { const parsedReturn=new URL(requestedReturn,appBase); if(parsedReturn.origin===appBase.origin) returnPath=parsedReturn.pathname+parsedReturn.search; } catch {}
@@ -491,7 +461,7 @@ export default {
     }});
    }
    if (path === "/auth/google/callback" && request.method === "GET") {
-    const appBase=(env.APP_URL || "https://novyra.pages.dev/").replace(/\/+$/,"");
+    const appBase=(env.APP_URL || "https://homa-ai.pages.dev/").replace(/\/+$/,"");
     const cookie=request.headers.get("Cookie")||"";
     const stateCookie=cookie.match(/(?:^|;\s*)px_google_state=([^;]+)/)?.[1]||"";
     const [cookieState,cookieReturn]=stateCookie.split("|");
@@ -670,7 +640,7 @@ export default {
     catch (insertError) {
       const existing=await db.prepare("SELECT id FROM users WHERE email=? LIMIT 1").bind(email).first();
       if(existing) return authFail("برای این ایمیل حسابی وجود دارد. از ورود یا ورود با Google استفاده کن.",409);
-      console.error("novyra-auth-register-insert-error", {
+      console.error("homa-auth-register-insert-error", {
         requestId, route: "/auth/register",
         errorName: String(insertError?.name || "Error"),
         message: String(insertError?.message || "D1 insert failed").slice(0,180)
@@ -692,7 +662,7 @@ export default {
     const session=await createSession(db,id);
     return json({token:session.token,expiresAt:session.expiresAt,user:{id,email,displayName,xp:0,gamesPlayed:0,role:createdUser?.role||"user",profile:createdUser?publicProfile(createdUser):null}});
     } catch (error) {
-      console.error("novyra-auth-register-error", {
+      console.error("homa-auth-register-error", {
         requestId, route: "/auth/register",
         errorName: String(error?.name || "Error"),
         message: String(error?.message || "Unknown signup failure").slice(0,180)
@@ -715,8 +685,8 @@ export default {
    }
    if (path === "/auth/forgot-password" && request.method === "POST") {
     return handleForgotPassword({body:await readBody(request),request,db,env,requestId,helpers:{
-      cleanEmail,isValidEmail,json,hasMailProvider,hitAuthLimit,digest,issueEmailToken,sendMail,renderNovyraEmail,
-      logError:details=>console.error("novyra-auth-error",details)
+      cleanEmail,isValidEmail,json,hasMailProvider,hitAuthLimit,digest,issueEmailToken,sendMail,renderHomaEmail,
+      logError:details=>console.error("homa-auth-error",details)
     }});
    }
    if (path === "/auth/reset-password" && request.method === "POST") {
@@ -740,30 +710,6 @@ export default {
     const profile=await db.prepare("SELECT display_name FROM users WHERE id=?").bind(record.user_id).first();
     const id=env.ROOM_HUB.idFromName(wsMatch[1]);
     return env.ROOM_HUB.get(id).fetch(new Request(request,{headers:new Headers({...Object.fromEntries(request.headers), "X-PX-USER":record.user_id,"X-PX-NAME":profile.display_name,"X-PX-ROOM":wsMatch[1]})}));
-   }
-   const storyMediaMatch=path.match(/^\/social\/stories\/([a-f0-9-]+)\/media$/i);
-   if(storyMediaMatch && (request.method==="GET" || request.method==="HEAD")) {
-    const story=await db.prepare("SELECT id,type FROM stories WHERE id=? AND expires_at>datetime('now')").bind(storyMediaMatch[1]).first();
-    if(!story) return fail("استوری پیدا نشد یا منقضی شده است.",404);
-    const media=await readStoryMedia(env,story.id);
-    if(!media?.value) return fail("فایل استوری پیدا نشد یا منقضی شده است.",404);
-    const bytes=new Uint8Array(media.value),size=bytes.byteLength,contentType=media.contentType||"application/octet-stream";
-    const baseHeaders={...corsHeaders,"Content-Type":contentType,"Accept-Ranges":"bytes","Cache-Control":"public, max-age=300","X-Content-Type-Options":"nosniff","X-Robots-Tag":"noindex, nofollow","Content-Length":String(size)};
-    if(request.method==="HEAD") return new Response(null,{status:200,headers:baseHeaders});
-    const rangeHeader=request.headers.get("Range");
-    if(story.type==="video" && rangeHeader) {
-      const match=rangeHeader.match(/^bytes=(\d*)-(\d*)$/);
-      if(match) {
-        let start,end;
-        if(match[1]==="") { const suffix=Number(match[2]); if(!suffix) return new Response(null,{status:416,headers:{...baseHeaders,"Content-Range":"bytes */"+size,"Content-Length":"0"}}); start=Math.max(0,size-suffix); end=size-1; }
-        else { start=Number(match[1]); end=match[2]===""?size-1:Number(match[2]); }
-        if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||end<start||start>=size) return new Response(null,{status:416,headers:{...baseHeaders,"Content-Range":"bytes */"+size,"Content-Length":"0"}});
-        end=Math.min(end,size-1);
-        const chunk=bytes.slice(start,end+1);
-        return new Response(chunk,{status:206,headers:{...baseHeaders,"Content-Length":String(chunk.byteLength),"Content-Range":`bytes ${start}-${end}/${size}`}});
-      }
-    }
-    return new Response(request.method==="HEAD"?null:bytes,{status:200,headers:baseHeaders});
    }
       const user = await authenticate(request,db);
    const publicShareMediaMatch=path.match(/^\/public\/shares\/([A-Za-z0-9_-]{40,60})\/media$/);
@@ -854,8 +800,8 @@ export default {
       const pending=await db.prepare("SELECT COUNT(*) AS total FROM email_tokens WHERE user_id=? AND kind='verify' AND expires_at>?").bind(user.id,Date.now()).first();
       if((pending?.total||0)>=3) return fail("برای ارسال دوباره کمی صبر کن.",429);
       const token=await issueEmailToken(db,user.id,"verify",24*60*60*1000);
-      const link=(env.APP_URL || "https://novyra.pages.dev") + "/?verify=" + encodeURIComponent(token);
-      await sendMail(env,target.email,"تأیید ایمیل HomaAi",renderNovyraEmail({eyebrow:"EMAIL VERIFICATION",title:"تأیید نشانی ایمیل",intro:"برای تکمیل تأیید حساب HomaAi خود، دکمه زیر را انتخاب کنید.",actionLabel:"تأیید ایمیل",actionUrl:link,notice:"این لینک تا ۲۴ ساعت معتبر است.",footerNote:"اگر این درخواست را ثبت نکرده‌اید، می‌توانید این پیام را نادیده بگیرید."}));
+      const link=(env.APP_URL || "https://homa-ai.pages.dev") + "/?verify=" + encodeURIComponent(token);
+      await sendMail(env,target.email,"تأیید ایمیل HomaAi",renderHomaEmail({eyebrow:"EMAIL VERIFICATION",title:"تأیید نشانی ایمیل",intro:"برای تکمیل تأیید حساب HomaAi خود، دکمه زیر را انتخاب کنید.",actionLabel:"تأیید ایمیل",actionUrl:link,notice:"این لینک تا ۲۴ ساعت معتبر است.",footerNote:"اگر این درخواست را ثبت نکرده‌اید، می‌توانید این پیام را نادیده بگیرید."}));
       return json({ok:true,message:"لینک تأیید دوباره ارسال شد."});
     }
     if (path === "/auth/profile" && request.method === "PATCH") {
@@ -967,11 +913,11 @@ export default {
       const token=randomToken(32),tokenHash=await digest(token),id=crypto.randomUUID(),expires=Date.now()+7*86400000;
       await db.prepare("UPDATE business_invitations SET revoked_at=CURRENT_TIMESTAMP WHERE workspace_id=? AND email=? AND accepted_at IS NULL AND revoked_at IS NULL").bind(workspaceId,email).run();
       await db.prepare("INSERT INTO business_invitations (id,workspace_id,email,role,invited_by,token_hash,expires_at) VALUES (?,?,?,?,?,?,?)").bind(id,workspaceId,email,role,user.id,tokenHash,expires).run();
-      const inviteUrl=(env.APP_URL||"https://novyra.pages.dev")+"/business/invite/?token="+encodeURIComponent(token);
+      const inviteUrl=(env.APP_URL||"https://homa-ai.pages.dev")+"/business/invite/?token="+encodeURIComponent(token);
       let emailSent=false;
       if(hasMailProvider(env)) {
         try {
-          await sendMail(env,email,"دعوت به فضای کسب‌وکار HomaAi",renderNovyraEmail({eyebrow:"BUSINESS WORKSPACE INVITATION",title:"دعوت به همکاری در HomaAi",intro:"شما برای همکاری در فضای کسب‌وکار "+access.name+" دعوت شده‌اید. نقش شما: "+role,actionLabel:"پذیرش دعوت",actionUrl:inviteUrl,notice:"این دعوت‌نامه تا ۷ روز معتبر است و فقط با حساب همین نشانی ایمیل پذیرفته می‌شود.",footerNote:"اگر این دعوت را انتظار نداشتید، پیام را نادیده بگیرید."}));
+          await sendMail(env,email,"دعوت به فضای کسب‌وکار HomaAi",renderHomaEmail({eyebrow:"BUSINESS WORKSPACE INVITATION",title:"دعوت به همکاری در HomaAi",intro:"شما برای همکاری در فضای کسب‌وکار "+access.name+" دعوت شده‌اید. نقش شما: "+role,actionLabel:"پذیرش دعوت",actionUrl:inviteUrl,notice:"این دعوت‌نامه تا ۷ روز معتبر است و فقط با حساب همین نشانی ایمیل پذیرفته می‌شود.",footerNote:"اگر این دعوت را انتظار نداشتید، پیام را نادیده بگیرید."}));
           emailSent=true;
         } catch(error) { console.error("business-invite-email",id,error); }
       }
@@ -1205,479 +1151,6 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
      if(access.type==="business") await writeBusinessAudit(db,workspaceId,user.id,"finance.transaction_deleted","transaction",transactionId);
      return json({ok:true});
     }
-        if(path==="/social/stories" && request.method==="GET") {
-    await cleanupExpiredStories(env,db);
-    const rows=await db.prepare(`
-      SELECT s.id,s.user_id AS userId,s.media_url AS mediaUrl,s.type,s.created_at AS createdAt,s.expires_at AS expiresAt,
-        u.display_name AS displayName,u.username,u.avatar_url AS avatarUrl,
-        EXISTS(SELECT 1 FROM story_views v WHERE v.story_id=s.id AND v.viewer_id=?) AS viewedByMe,
-        EXISTS(SELECT 1 FROM story_reactions r WHERE r.story_id=s.id AND r.user_id=?) AS reactedByMe
-      FROM stories s JOIN users u ON u.id=s.user_id
-      WHERE s.expires_at>datetime('now') AND (
-        s.user_id=? OR s.is_demo=1 OR EXISTS(SELECT 1 FROM social_follows f WHERE f.follower_id=? AND f.followed_id=s.user_id)
-      )
-      ORDER BY CASE WHEN s.user_id=? THEN 0 ELSE 1 END,s.created_at ASC
-    `).bind(user.id,user.id,user.id,user.id,user.id).all();
-    return json({stories:rows.results||[]});
-   }
-   if(path==="/social/stories" && request.method==="POST") {
-    let type="image",file=null,legacy=false;
-    if((request.headers.get("Content-Type")||"").toLowerCase().includes("multipart/form-data")) {
-      const form=await request.formData();
-      type=form.get("type")==="video"?"video":"image";
-      const uploaded=form.get("file");
-      if(uploaded instanceof File) file=uploaded;
-    } else {
-      // Temporary compatibility for already-published clients: decode in memory, never persist payload in D1.
-      const body=await readBody(request),dataUrl=String(body?.mediaData||"");
-      type=body?.type==="video"?"video":"image";
-        const match=dataUrl.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
-      if(match && ((type==="image"&&match[1].startsWith("image/"))||(type==="video"&&match[1].startsWith("video/")))) {
-        const binary=atob(match[2]),bytes=new Uint8Array(binary.length);
-        for(let i=0;i<binary.length;i++) bytes[i]=binary.charCodeAt(i);
-        file=new File([bytes],"legacy-upload",{type:match[1]});
-        legacy=true;
-      }
-    }
-    if(!(file instanceof File)) return fail("فایل استوری معتبر نیست.");
-    const contentType=String(file.type||"").toLowerCase();
-    const validImage=type==="image" && (contentType==="image/webp" || (legacy && ["image/jpeg","image/png"].includes(contentType)));
-    const validVideo=type==="video" && ["video/mp4","video/webm","video/quicktime"].includes(contentType);
-    if(!validImage&&!validVideo) return fail(type==="image"?"عکس باید به فرمت WebP تبدیل شود.":"فرمت ویدیو پشتیبانی نمی‌شود.");
-    const maxSize=type==="video"?20*1024*1024:5*1024*1024;
-    if(file.size<1 || file.size>maxSize) return fail(type==="video"?"حجم ویدیو بیشتر از سقف مجاز ۲۰ مگابایت است. یک ویدیوی کوچک‌تر انتخاب کن.":"حجم عکس پس از فشرده‌سازی باید حداکثر ۵ مگابایت باشد.",413);
-    const id=crypto.randomUUID(),mediaUrl="/social/stories/"+id+"/media";
-    await cleanupExpiredStories(env,db);
-    await storeStoryMedia(env,id,file);
-    try {
-      await db.prepare("INSERT INTO stories (id,user_id,media_url,type,expires_at) VALUES (?,?,?, ?,datetime('now','+24 hours'))")
-        .bind(id,user.id,mediaUrl,type).run();
-    } catch(error) {
-      await deleteStoryMedia(env,id);
-      throw error;
-    }
-    return json({ok:true,story:{id,mediaUrl,type,expiresAt:new Date(Date.now()+86400000).toISOString()}},201);
-   }
-   const storyViewMatch=path.match(/^\/social\/stories\/([a-f0-9-]+)\/view$/i);
-   if(storyViewMatch && request.method==="POST") {
-    const story=await db.prepare("SELECT id,user_id AS userId FROM stories WHERE id=? AND expires_at>datetime('now')").bind(storyViewMatch[1]).first();
-    if(!story) return fail("استوری پیدا نشد یا منقضی شده است.",404);
-    if(story.userId!==user.id) await db.prepare("INSERT OR IGNORE INTO story_views (story_id,viewer_id) VALUES (?,?)").bind(story.id,user.id).run();
-    return json({ok:true});
-   }
-   const storyReactionMatch=path.match(/^\/social\/stories\/([a-f0-9-]+)\/reaction$/i);
-   if(storyReactionMatch && request.method==="POST") {
-    const story=await db.prepare("SELECT id,user_id AS userId FROM stories WHERE id=? AND expires_at>CURRENT_TIMESTAMP").bind(storyReactionMatch[1]).first();
-    if(!story) return fail("استوری پیدا نشد یا منقضی شده است.",404);
-    const existing=await db.prepare("SELECT 1 AS yes FROM story_reactions WHERE story_id=? AND user_id=?").bind(story.id,user.id).first();
-    if(existing) await db.prepare("DELETE FROM story_reactions WHERE story_id=? AND user_id=?").bind(story.id,user.id).run();
-    else {
-      await db.prepare("INSERT INTO story_reactions (story_id,user_id) VALUES (?,?)").bind(story.id,user.id).run();
-      if(story.userId!==user.id) await db.prepare("INSERT INTO notifications (id,user_id,kind,title,body) VALUES (?,?,?,?,?)").bind(crypto.randomUUID(),story.userId,"story_like","پسندیدن استوری",user.display_name+" استوری تو را پسندید.").run();
-    }
-    return json({liked:!existing});
-   }
-   const storyReplyMatch=path.match(/^\/social\/stories\/([a-f0-9-]+)\/reply$/i);
-   if(storyReplyMatch && request.method==="POST") {
-    const story=await db.prepare("SELECT id,user_id AS userId FROM stories WHERE id=? AND expires_at>CURRENT_TIMESTAMP").bind(storyReplyMatch[1]).first();
-    if(!story) return fail("استوری پیدا نشد یا منقضی شده است.",404);
-    const body=await readBody(request),message=String(body?.body||"").trim().slice(0,1000);
-    if(!message) return fail("پیام خالی است.");
-    if(story.userId===user.id) return fail("نمی‌توانی به استوری خودت پاسخ بدهی.");
-    await db.prepare("INSERT INTO social_direct_messages (id,sender_id,recipient_id,story_id,body) VALUES (?,?,?,?,?)").bind(crypto.randomUUID(),user.id,story.userId,story.id,message).run();
-    await db.prepare("INSERT INTO notifications (id,user_id,kind,title,body) VALUES (?,?,?,?,?)").bind(crypto.randomUUID(),story.userId,"story_reply","پاسخ به استوری",user.display_name+" به استوری تو پاسخ داد.").run();
-    return json({ok:true});
-   }
-
-
-   if(path==="/social/demo-data" && request.method==="DELETE") {
-    if(user.role!=="admin") return fail("فقط مدیر می‌تواند داده‌های نمونه را حذف کند.",403);
-    const [postCount,userCount]=await Promise.all([
-      db.prepare("SELECT COUNT(*) AS total FROM social_posts WHERE is_demo=1").first(),
-      db.prepare("SELECT COUNT(*) AS total FROM users WHERE is_demo=1").first()
-    ]);
-    await db.batch([
-      db.prepare("DELETE FROM social_posts WHERE is_demo=1"),
-      db.prepare("DELETE FROM users WHERE is_demo=1")
-    ]);
-    return json({ok:true,deletedPosts:Number(postCount?.total||0),deletedUsers:Number(userCount?.total||0)});
-   }
-
-   // HomaAi social core — additive routes; existing account and legacy API routes stay intact.
-   if ((path === "/social/feed" || path === "/social/reels") && request.method === "GET") {
-    const reelsOnly = path === "/social/reels";
-    const friendsOnly = reelsOnly && url.searchParams.get("friends") === "1";
-    const rows = await db.prepare(`
-      SELECT p.id,p.body,p.media_url AS mediaUrl,p.media_type AS mediaType,p.thumbnail_url AS thumbnailUrl,p.created_at AS createdAt,
-        p.author_id AS authorId,u.display_name AS authorName,p.view_count AS viewCount,
-        p.repost_count AS repostCount,p.share_count AS shareCount,
-        (SELECT COUNT(*) FROM social_post_likes l WHERE l.post_id=p.id) AS likeCount,
-        COALESCE((SELECT json_group_array(liked.name) FROM (
-          SELECT lu.display_name AS name FROM social_post_likes ll
-          JOIN users lu ON lu.id=ll.user_id
-          WHERE ll.post_id=p.id ORDER BY ll.created_at DESC LIMIT 2
-        ) liked),'[]') AS likedByNames,
-        (SELECT COUNT(*) FROM social_post_comments c WHERE c.post_id=p.id) AS commentCount,
-        (SELECT COUNT(*) FROM social_post_saves sv WHERE sv.post_id=p.id) AS saveCount,
-        EXISTS(SELECT 1 FROM social_post_likes mine WHERE mine.post_id=p.id AND mine.user_id=?) AS likedByMe,
-        EXISTS(SELECT 1 FROM social_post_saves mine WHERE mine.post_id=p.id AND mine.user_id=?) AS savedByMe
-      FROM social_posts p JOIN users u ON u.id=p.author_id
-      ${reelsOnly ? "WHERE p.media_type='video' AND p.media_url IS NOT NULL AND TRIM(p.media_url)<>''" : ""}
-      ${friendsOnly ? "AND EXISTS(SELECT 1 FROM social_follows f WHERE f.follower_id=? AND f.followed_id=p.author_id)" : ""}
-      ORDER BY p.created_at DESC LIMIT 50
-    `).bind(...(friendsOnly ? [user.id,user.id,user.id] : [user.id,user.id])).all();
-    return json({ posts: (rows.results || []).map(shapeSocialPost) });
-   }
-
-   if(path === "/social/friends" && request.method === "GET") {
-    const rows=await db.prepare(`
-      SELECT u.id,u.display_name AS displayName,COALESCE(u.username,LOWER(REPLACE(u.display_name,' ',''))) AS username,
-        (SELECT COUNT(*) FROM social_posts p WHERE p.author_id=u.id) AS postCount,
-        (SELECT COUNT(*) FROM social_follows f WHERE f.followed_id=u.id) AS followerCount,
-        (SELECT COUNT(*) FROM social_follows f WHERE f.follower_id=u.id) AS followingCount,
-        1 AS followedByMe
-      FROM social_follows mine JOIN users u ON u.id=mine.followed_id
-      WHERE mine.follower_id=? ORDER BY u.display_name LIMIT 30
-    `).bind(user.id).all();
-    return json({friends:rows.results||[]});
-   }
-
-   if (path === "/social/profile" && request.method === "GET") {
-    const [stats, posts] = await Promise.all([
-      db.prepare(`
-        SELECT
-          (SELECT COUNT(*) FROM social_posts WHERE author_id=?) AS postCount,
-          (SELECT COUNT(*) FROM social_follows WHERE followed_id=?) AS followerCount,
-          (SELECT COUNT(*) FROM social_follows WHERE follower_id=?) AS followingCount
-      `).bind(user.id,user.id,user.id).first(),
-      db.prepare(`
-        SELECT p.id,p.body,p.media_url AS mediaUrl,p.media_type AS mediaType,p.thumbnail_url AS thumbnailUrl,p.created_at AS createdAt,
-          p.author_id AS authorId,u.display_name AS authorName,p.view_count AS viewCount,
-          p.repost_count AS repostCount,p.share_count AS shareCount,
-          (SELECT COUNT(*) FROM social_post_likes l WHERE l.post_id=p.id) AS likeCount,
-        COALESCE((SELECT json_group_array(liked.name) FROM (
-          SELECT lu.display_name AS name FROM social_post_likes ll
-          JOIN users lu ON lu.id=ll.user_id
-          WHERE ll.post_id=p.id ORDER BY ll.created_at DESC LIMIT 2
-        ) liked),'[]') AS likedByNames,
-          (SELECT COUNT(*) FROM social_post_comments c WHERE c.post_id=p.id) AS commentCount,
-          (SELECT COUNT(*) FROM social_post_saves sv WHERE sv.post_id=p.id) AS saveCount,
-          EXISTS(SELECT 1 FROM social_post_likes mine WHERE mine.post_id=p.id AND mine.user_id=?) AS likedByMe,
-          EXISTS(SELECT 1 FROM social_post_saves mine WHERE mine.post_id=p.id AND mine.user_id=?) AS savedByMe
-        FROM social_posts p JOIN users u ON u.id=p.author_id
-        WHERE p.author_id=? ORDER BY p.created_at DESC LIMIT 50
-      `).bind(user.id,user.id,user.id).all()
-    ]);
-    return json({
-      profile:{id:user.id,email:user.email,displayName:user.display_name,username:user.username||"",avatarUrl:user.avatar_url||null,bio:user.bio||"",postCount:stats?.postCount||0,followerCount:stats?.followerCount||0,followingCount:stats?.followingCount||0},
-      posts:(posts.results||[]).map(shapeSocialPost)
-    });
-   }
-
-
-   if (path === "/social/explore" && request.method === "GET") {
-    const limit=Math.min(40,Math.max(1,Number(url.searchParams.get("limit")||30)));
-    const offset=Math.max(0,Number(url.searchParams.get("offset")||0));
-    const seed=Math.min(1000000,Math.max(1,Math.floor(Number(url.searchParams.get("seed")||1))));
-    const rows=await db.prepare(`
-      SELECT p.id,p.body,p.media_url AS mediaUrl,p.media_type AS mediaType,p.thumbnail_url AS thumbnailUrl,p.created_at AS createdAt,
-        p.author_id AS authorId,u.display_name AS authorName,p.view_count AS viewCount,
-        p.repost_count AS repostCount,p.share_count AS shareCount,
-        (SELECT COUNT(*) FROM social_post_likes l WHERE l.post_id=p.id) AS likeCount,
-        COALESCE((SELECT json_group_array(liked.name) FROM (
-          SELECT lu.display_name AS name FROM social_post_likes ll
-          JOIN users lu ON lu.id=ll.user_id
-          WHERE ll.post_id=p.id ORDER BY ll.created_at DESC LIMIT 2
-        ) liked),'[]') AS likedByNames,
-        (SELECT COUNT(*) FROM social_post_comments c WHERE c.post_id=p.id) AS commentCount,
-        (SELECT COUNT(*) FROM social_post_saves sv WHERE sv.post_id=p.id) AS saveCount,
-        EXISTS(SELECT 1 FROM social_post_likes mine WHERE mine.post_id=p.id AND mine.user_id=?) AS likedByMe,
-        EXISTS(SELECT 1 FROM social_post_saves mine WHERE mine.post_id=p.id AND mine.user_id=?) AS savedByMe
-      FROM social_posts p JOIN users u ON u.id=p.author_id
-      WHERE p.media_type IN ('image','video') AND p.media_url IS NOT NULL AND TRIM(p.media_url)<>''
-      ORDER BY (
-        (unicode(substr(p.id,1,1))*? + unicode(substr(p.id,2,1))*? +
-         unicode(substr(p.id,3,1))*? + unicode(substr(p.id,4,1))*? +
-         unicode(substr(p.id,5,1))*? + unicode(substr(p.id,6,1))*?) % 1000003
-        + COALESCE(p.view_count,0)*20
-        + (SELECT COUNT(*) FROM social_post_likes popular WHERE popular.post_id=p.id)*50
-      ) DESC, p.created_at DESC
-      LIMIT ? OFFSET ?
-    `).bind(user.id,user.id,seed,(seed*3)%1000003+1,(seed*7)%1000003+1,(seed*11)%1000003+1,(seed*13)%1000003+1,(seed*17)%1000003+1,limit,offset).all();
-    return json({posts:(rows.results||[]).map(shapeSocialPost),nextOffset:offset+(rows.results||[]).length,hasMore:(rows.results||[]).length===limit});
-   }
-
-   const otherProfileMatch=path.match(/^\/social\/users\/([a-f0-9-]+)\/profile$/i);
-   if(otherProfileMatch && request.method==="GET") {
-    const targetId=otherProfileMatch[1];
-    const target=await db.prepare("SELECT id,email,display_name AS displayName,COALESCE(username,LOWER(REPLACE(display_name,' ',''))) AS username,avatar_url AS avatarUrl,bio FROM users WHERE id=?").bind(targetId).first();
-    if(!target) return fail("کاربر پیدا نشد.",404);
-    const [stats,posts]=await Promise.all([
-     db.prepare("SELECT (SELECT COUNT(*) FROM social_posts WHERE author_id=?) AS postCount,(SELECT COUNT(*) FROM social_follows WHERE followed_id=?) AS followerCount,(SELECT COUNT(*) FROM social_follows WHERE follower_id=?) AS followingCount,EXISTS(SELECT 1 FROM social_follows WHERE follower_id=? AND followed_id=?) AS followedByMe").bind(targetId,targetId,targetId,user.id,targetId).first(),
-     db.prepare(`SELECT p.id,p.body,p.media_url AS mediaUrl,p.media_type AS mediaType,p.thumbnail_url AS thumbnailUrl,p.created_at AS createdAt,p.author_id AS authorId,u.display_name AS authorName,p.view_count AS viewCount,p.repost_count AS repostCount,p.share_count AS shareCount,(SELECT COUNT(*) FROM social_post_likes l WHERE l.post_id=p.id) AS likeCount,
-        COALESCE((SELECT json_group_array(liked.name) FROM (
-          SELECT lu.display_name AS name FROM social_post_likes ll
-          JOIN users lu ON lu.id=ll.user_id
-          WHERE ll.post_id=p.id ORDER BY ll.created_at DESC LIMIT 2
-        ) liked),'[]') AS likedByNames,(SELECT COUNT(*) FROM social_post_comments c WHERE c.post_id=p.id) AS commentCount,(SELECT COUNT(*) FROM social_post_saves sv WHERE sv.post_id=p.id) AS saveCount,EXISTS(SELECT 1 FROM social_post_likes mine WHERE mine.post_id=p.id AND mine.user_id=?) AS likedByMe,EXISTS(SELECT 1 FROM social_post_saves mine WHERE mine.post_id=p.id AND mine.user_id=?) AS savedByMe FROM social_posts p JOIN users u ON u.id=p.author_id WHERE p.author_id=? ORDER BY p.created_at DESC LIMIT 100`).bind(user.id,user.id,targetId).all()
-    ]);
-    return json({profile:{...target,...stats},posts:(posts.results||[]).map(shapeSocialPost)});
-   }
-
-   const viewPostMatch=path.match(/^\/social\/posts\/([a-f0-9-]+)\/view$/i);
-   if(viewPostMatch && request.method==="POST") {
-    const postId=viewPostMatch[1];
-    const post=await db.prepare("SELECT id FROM social_posts WHERE id=?").bind(postId).first();
-    if(!post) return fail("پست پیدا نشد.",404);
-    const inserted=await db.prepare("INSERT OR IGNORE INTO social_post_views (post_id,user_id) VALUES (?,?)").bind(postId,user.id).run();
-    const counted=Number(inserted?.meta?.changes||0)>0;
-    if(counted) await db.prepare("UPDATE social_posts SET view_count=COALESCE(view_count,0)+1 WHERE id=?").bind(postId).run();
-    const current=await db.prepare("SELECT COALESCE(view_count,0) AS viewCount FROM social_posts WHERE id=?").bind(postId).first();
-    return json({viewCount:current?.viewCount||0,counted});
-   }
-
-   if(path==="/social/saved" && request.method==="GET") {
-    const rows=await db.prepare(`
-      SELECT p.id,p.body,p.media_url AS mediaUrl,p.media_type AS mediaType,p.thumbnail_url AS thumbnailUrl,p.created_at AS createdAt,
-        p.author_id AS authorId,u.display_name AS authorName,p.view_count AS viewCount,
-        p.repost_count AS repostCount,p.share_count AS shareCount,
-        (SELECT COUNT(*) FROM social_post_likes l WHERE l.post_id=p.id) AS likeCount,
-        COALESCE((SELECT json_group_array(liked.name) FROM (
-          SELECT lu.display_name AS name FROM social_post_likes ll
-          JOIN users lu ON lu.id=ll.user_id
-          WHERE ll.post_id=p.id ORDER BY ll.created_at DESC LIMIT 2
-        ) liked),'[]') AS likedByNames,
-        (SELECT COUNT(*) FROM social_post_comments c WHERE c.post_id=p.id) AS commentCount,
-        (SELECT COUNT(*) FROM social_post_saves sv WHERE sv.post_id=p.id) AS saveCount,
-        EXISTS(SELECT 1 FROM social_post_likes mine WHERE mine.post_id=p.id AND mine.user_id=?) AS likedByMe,
-        1 AS savedByMe
-      FROM social_post_saves own JOIN social_posts p ON p.id=own.post_id
-      JOIN users u ON u.id=p.author_id
-      WHERE own.user_id=? ORDER BY own.created_at DESC LIMIT 100
-    `).bind(user.id,user.id).all();
-    return json({posts:(rows.results||[]).map(shapeSocialPost)});
-   }
-
-   const savePostMatch=path.match(/^\/social\/posts\/([a-f0-9-]+)\/save$/i);
-   if(savePostMatch && request.method==="POST") {
-    const postId=savePostMatch[1];
-    if(!await db.prepare("SELECT id FROM social_posts WHERE id=?").bind(postId).first()) return fail("پست پیدا نشد.",404);
-    const existing=await db.prepare("SELECT 1 AS yes FROM social_post_saves WHERE post_id=? AND user_id=?").bind(postId,user.id).first();
-    if(existing) await db.prepare("DELETE FROM social_post_saves WHERE post_id=? AND user_id=?").bind(postId,user.id).run();
-    else await db.prepare("INSERT INTO social_post_saves (post_id,user_id) VALUES (?,?)").bind(postId,user.id).run();
-    const total=await db.prepare("SELECT COUNT(*) AS total FROM social_post_saves WHERE post_id=?").bind(postId).first();
-    return json({saved:!existing,saveCount:total?.total||0});
-   }
-
-   const repostPostMatch=path.match(/^\/social\/posts\/([a-f0-9-]+)\/repost$/i);
-   if(repostPostMatch && request.method==="POST") {
-    const postId=repostPostMatch[1];
-    const post=await db.prepare("SELECT author_id FROM social_posts WHERE id=?").bind(postId).first();
-    if(!post) return fail("پست پیدا نشد.",404);
-    const existing=await db.prepare("SELECT 1 AS yes FROM social_post_reposts WHERE post_id=? AND user_id=?").bind(postId,user.id).first();
-    if(existing) await db.prepare("DELETE FROM social_post_reposts WHERE post_id=? AND user_id=?").bind(postId,user.id).run();
-    else {
-      await db.prepare("INSERT INTO social_post_reposts (post_id,user_id) VALUES (?,?)").bind(postId,user.id).run();
-      if(post.author_id!==user.id) await db.prepare("INSERT INTO notifications (id,user_id,kind,title,body) VALUES (?,?,?,?,?)").bind(crypto.randomUUID(),post.author_id,"post_repost","بازنشر پست",user.display_name+" پستت را بازنشر کرد.").run();
-    }
-    const total=await db.prepare("SELECT COUNT(*) AS total FROM social_post_reposts WHERE post_id=?").bind(postId).first();
-    await db.prepare("UPDATE social_posts SET repost_count=? WHERE id=?").bind(total?.total||0,postId).run();
-    return json({reposted:!existing,repostCount:total?.total||0});
-   }
-
-   const shareTargetsMatch=path.match(/^\/social\/posts\/([a-f0-9-]+)\/share-targets$/i);
-   if(shareTargetsMatch && request.method==="GET") {
-    const rows=await db.prepare("SELECT u.id,u.display_name AS displayName,COALESCE(u.username,LOWER(REPLACE(u.display_name,' ',''))) AS username FROM users u WHERE u.id<>? ORDER BY u.created_at DESC LIMIT 50").bind(user.id).all();
-    return json({users:rows.results||[]});
-   }
-
-   if(path==="/social/messages" && request.method==="GET") {
-    const rows=await db.prepare(`
-      SELECT m.id,m.body,m.created_at AS createdAt,
-        m.sender_id AS senderId,sender.display_name AS senderName,
-        m.recipient_id AS recipientId,recipient.display_name AS recipientName,
-        m.shared_post_id AS sharedPostId,
-        p.body AS postBody,p.media_url AS mediaUrl,p.media_type AS mediaType,p.thumbnail_url AS thumbnailUrl,
-        p.author_id AS postAuthorId,postAuthor.display_name AS postAuthorName
-      FROM social_direct_messages m
-      JOIN users sender ON sender.id=m.sender_id
-      JOIN users recipient ON recipient.id=m.recipient_id
-      LEFT JOIN social_posts p ON p.id=m.shared_post_id
-      LEFT JOIN users postAuthor ON postAuthor.id=p.author_id
-      WHERE m.sender_id=? OR m.recipient_id=?
-      ORDER BY m.created_at DESC LIMIT 100
-    `).bind(user.id,user.id).all();
-    return json({messages:(rows.results||[]).map(row=>({...row,createdAt:isoDate(row.createdAt),received:row.recipientId===user.id}))});
-   }
-
-   const sharePostMatch=path.match(/^\/social\/posts\/([a-f0-9-]+)\/share$/i);
-   if(sharePostMatch && request.method==="POST") {
-    const postId=sharePostMatch[1], body=await readBody(request);
-    const post=await db.prepare("SELECT author_id FROM social_posts WHERE id=?").bind(postId).first();
-    if(!post) return fail("پست پیدا نشد.",404);
-    const targetUserId=String(body?.targetUserId||"");
-    if(targetUserId) {
-      if(targetUserId===user.id) return fail("نمی‌توانی محتوا را برای خودت بفرستی.");
-      const target=await db.prepare("SELECT id FROM users WHERE id=?").bind(targetUserId).first();
-      if(!target) return fail("کاربر مقصد پیدا نشد.",404);
-      await db.prepare("INSERT INTO social_direct_messages (id,sender_id,recipient_id,shared_post_id,body) VALUES (?,?,?,?,?)").bind(crypto.randomUUID(),user.id,targetUserId,postId,"یک پست را برایت فرستاد.").run();
-      await db.prepare("INSERT INTO notifications (id,user_id,kind,title,body) VALUES (?,?,?,?,?)").bind(crypto.randomUUID(),targetUserId,"shared_post","پست ارسال‌شده",user.display_name+" یک پست برایت فرستاد.").run();
-    }
-    await db.prepare("INSERT INTO social_post_shares (id,post_id,user_id,target_user_id) VALUES (?,?,?,?)").bind(crypto.randomUUID(),postId,user.id,targetUserId||null).run();
-    await db.prepare("UPDATE social_posts SET share_count=share_count+1 WHERE id=?").bind(postId).run();
-    const total=await db.prepare("SELECT share_count AS total FROM social_posts WHERE id=?").bind(postId).first();
-    return json({shared:true,shareCount:total?.total||0});
-   }
-
-   if(path==="/social/search-history" && request.method==="GET") {
-    const rows=await db.prepare("SELECT h.id,h.search_type AS type,h.query_text AS query,h.target_user_id AS userId,h.created_at AS createdAt,u.display_name AS displayName,COALESCE(u.username,LOWER(REPLACE(u.display_name,' ',''))) AS username FROM social_search_history h LEFT JOIN users u ON u.id=h.target_user_id WHERE h.owner_id=? ORDER BY h.created_at DESC,h.id DESC").bind(user.id).all();
-    return json({items:rows.results||[]});
-   }
-   if(path==="/social/search-history" && request.method==="POST") {
-    const body=await readBody(request), type=body?.type==="user"?"user":"query";
-    const targetId=type==="user"?String(body?.userId||""):"";
-    const queryText=type==="query"?String(body?.query||"").trim().slice(0,100):"";
-    if(type==="user" && (!targetId || targetId===user.id)) return fail("کاربر جست‌وجو معتبر نیست.");
-    if(type==="query" && !queryText) return fail("عبارت جست‌وجو خالی است.");
-    if(type==="user" && !await db.prepare("SELECT id FROM users WHERE id=?").bind(targetId).first()) return fail("کاربر پیدا نشد.",404);
-    const existing=type==="user"
-     ? await db.prepare("SELECT id FROM social_search_history WHERE owner_id=? AND target_user_id=?").bind(user.id,targetId).first()
-     : await db.prepare("SELECT id FROM social_search_history WHERE owner_id=? AND search_type='query' AND LOWER(query_text)=LOWER(?)").bind(user.id,queryText).first();
-    const id=existing?.id||crypto.randomUUID();
-    await db.prepare("INSERT INTO social_search_history (id,owner_id,search_type,target_user_id,query_text,created_at) VALUES (?,?,?,?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now')) ON CONFLICT(id) DO UPDATE SET created_at=excluded.created_at,query_text=excluded.query_text").bind(id,user.id,type,type==="user"?targetId:null,type==="query"?queryText:null).run();
-    return json({ok:true,id});
-   }
-   const historyItemMatch=path.match(/^\/social\/search-history\/([a-f0-9-]+)$/i);
-   if(historyItemMatch && request.method==="DELETE") {
-    await db.prepare("DELETE FROM social_search_history WHERE id=? AND owner_id=?").bind(historyItemMatch[1],user.id).run();
-    return json({ok:true});
-   }
-   if(path==="/social/search-history/clear" && request.method==="DELETE") {
-    await db.prepare("DELETE FROM social_search_history WHERE owner_id=?").bind(user.id).run();
-    return json({ok:true});
-   }
-
-   if (path === "/social/search" && request.method === "GET") {
-    const q=String(url.searchParams.get("q")||"").trim().slice(0,100);
-    const likeQuery=`%${q}%`;
-    const usersResult= q
-      ? await db.prepare(`
-          SELECT u.id,u.display_name AS displayName,COALESCE(u.username,LOWER(REPLACE(u.display_name,' ',''))) AS username,
-            (SELECT COUNT(*) FROM social_posts p WHERE p.author_id=u.id) AS postCount,
-            (SELECT COUNT(*) FROM social_follows f WHERE f.followed_id=u.id) AS followerCount,
-            (SELECT COUNT(*) FROM social_follows f WHERE f.follower_id=u.id) AS followingCount,
-            EXISTS(SELECT 1 FROM social_follows mine WHERE mine.follower_id=? AND mine.followed_id=u.id) AS followedByMe
-          FROM users u WHERE u.id<>? AND (u.display_name LIKE ? OR LOWER(COALESCE(u.username,'')) LIKE ? OR LOWER(REPLACE(u.display_name,' ','')) LIKE ?)
-          ORDER BY followerCount DESC,u.created_at DESC LIMIT 40
-        `).bind(user.id,user.id,likeQuery,likeQuery,likeQuery).all()
-      : await db.prepare(`
-          SELECT u.id,u.display_name AS displayName,COALESCE(u.username,LOWER(REPLACE(u.display_name,char(32),''))) AS username,
-            (SELECT COUNT(*) FROM social_posts p WHERE p.author_id=u.id) AS postCount,
-            (SELECT COUNT(*) FROM social_follows f WHERE f.followed_id=u.id) AS followerCount,
-            (SELECT COUNT(*) FROM social_follows f WHERE f.follower_id=u.id) AS followingCount,
-            EXISTS(SELECT 1 FROM social_follows mine WHERE mine.follower_id=? AND mine.followed_id=u.id) AS followedByMe
-          FROM users u WHERE u.id<>?
-          ORDER BY u.created_at DESC LIMIT 30
-        `).bind(user.id,user.id).all();
-    let postsResult={results:[]};
-    if(q) {
-      postsResult=await db.prepare(`
-        SELECT p.id,p.body,p.media_url AS mediaUrl,p.media_type AS mediaType,p.thumbnail_url AS thumbnailUrl,p.created_at AS createdAt,
-          p.author_id AS authorId,u.display_name AS authorName,
-          (SELECT COUNT(*) FROM social_post_likes l WHERE l.post_id=p.id) AS likeCount,
-        COALESCE((SELECT json_group_array(liked.name) FROM (
-          SELECT lu.display_name AS name FROM social_post_likes ll
-          JOIN users lu ON lu.id=ll.user_id
-          WHERE ll.post_id=p.id ORDER BY ll.created_at DESC LIMIT 2
-        ) liked),'[]') AS likedByNames,
-          (SELECT COUNT(*) FROM social_post_comments c WHERE c.post_id=p.id) AS commentCount,
-          EXISTS(SELECT 1 FROM social_post_likes mine WHERE mine.post_id=p.id AND mine.user_id=?) AS likedByMe
-        FROM social_posts p JOIN users u ON u.id=p.author_id
-        WHERE p.body LIKE ?
-        ORDER BY p.created_at DESC LIMIT 30
-      `).bind(user.id,likeQuery).all();
-    }
-    return json({users:usersResult.results||[],posts:(postsResult.results||[]).map(shapeSocialPost)});
-   }
-
-   if (path === "/social/posts" && request.method === "POST") {
-    const body=await readBody(request), postBody=String(body?.body||"").trim().slice(0,2000);
-    const mediaUrl=body?.mediaUrl ? String(body.mediaUrl).trim().slice(0,2048) : "";
-    const mediaType=body?.mediaType=== "image" || body?.mediaType=== "video" ? body.mediaType : null;
-    if(!postBody && !mediaUrl) return fail("متن یا رسانه‌ای برای انتشار وارد کن.");
-    if(mediaUrl) {
-      let parsed;
-      try { parsed=new URL(mediaUrl); } catch { return fail("نشانی رسانه معتبر نیست."); }
-      if(parsed.protocol!=="https:" || !mediaType) return fail("برای رسانه، یک لینک HTTPS و نوع تصویر یا ویدئو انتخاب کن.");
-    }
-    const id=crypto.randomUUID();
-    await db.prepare("INSERT INTO social_posts (id,author_id,body,media_url,media_type) VALUES (?,?,?,?,?)")
-      .bind(id,user.id,postBody,mediaUrl||null,mediaUrl?mediaType:null).run();
-    await db.prepare(`
-      INSERT INTO notifications (id,user_id,kind,title,body)
-      SELECT lower(hex(randomblob(16))),f.follower_id,'new_post','پست تازه',? FROM social_follows f WHERE f.followed_id=?
-    `).bind("پست تازه‌ای از "+user.display_name+" منتشر شد.",user.id).run();
-    return json({ok:true,id,message:"پست منتشر شد."},201);
-   }
-
-   const socialLikeMatch=path.match(/^\/social\/posts\/([a-f0-9-]+)\/like$/i);
-   if(socialLikeMatch && request.method==="POST") {
-    const postId=socialLikeMatch[1];
-    const post=await db.prepare("SELECT author_id FROM social_posts WHERE id=?").bind(postId).first();
-    if(!post) return fail("پست پیدا نشد.",404);
-    const existing=await db.prepare("SELECT 1 AS yes FROM social_post_likes WHERE post_id=? AND user_id=?").bind(postId,user.id).first();
-    if(existing) {
-      await db.prepare("DELETE FROM social_post_likes WHERE post_id=? AND user_id=?").bind(postId,user.id).run();
-    } else {
-      await db.prepare("INSERT INTO social_post_likes (post_id,user_id) VALUES (?,?)").bind(postId,user.id).run();
-      if(post.author_id!==user.id) await db.prepare("INSERT INTO notifications (id,user_id,kind,title,body) VALUES (?,?,?,?,?)")
-        .bind(crypto.randomUUID(),post.author_id,"post_like","پسندیدن پست",user.display_name+" پستت را پسندید.").run();
-    }
-    const total=await db.prepare("SELECT COUNT(*) AS total FROM social_post_likes WHERE post_id=?").bind(postId).first();
-    return json({liked:!existing,likeCount:total?.total||0});
-   }
-
-   const socialCommentsMatch=path.match(/^\/social\/posts\/([a-f0-9-]+)\/comments$/i);
-   if(socialCommentsMatch) {
-    const postId=socialCommentsMatch[1];
-    const post=await db.prepare("SELECT author_id FROM social_posts WHERE id=?").bind(postId).first();
-    if(!post) return fail("پست پیدا نشد.",404);
-    if(request.method==="GET") {
-      const comments=await db.prepare(`
-        SELECT c.id,c.body,c.created_at AS createdAt,c.author_id AS authorId,u.display_name AS authorName
-        FROM social_post_comments c JOIN users u ON u.id=c.author_id
-        WHERE c.post_id=? ORDER BY c.created_at ASC LIMIT 100
-      `).bind(postId).all();
-      return json({comments:(comments.results||[]).map(row=>({...row,createdAt:isoDate(row.createdAt)}))});
-    }
-    if(request.method==="POST") {
-      const body=await readBody(request), comment=String(body?.body||"").trim().slice(0,1000);
-      if(!comment) return fail("متن نظر خالی است.");
-      const id=crypto.randomUUID();
-      await db.prepare("INSERT INTO social_post_comments (id,post_id,author_id,body) VALUES (?,?,?,?)").bind(id,postId,user.id,comment).run();
-      if(post.author_id!==user.id) await db.prepare("INSERT INTO notifications (id,user_id,kind,title,body) VALUES (?,?,?,?,?)")
-        .bind(crypto.randomUUID(),post.author_id,"post_comment","نظر تازه",user.display_name+" برای پستت نظر گذاشت.").run();
-      return json({comment:{id,body:comment,createdAt:new Date().toISOString(),authorId:user.id,authorName:user.display_name}},201);
-    }
-   }
-
-   const socialFollowMatch=path.match(/^\/social\/users\/([a-f0-9-]+)\/follow$/i);
-   if(socialFollowMatch && request.method==="POST") {
-    const targetId=socialFollowMatch[1];
-    if(targetId===user.id) return fail("نمی‌توانی خودت را دنبال کنی.");
-    const target=await db.prepare("SELECT id FROM users WHERE id=?").bind(targetId).first();
-    if(!target) return fail("کاربر پیدا نشد.",404);
-    const existing=await db.prepare("SELECT 1 AS yes FROM social_follows WHERE follower_id=? AND followed_id=?").bind(user.id,targetId).first();
-    if(existing) {
-      await db.prepare("DELETE FROM social_follows WHERE follower_id=? AND followed_id=?").bind(user.id,targetId).run();
-    } else {
-      await db.prepare("INSERT INTO social_follows (follower_id,followed_id) VALUES (?,?)").bind(user.id,targetId).run();
-      await db.prepare("INSERT INTO notifications (id,user_id,kind,title,body) VALUES (?,?,?,?,?)")
-        .bind(crypto.randomUUID(),targetId,"new_follower","دنبال‌کننده تازه",user.display_name+" تو را دنبال کرد.").run();
-    }
-    return json({following:!existing});
-   }
-
    if(path==="/ai/conversations" && request.method==="GET") {
     const [conversationRows,projectRows]=await Promise.all([
       db.prepare("SELECT id,title,project_id,messages_json,updated_at FROM ai_conversations WHERE user_id=? ORDER BY updated_at DESC LIMIT 30").bind(user.id).all(),
@@ -1766,7 +1239,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
         const response=await fetch("https://api.x.ai/v1/stt",{method:"POST",headers:{Authorization:"Bearer "+xaiKey},body:form});
         if(!response.ok) {
           const detail=(await response.text()).slice(0,240);
-          console.error("novyra-xai-stt-error",response.status,detail);
+          console.error("homa-xai-stt-error",response.status,detail);
           throw new Error("xai_stt_http_"+response.status);
         }
         const result=await response.json();
@@ -1781,7 +1254,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
         const response=await fetch("https://api.groq.com/openai/v1/audio/transcriptions",{method:"POST",headers:{Authorization:"Bearer "+groqKey},body:form});
         if(!response.ok) {
           const detail=(await response.text()).slice(0,240);
-          console.error("novyra-groq-stt-error",response.status,detail);
+          console.error("homa-groq-stt-error",response.status,detail);
           throw new Error("groq_stt_http_"+response.status);
         }
         const result=await response.json();
@@ -1795,7 +1268,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
       if(!textValue) return fail("گفتار قابل تشخیصی دریافت نشد.",422);
       return json({text:textValue,language:detectedLanguage,provider:xaiKey?"xai":groqKey&&!(imageCount>0&&env.AI&&typeof env.AI.run==="function")?"groq":"workers-ai",usageCount:Number(usage.request_count||1)});
     } catch(error) {
-      console.error("novyra-groq-stt-failure",String(error?.message||error).slice(0,160));
+      console.error("homa-groq-stt-failure",String(error?.message||error).slice(0,160));
       return fail("تبدیل گفتار به متن موقتاً ناموفق بود.",502);
     }
    }
@@ -1816,7 +1289,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
         const response=await fetch("https://api.x.ai/v1/tts",{method:"POST",headers:{Authorization:"Bearer "+xaiKey,"Content-Type":"application/json"},body:JSON.stringify({text:textValue,voice_id:"luna",language})});
         if(!response.ok) {
           const detail=(await response.text()).slice(0,240);
-          console.error("novyra-xai-tts-error",response.status,detail);
+          console.error("homa-xai-tts-error",response.status,detail);
           throw new Error("xai_tts_http_"+response.status);
         }
         const audioBytes=new Uint8Array(await response.arrayBuffer());
@@ -1831,7 +1304,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
       });
       if(!response.ok) {
         const detail=(await response.text()).slice(0,240);
-        console.error("novyra-groq-tts-error",response.status,detail);
+        console.error("homa-groq-tts-error",response.status,detail);
         throw new Error("groq_tts_http_"+response.status);
       }
       const audioBytes=new Uint8Array(await response.arrayBuffer());
@@ -1839,7 +1312,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
       for(let i=0;i<audioBytes.length;i+=0x8000) binary+=String.fromCharCode(...audioBytes.subarray(i,i+0x8000));
       return json({audio:btoa(binary),contentType:response.headers.get("content-type")||"audio/wav",usageCount:Number(usage.request_count||1)});
     } catch(error) {
-      console.error("novyra-groq-tts-failure",String(error?.message||error).slice(0,160));
+      console.error("homa-groq-tts-failure",String(error?.message||error).slice(0,160));
       return fail("تولید صدای پاسخ موقتاً ناموفق بود.",502);
     }
    }
@@ -1885,7 +1358,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
           const upload=await fetch("https://api.x.ai/v1/files",{method:"POST",headers:{Authorization:"Bearer "+xaiKey},body:form});
           if(!upload.ok) {
             const detail=(await upload.text()).slice(0,240);
-            console.error("novyra-xai-pdf-upload-error",upload.status,detail);
+            console.error("homa-xai-pdf-upload-error",upload.status,detail);
             return fail("بارگذاری PDF برای تحلیل ناموفق بود. دوباره تلاش کن.",502);
           }
           const uploaded=await upload.json();
@@ -1901,7 +1374,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
             extracted=String(converted?.data||"").trim().slice(0,18000);
             if(!extracted||converted?.format==="error") throw new Error("pdf_markdown_empty");
           } catch(error) {
-            console.error("novyra-workers-ai-pdf-conversion-error",String(error?.message||error).slice(0,160));
+            console.error("homa-workers-ai-pdf-conversion-error",String(error?.message||error).slice(0,160));
             return fail("خواندن PDF اسکن‌شده با سرویس تبدیل سند ناموفق بود. لطفاً تصویر واضح صفحه‌ها را بفرست.",502);
           }
         }
@@ -1992,7 +1465,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
         });
         if(!response.ok) {
           const detail=(await response.text()).slice(0,300);
-          console.error("novyra-xai-chat-error",response.status,detail);
+          console.error("homa-xai-chat-error",response.status,detail);
           throw new Error("xai_chat_http_"+response.status);
         }
         let result=await response.json();
@@ -2021,7 +1494,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
           if(followup.ok) result=await followup.json();
           else {
             const detail=(await followup.text()).slice(0,240);
-            console.error("novyra-xai-draft-followup-error",followup.status,detail);
+            console.error("homa-xai-draft-followup-error",followup.status,detail);
           }
         }
         reply=String(result?.output_text||"").trim();
@@ -2054,7 +1527,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
         });
         if(!response.ok) {
           const detail=(await response.text()).slice(0,300);
-          console.error("novyra-groq-chat-error",response.status,detail);
+          console.error("homa-groq-chat-error",response.status,detail);
           throw new Error("groq_chat_http_"+response.status);
         }
         let result=await response.json();
@@ -2084,7 +1557,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
           if(followup.ok) result=await followup.json();
           else {
             const detail=(await followup.text()).slice(0,240);
-            console.error("novyra-groq-draft-followup-error",followup.status,detail);
+            console.error("homa-groq-draft-followup-error",followup.status,detail);
           }
         }
         reply=String(result?.choices?.[0]?.message?.content||"").trim();
@@ -2167,7 +1640,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
             const valid=["income","expense"].includes(kind)&&(kind!=="income"||personalFinanceMode)&&title&&Number.isFinite(amount)&&amount>0&&amount<=1e15&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&!Number.isNaN(parsedDate.getTime())&&parsedDate.toISOString().slice(0,10)===date&&category;
             if(valid) transactionDraft={kind,title,amount,date,category,...(account?{account}:{}),...(note?{note}:{})};
           } catch(error) {
-            console.error("novyra-ai-transaction-draft-extraction-error",String(error?.message||error).slice(0,120));
+            console.error("homa-ai-transaction-draft-extraction-error",String(error?.message||error).slice(0,120));
           }
           if(!transactionDraft) {
             const source=String(messages[lastUser].content||"");
@@ -2196,7 +1669,7 @@ const financeCollectionMatch=path.match(/^\/finance\/(accounts|categories|recurr
       if(!reply) throw new Error("empty_ai_response");
       return json({reply,usageCount:Number(usage.request_count||1),provider:xaiKey?"xai":groqKey?"groq":"workers-ai",draft:transactionDraft});
     } catch(error) {
-      console.error("novyra-ai-inference-error",String(error?.message||error).slice(0,160));
+      console.error("homa-ai-inference-error",String(error?.message||error).slice(0,160));
       return fail("پاسخ‌گویی هوش مصنوعی موقتاً ناموفق بود. دوباره تلاش کن.",502);
     }
    }
@@ -2360,7 +1833,7 @@ const gameMatch=path.match(/^\/rooms\/([A-Z0-9]+)\/game(?:\/(start|next))?$/);
    }
    return fail("مسیر API پیدا نشد.",404);
   } catch (error) {
-   console.error("novyra-api-error", { requestId, route: path, errorName: String(error?.name || "Error"), message: String(error?.message || "Unknown API failure").slice(0,180) });
+   console.error("homa-api-error", { requestId, route: path, errorName: String(error?.name || "Error"), message: String(error?.message || "Unknown API failure").slice(0,180) });
    if(path==="/auth/forgot-password") {
     const code=String(error?.message||"unknown_error").replace(/[^a-zA-Z0-9_-]/g,"_").slice(0,80);
     return json({code:"SERVER",message:"در پردازش درخواست بازیابی خطایی رخ داد. دوباره تلاش کن.",requestId},502);
