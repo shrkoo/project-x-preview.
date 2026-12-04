@@ -612,9 +612,9 @@ export default function NovyraAssistantCenter(props: Props) {
     periodStart: props.periodStart, periodEnd: props.periodEnd, asOfDate: props.asOfDate, monthlyBudget: props.monthlyBudget, country: assistantCountry || undefined, calendar: assistantCalendar || undefined, locale: assistantLocale || undefined, savingsGoal: assistantSavingsGoal, deep: false
   }).modelContext, [props.items, props.accounts, props.commitments, props.accountType, props.currency, props.periodStart, props.periodEnd, props.asOfDate, props.monthlyBudget, assistantCountry, assistantCalendar, assistantLocale, assistantSavingsGoal, storedRecurringItems, props.language]);
   const deepFinanceSnapshot = useMemo(() => buildStructuredFinanceContext({
-    items: props.items, accounts: props.accounts, commitments: props.commitments, accountType: props.accountType, currency: props.currency,
+    items: props.items, accounts: props.accounts, commitments: props.commitments, recurringItems: storedRecurringItems, accountType: props.accountType, currency: props.currency,
     periodStart: props.periodStart, periodEnd: props.periodEnd, asOfDate: props.asOfDate, monthlyBudget: props.monthlyBudget, country: assistantCountry || undefined, calendar: assistantCalendar || undefined, locale: assistantLocale || undefined, savingsGoal: assistantSavingsGoal, deep: true
-  }).modelContext, [props.items, props.accounts, props.commitments, props.accountType, props.currency, props.periodStart, props.periodEnd, props.asOfDate, props.monthlyBudget, assistantCountry, assistantCalendar, assistantLocale, assistantSavingsGoal, props.language]);
+  }).modelContext, [props.items, props.accounts, props.commitments, props.accountType, props.currency, props.periodStart, props.periodEnd, props.asOfDate, props.monthlyBudget, assistantCountry, assistantCalendar, assistantLocale, assistantSavingsGoal, storedRecurringItems, props.language]);
   const normalFinanceContext = useMemo(() => JSON.stringify(normalFinanceSnapshot), [normalFinanceSnapshot]);
   const deepFinanceContext = useMemo(() => JSON.stringify(deepFinanceSnapshot), [deepFinanceSnapshot]);
   function getFinancialContext(deep = false) { return deep ? deepFinanceContext : normalFinanceContext; }
