@@ -435,6 +435,8 @@ export default function NovyraAssistantCenter(props: Props) {
     try { localStorage.setItem(suggestionStorageKey, JSON.stringify(selected.map(item => item.id))); } catch {}
   }, [props.accountId, props.accountType, props.language, suggestionStorageKey, actions, preferredSuggestionIds, financialConsentLoadedAccountId, financialConsentStatus, financialConsentSaving]);
 
+  useEffect(() => { setMessageAttachments({}); setAssistantAttachmentSources({}); setStreamingReply(""); }, [props.accountId]);
+
   const activeConversation = conversations.find(item => item.id === activeId) || null;
   const messages = activeConversation?.messages || [];
   const visibleMessages = temporaryMode ? temporaryMessages : messages;
@@ -914,6 +916,7 @@ export default function NovyraAssistantCenter(props: Props) {
     const timeout = window.setTimeout(() => requestController.abort(), 30000);
     let reply = "";
     let usage: number | null = null;
+    let resultMeta: { attachmentKind?: string; documentLanguage?: string; model?: string; reasoningEffort?: string } = {};
     try {
       const result = await financeStreamRequest<{ reply?: string; usageCount?: number; attachmentKind?: string; documentLanguage?: string; model?: string; reasoningEffort?: string }>("/ai/chat", {
         method: "POST",
@@ -929,6 +932,7 @@ export default function NovyraAssistantCenter(props: Props) {
       } as RequestInit, chunk => { setTypingVisible(false); setStreamingReply(current => current + chunk); });
       reply = stripAssistantEmoji(toLatinDigits(String(result.reply || "").trim()));
       usage = typeof result.usageCount === "number" ? result.usageCount : null;
+      resultMeta = result;
     } catch {
       if (manualAbortRef.current) { setTypingVisible(false); setSending(false); voiceTurnRef.current = false; return; }
       const extra = sendAttachments.map(item => item.text || "").filter(Boolean).join("\n");
@@ -939,7 +943,7 @@ export default function NovyraAssistantCenter(props: Props) {
     }
     if (!reply || /دوباره تلاش کنید|تلاش مجدد|خطا رخ داد|try again|temporarily unavailable|request failed/i.test(reply)) reply = buildOfflineAccountingReply(prompt, temporaryPersonalized ? { items: props.items, accounts: props.accounts, currency: props.currency } : {});
     setConnection("ready"); setUsageCount(usage); setTypingVisible(false); setStreamingReply("");
-    const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: reply, createdAt: Date.now(), ...(result.attachmentKind ? { attachmentKind: result.attachmentKind } : {}), ...(result.documentLanguage ? { documentLanguage: result.documentLanguage } : {}), ...(result.model ? { model: result.model } : {}), ...(result.reasoningEffort ? { reasoningEffort: result.reasoningEffort } : {}) };
+    const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: reply, createdAt: Date.now(), ...(resultMeta.attachmentKind ? { attachmentKind: resultMeta.attachmentKind } : {}), ...(resultMeta.documentLanguage ? { documentLanguage: resultMeta.documentLanguage } : {}), ...(resultMeta.model ? { model: resultMeta.model } : {}), ...(resultMeta.reasoningEffort ? { reasoningEffort: resultMeta.reasoningEffort } : {}) };
     setTemporaryMessages(current => [...current, assistantMessage].slice(-40));
     const sourceId = sendAttachments.length ? userMessage.id : "";
     if (sourceId) setAssistantAttachmentSources(current => ({ ...current, [assistantMessage.id]: sourceId }));
@@ -986,6 +990,8 @@ export default function NovyraAssistantCenter(props: Props) {
     let usage: number | null = null;
     let modelName: string | undefined;
     let reasoningEffort: string | undefined;
+    let attachmentKind: string | undefined;
+    let documentLanguage: string | undefined;
     try {
       const inputSource = sendAttachments.some(item => item.mime.startsWith("image/") || item.mime === "application/pdf") ? "photo" : voiceTurnRef.current ? "voice" : "manual";
       if (props.accountType === "personal" && !financialDataConsent && /هزینه|خرج|درآمد|موجودی|حساب|تراکنش|بودجه|پس‌انداز|قسط|بدهی|طلب|expense|spend|income|balance|account|transaction|budget|saving|installment|debt|receivable/i.test(userPrompt)) {
@@ -1013,8 +1019,8 @@ export default function NovyraAssistantCenter(props: Props) {
         usage = typeof result.usageCount === "number" ? result.usageCount : null;
         modelName = typeof result.model === "string" ? result.model : undefined;
         reasoningEffort = typeof result.reasoningEffort === "string" ? result.reasoningEffort : undefined;
-        var attachmentKind = typeof result.attachmentKind === "string" ? result.attachmentKind : undefined;
-        var documentLanguage = typeof result.documentLanguage === "string" ? result.documentLanguage : undefined;
+        attachmentKind = typeof result.attachmentKind === "string" ? result.attachmentKind : undefined;
+        documentLanguage = typeof result.documentLanguage === "string" ? result.documentLanguage : undefined;
       }    } catch (cause) {
       if (manualAbortRef.current) { setTypingVisible(false); setSending(false); setError(""); return; }
       const status = Number((cause as { status?: number } | null)?.status || 0);
