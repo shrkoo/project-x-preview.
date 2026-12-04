@@ -27,6 +27,16 @@ function assistantTextDirection(value: string, fallback = "en"): "rtl" | "ltr" {
 function isFinanceAssistantReply(prompt: string, reply: string): boolean {
   return isFinancialAssistantContent(prompt + " " + reply);
 }
+function resolveAssistantAnswerLanguage(prompt: string, previous: string, document: string, fallback: string): string {
+  const current = String(prompt || "").trim();
+  const hasScript = /[\u0600-\u06FF\u0400-\u04FF\u0900-\u097F\u4E00-\u9FFF\u3040-\u30FF\uAC00-\uD7AF]/u.test(current);
+  const shortEnglish = /^(hi|hey|hello|thanks|who|what|why|ok)[.!?]*$/iu.test(current);
+  if (current.length >= 10 || hasScript || shortEnglish) return detectAssistantLanguage(current, fallback);
+  if (previous.trim()) return detectAssistantLanguage(previous, fallback);
+  if (document.trim()) return detectAssistantLanguage(document, fallback);
+  return detectAssistantLanguage(current, fallback);
+}
+
 function deepFollowupPrompts(language: string): string[] {
   const code = describeAssistantLanguage(language).code;
   if (code === "fa") return ["علت اصلی این تغییر را دقیق‌تر بررسی کن", "یک سناریوی محتاطانه هم محاسبه کن", "برای این هدف برنامه عملی پیشنهاد بده"];
@@ -693,7 +703,7 @@ export default function NovyraAssistantCenter(props: Props) {
     const prompt = content || "لطفاً فایل پیوست‌شده را بررسی کن.";
     const extra = sendAttachments.map(item => item.text || "").filter(Boolean).join("\n");
     const previousUser = [...temporaryMessages].reverse().find(item => item.role === "user")?.content || "";
-    const answerLanguage = content.length >= 4 ? detectAssistantLanguage(content, detectedLanguage) : previousUser ? detectAssistantLanguage(previousUser, detectedLanguage) : extra ? detectAssistantLanguage(extra, detectedLanguage) : detectedLanguage;
+    const answerLanguage = resolveAssistantAnswerLanguage(content, previousUser, extra, detectedLanguage);
     const documentLanguage = extra ? detectAssistantLanguage(extra, detectedLanguage) : answerLanguage;
     const modelPrompt = prompt;
     const lastMessage = temporaryMessages[temporaryMessages.length - 1];
