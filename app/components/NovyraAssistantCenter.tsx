@@ -40,6 +40,34 @@ function resolveAssistantAnswerLanguage(prompt: string, previous: string, docume
   return detectAssistantLanguage(current, fallback);
 }
 
+function assistantDeepProgress(language: string): string {
+  const code = describeAssistantLanguage(language).code;
+  if (code === "fa") return "در حال تحلیل عمیق · بررسی اعداد · مقایسه دوره‌ها…";
+  if (code === "ar") return "جارٍ التحليل العميق · مراجعة الأرقام · مقارنة الفترات…";
+  if (code === "tr") return "Derin analiz sürüyor · veriler inceleniyor · dönemler karşılaştırılıyor…";
+  return "Deep analysis in progress · reviewing figures · comparing periods…";
+}
+function assistantTimeoutText(language: string): string {
+  const code = describeAssistantLanguage(language).code;
+  if (code === "fa") return "زمان پاسخ‌گویی تمام شد؛ دوباره تلاش کن.";
+  if (code === "ar") return "انتهت مهلة الطلب. يرجى المحاولة مرة أخرى.";
+  if (code === "tr") return "İstek zaman aşımına uğradı. Lütfen yeniden deneyin.";
+  return "The request timed out. Please try again.";
+}
+function attachmentTextPrefix(language: string): string {
+  const code = describeAssistantLanguage(language).code;
+  if (code === "fa") return "\n\nمتن استخراج‌شده از پیوست:\n";
+  if (code === "ar") return "\n\nالنص المستخرج من المرفق:\n";
+  if (code === "tr") return "\n\nEkten çıkarılan metin:\n";
+  return "\n\nExtracted text from attachment:\n";
+}
+function formatAssistantAmount(value: number, currency: string, locale?: string): string {
+  let amount = String(value);
+  try { amount = new Intl.NumberFormat(locale || undefined, { maximumFractionDigits: 2 }).format(value); }
+  catch { amount = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(value); }
+  return currency ? amount + " " + currency : amount;
+}
+
 function deepFollowupPrompts(language: string): string[] {
   const code = describeAssistantLanguage(language).code;
   if (code === "fa") return ["علت اصلی این تغییر را دقیق‌تر بررسی کن", "یک سناریوی محتاطانه هم محاسبه کن", "برای این هدف برنامه عملی پیشنهاد بده"];
@@ -748,7 +776,7 @@ export default function NovyraAssistantCenter(props: Props) {
     const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: "", createdAt: Date.now(), answerLanguage, deep: deepThinking, finance: isFinanceAssistantReply(prompt, extra), chartData: shouldShowTrendChart(prompt) && temporaryPersonalized && financialDataConsent ? getTrendChart(deepThinking) : undefined };
     setTemporaryMessages(current => [...current, ...(retry && lastMessage?.role === "user" ? [] : [userMessage]), assistantMessage].slice(-40));
     setDraft(""); setError(""); setRetryPrompt(prompt); setSending(true); setTypingVisible(true);
-    setDeepStage(deepThinking ? (answerLanguage === "en" ? "Deep analysis in progress · reviewing figures · comparing periods…" : answerLanguage === "ar" ? "جارٍ التحليل العميق · مراجعة الأرقام · مقارنة الفترات…" : answerLanguage === "tr" ? "Derin analiz sürüyor · veriler inceleniyor · dönemler karşılaştırılıyor…" : "در حال تحلیل عمیق · در حال بررسی اعداد · در حال مقایسه درآمد و هزینه…") : "");
+    setDeepStage(deepThinking ? assistantDeepProgress(answerLanguage) : "");
     manualAbortRef.current = false;
     requestAbortRef.current?.abort();
     const requestController = new AbortController();
@@ -760,7 +788,7 @@ export default function NovyraAssistantCenter(props: Props) {
       const payload: Record<string, unknown> = {
         messages: next.slice(-12).map((message, index, list) => ({
           role: message.role,
-          content: index === list.length - 1 ? modelPrompt + (extra ? "\n\nمتن استخراج‌شده از پیوست:\n" + extra : "") : message.content
+          content: index === list.length - 1 ? modelPrompt + (extra ? attachmentTextPrefix(answerLanguage) + extra : "") : message.content
         })),
         financialDataConsent: temporaryPersonalized && financialDataConsent,
         answerLanguage,
@@ -784,7 +812,7 @@ export default function NovyraAssistantCenter(props: Props) {
     } catch (requestError) {
       const message = String((requestError as Error)?.message || requestError);
       if (manualAbortRef.current || requestController.signal.aborted) {
-        if (!manualAbortRef.current) { setError(answerLanguage === "en" ? "The request timed out. Please try again." : "زمان پاسخ‌گویی تمام شد؛ دوباره تلاش کن."); reply = answerLanguage === "en" ? "The request timed out. Please try again." : "زمان پاسخ‌گویی تمام شد؛ دوباره تلاش کن."; }
+        if (!manualAbortRef.current) { const timeoutText = assistantTimeoutText(answerLanguage); setError(timeoutText); reply = timeoutText; }
       } else if (/سهمیه|quota|limit/i.test(message)) {
         quotaRejected = true; setError(message);
       } else if (answerLanguage === "fa") {
@@ -880,7 +908,7 @@ export default function NovyraAssistantCenter(props: Props) {
     } catch (requestError) {
       const message = String((requestError as Error)?.message || requestError);
       if (manualAbortRef.current || requestController.signal.aborted) {
-        if (!manualAbortRef.current) { const timeoutText = answerLanguage === "en" ? "The request timed out. Please try again." : answerLanguage === "ar" ? "انتهت مهلة الطلب. يرجى المحاولة مرة أخرى." : answerLanguage === "tr" ? "İstek zaman aşımına uğradı. Lütfen yeniden deneyin." : "زمان پاسخ‌گویی تمام شد؛ دوباره تلاش کن."; setError(timeoutText); reply = timeoutText; }
+        if (!manualAbortRef.current) { const timeoutText = assistantTimeoutText(answerLanguage); setError(timeoutText); reply = timeoutText; }
       } else if (/سهمیه|quota|limit/i.test(message)) {
         quotaRejected = true; setError(message);
       } else if (answerLanguage === "fa" && financialDataConsent) {
@@ -1720,18 +1748,18 @@ export default function NovyraAssistantCenter(props: Props) {
                   <div className="nva-message-body">
                     {message.role === "assistant" ? (
                       <><span className="nva-message-mark" aria-hidden="true"><Sparkles size={16}/></span><div className="nva-answer-card">
-                        <b className="nva-answer-label">{copy.result}</b>{message.deep && <span className="nva-deep-result-badge">{message.answerLanguage === "en" ? "Deep analysis" : message.answerLanguage === "ar" ? "تحليل عميق" : message.answerLanguage === "tr" ? "Derin analiz" : "تحلیل عمیق"}</span>}
-                        <div className="nva-message-content" dir={assistantTextDirection(message.content, language)}>{message.content}</div><small className="nva-source-basis">{temporaryMode ? (temporaryPersonalized ? (financeSummary.transactionCount ? (en ? `Based on ${financeSummary.transactionCount} transactions` : `بر اساس ${financeSummary.transactionCount} تراکنش`) : (en ? "Not enough data" : "داده‌ی کافی ندارم")) : (en ? "General answer · no account data used" : "پاسخ عمومی؛ بدون استفاده از اطلاعات حساب")) : (financeSummary.transactionCount ? (en ? `Based on ${financeSummary.transactionCount} transactions` : `بر اساس ${financeSummary.transactionCount} تراکنش`) : (en ? "Not enough data" : "داده‌ی کافی ندارم"))}</small>
-                        {message.chartData?.length && message.content && <div className="nva-trend-chart" aria-label={message.answerLanguage === "en" ? "Financial trend chart" : "نمودار روند مالی"} style={{ marginTop: 14, padding: 12, borderRadius: 12, background: "rgba(128,128,128,.08)" }}>
-                          <strong style={{ display: "block", marginBottom: 10, fontSize: 12 }}>{message.answerLanguage === "en" ? "Recorded monthly trend" : message.answerLanguage === "ar" ? "الاتجاه الشهري المسجل" : message.answerLanguage === "tr" ? "Kaydedilen aylık eğilim" : "روند ماهانه ثبت‌شده"}</strong>
+                        <b className="nva-answer-label">{copy.result}</b>{message.deep && <span className="nva-deep-result-badge">{message.answerLanguage === "fa" ? "تحلیل عمیق" : message.answerLanguage === "ar" ? "تحليل عميق" : message.answerLanguage === "tr" ? "Derin analiz" : "Deep analysis"}</span>}
+                        <div className="nva-message-content" dir={assistantTextDirection(message.content, message.answerLanguage || detectedLanguage)}>{message.content}</div><small className="nva-source-basis">{temporaryMode ? (temporaryPersonalized ? (financeSummary.transactionCount ? (en ? `Based on ${financeSummary.transactionCount} transactions` : `بر اساس ${financeSummary.transactionCount} تراکنش`) : (en ? "Not enough data" : "داده‌ی کافی ندارم")) : (en ? "General answer · no account data used" : "پاسخ عمومی؛ بدون استفاده از اطلاعات حساب")) : (financeSummary.transactionCount ? (en ? `Based on ${financeSummary.transactionCount} transactions` : `بر اساس ${financeSummary.transactionCount} تراکنش`) : (en ? "Not enough data" : "داده‌ی کافی ندارم"))}</small>
+                        {message.chartData?.length && message.content && <div className="nva-trend-chart" aria-label={message.answerLanguage === "fa" ? "نمودار روند مالی" : message.answerLanguage === "ar" ? "مخطط الاتجاه المالي" : message.answerLanguage === "tr" ? "Finansal eğilim grafiği" : "Financial trend chart"} style={{ marginTop: 14, padding: 12, borderRadius: 12, background: "rgba(128,128,128,.08)" }}>
+                          <strong style={{ display: "block", marginBottom: 10, fontSize: 12 }}>{message.answerLanguage === "fa" ? "روند ماهانه ثبت‌شده" : message.answerLanguage === "ar" ? "الاتجاه الشهري المسجل" : message.answerLanguage === "tr" ? "Kaydedilen aylık eğilim" : "Recorded monthly trend"}</strong>
                           {message.chartData.slice(-6).map(row => { const maximum = Math.max(1, ...message.chartData!.map(item => Math.max(item.income, item.expense))); return <div key={row.month} style={{ display: "grid", gridTemplateColumns: "56px 1fr auto", gap: 8, alignItems: "center", marginTop: 8 }}>
                             <small style={{ fontSize: 10, opacity: .75 }}>{row.month}</small>
                             <div style={{ display: "grid", gap: 3 }}><span style={{ display: "block", height: 6, borderRadius: 4, width: String(Math.max(2, row.income / maximum * 100)) + "%", background: "#16A34A" }}/><span style={{ display: "block", height: 6, borderRadius: 4, width: String(Math.max(2, row.expense / maximum * 100)) + "%", background: "#D97706" }}/></div>
                             <small dir="ltr" style={{ fontSize: 10, whiteSpace: "nowrap" }}>{row.net.toLocaleString()} {props.currency}</small>
                           </div>; })}
-                          <div style={{ display: "flex", gap: 12, marginTop: 10, fontSize: 10, opacity: .75 }}><span>● {message.answerLanguage === "en" ? "Income" : message.answerLanguage === "ar" ? "الدخل" : message.answerLanguage === "tr" ? "Gelir" : "درآمد"}</span><span>● {message.answerLanguage === "en" ? "Expense" : message.answerLanguage === "ar" ? "المصروفات" : message.answerLanguage === "tr" ? "Gider" : "هزینه"}</span></div>
+                          <div style={{ display: "flex", gap: 12, marginTop: 10, fontSize: 10, opacity: .75 }}><span>● {message.answerLanguage === "fa" ? "درآمد" : message.answerLanguage === "ar" ? "الدخل" : message.answerLanguage === "tr" ? "Gelir" : "Income"}</span><span>● {message.answerLanguage === "fa" ? "هزینه" : message.answerLanguage === "ar" ? "المصروفات" : message.answerLanguage === "tr" ? "Gider" : "Expense"}</span></div>
                         </div>}
-                        {message.deep && message.content && <div className="nva-deep-followups" role="group" aria-label={message.answerLanguage === "en" ? "Suggested follow-ups" : "پیشنهادهای ادامه تحلیل"}>{deepFollowupPrompts(message.answerLanguage || detectedLanguage).map((prompt, index) => <button type="button" key={index} onClick={() => { setDraft(prompt); textareaRef.current?.focus(); }}>{prompt}</button>)}</div>}
+                        {message.deep && message.content && <div className="nva-deep-followups" role="group" aria-label={message.answerLanguage === "fa" ? "پیشنهادهای ادامه تحلیل" : message.answerLanguage === "ar" ? "اقتراحات للمتابعة" : message.answerLanguage === "tr" ? "Devam önerileri" : "Suggested follow-ups"}>{deepFollowupPrompts(message.answerLanguage || detectedLanguage).map((prompt, index) => <button type="button" key={index} onClick={() => { setDraft(prompt); textareaRef.current?.focus(); }}>{prompt}</button>)}</div>}
                         {message.draft && <div className="nva-expense-draft"><div><b>{en ? "Expense draft" : "پیش‌نویس هزینه"}</b><strong>{message.draft.amount.toLocaleString("en-US")} {props.currency}</strong></div><p>{message.draft.title} · {message.draft.category} · {message.draft.date}</p>{message.draft.account && <small>{en ? "Account: " : "حساب: "}{message.draft.account}</small>}<div className="nva-expense-draft-actions"><button type="button" onClick={() => props.onAddTransaction(message.draft)}>{en ? "Edit" : "ویرایش"}</button><button type="button" onClick={() => props.onAddTransaction(message.draft)}>{en ? "Confirm in entry form" : "تأیید در فرم ثبت"}</button><button type="button" onClick={() => { if (temporaryMode) setTemporaryMessages(current => current.map(item => item.id === message.id ? { ...item, draft: undefined } : item)); else setConversations(current => current.map(item => ({ ...item, messages: item.messages.map(entry => entry.id === message.id ? { ...entry, draft: undefined } : entry) }))); }}>{en ? "Cancel" : "لغو"}</button></div><small>{en ? "Nothing has been saved yet. Confirm in the transaction form to save." : "هنوز هیچ چیزی ثبت نشده است؛ برای ثبت نهایی در فرم تراکنش تأیید کن."}</small></div>}
                         {message.content && (message.finance || isFinanceAssistantReply("", message.content)) && <div className="nva-brand-footer" style={{ borderTop: "1px solid rgba(107,114,128,.28)", marginTop: 12, paddingTop: 8, fontSize: 11, color: "#6B7280" }}>{assistantBrandFooter(message.answerLanguage || detectedLanguage)}</div>}
                        </div>
