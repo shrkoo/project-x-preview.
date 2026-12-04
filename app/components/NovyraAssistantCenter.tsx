@@ -915,7 +915,7 @@ export default function NovyraAssistantCenter(props: Props) {
           ...(temporaryPersonalized ? { financialContext: getFinancialContext(), assistantStyle } : {}),
           ...(sendAttachments.length ? { attachments: sendAttachments.map(({ name, mime, dataUrl, text }) => ({ name, mime, dataUrl, text })) } : {}),
           temporary: true,
-          responseLanguage: props.language,
+          responseLanguage: voiceDetectedLanguageRef.current || props.language,
           attachmentOnly: !content && sendAttachments.length > 0
         }),
         signal: requestController.signal
@@ -1189,7 +1189,7 @@ export default function NovyraAssistantCenter(props: Props) {
           try {
             const result = await financeRequest<{ text?: string; language?: string }>("/ai/stt", {
               method: "POST",
-              body: JSON.stringify({ dataUrl: reader.result, mime: blob.type.split(";")[0] || "audio/webm", language: props.language })
+              body: JSON.stringify({ dataUrl: reader.result, mime: blob.type.split(";")[0] || "audio/webm" })
             });
             const transcript = String(result.text || "").trim();
             if (!transcript) throw new Error("empty_transcript");
