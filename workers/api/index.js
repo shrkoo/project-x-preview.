@@ -16,6 +16,18 @@ const corsHeaders = {
 };
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { ...corsHeaders, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
 const fail = (message, status = 400) => json({ error: message }, status);
+function tehranUsageDay(now = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(now);
+  const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  return values.year + "-" + values.month + "-" + values.day;
+}
+function detectPdfPageCount(bytes) {
+  const source = new TextDecoder("latin1").decode(bytes);
+  const declared = Array.from(source.matchAll(/\/Count\s+(\d+)/g), match => Number(match[1])).filter(Number.isSafeInteger);
+  const pageObjects = (source.match(/\/Type\s*\/Page\b/g) || []).length;
+  const count = Math.max(0, ...declared, pageObjects);
+  return count > 0 ? count : null;
+}
 
 function detectAssistantDocumentLanguage(value) {
  const text=String(value||"").slice(0,12000);
@@ -1877,7 +1889,7 @@ const transactions=body.transactions.map(item=>{
     const allowed=["audio/webm","audio/ogg","audio/wav","audio/mpeg","audio/mp4","audio/aac"];
     const match=dataUrl.match(/^data:audio\/[^;,]+(?:;[^,]*)?;base64,([A-Za-z0-9+/=]+)$/);
     if(!allowed.includes(mime)||!match||match[1].length>14_000_000) return fail("فایل صوتی معتبر نیست یا بیش از حد بزرگ است.",413);
-    const day=new Date().toISOString().slice(0,10);
+    const day=tehranUsageDay();
     const usage=await db.prepare("INSERT INTO ai_daily_usage (user_id,usage_day,request_count,updated_at) VALUES (?,?,1,CURRENT_TIMESTAMP) ON CONFLICT(user_id,usage_day) DO UPDATE SET request_count=request_count+1,updated_at=CURRENT_TIMESTAMP RETURNING request_count").bind(user.id,day).first();
     if(!usage) return fail("ثبت میزان استفادهٔ دستیار ناموفق بود؛ دوباره تلاش کن.",503);
     try {
@@ -1912,67 +1924,36 @@ const transactions=body.transactions.map(item=>{
     }
    }
    if(path==="/ai/tts" && request.method==="POST") {
-    const xaiKey=env.XAI_PAID_OPT_IN==="true"&&env.AI_PROVIDER==="xai"&&env.XAI_ENABLED==="true"?env.XAI_API_KEY:"";
     const groqKey=env.GROQ_API_KEY;
-    if(!xaiKey&&!groqKey&&!(env.AI&&typeof env.AI.run==="function")) return fail("سرویس تبدیل متن به گفتار در دسترس نیست.",503);
-    const body=await readBody(request), textValue=String(body?.text||"").trim().slice(0,5000);
+    if(!groqKey) return fail("سرویس صدای Groq روی Worker پیکربندی نشده است.",503);
+    const body=await readBody(request), textValue=String(body?.text||"").trim().slice(0,200);
     if(!textValue) return fail("متنی برای خواندن وارد نشده است.");
-    if(textValue.length>(xaiKey||env.AI?5000:200)) return fail("متن برای سرویس صوتی بیش از حد طولانی است.",413);
-    const day=new Date().toISOString().slice(0,10);
+    if(String(body?.text||"").trim().length>200) return fail("برای تولید صدای Groq، متن باید حداکثر ۲۰۰ نویسه باشد.",413);
+    const language=String(body?.language||"en").trim().toLowerCase().split("-")[0];
+    if(language!=="en"&&language!=="ar") return fail("صدای سروری Groq فعلاً فقط انگلیسی و عربی سعودی را پشتیبانی می‌کند؛ برای این زبان از صدای دستگاه استفاده کن.",501);
+    const day=tehranUsageDay();
     const usage=await db.prepare("INSERT INTO ai_daily_usage (user_id,usage_day,request_count,updated_at) VALUES (?,?,1,CURRENT_TIMESTAMP) ON CONFLICT(user_id,usage_day) DO UPDATE SET request_count=request_count+1,updated_at=CURRENT_TIMESTAMP RETURNING request_count").bind(user.id,day).first();
     if(!usage) return fail("ثبت میزان استفادهٔ دستیار ناموفق بود؛ دوباره تلاش کن.",503);
     try {
-      if(xaiKey) {
-        const language=String(body?.language||"auto").slice(0,16);
-        const response=await fetch("https://api.x.ai/v1/tts",{method:"POST",headers:{Authorization:"Bearer "+xaiKey,"Content-Type":"application/json"},body:JSON.stringify({text:textValue,voice_id:"luna",language})});
-        if(!response.ok) {
-          const detail=(await response.text()).slice(0,240);
-          console.error("novyra-xai-tts-error",response.status,detail);
-          throw new Error("xai_tts_http_"+response.status);
-        }
-        const audioBytes=new Uint8Array(await response.arrayBuffer());
-        let binary="";
-        for(let i=0;i<audioBytes.length;i+=0x8000) binary+=String.fromCharCode(...audioBytes.subarray(i,i+0x8000));
-        return json({audio:btoa(binary),contentType:response.headers.get("content-type")||"audio/mpeg",provider:"xai",usageCount:Number(usage.request_count||1)});
-      }
-      if(env.AI&&typeof env.AI.run==="function") {
-        const rawLanguage=String(body?.language||"auto").trim().toLowerCase();
-        const languageAliases={ar:"ar-SA",es:"es-ES",pt:"pt-PT"};
-        const supported=new Set(["auto","en","ar-EG","ar-SA","ar-AE","bn","zh","fr","de","hi","id","it","ja","ko","pt-BR","pt-PT","ru","es-MX","es-ES","tr","vi"]);
-        const baseLanguage=rawLanguage.split("-")[0];
-        const language=languageAliases[rawLanguage]||languageAliases[baseLanguage]||(supported.has(rawLanguage)?rawLanguage:(supported.has(baseLanguage)?baseLanguage:rawLanguage));
-        if(!supported.has(language)) return fail("برای این زبان هنوز صدای هوش مصنوعی سروری در دسترس نیست؛ صدای دستگاه را امتحان کن.",501);
-        const generated=await env.AI.run("xai/grok-tts",{text:textValue,language,voice_id:"ara",output_format:{codec:"mp3",sample_rate:24000,bit_rate:128000}});
-        const audioUrl=String(generated?.result?.audio||generated?.audio||"");
-        if(!/^https:\/\//i.test(audioUrl)) throw new Error("workers_ai_tts_audio_missing");
-        const audioResponse=await fetch(audioUrl);
-        if(!audioResponse.ok) throw new Error("workers_ai_tts_download_failed");
-        const audioBytes=new Uint8Array(await audioResponse.arrayBuffer());
-        if(!audioBytes.length||audioBytes.length>12_000_000) throw new Error("workers_ai_tts_audio_size_invalid");
-        let binary="";
-        for(let i=0;i<audioBytes.length;i+=0x8000) binary+=String.fromCharCode(...audioBytes.subarray(i,i+0x8000));
-        return json({audio:btoa(binary),contentType:audioResponse.headers.get("content-type")||"audio/mpeg",provider:"cloudflare-ai-grok-tts",usageCount:Number(usage.request_count||1)});
-      }
-      const ttsLanguage=String(body?.language||"en").toLowerCase().split("-")[0];
-      if(ttsLanguage!=="en"&&ttsLanguage!=="ar") return fail("Groq server speech supports English and Saudi Arabic only; use an available device voice for other languages.",501);
-      const arabicTts=ttsLanguage==="ar";
+      const arabic=language==="ar";
       const response=await fetch("https://api.groq.com/openai/v1/audio/speech",{
         method:"POST",
         headers:{Authorization:"Bearer "+groqKey,"Content-Type":"application/json"},
-        body:JSON.stringify({model:arabicTts?"canopylabs/orpheus-arabic-saudi":"canopylabs/orpheus-v1-english",voice:arabicTts?"noura":"hannah",input:textValue,response_format:"wav"})
+        body:JSON.stringify({model:arabic?"canopylabs/orpheus-arabic-saudi":"canopylabs/orpheus-v1-english",voice:arabic?"noura":"hannah",input:textValue,response_format:"wav"})
       });
       if(!response.ok) {
         const detail=(await response.text()).slice(0,240);
-        console.error("novyra-groq-tts-error",response.status,detail);
+        console.error("homa-groq-tts-error",response.status,detail);
         throw new Error("groq_tts_http_"+response.status);
       }
       const audioBytes=new Uint8Array(await response.arrayBuffer());
+      if(!audioBytes.length||audioBytes.length>12_000_000) throw new Error("groq_tts_audio_size_invalid");
       let binary="";
       for(let i=0;i<audioBytes.length;i+=0x8000) binary+=String.fromCharCode(...audioBytes.subarray(i,i+0x8000));
-      return json({audio:btoa(binary),contentType:response.headers.get("content-type")||"audio/wav",usageCount:Number(usage.request_count||1)});
+      return json({audio:btoa(binary),contentType:response.headers.get("content-type")||"audio/wav",provider:"groq",usageCount:Number(usage.request_count||1)});
     } catch(error) {
-      console.error("novyra-groq-tts-failure",String(error?.message||error).slice(0,160));
-      return fail("تولید صدای پاسخ موقتاً ناموفق بود.",502);
+      console.error("homa-groq-tts-failure",String(error?.message||error).slice(0,160));
+      return fail("تولید صدای پاسخ با Groq موقتاً ناموفق بود.",502);
     }
    }
    if(path==="/ai/chat" && request.method==="POST") {
@@ -2014,7 +1995,7 @@ const transactions=body.transactions.map(item=>{
     if(!groqKey) return fail("سرویس هوش مصنوعی Groq روی Worker پیکربندی نشده است.",503);
     const messages=safeMessages.map(item=>({role:item.role,content:item.content}));
     const lastUser=messages.length-1;
-    const day=new Date().toISOString().slice(0,10);
+    const day=tehranUsageDay();
     let documentUsageCount=0,deepUsageCount=0;
     if(rawAttachments.length) {
       const claimed=await db.prepare("INSERT INTO ai_feature_usage (user_id,usage_day,feature,usage_count,updated_at) VALUES (?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(user_id,usage_day,feature) DO UPDATE SET usage_count=usage_count+excluded.usage_count,updated_at=CURRENT_TIMESTAMP WHERE ai_feature_usage.usage_count+excluded.usage_count<=5 RETURNING usage_count").bind(user.id,day,"documents",rawAttachments.length).first();
@@ -2054,6 +2035,11 @@ const transactions=body.transactions.map(item=>{
             console.error("novyra-workers-ai-pdf-conversion-error",String(error?.message||error).slice(0,160));
             return fail("خواندن PDF اسکن‌شده با سرویس تبدیل سند ناموفق بود. لطفاً تصویر واضح صفحه‌ها را بفرست.",502);
           }
+        }
+        if(pdfBytes) {
+          const pageCount=detectPdfPageCount(pdfBytes);
+          if(pageCount===null) return fail("تعداد صفحه‌های این PDF قابل بررسی نیست؛ فایل را به PDF استاندارد یا حداکثر پنج تصویر صفحه تبدیل کن.",415);
+          if(pageCount>5) return fail("نسخه رایگان فقط PDF تا پنج صفحه را می‌پذیرد.",413);
         }
         if(!extracted) return fail("این PDF متن قابل‌خواندن ندارد و سرویس تبدیل سند در دسترس نیست.",415);
         extractedDocumentText += "\\n" + extracted;
