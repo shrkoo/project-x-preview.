@@ -1971,10 +1971,13 @@ const transactions=body.transactions.map(item=>{
         for(let i=0;i<audioBytes.length;i+=0x8000) binary+=String.fromCharCode(...audioBytes.subarray(i,i+0x8000));
         return json({audio:btoa(binary),contentType:audioResponse.headers.get("content-type")||"audio/mpeg",provider:"cloudflare-ai-grok-tts",usageCount:Number(usage.request_count||1)});
       }
+      const ttsLanguage=String(body?.language||"en").toLowerCase().split("-")[0];
+      if(ttsLanguage!=="en"&&ttsLanguage!=="ar") return fail("Groq server speech supports English and Saudi Arabic only; use an available device voice for other languages.",501);
+      const arabicTts=ttsLanguage==="ar";
       const response=await fetch("https://api.groq.com/openai/v1/audio/speech",{
         method:"POST",
         headers:{Authorization:"Bearer "+groqKey,"Content-Type":"application/json"},
-        body:JSON.stringify({model:"canopylabs/orpheus-v1-english",voice:"hannah",input:textValue,response_format:"wav"})
+        body:JSON.stringify({model:arabicTts?"canopylabs/orpheus-arabic-saudi":"canopylabs/orpheus-v1-english",voice:arabicTts?"noura":"hannah",input:textValue,response_format:"wav"})
       });
       if(!response.ok) {
         const detail=(await response.text()).slice(0,240);
