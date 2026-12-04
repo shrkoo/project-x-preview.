@@ -362,7 +362,7 @@ export default function NovyraAssistantCenter(props: Props) {
   const detectedLanguage = describeAssistantLanguage(props.language).code;
   const language = ["fa", "en", "ar", "tr"].includes(detectedLanguage) ? detectedLanguage : "en";
   const uiLanguage = language;
-  const en = uiLanguage === "en";
+  const en = uiLanguage !== "fa";
   const [suggestionIds, setSuggestionIds] = useState<SuggestionId[]>([]);
   const latestPropsRef = useRef(props);
   latestPropsRef.current = props;
