@@ -340,7 +340,7 @@ export default function NovyraAssistantCenter(props: Props) {
     sourceText: "Recorded transactions and account balances supplied by Homa AI.",
     nextText: "Verify important amounts in the app’s reports before acting.",
     copy: "Copy", copied: "Copied", regenerate: "Regenerate", offline: "You appear to be offline. Check your connection and retry.",
-    unavailable: "The assistant is temporarily unavailable. Please try again.", timeout: "The request timed out. Please try again.",
+    unavailable: "The assistant is temporarily unavailable. Please try again.", voiceUnavailable: "Voice input is unavailable on this device. Try again or type your message.", timeout: "The request timed out. Please try again.",
     connectionUnknown: "Connection not checked", connectionReady: "Assistant responded", connectionError: "Connection unavailable",
     privacy: "History is stored locally and the latest 30 conversations sync to this account. Attachments are not saved in conversation history.",
     noMessages: "Start a conversation by asking Homa a question."
@@ -356,7 +356,7 @@ export default function NovyraAssistantCenter(props: Props) {
     methodText: "پاسخ متنی بر اساس زمینه اطلاعات ارسالی؛ محاسبات مدل، محاسبه تأییدشده دفتر حسابداری نیست.",
     sourceText: "تراکنش‌ها و موجودی حساب‌هایی که هما در اختیار دارد.",
     nextText: "پیش از تصمیم مالی، مبالغ مهم را در گزارش‌های برنامه بررسی کن.",
-    copy: "کپی", copied: "کپی شد", regenerate: "تولید دوباره",
+    copy: "کپی", copied: "کپی شد", regenerate: "تولید دوباره", voiceUnavailable: "ورودی صوتی در این دستگاه در دسترس نیست؛ دوباره تلاش کن یا پیام را بنویس.",
     connectionUnknown: "اتصال بررسی نشده", connectionReady: "پاسخ از دستیار دریافت شد", connectionError: "اتصال در دسترس نیست",
     privacy: "تاریخچه روی دستگاه ذخیره می‌شود و ۳۰ گفتگوی اخیر با این حساب همگام می‌شوند؛ پیوست‌ها جداگانه و به‌صورت محلی برای همین حساب نگهداری می‌شوند.",
     noMessages: "برای شروع، پرسشت را برای هما بنویس."
