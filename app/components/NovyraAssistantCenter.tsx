@@ -85,7 +85,7 @@ function formatAssistantDate(value: string, locale?: string, calendar?: string):
   catch { return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeZone: "UTC" }).format(date); }
 }
 function formatAssistantMonth(value: string, locale?: string, calendar?: string): string {
-  const date = new Date(value + "-01T12:00:00Z");
+  const date = new Date((/^\\d{4}-\\d{2}-\\d{2}$/u.test(value) ? value : value + "-01") + "T12:00:00Z");
   if (Number.isNaN(date.getTime())) return value;
   try { return new Intl.DateTimeFormat(locale || undefined, { month: "short", year: "numeric", calendar: calendar || undefined, timeZone: "UTC" }).format(date); }
   catch { return new Intl.DateTimeFormat(undefined, { month: "short", year: "numeric", timeZone: "UTC" }).format(date); }
