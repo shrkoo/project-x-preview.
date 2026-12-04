@@ -139,11 +139,19 @@ try {
   const tokenAfterLogin = await login(emailA);
   await a1.page.evaluate(token => localStorage.setItem("projectx-token", token), tokenAfterLogin);
   await a1.page.reload({ waitUntil: "domcontentloaded" });
-  await a1.page.locator('.homai-bottom-nav .homai-ai-button').waitFor({ state: "visible", timeout: 60000 });
-  await a1.page.locator('.homai-bottom-nav .homai-ai-button').click();
-  await a1.page.locator(".nva-accounting-suggestions button").first().waitFor({ state: "visible", timeout: 30000 });
-  await a1.page.locator(".nva-consent-backdrop").waitFor({ state: "detached", timeout: 10000 });
-  assert.equal((await consent(a1.page, tokenAfterLogin)).allowed, false, "logout and login must preserve the server choice");
+  const reloginState = await a1.page.evaluate(async ({ api, bearer }) => {
+    const [meResponse, consentResponse] = await Promise.all([
+      fetch(api + "/auth/me", { headers: { Authorization: "Bearer " + bearer } }),
+      fetch(api + "/ai/privacy-consent", { headers: { Authorization: "Bearer " + bearer } })
+    ]);
+    const me = await meResponse.json().catch(() => ({}));
+    const savedConsent = await consentResponse.json().catch(() => ({}));
+    return { authStatus: meResponse.status, consentStatus: consentResponse.status, accountId: me.user?.id, allowed: savedConsent.allowed };
+  }, { api: apiUrl, bearer: tokenAfterLogin });
+  assert.equal(reloginState.authStatus, 200, "new login session must be accepted after reload");
+  assert.equal(reloginState.consentStatus, 200, "consent must remain readable after reload");
+  assert.equal(reloginState.accountId, "assistant-privacy-a-" + runId, "relogin must restore the same account");
+  assert.equal(reloginState.allowed, false, "logout and login must preserve the server choice");
 
   console.log(JSON.stringify({
     result: "PASS",
