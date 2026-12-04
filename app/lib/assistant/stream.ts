@@ -5,6 +5,7 @@ export type AssistantStreamResult = {
   reply: string;
   remainingToday?: number;
   remainingDeepToday?: number | null;
+  remainingImagesToday?: number | null;
 };
 
 export async function streamAssistantChat(
@@ -32,7 +33,7 @@ export async function streamAssistantChat(
     const reply = cleanAssistantText(String(data?.reply || ""));
     if (!reply) throw new Error("پاسخ معتبری از دستیار دریافت نشد.");
     onText(reply);
-    return { reply, remainingToday: data?.remainingToday, remainingDeepToday: data?.remainingDeepToday };
+    return { reply, remainingToday: data?.remainingToday, remainingDeepToday: data?.remainingDeepToday, remainingImagesToday: data?.remainingImagesToday };
   }
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
@@ -40,6 +41,7 @@ export async function streamAssistantChat(
   let reply = "";
   let remainingToday: number | undefined;
   let remainingDeepToday: number | null | undefined;
+  let remainingImagesToday: number | null | undefined;
   const consume = (line: string) => {
     const trimmed = line.trim();
     if (!trimmed.startsWith("data:")) return;
@@ -55,6 +57,7 @@ export async function streamAssistantChat(
     if (event.done) {
       if (typeof event.remainingToday === "number") remainingToday = event.remainingToday;
       if (typeof event.remainingDeepToday === "number" || event.remainingDeepToday === null) remainingDeepToday = event.remainingDeepToday;
+      if (typeof event.remainingImagesToday === "number" || event.remainingImagesToday === null) remainingImagesToday = event.remainingImagesToday;
     }
   };
   try {
@@ -73,5 +76,5 @@ export async function streamAssistantChat(
   }
   const finalReply = cleanAssistantText(reply);
   if (!finalReply) throw new Error("پاسخ جریانی خالی بود.");
-  return { reply: finalReply, remainingToday, remainingDeepToday };
+  return { reply: finalReply, remainingToday, remainingDeepToday, remainingImagesToday };
 }
