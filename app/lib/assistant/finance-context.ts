@@ -65,7 +65,6 @@ export function buildAssistantFinanceContext(input: FinanceContextInput) {
   const current=totalsFor(currentPeriod), previous=totalsFor(previousPeriod);
   const budget=finite(input.monthlyBudget);
   const daysInMonth=new Date(Date.parse(asOf+"T12:00:00Z")).getUTCDate();
-  const daysLeft=Math.max(0,new Date(Date.parse(asOf+"T12:00:00Z")).getUTCMonth()===11?0:new Date(Date.parse(asOf+"T12:00:00Z")).getUTCDate());
   const monthStart=asOf.slice(0,7)+"-01";
   const monthExpenses=sum(expenses.filter(item=>item.date>=monthStart&&item.date<=asOf));
   const elapsedMonth=Math.max(1,dayDiff(monthStart,asOf)+1);
@@ -95,7 +94,7 @@ export function buildAssistantFinanceContext(input: FinanceContextInput) {
     monthlyTrend,
     budget:budget>0?{monthlyBudget:budget,monthExpenses,remaining:round(budget-monthExpenses),daysRemaining:remainingMonth}:null,
     savingsGoal:goal,
-    commitments:{openCount:commitments.length,dueWithin30Days:dueSoon.length,dueAmountWithin30Days:sum(dueSoon.map(item=>({amount:finite(item.amount)})))},
+    commitments:{openCount:commitments.length,dueWithin30Days:dueSoon.length,dueAmountWithin30Days:round(dueSoon.reduce((total,item)=>total+finite(item.amount),0))},
     recurringPayments:recurring,
     anomalies,
     forecast:{period:"current calendar month",recordedMonthExpenses:monthExpenses,dailyAverage:dailyExpense,remainingDays:remainingMonth,projectedExpenses:forecastBase,min:round(forecastBase*.8),max:round(forecastBase*1.2),assumption:"Observed daily average continues; min/max are illustrative ±20% ranges, not guaranteed outcomes."},
