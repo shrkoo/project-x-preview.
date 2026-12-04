@@ -29,7 +29,7 @@ async function openAssistant(browser, token, label) {
     localStorage.setItem("projectx-language", "en");
   }, { tokenValue: token });
   await page.goto(pagesUrl, { waitUntil: "domcontentloaded" });
-  const assistantNav = page.locator(".nf-sidebar nav button").filter({ hasText: "Assistant" });
+  const assistantNav = page.locator('.homai-bottom-nav button[aria-label="Assistant"]');
   await assistantNav.waitFor({ state: "visible", timeout: 60000 });
   await assistantNav.click();
   await page.locator(".nva-page").waitFor({ state: "visible", timeout: 30000 });
@@ -49,8 +49,8 @@ async function suggestions(page) {
 }
 
 async function enterAssistantAgain(page) {
-  await page.locator(".nf-sidebar nav button").filter({ hasText: "Home" }).click();
-  await page.locator(".nf-sidebar nav button").filter({ hasText: "Assistant" }).click();
+  await page.locator('.homai-bottom-nav button[aria-label="Home"]').click();
+  await page.locator('.homai-bottom-nav button[aria-label="Assistant"]').click();
   await page.locator(".nva-accounting-suggestions button").first().waitFor({ state: "visible", timeout: 30000 });
 }
 
@@ -128,8 +128,8 @@ try {
   const tokenAfterLogin = await login(emailA);
   await a1.page.evaluate(token => localStorage.setItem("projectx-token", token), tokenAfterLogin);
   await a1.page.reload({ waitUntil: "domcontentloaded" });
-  await a1.page.locator(".nf-sidebar nav button").filter({ hasText: "Assistant" }).waitFor({ state: "visible", timeout: 60000 });
-  await a1.page.locator(".nf-sidebar nav button").filter({ hasText: "Assistant" }).click();
+  await a1.page.locator('.homai-bottom-nav button[aria-label="Assistant"]').waitFor({ state: "visible", timeout: 60000 });
+  await a1.page.locator('.homai-bottom-nav button[aria-label="Assistant"]').click();
   await a1.page.locator(".nva-accounting-suggestions button").first().waitFor({ state: "visible", timeout: 30000 });
   await a1.page.locator(".nva-consent-backdrop").waitFor({ state: "detached", timeout: 10000 });
   assert.equal((await consent(a1.page, tokenAfterLogin)).allowed, false, "logout and login must preserve the server choice");
