@@ -44,6 +44,29 @@ async function openAssistant(browser, token, label) {
   }
   await assistantNav.click();
   await page.locator(".nva-page").waitFor({ state: "visible", timeout: 30000 });
+  assert.equal(await page.locator(".nva-chat-bubble-trigger").count(), 0, "header must not show a second new-chat icon");
+  assert.equal(await page.locator(".nva-temporary-trigger").count(), 1, "header must show only one temporary-chat icon");
+  assert.equal(await page.locator(".nva-menu-trigger").count(), 1, "header menu must remain available");
+  assert.equal(await page.locator(".nva-plus-trigger").count(), 1, "Plus upgrade action must remain available");
+  for (const width of [360, 393, 430]) {
+    await page.setViewportSize({ width, height: 844 });
+    const layout = await page.evaluate(() => {
+      const root = document.querySelector(".nva-page");
+      const composer = document.querySelector(".nva-composer-section");
+      if (!root || !composer) return null;
+      const rect = composer.getBoundingClientRect();
+      return { viewport: window.innerWidth, documentWidth: document.documentElement.scrollWidth, rootWidth: root.clientWidth, composerHeight: rect.height, composerLeft: rect.left, composerRight: rect.right };
+    });
+    if (!layout || layout.documentWidth > width + 1 || layout.composerLeft < -1 || layout.composerRight > width + 1 || Math.abs(layout.composerHeight - 48) > 2) {
+      throw new Error("Assistant layout failed at " + width + "px: " + JSON.stringify(layout));
+    }
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator(".nva-attach").click();
+  await page.locator(".nva-attach-menu").waitFor({ state: "visible", timeout: 5000 });
+  const attachmentOptions = await page.locator(".nva-attach-menu-row").allTextContents();
+  assert.equal(attachmentOptions.length, 4, "attachment menu must contain camera, photos, files and deeper thinking only");
+  await page.locator(".nva-attach-menu-backdrop").click({ position: { x: 4, y: 4 } });
   return { context, page, label };
 }
 
