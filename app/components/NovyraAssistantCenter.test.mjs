@@ -56,6 +56,14 @@ test("attachment-only sends stay visually blank and temporary finance context re
   assert.doesNotMatch(component, /لطفاً فایل‌های پیوست‌شده را بررسی کن/);
 });
 
+
+test("temporary chat keeps its in-session context without importing account finance when consent is off", () => {
+  assert.match(worker, /if\(!financeConsentAllowed\)\s*\{\s*financialContext="";\s*if\(!temporaryChat\) incoming=incoming\.slice\(-1\);\s*\}/);
+  assert.match(worker, /if\(temporaryChat&&!temporaryPersonalized\) financialContext=""/);
+  assert.match(worker, /const neutralTemporaryMode=temporaryChat&&!temporaryPersonalized/);
+  assert.match(component, /temporaryPersonalized && financialDataConsent/);
+});
+
 test("Groq streams ordinary and image requests, with a separate strong model for deep thinking", () => {
   assert.ok(worker.includes("stream:true"));
   assert.ok(worker.includes("homa-ai-groq-request-start"));
