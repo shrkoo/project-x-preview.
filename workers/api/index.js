@@ -2137,7 +2137,7 @@ const transactions=body.transactions.map(item=>{
       body?.attachmentOnly===true&&documentLanguage
         ? "The user sent only a document. Respond in its detected language ("+documentLanguage+") and briefly identify that language."
         : responseLanguage
-          ? "The required response language for this request is "+responseLanguage+". Reply entirely in this language; do not inherit the language from earlier conversation turns."
+          ? "For predefined Homa UI actions, use interface language "+responseLanguage+"; for natural-language user messages, match the latest message language and do not inherit the language from earlier conversation turns."
           : "Match the latest natural-language user message and never inherit the language from earlier conversation turns.",
       financialContext?"FINANCIAL CONTEXT (partial data for the selected workspace):\n"+financialContext:""
     ].filter(Boolean).join("\n\n");
