@@ -706,9 +706,10 @@ export default function NovyraAssistantCenter(props: Props) {
     requestAbortRef.current = requestController;
     const timeout = window.setTimeout(() => requestController.abort(), deepThinking ? 90000 : 35000);
     let reply = "";
+    let quotaRejected = false;
     try {
       const payload: Record<string, unknown> = {
-        messages: [...next, userMessage].slice(-12).map((message, index, list) => ({
+        messages: next.slice(-12).map((message, index, list) => ({
           role: message.role,
           content: index === list.length - 1 ? prompt + (extra ? "\n\nمتن استخراج‌شده از پیوست:\n" + extra : "") : message.content
         })),
@@ -734,9 +735,9 @@ export default function NovyraAssistantCenter(props: Props) {
     } catch (requestError) {
       const message = String((requestError as Error)?.message || requestError);
       if (manualAbortRef.current || requestController.signal.aborted) {
-        if (!manualAbortRef.current) setError(answerLanguage === "en" ? "The request timed out. Please try again." : "زمان پاسخ‌گویی تمام شد؛ دوباره تلاش کن.");
+        if (!manualAbortRef.current) { setError(answerLanguage === "en" ? "The request timed out. Please try again." : "زمان پاسخ‌گویی تمام شد؛ دوباره تلاش کن."); reply = answerLanguage === "en" ? "The request timed out. Please try again." : "زمان پاسخ‌گویی تمام شد؛ دوباره تلاش کن."; }
       } else if (/سهمیه|quota|limit/i.test(message)) {
-        setError(message);
+        quotaRejected = true; setError(message);
       } else if (answerLanguage === "fa") {
         reply = buildOfflineAccountingReply(prompt + (extra ? "\n" + extra : ""), temporaryPersonalized && financialDataConsent
           ? { items: props.items, accounts: props.accounts, currency: props.currency, periodStart: props.periodStart, periodEnd: props.periodEnd, scope: "personal" }
@@ -752,6 +753,7 @@ export default function NovyraAssistantCenter(props: Props) {
     if (manualAbortRef.current) {
       setTypingVisible(false); setSending(false); setDeepStage(""); manualAbortRef.current = false; return;
     }
+    if (quotaRejected) { setTypingVisible(false); setSending(false); setDeepStage(""); return; }
     reply = cleanAssistantText(stripAssistantEmoji(toLatinDigits(reply)));
     if (reply) setTemporaryMessages(current => current.map(item => item.id === assistantMessage.id ? { ...item, content: reply } : item));
     setDeepStage(""); setTypingVisible(false); setSending(false);
@@ -795,6 +797,7 @@ export default function NovyraAssistantCenter(props: Props) {
     const timeout = window.setTimeout(() => requestController.abort(), deepThinking ? 90000 : 35000);
     let reply = "";
     let safeDraft: ExpenseDraft | undefined;
+    let quotaRejected = false;
     try {
       const payload: Record<string, unknown> = {
         messages: next.slice(-12).map((message, index, list) => ({
@@ -825,7 +828,7 @@ export default function NovyraAssistantCenter(props: Props) {
       if (manualAbortRef.current || requestController.signal.aborted) {
         if (!manualAbortRef.current) setError(answerLanguage === "en" ? "The request timed out. Please try again." : "زمان پاسخ‌گویی تمام شد؛ دوباره تلاش کن.");
       } else if (/سهمیه|quota|limit/i.test(message)) {
-        setError(message);
+        quotaRejected = true; setError(message);
       } else if (answerLanguage === "fa" && financialDataConsent) {
         reply = buildOfflineAccountingReply(userPrompt + (extra ? "\n" + extra : ""), { items: props.items, accounts: props.accounts, currency: props.currency, periodStart: props.periodStart, periodEnd: props.periodEnd, scope: "personal" });
       } else {
@@ -839,6 +842,7 @@ export default function NovyraAssistantCenter(props: Props) {
     if (manualAbortRef.current) {
       setTypingVisible(false); setSending(false); setDeepStage(""); manualAbortRef.current = false; return;
     }
+    if (quotaRejected) { setTypingVisible(false); setSending(false); setDeepStage(""); return; }
     if (sendAttachments.length) {
       const receiptText = sendAttachments.map(item => item.text || "").filter(Boolean).join("\n");
       if (receiptText) {
@@ -865,7 +869,6 @@ export default function NovyraAssistantCenter(props: Props) {
     reply = cleanAssistantText(stripAssistantEmoji(toLatinDigits(reply)));
     setConversations(current => current.map(item => item.id === conversationId
       ? { ...item, messages: item.messages.map(message => message.id === assistantMessage.id ? { ...message, content: reply, ...(safeDraft ? { draft: safeDraft } : {}) } : message), updatedAt: Date.now() } : item));
-    setUsageCount(current => current);
     setAttachments([]); retryAttachmentsRef.current = []; setTypingVisible(false); setDeepStage(""); setSending(false); setError("");
   }
   function regenerateMessage(messageId: string) {
