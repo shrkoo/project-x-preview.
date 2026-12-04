@@ -650,7 +650,7 @@ export default function NovyraAssistantCenter(props: Props) {
     try {
       const savedGoal = JSON.parse(localStorage.getItem("homa-personal-savings-goal-v1:" + props.accountId) || "null");
       if (savedGoal && Number.isFinite(Number(savedGoal.target)) && Number.isFinite(Number(savedGoal.saved))) {
-        setStoredSavingsGoal({ target: Number(savedGoal.target), saved: Number(savedGoal.saved), deadline: typeof savedGoal.deadline === "string" ? savedGoal.deadline : undefined });
+        setStoredSavingsGoal({ target: Number(savedGoal.target), saved: Number(savedGoal.saved), deadline: typeof savedGoal.deadline === "string" ? savedGoal.deadline : typeof savedGoal.dueDate === "string" ? savedGoal.dueDate : undefined });
       }
     } catch { /* A missing or malformed goal remains unavailable. */ }
     try {
