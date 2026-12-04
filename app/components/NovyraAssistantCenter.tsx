@@ -8,50 +8,27 @@ import {
   Menu, Settings, FolderPlus, Folder, SlidersHorizontal, Download, Radio, Gauge, Square, Home
 } from "lucide-react";
 import { apiRequest } from "../lib/api";
-import { buildAssistantFinanceContext, type AssistantAccount, type AssistantTransaction } from "../lib/assistant-context";
+import type { AssistantAccount, AssistantTransaction } from "../lib/assistant-context";
+import { buildAssistantFinanceContext as buildStructuredFinanceContext } from "../lib/assistant/finance-context";
+import { describe as describeAssistantLanguage, detectAssistantLanguage as detectLanguage } from "../lib/assistant/language";
+import { assistantBrandFooter, cleanAssistantText, isFinancialAssistantContent } from "../lib/assistant/format";
+import { streamAssistantChat } from "../lib/assistant/stream";
 import { buildOfflineAccountingReply, toLatinDigits } from "../lib/assistant-offline";
 import { getAssistantSuggestionText, getAssistantUiText } from "../lib/i18n-strings";
 import { classifyPersonalCategory, parseNaturalLanguagePersonalTransaction, parseReceiptText, PERSONAL_FINANCE_PREMIUM } from "../lib/personal-finance-engine";
 
 
 function detectAssistantLanguage(value: string, fallback = "en"): string {
-  const text = String(value || "");
-  if (/[\u0600-\u06FF]/.test(text)) {
-    if (/[گڵڕێۆە]/.test(text)) return "ku";
-    if (/[پچژگکی]/.test(text)) return "fa";
-    return "ar";
-  }
-  if (/[\u0400-\u04FF]/.test(text)) return "ru";
-  if (/[\u4E00-\u9FFF]/.test(text)) return "zh";
-  const lower = text.toLowerCase();
-  if (/\b(hola|gracias|gastos|ingresos|factura)\b/.test(lower)) return "es";
-  if (/\b(bonjour|merci|dépenses|revenus|facture)\b/.test(lower)) return "fr";
-  if (/\b(hallo|danke|ausgaben|einnahmen|rechnung)\b/.test(lower)) return "de";
-  if (/\b(merhaba|teşekkür|gider|gelir|fatura)\b/.test(lower)) return "tr";
-  return ["fa","ku","ar","tr","ru","zh","es","fr","de","hi","ur"].includes(fallback) ? fallback : "en";
+  return detectLanguage(value, fallback).code;
 }
 function assistantTextDirection(value: string, fallback = "en"): "rtl" | "ltr" {
-  return ["fa","ku","ar","ur"].includes(detectAssistantLanguage(value, fallback)) ? "rtl" : "ltr";
-}
-function cleanAssistantText(value: string): string {
-  return String(value || "").replace(/\*{1,3}/g, "").replace(/_{1,3}/g, "")
-    .replace(/^\s{0,3}#{1,6}\s*/gm, "").replace(/`{1,3}/g, "")
-    .replace(/^\s*[-+]\s+/gm, "• ").replace(/^\s*>\s?/gm, "")
-    .replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  return detectLanguage(value, fallback).direction;
 }
 function isFinanceAssistantReply(prompt: string, reply: string): boolean {
-  return /(expense|income|spend|budget|balance|cash flow|invoice|receipt|transaction|saving|debt|installment|هزینه|درآمد|خرج|بودجه|موجودی|تراکنش|فاکتور|رسید|پس‌انداز|بدهی|قسط|مالی|gider|gelir|bütçe|fatura|مصروفات|إيرادات|ميزانية)/iu.test(prompt + " " + reply);
+  return isFinancialAssistantContent(prompt + " " + reply);
 }
-function assistantBrandFooter(language: string): string {
-  const code = detectAssistantLanguage("", language);
-  if (code === "fa") return "Homa AI · هوشمندی در تصمیم مالی";
-  if (code === "ar") return "Homa AI · ذكاء لكل قرار مالي";
-  if (code === "tr") return "Homa AI · Her finansal kararda akıl";
-  return "Homa AI · Intelligence for every financial decision";
-}
-
 type ExpenseDraft = { kind: "income" | "expense"; title: string; amount: number; date: string; category: string; account?: string; note?: string; source?: "manual" | "voice" | "photo" };
-type ChatMessage = { id: string; role: "user" | "assistant"; content: string; createdAt: number; draft?: ExpenseDraft };
+type ChatMessage = { id: string; role: "user" | "assistant"; content: string; createdAt: number; draft?: ExpenseDraft; answerLanguage?: string; deep?: boolean };
 type Conversation = { id: string; title: string; updatedAt: number; messages: ChatMessage[]; projectId?: string | null };
 type PendingAttachment = { id: string; name: string; mime: string; size: number; dataUrl: string; text?: string; ocrConfidence?: number | null; receipt?: ReturnType<typeof parseReceiptText>; file?: File; progress?: number | null; progressLabel?: string; status?: "reading" | "done" | "needs-review" | "error" };
 type AssistantProject = { id: string; name: string; createdAt: number; updatedAt?: number };
@@ -311,8 +288,9 @@ function summarizeToday(items: AssistantTransaction[], accounts: AssistantAccoun
 }
 
 export default function NovyraAssistantCenter(props: Props) {
-  const language = ["en", "ar", "tr"].includes(props.language) ? props.language : "fa";
-  const en = language === "en";
+  const language = describeAssistantLanguage(props.language).code;
+  const uiLanguage = ["fa", "en", "ar", "tr"].includes(language) ? language : "en";
+  const en = uiLanguage === "en";
   const [suggestionIds, setSuggestionIds] = useState<SuggestionId[]>([]);
   const latestPropsRef = useRef(props);
   latestPropsRef.current = props;
@@ -326,10 +304,10 @@ export default function NovyraAssistantCenter(props: Props) {
   }, []);
   const actions = en ? enActions : faActions;
   const copy = en ? {
-    title: "Homa assistant", subtitle: "A clearer view of your money, one question at a time.",
+    title: "Homa AI Assistant", subtitle: "A clearer view of your money, one question at a time.",
     welcome: "Good to see you", summary: "Today’s smart summary", summaryEmpty: "I don’t have enough recorded information to prepare a reliable summary yet.",
     actions: "What can I help with?", accounting: "Accounting guide", questions: "Quick questions",
-    recent: "Recent conversations", all: "View all", newChat: "New chat", input: "Ask Homa", send: "Send",
+    recent: "Recent conversations", all: "View all", newChat: "New chat", input: "Ask Homa AI Assistant", send: "Send",
     retry: "Try again", noHistory: "No conversations yet",
     history: "Conversation history", search: "Search conversations", today: "Today", yesterday: "Yesterday", week: "This week", older: "Older",
     rename: "Rename", delete: "Delete", confirmDelete: "Delete this conversation?", cancel: "Cancel", save: "Save",
@@ -341,12 +319,12 @@ export default function NovyraAssistantCenter(props: Props) {
     unavailable: "The assistant is temporarily unavailable. Please try again.", timeout: "The request timed out. Please try again.",
     connectionUnknown: "Connection not checked", connectionReady: "Assistant responded", connectionError: "Connection unavailable",
     privacy: "History is stored locally and the latest 30 conversations sync to this account. Attachments are not saved in conversation history.",
-    noMessages: "Start a conversation by asking Homa a question."
+    noMessages: "Start a conversation by asking the Homa AI Assistant a question."
   } : {
-    title: "دستیار هوشمند هما", subtitle: "درک روشن‌تر از وضعیت مالی، با هر پرسش.",
+    title: "دستیار هما", subtitle: "درک روشن‌تر از وضعیت مالی، با هر پرسش.",
     welcome: "خوش آمدی", summary: "خلاصه هوشمند امروز", summaryEmpty: "اطلاعات کافی برای تهیه یک خلاصه قابل‌اعتماد ندارم.",
     actions: "چه کمکی از من برمی‌آید؟", accounting: "راهنمای حسابداری", questions: "سؤال‌های سریع",
-    recent: "گفتگوهای اخیر", all: "مشاهده همه", newChat: "گفتگوی جدید", input: "از هما AI بپرس", send: "ارسال",
+    recent: "گفتگوهای اخیر", all: "مشاهده همه", newChat: "گفتگوی جدید", input: "از دستیار هما بپرس", send: "ارسال",
     noHistory: "هنوز گفتگویی ثبت نشده است",
     history: "تاریخچه گفتگوها", search: "جست‌وجوی گفتگوها", today: "امروز", yesterday: "دیروز", week: "این هفته", older: "قدیمی‌تر",
     rename: "تغییر نام", delete: "حذف", confirmDelete: "این گفتگو حذف شود؟", cancel: "انصراف", save: "ذخیره",
@@ -357,7 +335,7 @@ export default function NovyraAssistantCenter(props: Props) {
     copy: "کپی", copied: "کپی شد", regenerate: "تولید دوباره",
     connectionUnknown: "اتصال بررسی نشده", connectionReady: "پاسخ از دستیار دریافت شد", connectionError: "اتصال در دسترس نیست",
     privacy: "تاریخچه روی دستگاه ذخیره می‌شود و ۳۰ گفتگوی اخیر با این حساب همگام می‌شوند؛ فایل‌های پیوست در تاریخچه ذخیره نمی‌شوند.",
-    noMessages: "برای شروع، پرسشت را برای هما بنویس."
+    noMessages: "برای شروع، پرسشت را از دستیار هما بپرس."
   };
 
   const storageKey = historyKey(props.accountId, props.accountType);
