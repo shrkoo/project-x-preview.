@@ -417,7 +417,8 @@ export default {
       personal_ledger_snapshots: ["workspace_id","owner_id","revision","data_json","updated_at"],
       ai_daily_usage: ["user_id","usage_day","request_count","updated_at"],
       ai_conversations: ["user_id","id","title","project_id","messages_json","updated_at","created_at"],
-      ai_projects: ["user_id","id","name","created_at","updated_at"]
+      ai_projects: ["user_id","id","name","created_at","updated_at"],
+      ai_finance_consents: ["user_id","allowed","updated_at"]
     };
     let columns = Object.fromEntries(Object.keys(expectedColumns).map(name => [name, false]));
     let databaseOk = false;
