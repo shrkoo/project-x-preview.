@@ -26,7 +26,6 @@ test("Grok can prepare personal income and expense drafts without saving them", 
   assert.match(chat, /enum:personalFinanceMode\?\["income","expense"\]:\["expense"\]/);
   assert.match(chat, /draft:\{kind,title,amount,date,category/);
   assert.match(chat, /Nothing was saved/);
-  assert.match(chat, /XAI_PAID_OPT_IN/);
   assert.match(chat, /personalInsights/);
   assert.match(chat, /budgetStatus/);
   assert.match(chat, /savingsGoal/);
@@ -44,12 +43,14 @@ test("personal ledger API requires every income and expense to reference a real 
   assert.match(worker, /accountCurrencyById\.get\(fromAccountId\)!==accountCurrencyById\.get\(toAccountId\)/);
 });
 
-test("Workers AI supports streamed deep analysis, a vision prepass and real cancellation", () => {
-  assert.match(chat, /homa-ai-vision-prepass-complete/);
+test("Groq streams text, deep reasoning and vision and preserves real cancellation", () => {
+  assert.match(chat, /homa-ai-groq-request-start/);
   assert.match(chat, /reasoning_effort:"high"/);
   assert.match(chat, /stream:true/);
   assert.match(chat, /request\.signal/);
   assert.match(chat, /homa-ai-client-canceled/);
+  assert.match(chat, /qwen\/qwen3\.8-27b/);
+  assert.doesNotMatch(chat, /@cf\/google\/gemma/);
   assert.match(previewConfig, /enable_request_signal/);
   assert.match(previewConfig, /request_signal_passthrough/);
   assert.match(previewConfig, /WEBAUTHN_PREVIEW_ORIGIN/);
@@ -62,7 +63,7 @@ test("Groq routes text, images and deep reasoning through the documented model f
   assert.match(chat, /X-Homa-Usage-Count/);
   assert.match(chat, /X-Homa-Document-Usage-Count/);
   assert.match(chat, /X-Homa-Deep-Usage-Count/);
-  assert.match(chat, /imageAttachmentCount>\(useXai\?5:3\)/);
+  assert.match(chat, /imageAttachmentCount>3/);
   assert.match(chat, /calculate_invoice_totals/);
   assert.match(chat, /calculatedTotal=subtotal!==null&&discount!==null&&tax!==null/);
   assert.match(chat, /Server-side calculation completed/);
@@ -71,7 +72,6 @@ test("Groq routes text, images and deep reasoning through the documented model f
   assert.match(chat, /extract the merchant or description, total amount, date, currency/);
   assert.match(chat, /transactionSource/);
   assert.match(chat, /env\.AI&&typeof env\.AI\.toMarkdown==="function"/);
-  assert.match(chat, /IMAGE OCR \/ VISION EXTRACTION/);
 });
 
 test("finance consent is account-scoped and required before personal context reaches AI", () => {
@@ -130,24 +130,24 @@ test("speech transcription auto-detects language and never references chat-only 
   const stt = worker.slice(worker.indexOf('if(path==="/ai/stt"'), worker.indexOf('if(path==="/ai/tts"'));
   assert.match(stt, /whisper-large-v3-turbo/);
   assert.match(stt, /detectedLanguage=result\?\.language/);
-  assert.match(stt, /provider:useXai\?"xai":groqKey\?"groq":"workers-ai"/);
+  assert.match(stt, /provider:"groq"/);
+  assert.doesNotMatch(stt, /workers-ai|api\.x\.ai/);
   assert.doesNotMatch(stt, /imageCount/);
 });
 
-test("Groq remains the selected chat provider when both Groq and xAI keys exist", () => {
-  assert.match(chat, /const useXai=Boolean\(xaiKey&&!groqKey\)/);
-  assert.match(chat, /if\(useXai\)/);
+test("Groq is the only assistant provider and the Gemma fallback is absent", () => {
+  assert.match(chat, /const groqKey=env\.GROQ_API_KEY/);
+  assert.match(chat, /if\(groqKey\)/);
+  assert.doesNotMatch(chat, /useXai|xaiKey|api\.x\.ai|workers-ai|gemma/i);
   assert.match(chat, /qwen\/qwen3\.8-27b/);
 });
 
-test("deep thinking uses a real higher-effort model route and returns the actual model", () => {
+test("deep thinking uses Groq's higher-effort reasoning model", () => {
   assert.match(chat, /const deepThinking=body\?\.deepThinking===true/);
-  assert.match(chat, /reasoning:\{effort:deepThinking\?"xhigh":"medium"\}/);
   assert.match(chat, /openai\/gpt-oss-120b/);
-  assert.match(chat, /cloudflareModel=deepThinking\?"@cf\/openai\/gpt-oss-120b"/);
   assert.match(chat, /reasoning_effort:"high"/);
-  assert.match(chat, /model:useXai\?"grok-4\.7"/);
-  assert.match(chat, /reasoningEffort:useXai/);
+  assert.match(chat, /model:imageCount>0\?"qwen\/qwen3\.8-27b":deepThinking\?"openai\/gpt-oss-120b":"openai\/gpt-oss-20b"/);
+  assert.match(chat, /reasoningEffort:imageCount>0/);
 });
 
 test("assistant normalizes supported response-language hints for generated actions", () => {
