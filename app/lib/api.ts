@@ -107,7 +107,7 @@ export async function financeStreamRequest<T extends { reply?: string } = { repl
   path: string,
   options: RequestInit = {},
   onChunk?: (chunk: string) => void
-): Promise<T & { model?: string; reasoningEffort?: string; attachmentKind?: string; documentLanguage?: string }> {
+): Promise<T & { model?: string; reasoningEffort?: string; attachmentKind?: string; documentLanguage?: string; timings?: { attachmentProcessingMs?: number; modelResponseMs?: number } }> {
   const token = localStorage.getItem("projectx-token");
   const headers = new Headers(options.headers || {});
   if (!(options.body instanceof FormData)) headers.set("Content-Type", "application/json");
@@ -124,12 +124,11 @@ export async function financeStreamRequest<T extends { reply?: string } = { repl
   const decoder = new TextDecoder();
   let buffer = "";
   let reply = "";
-  let done = false;
   let modelResponseMs: number | undefined;
   const consume = (line: string) => {
     if (!line.startsWith("data:")) return;
     const payload = line.slice(5).trim();
-    if (!payload || payload === "[DONE]") { if (payload === "[DONE]") done = true; return; }
+    if (!payload || payload === "[DONE]") return;
     try {
       const event = JSON.parse(payload);
       if (typeof event?.homa_metrics?.modelResponseMs === "number") { modelResponseMs = event.homa_metrics.modelResponseMs; return; }
