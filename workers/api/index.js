@@ -377,7 +377,7 @@ export default {
   const requestId = crypto.randomUUID();
   try {
    if ((path === "/api/health" || path === "/health") && request.method === "GET") {
-    const requiredTables = ["users","sessions","auth_rate_limits","signup_verification_codes","finance_transfers","finance_transactions","accounts","custom_categories","recurring","personal_ledger_snapshots","ai_daily_usage","ai_conversations","ai_projects"];
+    const requiredTables = ["users","sessions","auth_rate_limits","signup_verification_codes","finance_transfers","finance_transactions","accounts","custom_categories","recurring","personal_ledger_snapshots","ai_daily_usage","ai_conversations","ai_projects","ai_finance_consents"];
     const bindings = { D1: Boolean(env.DB), DB: Boolean(env.DB), ROOM_HUB: Boolean(env.ROOM_HUB), STORY_MEDIA_KV: Boolean(env.STORY_MEDIA), R2: Boolean(env.R2), AI: Boolean(env.AI) };
     const secrets = {
       GOOGLE_CLIENT_ID: Boolean(env.GOOGLE_CLIENT_ID),
