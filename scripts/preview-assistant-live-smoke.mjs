@@ -65,6 +65,24 @@ async function sendChat(messages, deepThinking = false, attachments = []) {
   return readSse(response, startedAt);
 }
 
+const voicePath = "/tmp/voice-smoke.wav";
+if (fs.existsSync(voicePath)) {
+  const voiceDataUrl = "data:audio/wav;base64," + fs.readFileSync(voicePath).toString("base64");
+  const voiceResponse = await fetch(base + "/ai/stt", {
+    method: "POST",
+    headers: authHeaders,
+    body: JSON.stringify({ dataUrl: voiceDataUrl, mime: "audio/wav" }),
+  });
+  if (!voiceResponse.ok) throw new Error("Voice transcription returned HTTP " + voiceResponse.status);
+  const voice = await voiceResponse.json();
+  if (!String(voice.text || "").trim()) throw new Error("Voice transcription returned no text");
+  const detectedVoiceLanguage = String(voice.language || "").toLowerCase();
+  if (!(detectedVoiceLanguage === "english" || detectedVoiceLanguage === "en" || detectedVoiceLanguage.startsWith("en-"))) {
+    throw new Error("Voice language was not detected as English: " + detectedVoiceLanguage);
+  }
+  console.log("Voice language detection PASS; language=" + detectedVoiceLanguage + "; transcript=" + String(voice.text).slice(0, 100));
+}
+
 const conversation = [];
 const timings = [];
 for (let turn = 1; turn <= 10; turn += 1) {
