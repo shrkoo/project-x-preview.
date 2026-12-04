@@ -1311,127 +1311,13 @@ export default function NovyraAssistantCenter(props: Props) {
       stopDictation();
       return;
     }
-    const speechWindow = window as Window & {
-      SpeechRecognition?: new () => any;
-      webkitSpeechRecognition?: new () => any;
-    };
-    // Prefer server transcription so Whisper can identify the spoken language
-    // instead of forcing the browser's currently selected UI locale.
-    if (typeof MediaRecorder !== "undefined") {
-      void startMediaRecorderDictation();
-      return;
-    }
-    const Recognition = speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition;
-    if (!Recognition) {
+    if (typeof MediaRecorder === "undefined" || !navigator.mediaDevices?.getUserMedia) {
       setError(copy.voiceUnavailable);
       return;
     }
-    try {
-      setError("");
-      const recognition = new Recognition();
-      const session = recognitionSessionRef.current + 1;
-      recognitionSessionRef.current = session;
-      recognitionRef.current = recognition;
-      isRecordingRef.current = true;
-      voiceTranscriptRef.current = "";
-      recognition.lang = speechLocale;
-      recognition.interimResults = true;
-      recognition.continuous = true;
-      recognition.maxAlternatives = 1;
-      recognition.onresult = (event: any) => {
-        if (recognitionSessionRef.current !== session) return;
-        const finalParts: string[] = [];
-        const interimParts: string[] = [];
-        for (let index = 0; index < event.results.length; index += 1) {
-          const part = String(event.results[index][0]?.transcript || "").trim();
-          if (!part) continue;
-          if (event.results[index].isFinal) finalParts.push(part);
-          else interimParts.push(part);
-        }
-        const finalTranscript = finalParts.join(" ").trim();
-        const liveTranscript = [...finalParts, ...interimParts].join(" ").trim();
-        if (finalTranscript) {
-          voiceDetectedLanguageRef.current = detectAssistantTextLanguage(finalTranscript) || normalizeAssistantLanguage(speechLocale);
-        }
-        if (liveTranscript) {
-          voiceTranscriptRef.current = finalTranscript;
-          setDraft(toLatinDigits(liveTranscript));
-          if (voiceTurnRef.current) {
-            if (voiceSilenceTimerRef.current) window.clearTimeout(voiceSilenceTimerRef.current);
-            voiceSilenceTimerRef.current = window.setTimeout(() => {
-              if (!voiceTurnRef.current || !isRecordingRef.current) return;
-              isRecordingRef.current = false;
-              try { recognition.stop(); } catch { /* onend handles the completed voice turn */ }
-              setIsRecording(false);
-            }, 4000);
-          }
-          requestAnimationFrame(() => {
-            const field = textareaRef.current;
-            if (!field) return;
-            field.style.setProperty("height", "auto", "important");
-            field.style.setProperty("height", Math.min(field.scrollHeight, 120) + "px", "important");
-          });
-        }
-      };
-      recognition.onerror = (event: any) => {
-        if (recognitionSessionRef.current !== session) return;
-        const code = String(event?.error || "");
-        if (code === "no-speech" || (code === "aborted" && !isRecordingRef.current)) return;
-        isRecordingRef.current = false;
-        recognitionSessionRef.current += 1;
-        recognitionRef.current = null;
-        setIsRecording(false);
-        if (code === "network" || code === "service-not-allowed" || code === "language-not-supported") {
-          setError("");
-          void startMediaRecorderDictation();
-          return;
-        }
-        const messages: Record<string, string> = {
-          "audio-capture": en ? "Microphone is unavailable." : "میکروفون پیدا نشد یا در دسترس نیست.",
-          "not-allowed": en ? "Microphone permission was denied." : "اجازه استفاده از میکروفون داده نشده است.",
-          "service-not-allowed": en ? "Speech recognition is unavailable." : "دسترسی سرویس تشخیص گفتار مجاز نیست.",
-          network: en ? "Speech recognition network connection failed." : "اتصال سرویس تشخیص گفتار برقرار نشد."
-        };
-        setError(messages[code] || (en ? "Speech recognition failed." : "تشخیص گفتار با مشکل روبه‌رو شد."));
-      };
-      recognition.onend = () => {
-        if (recognitionSessionRef.current !== session) return;
-        if (!isRecordingRef.current) {
-          recognitionRef.current = null;
-          recognitionSessionRef.current += 1;
-          if (voiceSilenceTimerRef.current) window.clearTimeout(voiceSilenceTimerRef.current);
-          voiceSilenceTimerRef.current = null;
-          if (voiceTurnRef.current) {
-            const spoken = voiceTranscriptRef.current.trim();
-            voiceTranscriptRef.current = "";
-            if (spoken) void sendMessage(spoken);
-            else if (!voiceMicMutedRef.current) window.setTimeout(() => { if (voiceTurnRef.current && !voiceMicMutedRef.current) startDictation(); }, 350);
-          }
-          return;
-        }
-        // Chrome may end a continuous session after silence; resume until the user taps again.
-        window.setTimeout(() => {
-          if (recognitionSessionRef.current !== session || !isRecordingRef.current) return;
-          try { recognition.start(); }
-          catch {
-            if (recognitionSessionRef.current === session && isRecordingRef.current) {
-              isRecordingRef.current = false;
-              recognitionSessionRef.current += 1;
-              recognitionRef.current = null;
-              setIsRecording(false);
-              setError("ادامه شنیدن گفتار ممکن نشد؛ دوباره دکمه میکروفون را بزن.");
-            }
-          }
-        }, 220);
-      };
-      recognition.start();
-      setIsRecording(true);
-    } catch {
-      isRecordingRef.current = false;
-      recognitionRef.current = null;
-      setIsRecording(false);
-      setError("شروع میکروفون ممکن نشد؛ مجوز میکروفون را بررسی کن.");
-    }
+    // Permission is requested only after the user taps the microphone.
+    // All supported speech transcription goes through the authenticated Groq STT route.
+    void startMediaRecorderDictation();
   }
 
   function setFeedback(messageId: string, value: "like" | "dislike") {
@@ -1722,8 +1608,7 @@ export default function NovyraAssistantCenter(props: Props) {
   }
 
   useEffect(() => {
-    const speechWindow = window as Window & { SpeechRecognition?: new () => any; webkitSpeechRecognition?: new () => any };
-    setMicrophoneAvailable(Boolean(speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition || (navigator.mediaDevices && typeof MediaRecorder !== "undefined")));
+    setMicrophoneAvailable(Boolean(navigator.mediaDevices && typeof MediaRecorder !== "undefined"));
   }, []);
 
   function endVoiceMode() {
