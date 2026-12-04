@@ -35,11 +35,11 @@ export function detectAssistantLanguage(value: string, fallback = "en"): Assista
   if (/[ሀ-፿]/u.test(text)) return describe("am");
   const lower = text.toLocaleLowerCase();
   if (/[îû]/iu.test(text) || /\b(silav|spas|başî|çawa|rojbaş|kurdî|ez|tu)\b/iu.test(lower)) return describe("ku");
-  if (/[ıİğüşöç]/u.test(text) || /\b(merhaba|fatura|gider|gelir|nasıl|lütfen)\b/u.test(lower)) return describe("tr");
+  if (/[ıİğüşöç]/u.test(text) || /\b(merhaba|fatura|gider|gelir|nasıl|lütfen|toplam|tarih|vergi|kdv|satıcı|alıcı|ödeme|tutar|miktar|birim)\b/u.test(lower)) return describe("tr");
   if (/[ăđơư]/iu.test(text) || /(xin chào|cảm ơn|không|được)/u.test(lower)) return describe("vi");
-  if (/\b(hola|gastos|ingresos|factura|gracias|por favor)\b/u.test(lower)) return describe("es");
-  if (/\b(bonjour|dépenses|revenus|facture|merci|comment)\b/u.test(lower)) return describe("fr");
-  if (/\b(guten|ausgaben|einnahmen|rechnung|danke|bitte)\b/u.test(lower)) return describe("de");
+  if (/\b(hola|gastos|ingresos|factura|gracias|por favor|fecha|total|impuestos|subtotal)\b/u.test(lower)) return describe("es");
+  if (/\b(bonjour|dépenses|revenus|facture|merci|comment|date|montant|total|tva)\b/u.test(lower)) return describe("fr");
+  if (/\b(guten|ausgaben|einnahmen|rechnung|danke|bitte|datum|summe|betrag|mwst)\b/u.test(lower)) return describe("de");
   if (/\b(olá|despesas|receitas|fatura|obrigado|por favor)\b/u.test(lower)) return describe("pt");
   if (/\b(ciao|spese|entrate|fattura|grazie|per favore)\b/u.test(lower)) return describe("it");
   if (/\b(hallo|uitgaven|inkomsten|factuur|bedankt|alsjeblieft)\b/u.test(lower)) return describe("nl");
