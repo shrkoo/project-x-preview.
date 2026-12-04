@@ -5,6 +5,7 @@ import { handleForgotPassword } from "./auth-forgot.mjs";
 import { mergeBusinessRecordPayload } from "./business-sync.js";
 import { handlePasswordLogin } from "./auth-login.mjs";
 import { isNewPasswordHash, parsePasswordHash, verifyPassword } from "./auth-password.mjs";
+import { filterFinancialContextByConsent } from "./finance-consent.mjs";
 import { generateRegistrationOptions, verifyRegistrationResponse, generateAuthenticationOptions, verifyAuthenticationResponse } from "@simplewebauthn/server";
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -919,6 +920,18 @@ export default {
     return json({ok:true,deleted:true});
    }
    if (!user) return fail("برای استفاده از این بخش وارد حساب شو.",401);
+
+   if(path==="/ai/privacy-consent" && request.method==="GET") {
+    const consent=await db.prepare("SELECT allowed,updated_at AS updatedAt FROM ai_finance_consents WHERE user_id=? LIMIT 1").bind(user.id).first();
+    return json({allowed:consent?Number(consent.allowed)===1:null,updatedAt:consent?.updatedAt||null});
+   }
+   if(path==="/ai/privacy-consent" && request.method==="PUT") {
+    const body=await readBody(request);
+    if(typeof body?.allowed!=="boolean") return fail("انتخاب حریم خصوصی معتبر نیست.");
+    const allowed=body.allowed?1:0;
+    await db.prepare("INSERT INTO ai_finance_consents (user_id,allowed,updated_at) VALUES (?,?,CURRENT_TIMESTAMP) ON CONFLICT(user_id) DO UPDATE SET allowed=excluded.allowed,updated_at=CURRENT_TIMESTAMP").bind(user.id,allowed).run();
+    return json({allowed:allowed===1,saved:true});
+   }
 
    if(path==="/workspaces" && request.method==="GET") {
     const rows=await db.prepare("SELECT DISTINCT w.id,w.type,w.name,w.currency,w.created_at AS createdAt,CASE WHEN w.owner_id=? THEN 'owner' ELSE m.role END AS role FROM workspaces w LEFT JOIN workspace_members m ON m.workspace_id=w.id AND m.user_id=? AND m.status='active' WHERE w.owner_id=? OR m.user_id=? ORDER BY CASE w.type WHEN 'personal' THEN 0 ELSE 1 END,w.created_at").bind(user.id,user.id,user.id,user.id).all();
@@ -1936,7 +1949,7 @@ const transactions=body.transactions.map(item=>{
     const rawAttachments=Array.isArray(body?.attachments)?body.attachments.slice(0,3):[];
     const requestedSource=["manual","voice","photo","sms"].includes(body?.inputSource)?body.inputSource:"manual";
     const transactionSource=rawAttachments.some(item=>String(item?.mime||"").startsWith("image/")||String(item?.mime||"")==="application/pdf")?"photo":requestedSource;
-    const financialContext=typeof body?.financialContext==="string"?body.financialContext.trim():"";
+    let financialContext=typeof body?.financialContext==="string"?body.financialContext.trim():"";
     if(financialContext.length>24000) return fail("اطلاعات مالی ارسالی بیش از حد مجاز است.",413);
     if(financialContext) { try { JSON.parse(financialContext); } catch { return fail("ساختار اطلاعات مالی معتبر نیست.",400); } }
     const assistantStyle=["concise","balanced","detailed"].includes(body?.assistantStyle)?body.assistantStyle:"balanced";
@@ -1945,6 +1958,7 @@ const transactions=body.transactions.map(item=>{
       const parsedContext=JSON.parse(financialContext||"{}");
       if(parsedContext?.accountType==="business") financeAccountType="business";
     } catch { /* Missing or malformed context defaults to the personal assistant scope. */ }
+    if(financeAccountType==="personal") financialContext=await filterFinancialContextByConsent(db,user.id,financialContext);
     const personalFinanceMode=financeAccountType==="personal";
     const safeMessages=incoming.map(item=>({role:item?.role==="assistant"?"assistant":"user",content:String(item?.content||"").trim().slice(0,8000)})).filter(item=>item.content);
     if(!safeMessages.length||safeMessages[safeMessages.length-1].role!=="user") return fail("پیام معتبر وارد کن.");
