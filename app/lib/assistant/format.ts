@@ -1,4 +1,4 @@
-const markdownNoise = /[*_#`]/gu;
+const markdownNoise = /[*_#`~]/gu;
 
 export function cleanAssistantText(value: string): string {
   return String(value || "")
@@ -6,7 +6,9 @@ export function cleanAssistantText(value: string): string {
     .replace(/\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?/gu, "")
     .replace(/^\s{0,3}#{1,6}\s*/gmu, "")
     .replace(/^\s*[-+]\s+/gmu, "• ")
+    .replace(/^\s*\*\s+/gmu, "• ")
     .replace(/^\s*\d+[.)]\s+/gmu, match => match.trim() + " ")
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/gu, "$1 ($2)")
     .replace(/^\s*>\s?/gmu, "")
     .replace(/\s*\|\s*/gu, " · ")
     .replace(markdownNoise, "")
