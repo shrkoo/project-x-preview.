@@ -33,7 +33,6 @@ async function openAssistant(browser, token, label) {
   await assistantNav.waitFor({ state: "visible", timeout: 60000 });
   await assistantNav.click();
   await page.locator(".nva-page").waitFor({ state: "visible", timeout: 30000 });
-  await page.locator(".nva-accounting-suggestions button").first().waitFor({ state: "visible", timeout: 30000 });
   return { context, page, label };
 }
 
@@ -66,28 +65,28 @@ try {
   await a1.page.locator(".nva-consent-backdrop").waitFor({ state: "visible", timeout: 30000 });
   await a1.page.locator(".nva-consent-decline").click();
   await a1.page.locator(".nva-consent-backdrop").waitFor({ state: "detached", timeout: 30000 });
+  await a1.page.locator(".nva-accounting-suggestions button").first().waitFor({ state: "visible", timeout: 30000 });
   assert.deepEqual(await consent(a1.page, tokenA1).then(value => value.allowed), false, "decline must be saved to account A");
-  const blockedAttachment = await a1.page.evaluate(async ({ api, bearer }) => fetch(api + "/ai/chat", {
+  const blockedAttachment = await a1.page.evaluate(async ({ api, bearer }) => { const response = await fetch(api + "/ai/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: "Bearer " + bearer },
     body: JSON.stringify({
       messages: [{ role: "user", content: "Read this financial document." }],
       attachments: [{ name: "private-statement.pdf", mime: "application/pdf", dataUrl: "data:application/pdf;base64,AA==" }]
-    })
-  }), { api: apiUrl, bearer: tokenA1 });
-  assert.equal(blockedAttachment.status, 403, "declined consent must block financial attachments at the API boundary");
-  const textChat = await a1.page.evaluate(async ({ api, bearer }) => fetch(api + "/ai/chat", {
+    }); return response.status; }, { api: apiUrl, bearer: tokenA1 });
+  assert.equal(blockedAttachment, 403, "declined consent must block financial attachments at the API boundary");
+  const textChat = await a1.page.evaluate(async ({ api, bearer }) => { const response = await fetch(api + "/ai/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: "Bearer " + bearer },
     body: JSON.stringify({
       messages: [{ role: "user", content: "Reply with a short greeting." }],
       financialContext: JSON.stringify({ accountType: "personal", privateMarker: "must-not-reach-ai" })
-    })
-  }), { api: apiUrl, bearer: tokenA1 });
-  assert.equal(textChat.status, 200, "ordinary text chat must continue when consent is declined");
+    }); return response.status; }, { api: apiUrl, bearer: tokenA1 });
+  assert.equal(textChat, 200, "ordinary text chat must continue when consent is declined");
 
   const a2 = await openAssistant(browser, tokenA2, "account A / browser 2");
   contexts.push(a2.context);
+  await a2.page.locator(".nva-accounting-suggestions button").first().waitFor({ state: "visible", timeout: 30000 });
   await a2.page.locator(".nva-consent-backdrop").waitFor({ state: "detached", timeout: 10000 });
   assert.equal((await consent(a2.page, tokenA2)).allowed, false, "second browser must read the same account choice");
 
@@ -96,6 +95,7 @@ try {
   await b.page.locator(".nva-consent-backdrop").waitFor({ state: "visible", timeout: 30000 });
   await b.page.locator(".nva-consent-accept").click();
   await b.page.locator(".nva-consent-backdrop").waitFor({ state: "detached", timeout: 30000 });
+  await b.page.locator(".nva-accounting-suggestions button").first().waitFor({ state: "visible", timeout: 30000 });
   assert.equal((await consent(b.page, tokenB)).allowed, true, "account B choice must be saved");
   assert.equal((await consent(a2.page, tokenA2)).allowed, false, "account B choice must not affect account A");
 
