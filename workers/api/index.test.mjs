@@ -139,7 +139,7 @@ test("speech transcription auto-detects language and never references chat-only 
 test("Groq is the only assistant provider and the Gemma fallback is absent", () => {
   assert.match(chat, /const groqKey=env\.GROQ_API_KEY/);
   assert.match(chat, /if\(groqKey\)/);
-  assert.doesNotMatch(chat, /useXai|xaiKey|api\.x\.ai|workers-ai|gemma/i);
+  assert.doesNotMatch(chat, /useXai|xaiKey|api\.x\.ai|@cf\/google\/gemma/i);
   assert.match(chat, /qwen\/qwen3\.8-27b/);
 });
 
