@@ -29,11 +29,40 @@ test("assistant header has menu and Plus on the right, with one chat bubble on t
   assert.doesNotMatch(component, /<Phone size=/);
 });
 
-test("failed, empty or slow API responses fall back to local accounting calculations", () => {
-  assert.match(component, /buildOfflineAccountingReply/);
-  assert.match(component, /requestController\.abort\(\), 30000/);
+test("failed, empty or slow API responses never fabricate offline replies and preserve retry", () => {
+  assert.doesNotMatch(component, /buildOfflineAccountingReply/);
+  assert.match(component, /requestController\\.abort\\(\\), deepThinking \\? 180000 : 60000/);
   assert.match(component, /financeStreamRequest/);
-  assert.doesNotMatch(component, /setError\(copy\.unavailable\)|setError\(copy\.timeout\)/);
+  assert.match(component, /No response was received/);
+  assert.match(component, /Homa could not complete the request/);
+  assert.match(component, /retryAttachmentsRef\\.current/);
+  assert.match(component, /تلاش دوباره/);
+  assert.match(component, /setAttachments\\(\\[\\]\\)/);
+});
+
+test("images remain account-scoped after refresh and open in a zoomable full-screen viewer", () => {
+  assert.match(component, /loadAssistantAttachments\\(props\\.accountId\\)/);
+  assert.match(component, /saveAssistantAttachments\\(props\\.accountId, userMessage\\.id/);
+  assert.match(component, /deleteAssistantAttachments\\(props\\.accountId/);
+  assert.match(component, /nva-image-lightbox/);
+  assert.match(component, /setFullscreenImageScale/);
+  assert.match(component, /nva-message-image-open/);
+});
+
+test("attachment-only sends stay visually blank and temporary finance context requires consent", () => {
+  assert.match(component, /attachmentOnly: !content && sendAttachments\\.length > 0/);
+  assert.match(component, /content: message\\.content \\|\\| \\(message\\.role === "user" && sendAttachments\\.length/);
+  assert.match(component, /temporaryPersonalized && financialDataConsent/);
+  assert.doesNotMatch(component, /لطفاً فایل‌های پیوست‌شده را بررسی کن/);
+});
+
+test("Workers AI streams ordinary and image requests, with a separate strong model for deep thinking", () => {
+  assert.match(worker, /stream:true/);
+  assert.match(worker, /homa-ai-stream-ttft/);
+  assert.match(worker, /reader\\.cancel\\(reason\\)/);
+  assert.match(worker, /signal:request\\.signal/);
+  assert.match(worker, /@cf\\/google\\/gemma-4-26b-a4b-it/);
+  assert.match(worker, /@cf\\/openai\\/gpt-oss-120b/);
 });
 
 test("sending uses real server-sent events and displays incoming chunks immediately", () => {
