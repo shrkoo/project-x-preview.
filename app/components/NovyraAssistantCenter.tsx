@@ -32,7 +32,7 @@ function shouldShowTrendChart(prompt: string): boolean {
 }
 function resolveAssistantAnswerLanguage(prompt: string, previous: string, document: string, fallback: string): string {
   const current = String(prompt || "").trim();
-  const hasScript = /[\u0600-\u06FF\u0400-\u04FF\u0900-\u097F\u4E00-\u9FFF\u3040-\u30FF\uAC00-\uD7AF]/u.test(current);
+  const hasScript = /[\u0620-\u064A\u066E-\u06D3\u067E\u0686\u0698\u06AF\u06A9\u06CC\u06D5\u0695\u06B5\u06C6\u06CE\u0400-\u04FF\u0900-\u097F\u4E00-\u9FFF\u3040-\u30FF\uAC00-\uD7AF]/u.test(current);
   const shortEnglish = /^(hi|hey|hello|thanks|who|what|why|ok)[.!?]*$/iu.test(current);
   const simpleWords = current.length >= 3 && /^[\p{L}\s.!?,\u0027-]+$/u.test(current);
   if (current.length >= 10 || hasScript || shortEnglish || simpleWords) return detectAssistantLanguage(current, fallback);
