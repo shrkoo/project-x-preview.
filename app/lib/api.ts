@@ -1,7 +1,9 @@
-// The standalone Homa AI site uses an isolated Preview API and D1 database.
-// Its accounts and finance records are separate from the existing production site.
-export const API_BASE = "https://novyra-preview-api.projectx-novyratam.workers.dev";
-export const FINANCE_API_BASE = "https://novyra-preview-api.projectx-novyratam.workers.dev";
+// Each build selects its own API origin. Preview builds use the isolated branch Worker;
+// production builds keep the API origin configured by the production deployment.
+const configuredApiBase = process.env.NEXT_PUBLIC_API_BASE?.trim();
+const defaultApiBase = "https://novyra-preview-api.projectx-novyratam.workers.dev";
+export const API_BASE = configuredApiBase || defaultApiBase;
+export const FINANCE_API_BASE = configuredApiBase || defaultApiBase;
 
 export function setSession(token: string) {
   localStorage.setItem("projectx-token", token);
