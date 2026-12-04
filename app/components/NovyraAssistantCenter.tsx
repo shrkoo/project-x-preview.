@@ -353,6 +353,9 @@ export default function NovyraAssistantCenter(props: Props) {
   const [attachMenuOpen, setAttachMenuOpen] = useState(false);
   const [deepThinking, setDeepThinking] = useState(false);
   const [deepStage, setDeepStage] = useState("");
+  // Checkpoint 1 quota stub: in-memory counters only; server enforcement is deferred to Checkpoint 2.
+  const [imageQuotaUsed, setImageQuotaUsed] = useState(0);
+  const [deepQuotaUsed, setDeepQuotaUsed] = useState(0);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [projects, setProjects] = useState<AssistantProject[]>([]);
@@ -725,8 +728,9 @@ export default function NovyraAssistantCenter(props: Props) {
   }
   async function sendMessage(raw: string, retry = false, baseOverride?: ChatMessage[], sendAttachments: PendingAttachment[] = [], inputSource: "manual" | "voice" | "photo" = "manual") {
     const content = stripAssistantEmoji(toLatinDigits(raw.trim())).slice(0, 4000);
-    if (temporaryMode) { if (content || sendAttachments.length) await sendTemporaryMessage(content, retry, sendAttachments); return; }
     if ((!content && !sendAttachments.length) || sending) return;
+    if (deepThinking && !retry) setDeepQuotaUsed(current => Math.min(2, current + 1));
+    if (temporaryMode) { await sendTemporaryMessage(content, retry, sendAttachments); return; }
     const userPrompt = content || "لطفاً فایل‌های پیوست‌شده را بررسی کن و اطلاعات قابل استخراج را توضیح بده.";
     const displayContent = userPrompt + (sendAttachments.length ? "\n\n" + sendAttachments.map(item => item.name).join("، ") : "");
     const now = Date.now();
@@ -880,7 +884,16 @@ export default function NovyraAssistantCenter(props: Props) {
       reader.onerror = () => reject(new Error("file_read_failed"));
       reader.readAsDataURL(file);
     });
-    const picked = Array.from(fileList).slice(0, Math.max(0, 3 - attachments.length));
+    const remainingSlots = Math.max(0, 8 - attachments.length);
+    const allPicked = Array.from(fileList);
+    const isImageFile = (file: File) => file.type.startsWith("image/") || /\.(jpe?g|png|webp|gif|heic|heif)$/i.test(file.name);
+    const pickedImages = allPicked.filter(isImageFile);
+    const remainingImageQuota = Math.max(0, 5 - imageQuotaUsed);
+    const allowedImageSet = new Set(pickedImages.slice(0, remainingImageQuota));
+    const picked = allPicked.filter(file => !isImageFile(file) || allowedImageSet.has(file)).slice(0, remainingSlots);
+    if (pickedImages.length > remainingImageQuota) {
+      setError(en ? "The daily image-analysis limit is 5 images. Try again tomorrow." : "سهمیه روزانه تحلیل تصویر ۵ عکس است؛ فردا دوباره تلاش کن.");
+    }
     const candidates: PendingAttachment[] = [];
     for (const file of picked) {
       const lowerName = file.name.toLowerCase();
@@ -890,8 +903,10 @@ export default function NovyraAssistantCenter(props: Props) {
       candidates.push({ id: makeId(), name: file.name.slice(0, 120), mime, size: file.size, dataUrl: "", file, progress: null, progressLabel: "", status: "reading" });
     }
     if (!candidates.length) return;
+    const acceptedImages = candidates.filter(item => item.mime.startsWith("image/")).length;
+    if (acceptedImages) setImageQuotaUsed(current => Math.min(5, current + acceptedImages));
     setAttachmentsConfirmed(false);
-    setAttachments(current => [...current, ...candidates].slice(0, 3));
+    setAttachments(current => [...current, ...candidates].slice(0, 8));
     const updateAttachment = (id: string, patch: Partial<PendingAttachment>) => {
       setAttachments(current => current.map(item => item.id === id ? { ...item, ...patch } : item));
     };
@@ -1165,7 +1180,7 @@ export default function NovyraAssistantCenter(props: Props) {
       ) : draft.trim() || attachments.length ? (
         <button type="submit" className="nva-send" aria-label={copy.send} title={copy.send}><Send size={18}/></button>
       ) : null}
-      {deepThinking && <button type="button" className="nva-deep-badge as-deep-chip" onClick={() => setDeepThinking(false)} aria-label={en ? "Turn off deeper thinking" : "خاموش کردن تفکر عمیق‌تر"}><Sparkles size={11}/>{en ? "Deeper analysis" : "تحلیل عمیق"} <span aria-hidden="true">×</span></button>}
+      {deepThinking && <button type="button" className="nva-deep-badge as-deep-chip" onClick={() => setDeepThinking(false)} aria-label={en ? "Turn off deeper thinking" : "خاموش کردن تفکر عمیق‌تر"}><Sparkles size={11}/>{en ? "Deeper thinking" : "تفکر عمیق‌تر"} <span aria-hidden="true">×</span></button>}
       {attachments.length > 0 && <div className="as-attachment-tray" aria-label={en ? "Attachments" : "پیوست‌ها"}>
         {attachments.map(item => {
           const isImage = item.mime.startsWith("image/");
@@ -1570,6 +1585,12 @@ export default function NovyraAssistantCenter(props: Props) {
 .nv-finance.nv-assistant-active .nva-page.as-assistant-screen .as-sent-file-card,.nv-finance.nv-assistant-active .nva-page.as-assistant-screen .as-sent-text-card{display:flex!important;align-items:center!important;gap:7px!important;padding:8px 10px!important;border-radius:12px!important;background:#2B2B2B!important;color:#E5E7EB!important;font-size:12px!important;max-width:210px!important;overflow:hidden!important}
 .nv-finance.nv-assistant-active .nva-page.as-assistant-screen .as-sent-file-card span,.nv-finance.nv-assistant-active .nva-page.as-assistant-screen .as-sent-text-card span{overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
 .nv-finance.nv-assistant-active .nva-page.as-assistant-screen .as-attachment-tray+.nva-attachment-confirm{display:none!important}
+ /* Checkpoint 1 reference surface: pure black first screen, compact 64px composer; microphone remains the only voice control. */
+ .nv-finance.nv-assistant-active .nva-page.as-assistant-screen{background:#000!important}
+ .nv-finance.nv-assistant-active .nva-page.as-assistant-screen .nva-mobile-topbar{background:#000!important}
+ .nv-finance.nv-assistant-active .nva-page.as-assistant-screen .nva-composer-section:not(:has(.as-attachment-tray)){min-height:64px!important;height:64px!important;padding:8px 10px!important;border-radius:34px!important;background:#2B2B2B!important;border:0!important}
+ .nv-finance.nv-assistant-active .nva-page.as-assistant-screen .as-menu-usage{display:flex!important;flex-direction:column!important;gap:6px!important;padding:10px 14px 4px!important;border-top:1px solid #303238!important;color:#AEB4BF!important;font-size:11px!important;line-height:1.7!important}
+ .nv-finance.nv-assistant-active .nva-page.as-assistant-screen .as-menu-usage span{display:block!important}
 `}
 
 
@@ -1645,12 +1666,15 @@ export default function NovyraAssistantCenter(props: Props) {
           <button type="button" className="nva-attach-menu-row as-menu-row" onClick={() => { setAttachMenuOpen(false); cameraInputRef.current?.click(); }}><span className="nva-attach-menu-icon"><Camera size={22}/></span><span className="nva-attach-menu-copy">{en ? "Camera" : "دوربین"}</span></button>
           <button type="button" className="nva-attach-menu-row as-menu-row" onClick={() => { setAttachMenuOpen(false); photoInputRef.current?.click(); }}><span className="nva-attach-menu-icon"><ImageIcon size={22}/></span><span className="nva-attach-menu-copy">{en ? "Photos" : "عکس‌ها"}</span></button>
           <button type="button" className="nva-attach-menu-row as-menu-row" onClick={() => { setAttachMenuOpen(false); fileInputRef.current?.click(); }}><span className="nva-attach-menu-icon"><Paperclip size={22}/></span><span className="nva-attach-menu-copy">{en ? "Files" : "فایل‌ها"}</span></button>
-          <button type="button" className={"nva-attach-menu-row nva-deep-toggle as-menu-row" + (deepThinking ? " is-active" : "")} onClick={() => setDeepThinking(value => !value)} aria-pressed={deepThinking}>
+          <button type="button" className={"nva-attach-menu-row nva-deep-toggle as-menu-row" + (deepThinking ? " is-active" : "")} onClick={() => { if (!deepThinking && deepQuotaUsed >= 2) { setError(en ? "The daily deeper-thinking limit is 2 uses." : "سهمیه روزانه تفکر عمیق‌تر تکمیل شده است."); return; } setDeepThinking(value => !value); }} aria-pressed={deepThinking}>
             <span className="nva-attach-menu-icon"><Gauge size={22}/></span>
             <span className="nva-attach-menu-copy"><b>{en ? "Deeper thinking" : "تفکر عمیق‌تر"}</b><small>{en ? "A closer review with visible calculation steps" : "بررسی دقیق‌تر با نمایش مراحل محاسبه"}</small></span>
             <span className="nva-deep-switch" aria-hidden="true"><i/></span>
           </button>
-          <div className="as-menu-usage"><span>{getAssistantUiText(language, "photoQuota")}</span><span>{getAssistantUiText(language, "deepQuota")}</span><button type="button" onClick={() => { setAttachMenuOpen(false); props.onUpgrade(); }}>{getAssistantUiText(language, "upgradePlus")}</button></div>
+          <div className="as-menu-usage" aria-live="polite">
+             <span>{en ? `Image analysis: ${imageQuotaUsed}/5 · ${5 - imageQuotaUsed} left today` : `تحلیل عکس: ${new Intl.NumberFormat("fa-IR").format(imageQuotaUsed)} از ۵ · باقی‌مانده: ${new Intl.NumberFormat("fa-IR").format(5 - imageQuotaUsed)}`}</span>
+             <span>{en ? `Deeper thinking: ${deepQuotaUsed}/2 · ${2 - deepQuotaUsed} left today` : `تفکر عمیق‌تر: ${new Intl.NumberFormat("fa-IR").format(deepQuotaUsed)} از ۲ · باقی‌مانده: ${new Intl.NumberFormat("fa-IR").format(2 - deepQuotaUsed)}`}</span>
+           </div>
         </div>
       </>}
       {composer}
