@@ -58,3 +58,20 @@ test("finance consent is account-scoped and required before personal context rea
   assert.ok(chat.includes('if(!financeConsentAllowed) financialContext=""'));
   assert.ok(consentMigration.includes("REFERENCES users(id) ON DELETE CASCADE"));
 });
+
+test("assistant feature quotas are atomic and scoped by user, day and feature", () => {
+  assert.match(worker, /CREATE TABLE IF NOT EXISTS ai_feature_usage/);
+  assert.match(worker, /ai_feature_usage\.usage_count\+excluded\.usage_count<=5/);
+  assert.match(worker, /ai_feature_usage\.usage_count<3/);
+  assert.match(worker, /DAILY_DOCUMENT_LIMIT/);
+  assert.match(worker, /DAILY_DEEP_THINKING_LIMIT/);
+  assert.match(worker, /ai_feature_usage: \["user_id","usage_day","feature","usage_count","updated_at"\]/);
+});
+
+test("deep thinking uses a real higher-effort model route and returns the actual model", () => {
+  assert.match(chat, /const deepThinking=body\?\.deepThinking===true/);
+  assert.match(chat, /reasoning:\{effort:deepThinking\?"xhigh":"medium"\}/);
+  assert.match(chat, /openai\/gpt-oss-120b/);
+  assert.match(chat, /model:xaiKey\?"grok-4\.7"/);
+  assert.match(chat, /reasoningEffort:deepThinking/);
+});
