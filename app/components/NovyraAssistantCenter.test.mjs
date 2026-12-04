@@ -56,13 +56,14 @@ test("attachment-only sends stay visually blank and temporary finance context re
   assert.doesNotMatch(component, /لطفاً فایل‌های پیوست‌شده را بررسی کن/);
 });
 
-test("Workers AI streams ordinary and image requests, with a separate strong model for deep thinking", () => {
+test("Groq streams ordinary and image requests, with a separate strong model for deep thinking", () => {
   assert.match(worker, /stream:true/);
+  assert.match(worker, /homa-ai-groq-request-start/);
   assert.match(worker, /homa-ai-stream-ttft/);
-  assert.match(worker, /reader\.cancel\(reason\)/);
-  assert.match(worker, /signal:request\.signal/);
-  assert.match(worker, /@cf\/google\/gemma-4-26b-a4b-it/);
-  assert.match(worker, /@cf\/openai\/gpt-oss-120b/);
+  assert.match(worker, /signal:request\\.signal/);
+  assert.match(worker, /qwen\\/qwen3\\.8-27b/);
+  assert.match(worker, /openai\\/gpt-oss-120b/);
+  assert.doesNotMatch(worker, /@cf\\/google\\/gemma|@cf\\/openai\\/gpt-oss/);
 });
 
 test("sending uses real server-sent events and displays incoming chunks immediately", () => {
@@ -149,38 +150,35 @@ test("Android speech selects a voice for the active language and queues chunks u
   assert.match(component, /data-assistant-action="speak"/);
 });
 
-test("Android microphone uses the selected language and completes voice turns after silence", () => {
-  assert.match(component, /SpeechRecognition/);
-  assert.match(component, /webkitSpeechRecognition/);
-  assert.match(component, /recognition\.lang = speechLocale/);
-  assert.match(component, /voiceSilenceTimerRef\.current = window\.setTimeout/);
-  assert.match(component, /if \(spoken\) void sendMessage\(spoken\)/);
-  assert.match(component, /recognition\.interimResults = true/);
-  assert.match(component, /recognition\.continuous = true/);
-  assert.match(component, /recognition\.onresult/);
-  assert.match(component, /recognition\.onend/);
-  assert.match(component, /recognition\.start\(\)/);
-  assert.match(component, /recognition\?\.stop\(\)/);
-  assert.match(component, /isRecordingRef\.current/);
-  assert.match(component, /در حال شنیدن/);
+test("microphone access starts only after a tap and uses Groq Whisper for transcription", () => {
+  assert.match(component, /function startDictation\\(\\)/);
+  assert.match(component, /Permission is requested only after the user taps the microphone/);
+  assert.match(component, /async function startMediaRecorderDictation/);
+  assert.match(component, /navigator\\.mediaDevices\\.getUserMedia/);
+  assert.match(component, /voiceSilenceTimerRef\\.current = window\\.setTimeout/);
+  assert.match(component, /stopDictation\\(false\\)/);
+  assert.match(component, /isRecordingRef\\.current/);
   assert.match(component, /nva-mic-pulse/);
-  assert.match(component, /navigator\.mediaDevices/);
-  assert.match(component, /MediaRecorder\.isTypeSupported/);
-  assert.match(component, /financeRequest<\{ text\?: string; language\?: string \}>\("\/ai\/stt"/);
+  assert.match(component, /MediaRecorder\\.isTypeSupported/);
+  assert.match(component, /financeRequest<\\{ text\\?: string; language\\?: string \\}>\\("\\/ai\\/stt"/);
+  assert.doesNotMatch(component, /SpeechRecognition|webkitSpeechRecognition/);
+  assert.match(worker, /whisper-large-v3-turbo/);
+  assert.match(worker, /provider:"groq"/);
 });
 
-test("voice capture prioritizes multilingual server transcription and cloud speech", () => {
+test("voice capture sends recorded audio to Groq Whisper and preserves language-aware speech output", () => {
   assert.match(component, /async function startMediaRecorderDictation/);
-  assert.match(component, /Prefer server transcription/);
-  assert.match(component, /if \(typeof MediaRecorder !== "undefined"\)/);
-  assert.match(component, /normalizeAssistantLanguage\(result\.language/);
-  assert.match(component, /recognition\.lang = speechLocale/);
-  assert.match(component, /if \(!voice\) \{ setSpeakingMessageId\(null\); void playServerSpeech\(text, messageId, speechLanguage\); return; \}/);
-  assert.doesNotMatch(component, /voices\[0\]/);
-  assert.match(component, /utterance\.lang = speechLocale/);
-  assert.match(worker, /const languageCandidate=String\(body\?\.language\|\|""\)/);
-  assert.match(worker, /@cf\/openai\/whisper-large-v3-turbo/);
-  assert.match(worker, /xai\/grok-tts/);
+  assert.match(component, /All supported speech transcription goes through the authenticated Groq STT route/);
+  assert.match(component, /normalizeAssistantLanguage\\(result\\.language/);
+  assert.match(component, /financeRequest<\\{ text\\?: string; language\\?: string \\}>\\("\\/ai\\/stt"/);
+  assert.doesNotMatch(component, /SpeechRecognition|webkitSpeechRecognition/);
+  assert.doesNotMatch(component, /recognition\\.lang/);
+  assert.match(component, /if \\(!voice\\) \\{ setSpeakingMessageId\\(null\\); void playServerSpeech\\(text, messageId, speechLanguage\\); return; \\}/);
+  assert.doesNotMatch(component, /voices\\[0\\]/);
+  assert.match(component, /utterance\\.lang = speechLocale/);
+  assert.match(worker, /whisper-large-v3-turbo/);
+  assert.match(worker, /provider:"groq"/);
+  assert.match(worker, /xai\\/grok-tts/);
   assert.match(worker, /match the language of the latest natural-language user message/i);
 });
 
@@ -364,11 +362,14 @@ test("accounting suggestions rotate across fifteen real tasks and invoke their m
   assert.match(component, /homai-assistant-suggestions-v1:/);
 });
 
-test("continuous voice capture submits final recognition results and keeps manual mute across replies", () => {
-  assert.match(component, /event\.results\[index\]\.isFinal/);
+test("continuous voice capture stops after silence, submits to Groq and respects manual mute", () => {
+  assert.match(component, /const level = Math\\.min\\(1, Math\\.sqrt\\(sum \\/ data\\.length\\) \\* 4\\)/);
+  assert.match(component, /let hasSpeech = false/);
+  assert.match(component, /voiceSilenceTimerRef\\.current = window\\.setTimeout/);
+  assert.match(component, /stopDictation\\(false\\)/);
   assert.match(component, /voiceMicMutedRef/);
-  assert.match(component, /voiceTurnRef\.current && !voiceMicMutedRef\.current/);
-  assert.match(component, /}, 4000\);/);
+  assert.match(component, /voiceTurnRef\\.current && !voiceMicMutedRef\\.current/);
+  assert.match(component, /financeRequest<\\{ text\\?: string; language\\?: string \\}>\\("\\/ai\\/stt"/);
 });
 
 test("assistant mobile CSS keeps RTL controls in normal flow and lets attachment rows wrap", () => {
@@ -402,14 +403,13 @@ test("plus menu is a four-row floating card with blur, fixed geometry and no unr
   assert.doesNotMatch(component, /nva-attach-menu-row[^\n]*Phone/);
 });
 
-test("deep thinking is sent to the server, reports its model and is limited server-side", () => {
+test("deep thinking uses Groq, hides model and timing metadata, and is limited server-side", () => {
   assert.match(component, /deepThinking,/);
-  assert.match(component, /modelName = typeof result\.model/);
-  assert.match(component, /reasoningEffort = typeof result\.reasoningEffort/);
-  assert.match(component, /message\.responseMs/);
-  assert.match(component, /nva-response-meta/);
-  assert.match(worker, /reasoning:\{effort:deepThinking\?"xhigh":"medium"\}/);
-  assert.match(worker, /openai\/gpt-oss-120b/);
+  assert.match(component, /modelName = typeof result\\.model/);
+  assert.match(component, /reasoningEffort = typeof result\\.reasoningEffort/);
+  assert.doesNotMatch(component, /nva-response-meta|message\\.responseMs|message\\.model/);
+  assert.match(worker, /deepThinking\\?"high":"medium"/);
+  assert.match(worker, /openai\\/gpt-oss-120b/);
   assert.match(worker, /DAILY_DEEP_THINKING_LIMIT/);
   assert.match(worker, /usage_count<3/);
 });
