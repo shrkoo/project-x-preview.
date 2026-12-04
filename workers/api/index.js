@@ -2016,7 +2016,7 @@ const transactions=body.transactions.map(item=>{
     if(!financeConsentAllowed && rawAttachments.length) return fail("برای ارسال فایل مالی به سرویس هوش مصنوعی، ابتدا رضایت را در تنظیمات فعال کن.",403);
     if(!financeConsentAllowed) { financialContext=""; incoming=incoming.slice(-1); }
     const personalFinanceMode=financeAccountType==="personal";
-    const safeMessages=incoming.map(item=>({role:item?.role==="assistant"?"assistant":"user",content:String(item?.content||"").trim().slice(0,8000)})).filter(item=>item.content);
+    const safeMessages=incoming.map(item=>({role:item?.role==="assistant"?"assistant":"user",content:String(item?.content||"").trim().slice(0,8000)})).filter(item=>item.content || (rawAttachments.length>0 && item.role==="user"));
     if(!safeMessages.length||safeMessages[safeMessages.length-1].role!=="user") return fail("پیام معتبر وارد کن.");
     const xaiKey=env.XAI_PAID_OPT_IN==="true"&&env.AI_PROVIDER==="xai"&&env.XAI_ENABLED==="true"?env.XAI_API_KEY:"";
     const groqKey=env.GROQ_API_KEY;
