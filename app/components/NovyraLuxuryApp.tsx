@@ -600,7 +600,7 @@ let idMap:Record<string,string>={};try{idMap=JSON.parse(localStorage.getItem(ids
 const existingAccountIds=new Map(personalAccounts.filter(item=>item.currency===viewCurrency).map(item=>[item.name,item.id]));
 const idFor=(name:string)=>idMap[name]||existingAccountIds.get(name)||financeCollectionStableId("accounts",name,viewCurrency);
 const removed=previous.filter(name=>!next.includes(name));
-const blocked=accountType==="personal"?removed.filter(name=>items.some(item=>item.account===name||item.fromAccount===name||item.toAccount===name||item.accountId===idFor(name)||item.fromAccountId===idFor(name)||item.toAccountId===idFor(name))):[];
+const blocked=accountType==="personal"?removed.filter(name=>items.some(item=>!(item as any).deletedAt&&(item.account===name||item.fromAccount===name||item.toAccount===name||item.accountId===idFor(name)||item.fromAccountId===idFor(name)||item.toAccountId===idFor(name)))):[];
 const safeNext=Array.from(new Set([...next,...blocked]));
 if(blocked.length)setMsg(language==="en"?"Accounts with linked transactions cannot be deleted. Reassign those transactions first.":"حسابی که تراکنش متصل دارد حذف نمی‌شود؛ ابتدا تراکنش‌ها را به حساب دیگری منتقل کن.");
 const added=safeNext.filter(name=>!previous.includes(name));
