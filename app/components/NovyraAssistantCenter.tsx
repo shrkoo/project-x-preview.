@@ -687,76 +687,89 @@ export default function NovyraAssistantCenter(props: Props) {
   async function sendTemporaryMessage(raw: string, retry = false, sendAttachments: PendingAttachment[] = []) {
     const content = stripAssistantEmoji(toLatinDigits(raw.trim())).slice(0, 4000);
     if ((!content && !sendAttachments.length) || sending) return;
-    const prompt = content || "لطفاً فایل حسابداری پیوست‌شده را بررسی کن.";
+    const prompt = content || "لطفاً فایل پیوست‌شده را بررسی کن.";
+    const extra = sendAttachments.map(item => item.text || "").filter(Boolean).join("\n");
+    const previousUser = [...temporaryMessages].reverse().find(item => item.role === "user")?.content || "";
+    const answerLanguage = content.length >= 4 ? detectAssistantLanguage(content, language) : previousUser ? detectAssistantLanguage(previousUser, language) : extra ? detectAssistantLanguage(extra, language) : language;
+    const documentLanguage = extra ? detectAssistantLanguage(extra, language) : answerLanguage;
     const lastMessage = temporaryMessages[temporaryMessages.length - 1];
     const userMessage: ChatMessage = { id: makeId(), role: "user", content: prompt + (sendAttachments.length ? "\n\n" + sendAttachments.map(item => item.name).join("، ") : ""), createdAt: Date.now() };
     if (sendAttachments.length) setSentAttachmentPreviews(current => ({ ...current, [userMessage.id]: sendAttachments.map(item => ({ ...item })) }));
     const next = retry && lastMessage?.role === "user" ? temporaryMessages : [...temporaryMessages, userMessage].slice(-40);
-    setTemporaryMessages(next); setDraft(""); setError(""); setRetryPrompt(prompt); setSending(true); setTypingVisible(true);
+    const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: "", createdAt: Date.now(), answerLanguage, deep: deepThinking };
+    setTemporaryMessages([...next, assistantMessage].slice(-40));
+    setDraft(""); setError(""); setRetryPrompt(prompt); setSending(true); setTypingVisible(true);
+    setDeepStage(deepThinking ? (answerLanguage === "en" ? "Deep analysis in progress…" : answerLanguage === "ar" ? "جارٍ التحليل العميق…" : "در حال تحلیل عمیق…") : "");
     manualAbortRef.current = false;
     requestAbortRef.current?.abort();
     const requestController = new AbortController();
     requestAbortRef.current = requestController;
-    const timeout = window.setTimeout(() => requestController.abort(), 15000);
-    const deepStages = deepThinking ? animateDeepStages() : Promise.resolve();
-    const extra = sendAttachments.map(item => item.text || "").filter(Boolean).join("\n");
-    const personalizationPrompt = temporaryPersonalized
-      ? "\n\nدستورهای شخصی‌سازی کاربر: " + assistantMemory.trim() + (assistantPersona === "friendly" ? "\nلحن پاسخ دوستانه باشد." : "\nلحن پاسخ حرفه‌ای باشد.")
-      : "";
-    const modelPrompt = (deepThinking ? prompt + "\n\nتحلیل عمیق فعال است: تعداد تراکنش‌های بررسی‌شده و مبنای داده را بیان کن؛ مراحل محاسبه قابل بازبینی، مقایسه‌ها، ریسک‌ها و اقدام بعدی را بنویس. ارقام را دوباره با داده‌های موجود تطبیق بده و هیچ داده ناموجودی را حدس نزن. زنجیره تفکر پنهان را افشا نکن." : prompt + "\n\nپاسخ را کوتاه و مستقیم بده؛ فقط نتیجه اصلی را بیان کن.") + personalizationPrompt;
-    const requestPromise = apiRequest<{ reply?: string; usageCount?: number }>("/ai/chat", {
-      method: "POST",
-      body: JSON.stringify({
-        messages: next.slice(-12).map((message, index, list) => ({ role: message.role, content: index === list.length - 1 ? modelPrompt + (extra ? "\n\nمتن استخراج‌شده از پیوست:\n" + extra : "") : message.content })),
-        ...(temporaryPersonalized && financialDataConsent ? { financialContext: getFinancialContext() } : {}),
+    const timeout = window.setTimeout(() => requestController.abort(), deepThinking ? 90000 : 35000);
+    let reply = "";
+    try {
+      const payload: Record<string, unknown> = {
+        messages: [...next, userMessage].slice(-12).map((message, index, list) => ({
+          role: message.role,
+          content: index === list.length - 1 ? prompt + (extra ? "\n\nمتن استخراج‌شده از پیوست:\n" + extra : "") : message.content
+        })),
         financialDataConsent: temporaryPersonalized && financialDataConsent,
-        answerLanguage: detectAssistantLanguage(prompt, language),
-        documentLanguage: detectAssistantLanguage(extra, language),
-        ...(temporaryPersonalized ? { assistantStyle: deepThinking ? "detailed" : "concise" } : {}),
-        ...(temporaryPersonalized && assistantMemory.trim() ? { customInstructions: assistantMemory.trim() } : {}),
-        ...(temporaryPersonalized ? { assistantPersona } : {}),
+        answerLanguage,
+        documentLanguage,
+        assistantStyle: deepThinking ? "detailed" : "concise",
+        deepThinking,
+        imageCount: retry ? 0 : sendAttachments.filter(item => item.mime.startsWith("image/")).length,
         temporary: true
-      }),
-      signal: requestController.signal
-    } as RequestInit).catch(() => null).finally(() => {
+      };
+      if (temporaryPersonalized && financialDataConsent) payload.financialContext = getFinancialContext(deepThinking);
+      const result = await streamAssistantChat(payload, requestController.signal, partial => {
+        if (manualAbortRef.current) return;
+        setTypingVisible(false);
+        setTemporaryMessages(current => current.map(item => item.id === assistantMessage.id ? { ...item, content: partial } : item));
+      });
+      reply = result.reply;
+      if (typeof result.remainingToday === "number") setUsageCount(30 - result.remainingToday);
+      if (typeof result.remainingDeepToday === "number") setDeepQuotaUsed(2 - result.remainingDeepToday);
+      if (typeof result.remainingImagesToday === "number") setImageQuotaUsed(5 - result.remainingImagesToday);
+      setConnection("ready");
+    } catch (requestError) {
+      const message = String((requestError as Error)?.message || requestError);
+      if (manualAbortRef.current || requestController.signal.aborted) {
+        if (!manualAbortRef.current) setError(answerLanguage === "en" ? "The request timed out. Please try again." : "زمان پاسخ‌گویی تمام شد؛ دوباره تلاش کن.");
+      } else if (/سهمیه|quota|limit/i.test(message)) {
+        setError(message);
+      } else if (answerLanguage === "fa") {
+        reply = buildOfflineAccountingReply(prompt + (extra ? "\n" + extra : ""), temporaryPersonalized && financialDataConsent
+          ? { items: props.items, accounts: props.accounts, currency: props.currency, periodStart: props.periodStart, periodEnd: props.periodEnd, scope: "personal" }
+          : { scope: "personal" });
+      } else {
+        reply = answerLanguage === "ar" ? "تعذر الاتصال بالمساعد الآن. يرجى المحاولة مرة أخرى." : answerLanguage === "tr" ? "Asistana şu anda bağlanılamıyor. Lütfen yeniden deneyin." : "The assistant is temporarily unavailable. Please try again.";
+      }
+      setConnection("error");
+    } finally {
       window.clearTimeout(timeout);
       if (requestAbortRef.current === requestController) requestAbortRef.current = null;
-    });
-    const result = await raceWithFastFallback(requestPromise, 650);
-    if (manualAbortRef.current) { setTypingVisible(false); setSending(false); setDeepStage(""); return; }
-    let reply = "";
-    let usage: number | null = null;
-    if (result && result.reply) {
-      reply = cleanAssistantText(stripAssistantEmoji(toLatinDigits(String(result.reply).trim())));
-      usage = typeof result.usageCount === "number" ? result.usageCount : null;
-    } else {
-      reply = buildOfflineAccountingReply(prompt + (extra ? "\n" + extra : ""), temporaryPersonalized ? { items: props.items, accounts: props.accounts, currency: props.currency, periodStart: props.periodStart, periodEnd: props.periodEnd, scope: "personal" } : { scope: "personal" });
     }
-    reply = cleanAssistantText(reply);
-    await deepStages;
-    setDeepStage("");    if (!reply || /دوباره تلاش کنید|تلاش مجدد|خطا رخ داد|try again|temporarily unavailable|request failed/i.test(reply)) reply = buildOfflineAccountingReply(prompt, temporaryPersonalized ? { items: props.items, accounts: props.accounts, currency: props.currency, scope: "personal" } : { scope: "personal" });
-    setConnection("ready"); setUsageCount(usage); setTypingVisible(false);
-    const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: "", createdAt: Date.now() };
-    setTemporaryMessages(current => [...current, assistantMessage].slice(-40));
-    const streamController = new AbortController(); abortRef.current = streamController;
-    await typeAssistantText(reply, partial => setTemporaryMessages(current => current.map(item => item.id === assistantMessage.id ? { ...item, content: partial } : item)), streamController.signal);
-    if (abortRef.current === streamController) abortRef.current = null;
-    manualAbortRef.current = false; setSending(false); setTypingVisible(false);
+    if (manualAbortRef.current) {
+      setTypingVisible(false); setSending(false); setDeepStage(""); manualAbortRef.current = false; return;
+    }
+    reply = cleanAssistantText(stripAssistantEmoji(toLatinDigits(reply)));
+    if (reply) setTemporaryMessages(current => current.map(item => item.id === assistantMessage.id ? { ...item, content: reply } : item));
+    setDeepStage(""); setTypingVisible(false); setSending(false);
   }
+
   async function sendMessage(raw: string, retry = false, baseOverride?: ChatMessage[], sendAttachments: PendingAttachment[] = [], inputSource: "manual" | "voice" | "photo" = "manual") {
     const content = stripAssistantEmoji(toLatinDigits(raw.trim())).slice(0, 4000);
     if ((!content && !sendAttachments.length) || sending) return;
-    if (deepThinking && !retry && deepQuotaUsed >= 2) {
-      setError(en ? "The daily deeper-thinking limit is 2 uses." : "سهمیه روزانه تفکر عمیق‌تر تکمیل شده است.");
-      return;
-    }
-    if (deepThinking && !retry) setDeepQuotaUsed(current => Math.min(2, current + 1));
     if (temporaryMode) { await sendTemporaryMessage(content, retry, sendAttachments); return; }
     const userPrompt = content || "لطفاً فایل‌های پیوست‌شده را بررسی کن و اطلاعات قابل استخراج را توضیح بده.";
+    const extra = sendAttachments.map(item => item.text || "").filter(Boolean).join("\n");
+    const conversationMessages = baseOverride || messages;
+    const previousUser = [...conversationMessages].reverse().find(item => item.role === "user")?.content || "";
+    const answerLanguage = content.length >= 4 ? detectAssistantLanguage(content, language) : previousUser ? detectAssistantLanguage(previousUser, language) : extra ? detectAssistantLanguage(extra, language) : language;
+    const documentLanguage = extra ? detectAssistantLanguage(extra, language) : answerLanguage;
     const displayContent = userPrompt + (sendAttachments.length ? "\n\n" + sendAttachments.map(item => item.name).join("، ") : "");
     const now = Date.now();
     let conversationId = activeId;
-    const conversationMessages = baseOverride || messages;
     if (!conversationId) {
       conversationId = makeId();
       const created: Conversation = { id: conversationId, title: userPrompt.slice(0, 56), updatedAt: now, messages: [], projectId: projectFilter };
@@ -769,58 +782,62 @@ export default function NovyraAssistantCenter(props: Props) {
     if (sendAttachments.length) setSentAttachmentPreviews(current => ({ ...current, [userMessage.id]: sendAttachments.map(item => ({ ...item })) }));
     const next = retry && conversationMessages.length && conversationMessages[conversationMessages.length - 1].role === "user"
       ? conversationMessages : [...conversationMessages, userMessage].slice(-40);
+    const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: "", createdAt: now, answerLanguage, deep: deepThinking };
     setConversations(current => current.map(item => item.id === conversationId
-      ? { ...item, title: item.title || userPrompt.slice(0, 56), messages: next, updatedAt: now } : item));
+      ? { ...item, title: item.title || userPrompt.slice(0, 56), messages: [...next, assistantMessage].slice(-40), updatedAt: now } : item));
     setDraft(""); setError(""); setRetryPrompt(userPrompt); setSending(true); setTypingVisible(true);
+    setDeepStage(deepThinking ? (answerLanguage === "en" ? "Deep analysis in progress…" : answerLanguage === "ar" ? "جارٍ التحليل العميق…" : "در حال تحلیل عمیق…") : "");
     retryAttachmentsRef.current = sendAttachments;
     manualAbortRef.current = false;
     requestAbortRef.current?.abort();
     const requestController = new AbortController();
     requestAbortRef.current = requestController;
-    const timeout = window.setTimeout(() => requestController.abort(), 15000);
-    const deepStages = deepThinking ? animateDeepStages() : Promise.resolve();
-    const extra = sendAttachments.map(item => item.text || "").filter(Boolean).join("\n");
-    const modelPrompt = deepThinking ? userPrompt + "\n\nتحلیل عمیق فعال است: تعداد تراکنش‌های بررسی‌شده و مبنای داده را بیان کن؛ مراحل محاسبه قابل بازبینی، مقایسه‌ها، ریسک‌ها و اقدام بعدی را بنویس. ارقام را دوباره با داده‌های موجود تطبیق بده و هیچ داده ناموجودی را حدس نزن. زنجیره تفکر پنهان را افشا نکن." : userPrompt + "\n\nپاسخ را کوتاه و مستقیم بده؛ فقط نتیجه اصلی را بیان کن.";
-    const requestPromise = apiRequest<{ reply?: string; usageCount?: number; draft?: ExpenseDraft | null }>("/ai/chat", {
-      method: "POST",
-      body: JSON.stringify({
-
-        messages: next.slice(-12).map((message, index, list) => ({ role: message.role, content: index === list.length - 1 ? modelPrompt + (extra ? "\n\nمتن استخراج‌شده از پیوست:\n" + extra : "") : message.content })),
-        ...(financialDataConsent ? { financialContext: getFinancialContext() } : {}),
-        financialDataConsent,
-        answerLanguage: detectAssistantLanguage(userPrompt, language),
-        documentLanguage: detectAssistantLanguage(extra, language),
-        assistantStyle: deepThinking ? "detailed" : "concise",
-      }),
-      signal: requestController.signal
-    } as RequestInit).catch(() => null).finally(() => {
-      window.clearTimeout(timeout);
-      if (requestAbortRef.current === requestController) requestAbortRef.current = null;
-    });
-    const result = await raceWithFastFallback(requestPromise, 650);
-    if (manualAbortRef.current) { setTypingVisible(false); setSending(false); setDeepStage(""); return; }
+    const timeout = window.setTimeout(() => requestController.abort(), deepThinking ? 90000 : 35000);
     let reply = "";
     let safeDraft: ExpenseDraft | undefined;
-    let usage: number | null = null;
-    if (result && result.reply) {
-      reply = stripAssistantEmoji(toLatinDigits(String(result.reply).trim()));
-      safeDraft = normalizeExpenseDraft(result.draft);
-      if (safeDraft) safeDraft = { ...safeDraft, source: inputSource };
-      if (!safeDraft && sendAttachments.length) {
-        const receiptText = sendAttachments.map(item => item.text || "").filter(Boolean).join("\n");
-        if (receiptText) {
-          const receipt = parseReceiptText(receiptText);
-          if (receipt.amount && receipt.date && receipt.merchant) safeDraft = { kind: "expense", title: receipt.merchant, amount: receipt.amount, date: receipt.date, category: classifyPersonalCategory(receipt.description || receipt.merchant, "expense"), note: receipt.description || "", source: "photo" };
-        }
+    try {
+      const payload: Record<string, unknown> = {
+        messages: next.slice(-12).map((message, index, list) => ({
+          role: message.role,
+          content: index === list.length - 1 ? userPrompt + (extra ? "\n\nمتن استخراج‌شده از پیوست:\n" + extra : "") : message.content
+        })),
+        financialDataConsent,
+        answerLanguage,
+        documentLanguage,
+        assistantStyle: deepThinking ? "detailed" : "concise",
+        deepThinking,
+        imageCount: retry ? 0 : sendAttachments.filter(item => item.mime.startsWith("image/")).length
+      };
+      if (financialDataConsent) payload.financialContext = getFinancialContext(deepThinking);
+      const result = await streamAssistantChat(payload, requestController.signal, partial => {
+        if (manualAbortRef.current) return;
+        setTypingVisible(false);
+        setConversations(current => current.map(item => item.id === conversationId
+          ? { ...item, messages: item.messages.map(message => message.id === assistantMessage.id ? { ...message, content: partial } : message) } : item));
+      });
+      reply = result.reply;
+      if (typeof result.remainingToday === "number") setUsageCount(30 - result.remainingToday);
+      if (typeof result.remainingDeepToday === "number") setDeepQuotaUsed(2 - result.remainingDeepToday);
+      if (typeof result.remainingImagesToday === "number") setImageQuotaUsed(5 - result.remainingImagesToday);
+      setConnection("ready");
+    } catch (requestError) {
+      const message = String((requestError as Error)?.message || requestError);
+      if (manualAbortRef.current || requestController.signal.aborted) {
+        if (!manualAbortRef.current) setError(answerLanguage === "en" ? "The request timed out. Please try again." : "زمان پاسخ‌گویی تمام شد؛ دوباره تلاش کن.");
+      } else if (/سهمیه|quota|limit/i.test(message)) {
+        setError(message);
+      } else if (answerLanguage === "fa" && financialDataConsent) {
+        reply = buildOfflineAccountingReply(userPrompt + (extra ? "\n" + extra : ""), { items: props.items, accounts: props.accounts, currency: props.currency, periodStart: props.periodStart, periodEnd: props.periodEnd, scope: "personal" });
+      } else {
+        reply = answerLanguage === "ar" ? "تعذر الاتصال بالمساعد الآن. يرجى المحاولة مرة أخرى." : answerLanguage === "tr" ? "Asistana şu anda bağlanılamıyor. Lütfen yeniden deneyin." : "The assistant is temporarily unavailable. Please try again.";
       }
-      if (!safeDraft && inputSource === "voice") {
-        const targetAccount = props.accounts[0];
-        const parsed = parseNaturalLanguagePersonalTransaction({ text: content, accountId: targetAccount?.id || "", asOfDate: props.asOfDate, currency: props.currency });
-        if (parsed) safeDraft = { kind: parsed.type, title: parsed.desc || "تراکنش صوتی", amount: parsed.amount, date: parsed.date, category: parsed.category, account: targetAccount?.name, source: "voice" };
-      }
-      usage = typeof result.usageCount === "number" ? result.usageCount : null;
-    } else {
-      reply = buildOfflineAccountingReply(userPrompt + (extra ? "\n" + extra : ""), { items: props.items, accounts: props.accounts, currency: props.currency, periodStart: props.periodStart, periodEnd: props.periodEnd, scope: "personal" });
+      setConnection("error");
+    } finally {
+      window.clearTimeout(timeout);
+      if (requestAbortRef.current === requestController) requestAbortRef.current = null;
+    }
+    if (manualAbortRef.current) {
+      setTypingVisible(false); setSending(false); setDeepStage(""); manualAbortRef.current = false; return;
     }
     if (sendAttachments.length) {
       const receiptText = sendAttachments.map(item => item.text || "").filter(Boolean).join("\n");
@@ -830,27 +847,26 @@ export default function NovyraAssistantCenter(props: Props) {
           const labels = receipt.missingFields.map(field => field === "merchant" ? "نام فروشگاه" : field === "amount" ? "مبلغ" : "تاریخ").join("، ");
           reply += "\n\nبرای ثبت رسید، این اطلاعات ناقص است: " + labels + ". لطفاً آن‌ها را تأیید یا تکمیل کن.";
         }
-        if (!safeDraft && receipt.amount && receipt.date && receipt.merchant) {
+        if (receipt.amount && receipt.date && receipt.merchant) {
           safeDraft = { kind: "expense", title: receipt.merchant, amount: receipt.amount, date: receipt.date, category: classifyPersonalCategory(receipt.description || receipt.merchant, "expense"), note: receipt.description || "", source: "photo" };
         }
       }
+    }
+    if (!safeDraft && inputSource === "voice") {
+      const targetAccount = props.accounts[0];
+      const parsed = parseNaturalLanguagePersonalTransaction({ text: content, accountId: targetAccount?.id || "", asOfDate: props.asOfDate, currency: props.currency });
+      if (parsed) safeDraft = { kind: parsed.type, title: parsed.desc || "تراکنش صوتی", amount: parsed.amount, date: parsed.date, category: parsed.category, account: targetAccount?.name, source: "voice" };
     }
     if (!safeDraft && content) {
       const targetAccount = props.accounts[0];
       const parsed = parseNaturalLanguagePersonalTransaction({ text: content, accountId: targetAccount?.id || "", asOfDate: props.asOfDate, currency: props.currency });
       if (parsed) safeDraft = { kind: parsed.type, title: parsed.desc || "تراکنش شخصی", amount: parsed.amount, date: parsed.date, category: parsed.category, account: targetAccount?.name, source: inputSource };
     }
-    await deepStages;
-    setDeepStage("");    if (!reply || /دوباره تلاش کنید|تلاش مجدد|خطا رخ داد|try again|temporarily unavailable|request failed/i.test(reply)) reply = buildOfflineAccountingReply(userPrompt, { items: props.items, accounts: props.accounts, currency: props.currency, periodStart: props.periodStart, periodEnd: props.periodEnd, scope: "personal" });
-    setConnection("ready"); setUsageCount(usage); setAttachments([]); retryAttachmentsRef.current = []; setTypingVisible(false);
-    const assistantMessage: ChatMessage = { id: makeId(), role: "assistant", content: "", createdAt: Date.now(), ...(safeDraft ? { draft: safeDraft } : {}) };
+    reply = cleanAssistantText(stripAssistantEmoji(toLatinDigits(reply)));
     setConversations(current => current.map(item => item.id === conversationId
-      ? { ...item, messages: [...item.messages.filter(message => message.id !== assistantMessage.id), assistantMessage].slice(-40), updatedAt: Date.now() } : item));
-    const streamController = new AbortController(); abortRef.current = streamController;
-    await typeAssistantText(reply, partial => setConversations(current => current.map(item => item.id === conversationId
-      ? { ...item, messages: item.messages.map(message => message.id === assistantMessage.id ? { ...message, content: partial } : message) } : item)), streamController.signal);
-    if (abortRef.current === streamController) abortRef.current = null;
-    manualAbortRef.current = false; setSending(false); setTypingVisible(false); setError("");
+      ? { ...item, messages: item.messages.map(message => message.id === assistantMessage.id ? { ...message, content: reply, ...(safeDraft ? { draft: safeDraft } : {}) } : message), updatedAt: Date.now() } : item));
+    setUsageCount(current => current);
+    setAttachments([]); retryAttachmentsRef.current = []; setTypingVisible(false); setDeepStage(""); setSending(false); setError("");
   }
   function regenerateMessage(messageId: string) {
     const targetIndex = messages.findIndex(message => message.id === messageId);
