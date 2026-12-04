@@ -28,13 +28,14 @@ function isFinanceAssistantReply(prompt: string, reply: string): boolean {
   return isFinancialAssistantContent(prompt + " " + reply);
 }
 function shouldShowTrendChart(prompt: string): boolean {
-  return /(trend|over time|month.?by.?month|weekly|daily|monthly|chart|graph|روند|نمودار|ماهانه|هفتگی|روزانه|اتجاه|شهري|أسبوعي|اتجاهات|eğilim|aylık|haftalık|günlük)/iu.test(prompt);
+  return /(trend|over time|month.?by.?month|weekly|daily|monthly|chart|graph|روند|نمودار|ماهانه|هفتگی|روزانه|ڕەوت|مانگانە|هەفتانە|ڕۆژانە|اتجاه|شهري|أسبوعي|اتجاهات|eğilim|aylık|haftalık|günlük)/iu.test(prompt);
 }
 function resolveAssistantAnswerLanguage(prompt: string, previous: string, document: string, fallback: string): string {
   const current = String(prompt || "").trim();
   const hasScript = /[\u0600-\u06FF\u0400-\u04FF\u0900-\u097F\u4E00-\u9FFF\u3040-\u30FF\uAC00-\uD7AF]/u.test(current);
   const shortEnglish = /^(hi|hey|hello|thanks|who|what|why|ok)[.!?]*$/iu.test(current);
-  if (current.length >= 10 || hasScript || shortEnglish) return detectAssistantLanguage(current, fallback);
+  const simpleWords = current.length >= 3 && /^[\p{L}\s.!?,\u0027-]+$/u.test(current);
+  if (current.length >= 10 || hasScript || shortEnglish || simpleWords) return detectAssistantLanguage(current, fallback);
   if (previous.trim()) return detectAssistantLanguage(previous, fallback);
   if (document.trim()) return detectAssistantLanguage(document, fallback);
   return detectAssistantLanguage(current, fallback);
@@ -42,7 +43,7 @@ function resolveAssistantAnswerLanguage(prompt: string, previous: string, docume
 
 function voiceLocaleForLanguage(language: string): string {
   const code = describeAssistantLanguage(language).code;
-  const locales: Record<string,string> = { fa:"fa-IR", en:"en-US", ar:"ar-SA", tr:"tr-TR", ckb:"ckb-IQ", ku:"ku-TR", ru:"ru-RU", zh:"zh-CN", es:"es-ES", fr:"fr-FR", de:"de-DE", hi:"hi-IN", ur:"ur-PK" };
+  const locales: Record<string,string> = { fa:"fa-IR", en:"en-US", ar:"ar-SA", tr:"tr-TR", ckb:"ckb-IQ", ku:"ckb-IQ", kmr:"ku-TR", ru:"ru-RU", zh:"zh-CN", es:"es-ES", fr:"fr-FR", de:"de-DE", hi:"hi-IN", ur:"ur-PK" };
   return locales[code] || "en-US";
 }
 function assistantDeepProgress(language: string): string {
