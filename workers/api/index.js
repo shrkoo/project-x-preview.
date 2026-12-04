@@ -2425,6 +2425,55 @@ const transactions=body.transactions.map(item=>{
             additionalProperties:false
           }
         }];
+        const simpleChatRequest=!deepThinking&&!rawAttachments.length&&!/(?:prepare|create|make|draft|record|save)\\s+(?:an?\\s+)?(?:expense|cost|income)|ثبت\\s+(?:هزینه|درآمد)|پیش[‌ ]?نویس\\s+(?:هزینه|درآمد)|آماده\\s+ثبت/i.test(messages[lastUser].content);
+        if(simpleChatRequest) {
+          const streamStartedAt=performance.now();
+          const upstream=await env.AI.run(cloudflareModel,{
+            messages:[{role:"system",content:systemPrompt},...messages],
+            max_tokens:1800,
+            stream:true
+          });
+          if(!upstream||typeof upstream.getReader!=="function") throw new Error("workers_ai_stream_unavailable");
+          const reader=upstream.getReader();
+          const encoder=new TextEncoder();
+          const decoder=new TextDecoder();
+          const bodyStream=new ReadableStream({
+            async start(controller) {
+              let buffer="";
+              let firstChunkAt=0;
+              const emit=payload=>{
+                if(!payload||payload==="[DONE]") return;
+                let parsed;
+                try { parsed=JSON.parse(payload); } catch { return; }
+                const chunk=typeof parsed?.response==="string"?parsed.response:typeof parsed?.choices?.[0]?.delta?.content==="string"?parsed.choices[0].delta.content:"";
+                if(!chunk) return;
+                if(!firstChunkAt) { firstChunkAt=performance.now(); console.info("homa-ai-stream-ttft",{ms:Math.round(firstChunkAt-streamStartedAt),model:cloudflareModel}); }
+                controller.enqueue(encoder.encode("data: "+JSON.stringify({choices:[{delta:{content:chunk}}]})+"\\n\\n"));
+              };
+              try {
+                while(true) {
+                  const {value,done}=await reader.read();
+                  buffer+=decoder.decode(value||new Uint8Array(),{stream:!done});
+                  const lines=buffer.split(/\\r?\\n/);
+                  buffer=lines.pop()||"";
+                  for(const line of lines) if(line.startsWith("data:")) emit(line.slice(5).trim());
+                  if(done) break;
+                }
+                if(buffer.startsWith("data:")) emit(buffer.slice(5).trim());
+                const modelResponseMs=Math.max(0,Math.round(performance.now()-streamStartedAt));
+                console.info("homa-ai-stream-complete",{durationMs:modelResponseMs,modelResponseMs,model:cloudflareModel});
+                controller.enqueue(encoder.encode("data: "+JSON.stringify({homa_metrics:{modelResponseMs}})+"\\n\\n"));
+                controller.enqueue(encoder.encode("data: [DONE]\\n\\n"));
+                controller.close();
+              } catch(error) {
+                console.error("homa-ai-stream-error",String(error?.message||error).slice(0,160));
+                controller.error(error);
+              } finally { try { reader.releaseLock(); } catch {} }
+            },
+            cancel(reason) { void reader.cancel(reason).catch(()=>undefined); }
+          });
+          return new Response(bodyStream,{status:200,headers:{...corsHeaders,"Content-Type":"text/event-stream; charset=utf-8","Cache-Control":"no-cache, no-transform","X-Accel-Buffering":"no","Access-Control-Expose-Headers":"X-Homa-Model, X-Homa-Reasoning-Effort, X-Homa-Usage-Count, X-Homa-Document-Usage-Count, X-Homa-Deep-Usage-Count","X-Homa-Model":cloudflareModel,"X-Homa-Reasoning-Effort":"standard","X-Homa-Usage-Count":String(usage.request_count||1),"X-Homa-Document-Usage-Count":"0","X-Homa-Deep-Usage-Count":"0"}});
+        }
         let result=await env.AI.run(cloudflareModel,{
           messages:[{role:"system",content:systemPrompt},...messages],
           tools:cloudflareDraftTools,
