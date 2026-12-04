@@ -216,7 +216,11 @@ async function extractReceiptText(file: File, mime: string, onProgress?: Attachm
   };
   if (mime !== "application/pdf") {
     const languages = await detectOcrLanguages(tesseract, file, fallbackLanguage);
-    const result = languages === "fas+eng" && !onProgress ? await tesseract.recognize(file, "fas+eng") : await tesseract.recognize(file, languages, { logger });
+    let result;
+    if (languages === "fas+eng" && !onProgress) {
+      try { result = await tesseract.recognize(file, "fas+eng"); }
+      catch { result = await recognizeWithOcrFallback(tesseract, file, languages, logger); }
+    } else result = await recognizeWithOcrFallback(tesseract, file, languages, logger);
     const confidence = Number(result.data?.confidence);
     return { text: toLatinDigits(stripAssistantEmoji(String(result.data?.text || "").trim())).slice(0, 14000), confidence: Number.isFinite(confidence) ? Math.max(0, Math.min(100, confidence)) : null };
   }
@@ -246,7 +250,7 @@ async function extractReceiptText(file: File, mime: string, onProgress?: Attachm
     if (!context) continue;
     await page.render({ canvasContext: context, viewport }).promise;
     const languages = await detectOcrLanguages(tesseract, canvas, embeddedText ? detectAssistantLanguage(embeddedText, fallbackLanguage) : fallbackLanguage);
-    const result = languages === "fas+eng" && !onProgress ? await tesseract.recognize(canvas, "fas+eng") : await tesseract.recognize(canvas, languages, { logger });
+    const result = await recognizeWithOcrFallback(tesseract, canvas, languages, logger);
     const pageText = String(result.data?.text || "").trim();
     if (pageText) pages.push(pageText);
     const confidence = Number(result.data?.confidence);
