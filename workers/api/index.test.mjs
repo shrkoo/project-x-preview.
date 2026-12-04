@@ -46,6 +46,9 @@ test("Groq routes text, images and deep reasoning through the documented model f
   assert.match(chat, /const groqModel=imageCount>0\?"qwen\/qwen3\.8-27b":deepThinking\?"openai\/gpt-oss-120b":"openai\/gpt-oss-20b"/);
   assert.match(chat, /stream:true/);
   assert.match(chat, /text\/event-stream/);
+  assert.match(chat, /X-Homa-Usage-Count/);
+  assert.match(chat, /X-Homa-Document-Usage-Count/);
+  assert.match(chat, /X-Homa-Deep-Usage-Count/);
   assert.match(chat, /imageAttachmentCount>\(useXai\?5:3\)/);
   assert.match(chat, /calculate_invoice_totals/);
   assert.match(chat, /calculatedTotal=subtotal!==null&&discount!==null&&tax!==null/);
