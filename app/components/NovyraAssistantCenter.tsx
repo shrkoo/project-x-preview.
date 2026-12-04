@@ -509,6 +509,8 @@ export default function NovyraAssistantCenter(props: Props) {
   const [assistantMemory, setAssistantMemory] = useState("");
   const [assistantTheme, setAssistantTheme] = useState<"dark" | "light" | "system">("dark");
   const [financialDataConsent, setFinancialDataConsent] = useState(false);
+  const [regionPreferences, setRegionPreferences] = useState<{ calendar: string; digits: string }>({ calendar: "gregorian", digits: "en" });
+  const [storedSavingsGoal, setStoredSavingsGoal] = useState<{ target?: number; saved?: number; deadline?: string } | null>(null);
   const [assistantThemeReadyKey, setAssistantThemeReadyKey] = useState("");
   const [settingsSearch, setSettingsSearch] = useState("");
   const [drawerSearch, setDrawerSearch] = useState("");
@@ -594,6 +596,26 @@ export default function NovyraAssistantCenter(props: Props) {
   function getFinancialContext(deep = false) { return deep ? deepFinanceContext : normalFinanceContext; }
   function getTrendChart(deep = false) { return (deep ? deepFinanceSnapshot : normalFinanceSnapshot).monthlyTrend || []; }
   function getSourceBasis(deep = false) { const context = deep ? deepFinanceSnapshot : normalFinanceSnapshot; const coverage = context.coverage; return { from: coverage.availableFrom || coverage.requestedFrom, to: coverage.availableTo || context.period.to, transactions: coverage.transactions }; }
+
+  useEffect(() => {
+    setStoredSavingsGoal(null);
+    setRegionPreferences({ calendar: "gregorian", digits: "en" });
+    try {
+      const savedPreferences = JSON.parse(localStorage.getItem("novyra-preferences-v1") || "{}");
+      if (savedPreferences && typeof savedPreferences === "object") {
+        setRegionPreferences({
+          calendar: savedPreferences.calendar === "jalali" ? "persian" : "gregory",
+          digits: savedPreferences.digits === "fa" ? "fa" : "en"
+        });
+      }
+    } catch { /* Use the safe Gregorian/Latin-digit defaults. */ }
+    try {
+      const savedGoal = JSON.parse(localStorage.getItem("homa-personal-savings-goal-v1:" + props.accountId) || "null");
+      if (savedGoal && Number.isFinite(Number(savedGoal.target)) && Number.isFinite(Number(savedGoal.saved))) {
+        setStoredSavingsGoal({ target: Number(savedGoal.target), saved: Number(savedGoal.saved), deadline: typeof savedGoal.deadline === "string" ? savedGoal.deadline : undefined });
+      }
+    } catch { /* A missing or malformed goal remains unavailable. */ }
+  }, [props.accountId]);
 
   useEffect(() => {
     try { setFinancialDataConsent(localStorage.getItem("homa-financial-ai-consent:" + props.accountId) === "1"); } catch { setFinancialDataConsent(false); }
