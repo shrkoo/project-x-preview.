@@ -1,4 +1,10 @@
-import { API_BASE } from "../api";
+import { API_BASE as PRODUCTION_API_BASE } from "../api";
+
+const PREVIEW_API_BASE = process.env.NEXT_PUBLIC_API_BASE || "https://novyra-preview-api.projectx-novyratam.workers.dev";
+function assistantApiBase(): string {
+  const hostname = typeof window === "undefined" ? "" : window.location.hostname;
+  return hostname.endsWith(".homa-ai.pages.dev") && hostname !== "homa-ai.pages.dev" ? PREVIEW_API_BASE : PRODUCTION_API_BASE;
+}
 import { cleanAssistantText } from "./format";
 
 export type AssistantStreamResult = {
@@ -16,7 +22,7 @@ export async function streamAssistantChat(
   const token = localStorage.getItem("projectx-token");
   const headers = new Headers({ "Content-Type": "application/json", "Accept": "text/event-stream" });
   if (token) headers.set("Authorization", "Bearer " + token);
-  const response = await fetch(API_BASE + "/ai/chat", {
+  const response = await fetch(assistantApiBase() + "/ai/chat", {
     method: "POST",
     headers,
     body: JSON.stringify(payload),
