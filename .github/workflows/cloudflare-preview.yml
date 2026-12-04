@@ -130,6 +130,12 @@ jobs:
           test "$options_status" = "204" -o "$options_status" = "200"
           echo "Preview API D1 schema health and auth CORS preflight checks passed."
 
+      - name: Generate a short English voice sample for STT validation
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y espeak-ng
+          espeak-ng -v en-us -s 140 -w /tmp/voice-smoke.wav "Hello. This is an English voice recognition test for Homa."
+
       - name: Smoke-test preview password login with an ephemeral test account
         working-directory: workers/api
         env:
