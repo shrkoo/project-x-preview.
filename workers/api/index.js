@@ -962,13 +962,13 @@ export default {
       :" Do not infer personal facts beyond the current conversation and supplied structured context.";
     const redactSensitiveInput=value=>{
       let text=String(value||"");
-      text=text.replace(/\\bBearer\\s+[A-Za-z0-9._~+\\/=:-]{12,}/giu,"Bearer [REDACTED]");
-      text=text.replace(/\\b(?:sk-[A-Za-z0-9_-]{12,}|rk-[A-Za-z0-9_-]{12,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[baprs]-[A-Za-z0-9-]{12,}|AKIA[A-Z0-9]{16})\\b/gu,"[SECRET REDACTED]");
-      text=text.replace(/\\b(?:eyJ[A-Za-z0-9_-]{16,}\\.){2}[A-Za-z0-9_-]{8,}\\b/gu,"[TOKEN REDACTED]");
-      text=text.replace(/(?:شماره\\s*(?:کارت|حساب|شبا)|کد\\s*ملی|شماره\\s*ملی|card\\s*number|account\\s*number|routing\\s*number|iban|cvv|cvc|security\\s*code|national\\s*id)\\s*[:：#-]?\\s*[A-Z0-9 -]{6,34}/giu,match=>match.split(/[:：#-]/u)[0]+" [REDACTED]");
-      text=text.replace(/\\b[A-Z]{2}\\d{2}(?:[ ]?[A-Z0-9]){11,30}\\b/giu,"[IBAN REDACTED]");
-      text=text.replace(/\\b(?:\\d[ -]?){13,19}\\b/gu,match=>{
-        const digits=match.replace(/\\D/gu,"");
+      text=text.replace(/\bBearer\s+[A-Za-z0-9._~+\/=:-]{12,}/giu,"Bearer [REDACTED]");
+      text=text.replace(/\b(?:sk-[A-Za-z0-9_-]{12,}|rk-[A-Za-z0-9_-]{12,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[baprs]-[A-Za-z0-9-]{12,}|AKIA[A-Z0-9]{16})\b/gu,"[SECRET REDACTED]");
+      text=text.replace(/\b(?:eyJ[A-Za-z0-9_-]{16,}\.){2}[A-Za-z0-9_-]{8,}\b/gu,"[TOKEN REDACTED]");
+      text=text.replace(/(?:شماره\s*(?:کارت|حساب|شبا)|کد\s*ملی|شماره\s*ملی|card\s*number|account\s*number|routing\s*number|iban|cvv|cvc|security\s*code|national\s*id)\s*[:：#-]?\s*[A-Z0-9 -]{6,34}/giu,match=>match.split(/[:：#-]/u)[0]+" [REDACTED]");
+      text=text.replace(/\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]){11,30}\b/giu,"[IBAN REDACTED]");
+      text=text.replace(/\b(?:\d[ -]?){13,19}\b/gu,match=>{
+        const digits=match.replace(/\D/gu,"");
         if(digits.length<13||digits.length>19) return match;
         let sum=0,alternate=false;
         for(let index=digits.length-1;index>=0;index--){
