@@ -55,7 +55,12 @@ async function sendChat(messages, deepThinking = false, attachments = []) {
   const response = await fetch(base + "/ai/chat", {
     method: "POST",
     headers: authHeaders,
-    body: JSON.stringify({ messages, deepThinking, attachments }),
+    body: JSON.stringify({
+      messages,
+      deepThinking,
+      attachments,
+      attachmentOnly: attachments.length > 0 && !String(messages.at(-1)?.content || "").trim(),
+    }),
   });
   return readSse(response, startedAt);
 }
@@ -105,7 +110,8 @@ if (fs.existsSync(pdfPath)) {
     dataUrl: pdfDataUrl,
   }]);
   if (!pdfOnly.reply.trim()) throw new Error("PDF-only request returned no answer");
-  if (!pdfOnly.documentLanguage) throw new Error("PDF-only request did not report document language");
+  if (String(pdfOnly.documentLanguage).toLowerCase().slice(0, 2) !== "en") throw new Error("PDF-only request did not detect the English document language");
+  if (!/[A-Za-z]/.test(pdfOnly.reply)) throw new Error("PDF-only answer did not use the document language");
   console.log("PDF-only request PASS; document language=" + pdfOnly.documentLanguage + "; model=" + pdfOnly.model);
 }
 
