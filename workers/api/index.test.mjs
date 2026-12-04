@@ -52,6 +52,7 @@ test("Workers AI supports streamed deep analysis, a vision prepass and real canc
   assert.match(chat, /homa-ai-client-canceled/);
   assert.match(previewConfig, /enable_request_signal/);
   assert.match(previewConfig, /request_signal_passthrough/);
+  assert.match(previewConfig, /WEBAUTHN_PREVIEW_ORIGIN/);
 });
 
 test("Groq routes text, images and deep reasoning through the documented model families", () => {
