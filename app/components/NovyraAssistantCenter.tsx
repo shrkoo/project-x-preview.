@@ -504,7 +504,7 @@ export default function NovyraAssistantCenter(props: Props) {
   const financeSummary = useMemo(() => summarizeToday(props.items, props.accounts, en, props.currency, props.periodStart, props.periodEnd), [props.items, props.accounts, en, props.currency, props.periodStart, props.periodEnd]);
   const financeContextDependencies = [props.items, props.accounts, props.commitments, props.currency, props.periodStart, props.periodEnd, props.asOfDate, props.monthlyBudget];
   const normalFinanceContext = useMemo(() => JSON.stringify(buildStructuredFinanceContext({
-    items: props.items, accounts: props.accounts, commitments: props.commitments, currency: props.currency,
+    items: props.items, accounts: props.accounts, commitments: props.commitments, accountType: props.accountType, currency: props.currency,
     periodStart: props.periodStart, periodEnd: props.periodEnd, asOfDate: props.asOfDate, monthlyBudget: props.monthlyBudget, deep: false
   }).modelContext), financeContextDependencies);
   const deepFinanceContext = useMemo(() => JSON.stringify(buildStructuredFinanceContext({
