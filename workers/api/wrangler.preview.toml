@@ -1,7 +1,7 @@
 name = "novyra-preview-api"
 main = "index.js"
 compatibility_date = "2025-02-14"
-compatibility_flags = ["nodejs_compat"]
+compatibility_flags = ["nodejs_compat", "enable_request_signal", "request_signal_passthrough"]
 account_id = "595c5761b6974e9f7ed15db0e5ffe3b8"
 previews = {}
 
