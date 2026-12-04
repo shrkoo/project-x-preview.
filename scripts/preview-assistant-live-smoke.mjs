@@ -97,6 +97,18 @@ if (fs.existsSync(voicePath)) {
     throw new Error("Voice language was not detected as English: " + detectedVoiceLanguage);
   }
   console.log("Voice language detection PASS; language=" + detectedVoiceLanguage + "; transcript=" + String(voice.text).slice(0, 100));
+
+  const ttsResponse = await fetch(base + "/ai/tts", {
+    method: "POST",
+    headers: authHeaders,
+    body: JSON.stringify({ text: "Hello from Homa.", language: "en" }),
+  });
+  if (!ttsResponse.ok) throw new Error("Groq speech generation returned HTTP " + ttsResponse.status + ": " + (await ttsResponse.text()).slice(0, 300));
+  const tts = await ttsResponse.json();
+  if (tts.provider !== "groq" || !tts.audio || tts.contentType !== "audio/wav") throw new Error("Speech generation did not return Groq WAV audio.");
+  const wav = Buffer.from(tts.audio, "base64");
+  if (wav.length < 100 || wav.toString("ascii", 0, 4) !== "RIFF" || wav.toString("ascii", 8, 12) !== "WAVE") throw new Error("Groq TTS response is not a valid WAV file.");
+  console.log("Groq text-to-speech PASS; provider=" + tts.provider + "; bytes=" + wav.length);
 }
 
 const conversation = [];
