@@ -1,0 +1,123 @@
+import assert from "node:assert/strict";
+import { chromium } from "@playwright/test";
+
+const pagesUrl = String(process.env.PREVIEW_PAGES_URL || "").replace(/\/+$/, "");
+const apiUrl = String(process.env.PREVIEW_API_URL || "https://novyra-preview-api.projectx-novyratam.workers.dev").replace(/\/+$/, "");
+const emailA = process.env.TEST_ACCOUNT_EMAIL_A;
+const emailB = process.env.TEST_ACCOUNT_EMAIL_B;
+const passwordHash = process.env.TEST_PASSWORD_HASH;
+const runId = process.env.GITHUB_RUN_ID || "local";
+if (!pagesUrl || !emailA || !emailB || !passwordHash) throw new Error("Missing preview privacy test environment.");
+
+async function login(email) {
+  const response = await fetch(apiUrl + "/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, passwordHash })
+  });
+  const body = await response.json();
+  assert.equal(response.status, 200, "test account login must succeed");
+  assert.ok(body.token, "login must return a session token");
+  return body.token;
+}
+
+async function openAssistant(browser, token, label) {
+  const context = await browser.newContext({ viewport: { width: 1365, height: 900 } });
+  const page = await context.newPage();
+  await page.addInitScript(({ tokenValue }) => {
+    localStorage.setItem("projectx-token", tokenValue);
+    localStorage.setItem("projectx-language", "en");
+  }, { tokenValue: token });
+  await page.goto(pagesUrl, { waitUntil: "domcontentloaded" });
+  const assistantNav = page.locator(".nf-sidebar nav button").filter({ hasText: "Assistant" });
+  await assistantNav.waitFor({ state: "visible", timeout: 60000 });
+  await assistantNav.click();
+  await page.locator(".nva-page").waitFor({ state: "visible", timeout: 30000 });
+  await page.locator(".nva-accounting-suggestions button").first().waitFor({ state: "visible", timeout: 30000 });
+  return { context, page, label };
+}
+
+async function consent(page, token) {
+  return page.evaluate(async ({ api, bearer }) => {
+    const response = await fetch(api + "/ai/privacy-consent", { headers: { Authorization: "Bearer " + bearer } });
+    if (!response.ok) throw new Error("Consent read failed: " + response.status);
+    return response.json();
+  }, { api: apiUrl, bearer: token });
+}
+
+async function suggestions(page) {
+  return page.locator(".nva-accounting-suggestions button").allTextContents();
+}
+
+async function enterAssistantAgain(page) {
+  await page.locator(".nf-sidebar nav button").filter({ hasText: "Home" }).click();
+  await page.locator(".nf-sidebar nav button").filter({ hasText: "Assistant" }).click();
+  await page.locator(".nva-accounting-suggestions button").first().waitFor({ state: "visible", timeout: 30000 });
+}
+
+const tokenA1 = await login(emailA);
+const tokenA2 = await login(emailA);
+const tokenB = await login(emailB);
+const browser = await chromium.launch({ headless: true });
+const contexts = [];
+try {
+  const a1 = await openAssistant(browser, tokenA1, "account A / browser 1");
+  contexts.push(a1.context);
+  await a1.page.locator(".nva-consent-backdrop").waitFor({ state: "visible", timeout: 30000 });
+  await a1.page.locator(".nva-consent-decline").click();
+  await a1.page.locator(".nva-consent-backdrop").waitFor({ state: "detached", timeout: 30000 });
+  assert.deepEqual(await consent(a1.page, tokenA1).then(value => value.allowed), false, "decline must be saved to account A");
+
+  const a2 = await openAssistant(browser, tokenA2, "account A / browser 2");
+  contexts.push(a2.context);
+  await a2.page.locator(".nva-consent-backdrop").waitFor({ state: "detached", timeout: 10000 });
+  assert.equal((await consent(a2.page, tokenA2)).allowed, false, "second browser must read the same account choice");
+
+  const b = await openAssistant(browser, tokenB, "account B");
+  contexts.push(b.context);
+  await b.page.locator(".nva-consent-backdrop").waitFor({ state: "visible", timeout: 30000 });
+  await b.page.locator(".nva-consent-accept").click();
+  await b.page.locator(".nva-consent-backdrop").waitFor({ state: "detached", timeout: 30000 });
+  assert.equal((await consent(b.page, tokenB)).allowed, true, "account B choice must be saved");
+  assert.equal((await consent(a2.page, tokenA2)).allowed, false, "account B choice must not affect account A");
+
+  let previous = null;
+  for (let entry = 0; entry < 5; entry++) {
+    if (entry > 0) await enterAssistantAgain(a1.page);
+    const current = await suggestions(a1.page);
+    assert.equal(current.length, 3, "each assistant entry must show exactly three suggestions");
+    assert.equal(new Set(current).size, 3, "suggestions within one entry must be unique");
+    if (previous) {
+      assert.equal(current.some(item => previous.includes(item)), false, "consecutive assistant entries must not repeat suggestions");
+    }
+    previous = current;
+  }
+
+  await a1.page.evaluate(async ({ api, bearer }) => {
+    const response = await fetch(api + "/auth/logout", { method: "POST", headers: { Authorization: "Bearer " + bearer } });
+    if (!response.ok) throw new Error("Logout failed: " + response.status);
+    localStorage.removeItem("projectx-token");
+  }, { api: apiUrl, bearer: tokenA1 });
+  const tokenAfterLogin = await login(emailA);
+  await a1.page.evaluate(token => localStorage.setItem("projectx-token", token), tokenAfterLogin);
+  await a1.page.reload({ waitUntil: "domcontentloaded" });
+  await a1.page.locator(".nf-sidebar nav button").filter({ hasText: "Assistant" }).waitFor({ state: "visible", timeout: 60000 });
+  await a1.page.locator(".nf-sidebar nav button").filter({ hasText: "Assistant" }).click();
+  await a1.page.locator(".nva-accounting-suggestions button").first().waitFor({ state: "visible", timeout: 30000 });
+  await a1.page.locator(".nva-consent-backdrop").waitFor({ state: "detached", timeout: 10000 });
+  assert.equal((await consent(a1.page, tokenAfterLogin)).allowed, false, "logout and login must preserve the server choice");
+
+  console.log(JSON.stringify({
+    result: "PASS",
+    tests: [
+      "account A consent persists across two isolated browser contexts",
+      "account B consent is independent from account A",
+      "five consecutive assistant entries show three unique, non-repeating suggestions",
+      "logout and login preserve the server-stored consent choice"
+    ],
+    runId
+  }, null, 2));
+} finally {
+  for (const context of contexts) await context.close();
+  await browser.close();
+}
