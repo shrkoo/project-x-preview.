@@ -461,7 +461,8 @@ export default function NovyraAssistantCenter(props: Props) {
   const [storedSavingsGoal, setStoredSavingsGoal] = useState<{ target?: number; saved?: number; deadline?: string } | null>(null);
   const baseLocale = ({ fa: "fa-IR", en: "en-US", ar: "ar", tr: "tr-TR", ru: "ru-RU", zh: "zh-CN", hi: "hi-IN", ur: "ur-PK" } as Record<string, string>)[detectedLanguage] || "en-US";
   const assistantLocale = props.locale || baseLocale + "-u-nu-" + (regionPreferences.digits === "fa" ? "arabext" : "latn");
-  const assistantCalendar = props.calendar || regionPreferences.calendar;
+  const calendarPreference = props.calendar || regionPreferences.calendar;
+  const assistantCalendar = calendarPreference === "jalali" ? "persian" : calendarPreference === "gregorian" ? "gregory" : calendarPreference;
   const assistantSavingsGoal = props.savingsGoal ?? storedSavingsGoal;
   const assistantCountry = props.country || null;
   const language = ["fa", "en", "ar", "tr"].includes(detectedLanguage) ? detectedLanguage : "en";
