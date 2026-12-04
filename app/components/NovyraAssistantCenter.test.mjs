@@ -17,11 +17,13 @@ test("assistant follows the selected language and direction while preserving the
   assert.match(component, /font-size:17px!important;line-height:2!important/);
 });
 
-test("header contains only menu and new-chat pencil controls", () => {
+test("assistant header has menu and Plus on the right, with one chat bubble on the left", () => {
   assert.match(component, /className="nva-menu-trigger nva-round-top-action"/);
-  assert.match(component, /className="nva-new-chat-trigger nva-round-top-action"/);
-  assert.doesNotMatch(component, /className="nva-plus-trigger"/);
-  assert.doesNotMatch(component, /MoreHorizontal|nva-chat-more|chatMenuId/);
+  assert.match(component, /className="nva-plus-trigger"/);
+  assert.match(component, /className="nva-chat-bubble-trigger nva-round-top-action"/);
+  assert.match(component, /startNewChat\(\); setDrawerOpen\(false\)/);
+  assert.doesNotMatch(component, /className="nva-new-chat-trigger nva-round-top-action"/);
+  assert.doesNotMatch(component, /<Phone size=/);
 });
 
 test("failed, empty or slow API responses fall back to local accounting calculations", () => {
@@ -119,26 +121,33 @@ test("all user and assistant message digits are normalized to Latin", () => {
   assert.match(component, /stripAssistantEmoji\(toLatinDigits\(/);
 });
 
-test("assistant mobile layout keeps the composer inside narrow viewports", async () => {
+test("assistant mobile layout keeps a 48px composer and suggestions clear at 360, 393 and 430px", async () => {
   const browser = await chromium.launch({ headless: true });
   try {
-    const page = await browser.newPage({ viewport: { width: 360, height: 800 } });
+    const page = await browser.newPage({ viewport: { width: 393, height: 800 } });
     const markup = "<style>" + styles + "</style>" +
       '<main class="nv-finance nv-assistant-active" dir="rtl"><section class="nva-page nva-fullscreen">' +
+      '<header class="nva-mobile-topbar"><button class="nva-menu-trigger">Menu</button><button class="nva-plus-trigger">Plus</button><span class="nva-header-spacer"></span><button class="nva-chat-bubble-trigger">Chat</button></header>' +
       '<section class="nva-home-prompts"><button>ثبت سند و هزینه</button><button>تحلیل فاکتور</button><button>محاسبه سود</button></section>' +
-      '<form class="nva-composer nva-composer-fixed nva-composer-section"><button>+</button><textarea></textarea><button>ارسال</button></form></section></main>';
+      '<form class="nva-composer nva-composer-fixed nva-composer-section"><button class="nva-attach">+</button><textarea></textarea><button class="nva-mic">Mic</button></form></section></main>';
     await page.setContent(markup);
-    for (const width of [360, 390, 412]) {
+    for (const width of [360, 393, 430]) {
       await page.setViewportSize({ width, height: 800 });
-      await page.evaluate(() => document.documentElement.style.setProperty("--nva-keyboard-inset", "280px"));
-      const metrics = await page.evaluate(() => {
-        const composer = document.querySelector(".nva-composer-section").getBoundingClientRect();
-        const prompts = [...document.querySelectorAll(".nva-home-prompts button")].map(el => el.getBoundingClientRect());
-        return { pageWidth: document.documentElement.scrollWidth, left: composer.left, right: composer.right, prompts };
-      });
-      assert.ok(metrics.pageWidth <= width, "no horizontal overflow at " + width);
-      assert.ok(metrics.left >= 0 && metrics.right <= width, "composer inside viewport at " + width);
-      for (const prompt of metrics.prompts) assert.ok(prompt.left >= 0 && prompt.right <= width, "prompt inside viewport at " + width);
+      for (const keyboardInset of [0, 280]) {
+        await page.evaluate(value => document.querySelector(".nva-page").style.setProperty("--nva-keyboard-inset", value + "px"), keyboardInset);
+        const metrics = await page.evaluate(() => {
+          const composer = document.querySelector(".nva-composer-section").getBoundingClientRect();
+          const prompts = [...document.querySelectorAll(".nva-home-prompts button")].map(el => el.getBoundingClientRect());
+          return { pageWidth: document.documentElement.scrollWidth, left: composer.left, right: composer.right, height: composer.height, top: composer.top, prompts };
+        });
+        assert.ok(metrics.pageWidth <= width, "no horizontal overflow at " + width);
+        assert.ok(metrics.left >= 0 && metrics.right <= width, "composer inside viewport at " + width);
+        if (!keyboardInset) assert.equal(Math.round(metrics.height), 48, "empty composer is 48px high");
+        for (const prompt of metrics.prompts) {
+          assert.ok(prompt.left >= 0 && prompt.right <= width, "prompt inside viewport at " + width);
+          assert.ok(prompt.bottom <= metrics.top - 11, "suggestion remains above composer at " + width);
+        }
+      }
     }
   } finally { await browser.close(); }
 });
@@ -187,13 +196,19 @@ test("voice conversation has a full-screen orb, microphone, text entry and two-m
   assert.match(component, /getByteTimeDomainData/);
 });
 
-test("personal financial data stays local until explicit consent and is anonymized before AI use", () => {
-  assert.match(component, /if \(props\.accountType === "personal" && !financialDataConsent\)/);
+test("financial consent is asked once outside the composer, defaults off, and remains editable in settings", () => {
+  assert.match(component, /const \[financialDataConsent, setFinancialDataConsent\] = useState\(false\)/);
+  assert.match(component, /savedConsent === null/);
+  assert.match(component, /setFinancialConsentPromptOpen\(true\)/);
+  assert.match(component, /nva-consent-backdrop/);
+  assert.match(component, /nva-consent-setting/);
+  assert.match(component, /role="switch" aria-checked=\{financialDataConsent\}/);
   assert.match(component, /buildAnonymousModelContext/);
-  assert.match(component, /financialDataConsent/);
-  assert.match(component, /nva-finance-consent/);
-  assert.match(component, /Allow anonymized personal-finance summaries/);
-  assert.match(component, /inputSource/);
+  assert.match(component, /if \(props\.accountType === "personal" && !financialDataConsent\)/);
+  const form = component.match(/const composer = \([\s\S]*?\n  \);/);
+  assert.ok(form);
+  assert.doesNotMatch(form[0], /financialDataConsent|consent/);
+  assert.doesNotMatch(component, /nva-finance-consent/);
 });
 
 test("continuous voice capture submits final recognition results and keeps manual mute across replies", () => {
@@ -201,4 +216,11 @@ test("continuous voice capture submits final recognition results and keeps manua
   assert.match(component, /voiceMicMutedRef/);
   assert.match(component, /voiceTurnRef\.current && !voiceMicMutedRef\.current/);
   assert.match(component, /}, 4000\);/);
+});
+
+test("assistant mobile CSS has one canonical composer rule and no vertical divider", () => {
+  assert.equal((styles.match(/\\.nva-composer-section\\{/g) || []).length, 1);
+  assert.match(styles, /border-inline:0!important/);
+  assert.match(styles, /Noto Naskh Arabic/);
+  assert.match(styles, /--nva-keyboard-inset/);
 });
