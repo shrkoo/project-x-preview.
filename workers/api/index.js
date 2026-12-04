@@ -2425,7 +2425,7 @@ const transactions=body.transactions.map(item=>{
             additionalProperties:false
           }
         }];
-        const simpleChatRequest=!deepThinking&&!rawAttachments.length&&!/(?:prepare|create|make|draft|record|save)\\s+(?:an?\\s+)?(?:expense|cost|income)|ثبت\\s+(?:هزینه|درآمد)|پیش[‌ ]?نویس\\s+(?:هزینه|درآمد)|آماده\\s+ثبت/i.test(messages[lastUser].content);
+        const simpleChatRequest=!deepThinking&&!/(?:prepare|create|make|draft|record|save)\\s+(?:an?\\s+)?(?:expense|cost|income)|ثبت\\s+(?:هزینه|درآمد)|پیش[‌ ]?نویس\\s+(?:هزینه|درآمد)|آماده\\s+ثبت/i.test(messages[lastUser].content);
         if(simpleChatRequest) {
           const streamStartedAt=performance.now();
           const upstream=await env.AI.run(cloudflareModel,{
@@ -2472,7 +2472,7 @@ const transactions=body.transactions.map(item=>{
             },
             cancel(reason) { void reader.cancel(reason).catch(()=>undefined); }
           });
-          return new Response(bodyStream,{status:200,headers:{...corsHeaders,"Content-Type":"text/event-stream; charset=utf-8","Cache-Control":"no-cache, no-transform","X-Accel-Buffering":"no","Access-Control-Expose-Headers":"X-Homa-Model, X-Homa-Reasoning-Effort, X-Homa-Usage-Count, X-Homa-Document-Usage-Count, X-Homa-Deep-Usage-Count","X-Homa-Model":cloudflareModel,"X-Homa-Reasoning-Effort":"standard","X-Homa-Usage-Count":String(usage.request_count||1),"X-Homa-Document-Usage-Count":"0","X-Homa-Deep-Usage-Count":"0"}});
+          return new Response(bodyStream,{status:200,headers:{...corsHeaders,"Content-Type":"text/event-stream; charset=utf-8","Cache-Control":"no-cache, no-transform","X-Accel-Buffering":"no","Access-Control-Expose-Headers":"X-Homa-Model, X-Homa-Reasoning-Effort, X-Homa-Attachment-Ms, X-Homa-Attachment-Kind, X-Homa-Document-Language, X-Homa-Usage-Count, X-Homa-Document-Usage-Count, X-Homa-Deep-Usage-Count","X-Homa-Model":cloudflareModel,"X-Homa-Reasoning-Effort":"standard","X-Homa-Attachment-Ms":String(attachmentProcessingMs),"X-Homa-Attachment-Kind":attachmentKind,"X-Homa-Document-Language":documentLanguage,"X-Homa-Usage-Count":String(usage.request_count||1),"X-Homa-Document-Usage-Count":String(documentUsageCount),"X-Homa-Deep-Usage-Count":String(deepUsageCount)}});
         }
         let result=await env.AI.run(cloudflareModel,{
           messages:[{role:"system",content:systemPrompt},...messages],
