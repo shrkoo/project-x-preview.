@@ -265,9 +265,7 @@ export default function Onboarding({ onComplete, initialNotice }: Props) {
     if (password !== confirmPassword) { setNotice(t("passwordMismatch")); return; }
     setBusy(true); setNotice("");
     try {
-      const salt = createPasswordSalt();
-      const passwordHash = await derivePasswordHash(password, salt);
-      await apiRequest("/auth/reset-password", { method: "POST", body: JSON.stringify({ token, salt, passwordHash }) });
+      await apiRequest("/auth/reset-password", { method: "POST", body: JSON.stringify({ token, password }) });
       localStorage.removeItem("projectx-reset-token");
       setRecoveryMode(false); setResetTokenMode(false); setPassword(""); setConfirmPassword("");
       setNotice(language === "en" ? "Password updated. Sign in with your new password." : "رمز عبور تغییر کرد. با رمز جدید وارد شوید.");
