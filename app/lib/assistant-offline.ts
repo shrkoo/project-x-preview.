@@ -12,6 +12,7 @@ export type OfflineFinanceContext = {
   currency?: string;
   periodStart?: string;
   periodEnd?: string;
+  scope?: "personal" | "business";
 };
 
 export function toLatinDigits(value: string): string {
@@ -118,6 +119,7 @@ function arithmeticReply(text: string, values: number[], currency: string): stri
 export function buildOfflineAccountingReply(prompt: string, context: OfflineFinanceContext = {}): string {
   const question = String(prompt || "").trim();
   const text = normalizedText(question);
+  if (context.scope === "personal" && /(حقوق\s*(?:پرسنل|کارکنان)|payroll|انبار|inventory|مالیات\s*شرکت|corporate\s*tax|فاکتور\s*رسمی|official\s*company\s*invoice|ترازنامه|trial\s*balance|حسابداری\s*شرکتی|company\s*accounting|company\s*profit|business\s*profit)/i.test(text)) return "این نسخه Homa AI فقط برای امور مالی شخصی است و قابلیت‌های حسابداری شرکتی را ارائه نمی‌کند.";
   const currency = String(context.currency || "").trim();
   const values = numbersIn(question);
   const items = validItems(context.items);
